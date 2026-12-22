@@ -22,7 +22,7 @@ let torchPressed = false, mouse = null, mouseAt = -99, stick = null, state = 'ti
 addEventListener('keydown', e => {
   if (capturing) { e.preventDefault(); rebind(e.code); return; }
   if (BIND.torch.includes(e.code)) { if (!e.repeat) torchPressed = true; e.preventDefault(); }
-  if (BIND.pause.includes(e.code)) { if (state === 'play') setState('pause'); else if (state === 'pause') setState('play'); }
+  if (BIND.pause.includes(e.code)) { if (state === 'play') window.DDGDMenu?.open(); else if (state === 'pause') setState('play'); }
   keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -42,8 +42,7 @@ canvas.addEventListener('pointerup', endStick); canvas.addEventListener('pointer
 $('btnSprint').addEventListener('pointerdown', e => { e.preventDefault(); sprintHeld = true; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('btnSprint').addEventListener(ev, () => { sprintHeld = false; });
 $('btnTorch').addEventListener('pointerdown', e => { e.preventDefault(); torchPressed = true; });
-$('btnPause').addEventListener('click', () => { if (state === 'play') setState('pause'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setState('pause'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') window.DDGDMenu?.open(); });
 addEventListener('blur', () => { sprintHeld = false; stick = null; keys.clear(); });
 
 // ---- bindings (remappable in #17) ----
@@ -640,3 +639,10 @@ function frame(t) {
 }
 setState('title'); load(0); requestAnimationFrame(frame);
 window.__tunnels = { get battery() { return battery; }, get panic() { return panic; }, get breathPeriod() { return breathPeriod; }, get breathPhase() { return breathPhase; }, get layer() { return layer; }, get o2() { return o2; }, get hp() { return hp; }, get remains() { return remains; }, get chat() { return chat; }, get p() { return p; }, get creatures() { return creatures; }, get state() { return state; }, get level() { return level; } };
+
+window.DDGDMenu?.setup({
+  playing: () => state === 'play',
+  onPause: () => { stick = null; sprintHeld = false; },
+  // the game's own settings screen sits on its pause card
+  settings: [{ label: () => 'Controls', close: true, click: () => { setState('pause'); $('btnSettings').click(); } }],
+});
