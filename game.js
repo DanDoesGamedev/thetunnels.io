@@ -18,7 +18,7 @@ const T = data.T;
 const { creatures: creatureDefs, floors, hazards, props, items: itemDefs, objects: objectDefs, gates } = data;
 
 // ---- what the player sees and hears beyond the rules ----
-const view = { now: 0, banner: '', bannerT: 0, chat: [], ecg: [], beatPulse: 0, breathPhase: 0, breathAmp: .02, stick: null, nofog: Q.has('nofog') };
+const view = { now: 0, banner: '', bannerT: 0, chat: [], ecg: [], beatPulse: 0, breathPhase: 0, breathAmp: .02, stick: null, gibs: [], nofog: Q.has('nofog') };
 const say = (t, s = T.bannerSecs) => { view.banner = t; view.bannerT = s; };
 const chatSay = t => { view.chat.push({ t, age: 0 }); if (view.chat.length > 5) view.chat.shift(); };
 const lib = Object.assign({ seen: {}, read: {}, env: {} }, store.get('library', {}));
@@ -29,10 +29,11 @@ const on = {
   chat: chatSay,
   texture: () => R.buildTexture(),
   step: floor => A.footstep(floor),
-  hurt: () => A.hurt(),
+  hurt: () => { A.hurt(); for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
+  limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
   voice: ({ c, alert }) => A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange, !!alert),
   call: ({ c, woken }) => { A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(woken > 1 ? 'It called the others...' : 'Something answered it...'); },
-  level: ({ L }) => { R.buildTexture(); say(L.name, 3); A.startMusic(L.music, T); },
+  level: ({ L }) => { view.gibs = []; R.buildTexture(); say(L.name, 3); A.startMusic(L.music, T); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(),
@@ -186,6 +187,8 @@ function present(dt) {
   const wounded = G.hp < T.healthMax;
   view.beatPulse = Math.max(0, view.beatPulse - dt * 2.2); if (view.bannerT > 0) view.bannerT -= dt;
   view.chat = view.chat.filter(c => (c.age += dt) < T.chatSecs);
+  for (const g of view.gibs) { g.t += dt / g.secs; const k = Math.min(1, g.t); g.x = g.x0 + (g.x1 - g.x0) * k; g.y = g.y0 + (g.y1 - g.y0) * k; if (g.t >= 1 && !g.kind) G.blood.push({ x: g.x1, y: g.y1, r: g.r }); }
+  view.gibs = view.gibs.filter(g => g.t < 1);
   // ECG: sample a trace at 90Hz; beep on each R-spike
   ecgT += dt; const per = wounded ? T.ecgWoundedSecs : T.ecgNormalSecs;
   while (ecgT > 1 / 90) {
