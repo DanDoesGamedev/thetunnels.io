@@ -24,7 +24,7 @@ Controls (remappable in Settings): WASD/arrows (or drag on touch), mouse aim, Sh
 
 - Static, no build step. Serve the folder (e.g. `npx serve .`) and open `index.html`.
 - Content lives in `data/*.json` (levels, creatures, floors, hazards, props, diary, tunables).
-- Checks: `npm test` (balance and level checks) and `node scripts/validate-manifest.mjs`.
+- Checks: `npm test` (balance, level checks, and a bot that plays every level) and `node scripts/validate-manifest.mjs`.
 - Design: `specs/design.md`. Choices: `specs/decisions.md` (append-only).
 
 ## Hub integration
@@ -57,7 +57,9 @@ If it covers something of yours:
 | Path | What |
 |---|---|
 | `index.html` | Page shell; loads the hub pause menu (Resume / Settings / Return to title / Quit) |
-| `game.js` | Entry point |
+| `game.js` | Entry point: input, menus, sound and presentation |
+| `sim.js` | The rules, with no DOM. Browser and test bot both run this |
+| `render.js` | All canvas drawing |
 | `specs/design.md` | Design plan: loop, rules, data schemas, roadmap |
 | `specs/decisions.md` | Append-only decisions log |
 | `.github/ISSUE_TEMPLATE/` | **Epic** (one per game) and **Feature** (one thing per issue) |
