@@ -213,5 +213,17 @@
    "pitch": 380
   },
   "shape": "gill"
+ },
+ {
+  "id": "1",
+  "name": "Lamplicker",
+  "mix": ["H", "U"],
+  "lore": "A Hound with a cold light in its throat. It hears you, then it puts you in the dark."
+ },
+ {
+  "id": "2",
+  "name": "Mourner",
+  "mix": ["W", "G"],
+  "lore": "A Weeper wrapped in shadow. Light still holds it, if your light can reach."
  }
 ]

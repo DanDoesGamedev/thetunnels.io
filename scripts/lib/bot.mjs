@@ -2,11 +2,12 @@
 // Policies: careful (uses the monsters' rules), torch (just points the torch at the nearest monster), rush (sprints for the exit).
 import { readFileSync } from 'node:fs';
 import { createSim, seededRng, dist } from '../../sim.js';
+import { prepareData } from '../../content.js';
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
 export function loadData() {
-  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates'].map(n => [n, J(n)]));
-  d.T = d.tunables; return d;
+  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits'].map(n => [n, J(n)]));
+  return prepareData(d);
 }
 
 // Cheapest route over both layers (surface and under water) to any tile where goal(layer, x, y) is true.

@@ -1,11 +1,15 @@
 // Player speed rules, read from data. Run: node scripts/check-balance.mjs
 // 1) Sprinting must beat every monster (with a margin). 2) Walking must beat most monsters.
+// Also: no monster, mixed or not, may have conflicting traits (data/traits.json).
 // 3) Swimming (no sprint) must still beat the amphibious monsters.
 import { readFileSync } from 'node:fs';
+import { prepareData, traitConflicts } from '../content.js';
 const T = JSON.parse(readFileSync('data/tunables.json', 'utf8'));
-const C = JSON.parse(readFileSync('data/creatures.json', 'utf8'));
+const traits = JSON.parse(readFileSync('data/traits.json', 'utf8'));
+const C = prepareData({ tunables: T, traits, creatures: JSON.parse(readFileSync('data/creatures.json', 'utf8')) }).creatures; // mixed monsters resolved
 const walk = T.playerSpeed, sprint = walk * T.sprintMult, swim = walk * T.swimMult, margin = 0.9;
 const errors = [];
+for (const c of C) for (const k of traitConflicts(c.traits, traits)) errors.push(`${c.name}: traits conflict: ${k}`);
 for (const c of C) {
   if (c.speed >= sprint * margin) errors.push(`${c.name} (${c.speed}) is not clearly slower than sprint (${sprint.toFixed(2)})`);
   if (c.traits?.includes('amphibious') && c.speed >= swim) errors.push(`${c.name} (${c.speed}) is not slower than swimming (${swim.toFixed(2)})`);
