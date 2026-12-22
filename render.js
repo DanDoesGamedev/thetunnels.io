@@ -332,5 +332,17 @@ function draw(view) {
 function portrait(c2, def, size) {
   ctx = c2; try { drawCreature({ def, ang: 0, lit: true, x: 0, y: 0, segs: Array.from({ length: def.segments || 0 }, (_, i) => ({ x: -.3 * (i + 1), y: 0 })) }, size / 2, size / 2, size * .86); } finally { ctx = mainCtx; }
 }
-return { resize, buildTexture, draw, portrait, drawItem, get W() { return W; }, get H() { return H; }, get scale() { return scale; } };
+function helpIcon(c, id, n) { // simple pictures for the how-to-play cards
+  c.fillStyle = '#14161c'; c.fillRect(0, 0, n, n); c.save(); c.translate(n / 2, n / 2); c.scale(n / 128, n / 128); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#e6ecff'; c.fillStyle = '#e6ecff';
+  const P = (...pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); };
+  if (id === 'exit') { c.fillStyle = '#3a8b54'; c.fillRect(-26, -40, 52, 80); c.strokeStyle = '#7be39a'; P([-10, 0], [12, 0]); c.stroke(); P([2, -12], [14, 0], [2, 12]); c.stroke(); }
+  else if (id === 'torch') { const g = c.createRadialGradient(-30, 0, 4, -30, 0, 84); g.addColorStop(0, '#fff1b8'); g.addColorStop(1, '#f5c54200'); c.fillStyle = g; P([-26, -6], [54, -40], [54, 40], [-26, 6]); c.fill(); c.fillStyle = '#f5c542'; c.fillRect(-52, -8, 28, 16); }
+  else if (id === 'move') { c.fillStyle = '#e6ecff'; for (const [x, y, r] of [[-20, 26, -.3], [16, 4, .3], [-16, -24, -.3]]) { c.save(); c.translate(x, y); c.rotate(r); c.beginPath(); c.ellipse(0, 0, 9, 16, 0, 0, 7); c.ellipse(0, 22, 7, 7, 0, 0, 7); c.fill(); c.restore(); } }
+  else if (id === 'hand') { drawItem(c, { id: 'stone' }, 0, -14, 30); P([-34, 10], [-22, 34], [22, 34], [34, 10]); c.stroke(); }
+  else if (id === 'heart') { c.fillStyle = '#c4232b'; c.beginPath(); c.moveTo(0, 36); c.bezierCurveTo(-64, -6, -26, -48, 0, -18); c.bezierCurveTo(26, -48, 64, -6, 0, 36); c.fill(); c.strokeStyle = '#14161c'; c.lineWidth = 6; P([4, -26], [-8, -6], [8, 6], [-2, 32]); c.stroke(); }
+  else if (id === 'page') { c.fillStyle = '#e8d9a8'; c.fillRect(-28, -38, 56, 76); c.fillStyle = '#8a7a55'; for (let i = 0; i < 5; i++) c.fillRect(-19, -26 + i * 12, i === 4 ? 22 : 38, 5); }
+  else if (id === 'air') { c.strokeStyle = '#9adcf0'; for (const [x, y, r] of [[-8, 22, 18], [16, -8, 12], [-6, -32, 8]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } }
+  c.restore();
+}
+return { resize, buildTexture, helpIcon, draw, portrait, drawItem, get W() { return W; }, get H() { return H; }, get scale() { return scale; } };
 }
