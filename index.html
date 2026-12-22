@@ -40,10 +40,11 @@
     #ovSub { max-width: 32em; opacity: .85; margin: 0; }
     #help { max-width: 32em; font-size: 14px; opacity: .7; line-height: 1.5; }
     #btnSprint { position: fixed; right: calc(100px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; user-select: none; }
+    #btnAct, #btnDrop { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; }
+    #btnDrop { right: calc(100px + env(safe-area-inset-right)); } #btnDrop.off { visibility: hidden; }
     #btnTorch { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; }
-    body.playing #btnTorch, body.playing #btnSprint { display: none; }
-    @media (pointer: coarse) { body.playing #btnTorch, body.playing #btnSprint { display: block; } }
-    @media (pointer: coarse) and (max-height: 500px) { #btnTorch, #btnSprint { width: 64px; height: 64px; } #btnSprint { right: calc(88px + env(safe-area-inset-right)); } #btnTorch, #btnSprint { bottom: calc(12px + env(safe-area-inset-bottom)); } }
+    @media (pointer: coarse) { body.playing :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) { display: block; } }
+    @media (pointer: coarse) and (max-height: 500px) { #btnTorch, #btnSprint, #btnAct, #btnDrop { width: 64px; height: 64px; } #btnSprint, #btnDrop { right: calc(88px + env(safe-area-inset-right)); } #btnTorch, #btnSprint { bottom: calc(12px + env(safe-area-inset-bottom)); } #btnAct, #btnDrop { bottom: calc(84px + env(safe-area-inset-bottom)); } }
     @media (max-height: 500px) { #overlay { gap: 8px; padding: 8px; } h1 { font-size: 28px; } button { padding: 8px 24px; min-height: 40px; font-size: 18px; } #help { font-size: 12px; } }
   </style>
   <script src="/ddgd-menu.js"></script>
@@ -52,6 +53,8 @@
   <canvas id="game"></canvas>
   <button id="btnTorch" aria-label="Toggle torch">Torch</button>
   <button id="btnSprint" aria-label="Sprint (hold)">Run</button>
+  <button id="btnAct" aria-label="Use item, or shove with an empty hand">Shove</button>
+  <button id="btnDrop" class="off" aria-label="Drop or swap item">Drop</button>
   <div id="overlay">
     <h1 id="ovTitle">THE TUNNELS</h1>
     <p id="ovSub"></p>
@@ -75,7 +78,7 @@
       <button id="btnResetKeys" class="sec">Reset controls</button>
       <button id="btnBack" class="sec">Back</button>
     </div>
-    <p id="help">Move: WASD / arrows, or drag on touch. Aim: mouse (or move direction). Sprint: hold Shift (or Run). Torch: Space / F, or the Torch button. Pause: P. Find diary pages to learn what hunts you.</p>
+    <p id="help">Move: WASD / arrows, or drag on touch. Aim: mouse (or move direction). Sprint: hold Shift (or Run). Torch: Space / F, or the Torch button. Your free hand holds one item: E or click uses it (or shoves, when empty), Q drops or swaps. Pause: P. Find diary pages to learn what hunts you.</p>
   </div>
   <script type="module" src="game.js"></script>
   <script src="/ddgd-version.js" defer></script>

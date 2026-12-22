@@ -5,7 +5,7 @@ import { createSim, seededRng, dist } from '../../sim.js';
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
 export function loadData() {
-  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props'].map(n => [n, J(n)]));
+  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates'].map(n => [n, J(n)]));
   d.T = d.tunables; return d;
 }
 
@@ -17,11 +17,14 @@ export function route(sim, data, { goal, danger = () => 0, layer: fromLayer }) {
   const cost = new Float64Array(N * 2).fill(Infinity), prev = new Int32Array(N * 2).fill(-1);
   const li = names.indexOf(fromLayer ?? G.layer), start = li * N + Math.floor(G.p.y) * W + Math.floor(G.p.x);
   const buckets = [[start]]; cost[start] = 0;
-  const open = (l, x, y) => { const c = maps[names[l]]?.[y]?.[x]; return c !== undefined && c !== '#' && !data.hazards[c]; };
+  const hasKey = data.items[G.held]?.use === 'key', gate = c => data.gates[c]?.solid && !(data.gates[c].opens === 'plate' ? G.gateOpen : hasKey);
+  const open = (l, x, y) => { const c = maps[names[l]]?.[y]?.[x]; return c !== undefined && c !== '#' && !data.hazards[c] && !gate(c); };
+  const things = l => names[l] === G.layer ? G.objects : G.layers[names[l]]?.objects || [];
   const tileCost = (l, x, y) => {
     const c = maps[names[l]][y][x], f = data.floors[c]; let k = 1 + (f?.noise > 1 ? 1 : 0) + (f?.snap ? 2 : 0);
     if (l === 1) k += .4;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (data.hazards[maps[names[l]][y + dy]?.[x + dx]]) k += 1.5;
+    if (things(l).some(o => Math.abs(x + .5 - o.x) < o.def.w / 2 + .2 && Math.abs(y + .5 - o.y) < o.def.h / 2 + .2)) k += 5; // can be pushed, but go round if possible
     return k + danger(names[l], x + .5, y + .5);
   };
   for (let b = 0; b < buckets.length; b++) for (let qi = 0; buckets[b] && qi < buckets[b].length; qi++) {
@@ -42,7 +45,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
   let finished = false;
   const levels = data.levels, sim = createSim(data, { rng, emit: (t, v) => { if (trace) log.push([sim?.G.levelTime.toFixed(1), t, v?.t || v]); if (t === 'win') finished = true; } });
   const { G } = sim; G.battery = battery; sim.load(level); if (level === 0) G.battery = battery;
-  const care = policy === 'careful', res = { hits: 0 }; let path = null, planT = 0, stuckT = 0, lastPos = { x: 0, y: 0 }, aimT = 0, face = 0, minB = 100;
+  const care = policy === 'careful', res = { hits: 0 }; let solving = false; let path = null, planT = 0, stuckT = 0, actT = 0, lastPos = { x: 0, y: 0 }, aimT = 0, face = 0, minB = 100;
   const lightRule = c => c.def.traits.includes('freezeWhenLit') || c.def.traits.includes('fleeWhenLit');
   let t = 0, hp = G.hp;
   for (; t < maxSecs && G.state === 'play' && G.level === level && !finished; t += dt) {
@@ -53,14 +56,23 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       path = null;
       if (care && G.battery < 60 && G.layer === 'surf') { const r = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && G.items.some(i => i.kind === 'battery' && Math.floor(i.x) === x && Math.floor(i.y) === y) }); if (r && r.cost < 14) path = r.path; }
       path ??= route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && (G.layer === 'surf' ? G.map : G.layers.surf.map)[y][x] === 'E' })?.path;
+      if (!path && !(data.items[G.held]?.use === 'key')) { // locked in: fetch the key
+        const list = G.layer === 'surf' ? G.items : G.layers.surf.items;
+        path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && list.some(i => i.def?.use === 'key' && Math.floor(i.x) === x && Math.floor(i.y) === y) })?.path;
+      }
+      if (!path) { // a grate: push the crate as the level's `solve` step says
+        const st = (G.L.solve || [])[0], o = st && !G.gateOpen && G.objects.find(q => q.def.id === 'crate');
+        if (o) { const [vx, vy] = st.dir, bx = o.x - vx * .95, by = o.y - vy * .95; if (Math.hypot(bx - p.x, by - p.y) < .35 || solving) { solving = true; path = [{ layer: 'surf', x: p.x + vx, y: vy ? p.y + vy : o.y }, { layer: 'surf', x: p.x + vx, y: vy ? p.y + vy : o.y }]; planT = .05; }
+          else path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && Math.floor(bx) === x && Math.floor(by) === y })?.path.concat({ layer: 'surf', x: bx, y: by }); }
+      } else solving = false;
       if (!path) { res.stuck = 'no route to the exit'; break; }
     }
     // follow: aim for the furthest visible point of the path
-    while (path.length > 1 && path[0].layer === G.layer && Math.hypot(path[0].x - p.x, path[0].y - p.y) < .3) path.shift();
+    while (!solving && path.length > 1 && path[0].layer === G.layer && Math.hypot(path[0].x - p.x, path[0].y - p.y) < .3) path.shift();
     let k = 0; while (k + 1 < path.length && k < 4 && path[k + 1].layer === G.layer && safeLine(sim, data, p, path[k + 1])) k++;
     const wp = path[path[0].layer === G.layer ? k : 0], dx = wp.x - p.x, dy = wp.y - p.y, d = Math.hypot(dx, dy) || 1;
     let ix = dx / d, iy = dy / d; if (d < .12) ix = iy = 0;
-    if (dist(p, lastPos) < .02) stuckT += dt; else stuckT = 0; lastPos = { x: p.x, y: p.y };
+    if (dist(p, lastPos) < .01 && !G.pushing) stuckT += dt; else stuckT = 0; lastPos = { x: p.x, y: p.y };
     if (stuckT > .6) { const a = rng() * 6.28; ix = Math.cos(a); iy = Math.sin(a); if (stuckT > .9) { stuckT = 0; planT = 0; } }
     // torch
     let want = true, aimAt = null; const threat = near.find(n => n.d < 8 && (care ? lightRule(n.c) : true));
@@ -72,7 +84,17 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     const turn = Math.atan2(Math.sin(target - face), Math.cos(target - face)); face += Math.sign(turn) * Math.min(Math.abs(turn), 7 * dt);
     const chased = near.find(n => n.c.go && n.d < 3.2 && n.c.def.touch !== 'drain' && !(lightRule(n.c) && n.c.lit));
     const sprint = policy === 'rush' || (care && !!chased && G.stamina > 5);
-    sim.step(dt, { ix, iy, aim: face, sprint, torch: want !== G.torchOn });
+    // the free hand
+    let act = false, drop = false, aim = face; const foe = near.find(n => n.c.def.touch !== 'drain' && !(n.c.stun > 0) && !n.c.feed), use = data.items[G.held]?.use;
+    if (G.near?.def.use === 'key' && use !== 'key') drop = true;
+    if (care && (actT -= dt) <= 0) {
+      if (!G.held && foe && foe.d < 1.15 && !foe.c.def.heavy && !(foe.c.shoveCd > 0) && G.stamina >= T.shoveCost && !G.tired) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
+      else if (G.held === 's' && foe && foe.d < 3.5 && !(lightRule(foe.c) && foe.c.lit)) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
+      else if ((G.held === 'f' || G.held === 'm') && foe?.c.go && foe.d < 4) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
+      else if (use === 'drink' && G.fear > .5 && foe?.d < 6) act = true;
+      else if (use === 'breathe' && G.layer === 'under' && G.o2 < 30) act = true;
+    }
+    sim.step(dt, { ix, iy, aim, sprint, torch: want !== G.torchOn, act, drop, hold: false });
     if (G.hp < hp) res.hits++; if (G.level === level) { hp = G.hp; minB = Math.min(minB, G.battery); }
   }
   res.won = finished || G.level !== level; res.time = t; res.cause = res.won ? null : res.stuck || (G.state === 'dead' ? G.killer : 'time'); res.minBattery = minB; res.battery = G.battery; if (trace) res.log = log, res.at = [G.layer, G.p.x.toFixed(1), G.p.y.toFixed(1)];
@@ -81,6 +103,6 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
 function safeLine(sim, data, a, b) { // straight walk that also keeps clear of spikes and sharp rock
   const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 4);
   for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n;
-    for (const [ox, oy] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]]) { const c = sim.tile(x + ox, y + oy); if (c === undefined || c === '#' || data.hazards[c] || (sim.G.layer === 'surf' && data.floors[c]?.deep)) return false; } }
+    for (const [ox, oy] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]]) { const c = sim.tile(x + ox, y + oy); if (sim.tileSolid(c) && data.items[sim.G.held]?.use !== 'key' || c === undefined || c === '#' || data.hazards[c] || (sim.G.layer === 'surf' && data.floors[c]?.deep)) return false; } }
   return true;
 }

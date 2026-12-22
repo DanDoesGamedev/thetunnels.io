@@ -128,3 +128,17 @@ export function tickMusic(dt) {
   if (!ac || !music) return; musicT += dt;
   if (ac.currentTime >= music.next) { ping(music.cfg); music.next = ac.currentTime + rnd(...music.cfg.pingSecs); }
 }
+
+// ---- things you do with your free hand ----
+function burst(type, f0, f1, q, peak, a, d) { // filtered noise burst
+  if (!ac) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
+  f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+  n.connect(f); f.connect(g); g.connect(busSfx); env(g, t, a, peak, d); n.start(t, Math.random()); n.stop(t + a + d + .05);
+}
+function tone(type, f0, f1, peak, a, d, when = 0) { if (!ac) return; const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(g); g.connect(busSfx); env(g, t, a, peak, d); o.start(t); o.stop(t + a + d + .05); }
+export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16); tone('sine', 120, 45, .5 * k, .005, .18); }
+export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
+export function scrape(k = 1) { burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
+export function fizz() { burst('highpass', 2600, 4200, .7, .3, .03, .9); }
+export function door() { burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
+export function pickup() { tone('triangle', 520, 700, .16, .01, .1); tone('triangle', 780, 1040, .13, .01, .16, .08); }

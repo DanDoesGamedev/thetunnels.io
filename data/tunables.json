@@ -83,5 +83,17 @@
   "lightGlow": 0.5,
   "mothritSpeedVar": 0.45,
   "mothritFlit": 0.9,
-  "mothritCooldown": 1.4
+  "mothritCooldown": 1.4,
+  "reach": 0.6,
+  "grabReach": 0.45,
+  "shoveRange": 1.3,
+  "shoveArcDeg": 130,
+  "shoveCost": 25,
+  "shoveStunSecs": 1.3,
+  "shoveResistSecs": 5,
+  "shoveKnock": 7,
+  "shoveNoise": 0.45,
+  "throwSpeed": 10,
+  "throwRange": 6,
+  "alignAssist": 0.4
 }
