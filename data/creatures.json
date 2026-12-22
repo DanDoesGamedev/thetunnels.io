@@ -24,11 +24,12 @@
   "speed": 2.0,
   "traits": [
    "hearsNoise",
+   "followsTrail",
    "smellsBlood"
   ],
   "touch": "kill",
   "color": "#b0715a",
-  "rule": "Blind. Only moves while you move. Smells blood.",
+  "rule": "Blind. Comes to noise and tracks loud footsteps. Walk softly or stand still. Smells blood.",
   "sound": {
    "voice": "growl",
    "pitch": 70
