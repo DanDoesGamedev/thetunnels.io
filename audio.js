@@ -1,9 +1,9 @@
 // Synthesised audio (WebAudio). No files. Data: tunables.json, creatures.json[].sound, levels.json[].music.
 const KEY = 'tunnels.settings';
-export const settings = Object.assign({ master: 0.8, music: 0.6, sfx: 0.8, monsters: 0.8, mute: false },
-  JSON.parse(localStorage.getItem(KEY) || '{}'));
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage blocked: use defaults */ }
+export const settings = Object.assign({ master: 0.8, music: 0.6, sfx: 0.8, monsters: 0.8, mute: false }, saved);
 let ac, busMaster, busMusic, busSfx, busMon, noiseBuf, music = null, musicT = 0;
-export const saveSettings = () => { localStorage.setItem(KEY, JSON.stringify(settings)); applyVolumes(); };
+export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* not saved */ } applyVolumes(); };
 function applyVolumes() {
   if (!ac) return;
   const t = ac.currentTime;

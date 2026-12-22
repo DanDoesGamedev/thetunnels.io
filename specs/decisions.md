@@ -33,3 +33,5 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 - Touch/landscape: checked 390x844 and 844x390. Canvas HUD (meters) ignores safe-area insets, so a notch could clip it in landscape; touch aim is still move direction only.
 
 | 2026-12-15 | Retrying a level restores the battery you entered it with; pickups/diary pages/wall torches get an icon and a close-range label. Checked 390x844 touch, no sideways scroll | Dan: torch should refresh on restart; unlabelled wall torch confused him | |
+| 2026-12-22 | Rules moved to `sim.js` (no DOM, seedable), drawing to `render.js`; `game.js` is input, menus and presentation. `scripts/playtest.mjs` plays every level with a bot in `npm test` | The bot must play the real rules, not a copy (#35) | |
+| 2026-12-22 | Monsters sense and chase along passages (flow field), not through rock. Diving nudges you out of rock; surfacing tiles and air pockets glow and bubble | Monsters stuck on walls; Dan got stuck under water: diving at a pool edge wedged you, and The Deep Hollow had no way up | |
