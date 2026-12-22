@@ -7,7 +7,9 @@ const data = loadData(), runs = +process.argv[2] || 6, errors = [];
 const isExit = (sim) => (l, x, y) => l === 'surf' && (sim.G.layer === 'surf' ? sim.G.map : sim.G.layers.surf.map)[y][x] === 'E';
 data.levels.forEach((L, level) => {
   const sim = createSim(data); sim.load(level); const { G } = sim;
-  if (!route(sim, data, { goal: isExit(sim) })) errors.push(`${L.name}: no route from start to exit`);
+  const open = { solved: true, keys: true };
+  if (!route(sim, data, { goal: isExit(sim), ...open })) errors.push(`${L.name}: no route from start to exit`);
+  if (L.map.some(r => r.includes('d')) && !route(sim, data, { solved: true, goal: (l, x, y) => l === 'surf' && L.map[y][x] === 'k' })) errors.push(`${L.name}: the key cannot be reached without opening its door`);
   if (L.under) L.map.forEach((row, y) => [...row].forEach((ch, x) => {
     if (!data.floors[ch]?.deep) return;
     for (const [ox, oy] of [[.5, .5], [.05, .5], [.95, .5], [.5, .05], [.5, .95], [.05, .05], [.95, .95]]) {
@@ -17,7 +19,7 @@ data.levels.forEach((L, level) => {
       const at = { ...G.p }; let moved = false;
       for (const [ix, iy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { sim.step(1 / 30, { ix, iy }); if (Math.hypot(G.p.x - at.x, G.p.y - at.y) > .02) moved = true; }
       if (!moved) errors.push(`${L.name}: diving at (${x + ox},${y + oy}) wedges the player in rock`);
-      if (!route(sim, data, { goal: isExit(sim) })) errors.push(`${L.name}: diving at (${x},${y}) leaves no way to the exit`);
+      if (!route(sim, data, { goal: isExit(sim), ...open })) errors.push(`${L.name}: diving at (${x},${y}) leaves no way to the exit`);
     }
   }));
   let won = 0, time = 0;

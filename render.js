@@ -318,6 +318,13 @@ function draw(view) {
     ctx.fillStyle = '#e6e6e6b0'; ctx.fillText(view.actHint, hx + box + 8 * dpr, hy + 34 * dpr);
   }
   if (G.near) { ctx.font = `${13 * dpr}px system-ui`; ctx.textAlign = 'center'; const tx = `${view.dropKey}: swap for ${G.near.def.name}`, tw = ctx.measureText(tx).width + 14 * dpr; ctx.fillStyle = '#000c'; ctx.fillRect(cx - tw / 2, cy - s * .95, tw, 20 * dpr); ctx.fillStyle = '#f5e9c0'; ctx.fillText(tx, cx, cy - s * .95 + 14 * dpr); }
+  if (view.hintT > 0) { // advice, above the player's head
+    const fs = 14 * dpr, maxW = Math.min(W - 2 * pad, 320 * dpr); ctx.font = `${fs}px system-ui`; ctx.textAlign = 'center';
+    const lines = []; let cur = ''; for (const w of view.hint.split(' ')) { if (cur && ctx.measureText(cur + ' ' + w).width > maxW - 24 * dpr) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } lines.push(cur);
+    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 24 * dpr, h = lines.length * 19 * dpr + 14 * dpr, y = cy - s * 1.15 - h;
+    ctx.globalAlpha = Math.min(1, view.hintT * 2, (T.hintSecs - view.hintT) * 4 + .05); ctx.fillStyle = '#0b0d14ee'; ctx.fillRect(cx - bw / 2, y, bw, h); ctx.strokeStyle = T.accent; ctx.lineWidth = 1.5 * dpr; ctx.strokeRect(cx - bw / 2, y, bw, h);
+    ctx.fillStyle = '#f5e9c0'; lines.forEach((l, i) => ctx.fillText(l, cx, y + (21 + i * 19) * dpr)); ctx.globalAlpha = 1;
+  }
   if (view.bannerT > 0) {
     ctx.textAlign = 'center'; ctx.font = `${16 * dpr}px system-ui`;
     const words = view.banner.split(' '), lines = []; let cur = '';
