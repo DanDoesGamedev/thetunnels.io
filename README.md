@@ -90,3 +90,7 @@ The hub carousel shows 2-3 gameplay frames per live game, crossfading while its 
 | `clip` | Capture only this element (usually `canvas`) instead of the whole page |
 
 Without a `shots` block a live game falls back to a single `assets/games/<slug>.jpg` on the hub, or a plain colour.
+
+## Credits
+
+- Some sound effects in `assets/audio/` were made with ElevenLabs (elevenlabs.io) on a free plan: **non-commercial use only, credit required**. The list is in `data/audio.json`.

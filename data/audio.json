@@ -1,0 +1,18 @@
+{
+  "note": "Recorded sounds by name. Add a row and a file to replace a synthesised sound: step.<floor>, voice.<voice from creatures.json>, call, scrape. No row means it is synthesised.",
+  "credit": "Some sound effects made with ElevenLabs (elevenlabs.io)",
+  "sounds": {
+    "voice.weep": { "file": "assets/audio/weep.mp3", "vol": 0.6 },
+    "voice.growl": { "file": "assets/audio/growl.mp3", "vol": 0.45 },
+    "voice.flutter": { "file": "assets/audio/flutter.mp3", "vol": 0.7 },
+    "voice.hiss": { "file": "assets/audio/hiss.mp3", "vol": 0.28 },
+    "voice.click": { "file": "assets/audio/click.mp3", "vol": 0.75 },
+    "voice.rattle": { "file": "assets/audio/rattle.mp3", "vol": 1 },
+    "voice.tick": { "file": "assets/audio/tick.mp3", "vol": 0.9 },
+    "call": { "file": "assets/audio/call.mp3", "vol": 0.4 },
+    "step.stone": { "file": "assets/audio/step-stone.mp3", "vol": 0.35 },
+    "step.water": { "file": "assets/audio/step-water.mp3", "vol": 0.8 },
+    "step.twig": { "file": "assets/audio/twig.mp3", "vol": 0.9 },
+    "scrape": { "file": "assets/audio/scrape.mp3", "vol": 0.6 }
+  }
+}
