@@ -29,7 +29,6 @@
   "stepNoise": 0.35,
   "noiseEventSecs": 0.9,
   "noiseDecayPerSec": 1.4,
-  "alertNoiseRange": 7,
   "fearRange": 6,
   "fearRisePerSec": 0.9,
   "fearFallPerSec": 0.25,
@@ -97,5 +96,9 @@
   "throwRange": 6,
   "alignAssist": 0.4,
   "bandagesPerLevel": 1,
-  "bandageEvery": 1
+  "bandageEvery": 1,
+  "callCdSecs": 8,
+  "searchSecs": 7,
+  "ringSecs": 0.9,
+  "ringMinLoud": 0.55
 }

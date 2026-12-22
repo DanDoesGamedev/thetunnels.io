@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scene } from './lib/scene.mjs';
+import { dist } from '../sim.js';
 const room = (...rows) => ['############', ...rows.map(r => '#' + r.padEnd(10, '.') + '#'), '############'];
 
 test('one item at a time: pick up, swap, drop', () => {
@@ -61,4 +62,13 @@ test('a bandage heals a wound, stops the bleeding, and is not wasted when health
 test('bandage count follows the difficulty', () => {
   const map = room('S...b...n.', '..........'), count = t => { const s = scene(map); Object.assign(s.T, t); s.sim.load(0); return s.G.items.filter(i => i.ch === 'b').length; };
   assert.equal(count({}), 1); assert.equal(count({ bandagesPerLevel: 2 }), 2);
+});
+test('a hunting monster calls: hearers come, others wake and search, some never answer', () => {
+  const { G, run, log } = scene(['##############', '#S...X#..H..W#', '#.....#.....M#', '#............#', '#............#', '##############']); G.torchOn = false; const at = id => G.creatures.find(c => c.def.id === id), h = at('H'), w = at('W');
+  G.creatures.forEach(c => { if (c !== at('X')) c.stun = 0; }); run(.1); const call = log.find(e => e[0] === 'call'); assert.ok(call); assert.ok(G.rings.some(r => r.call));
+  assert.ok(h.target, 'the Hound heard it'); assert.ok(!at('M').search, 'Mothrit never answers'); assert.ok(dist(w, at('X')) > at('X').def.call || w.search || w.go);
+});
+test('a woken monster gives up after a while', () => {
+  const { G, run } = scene(['##############', '#S#.........X#', '#.#..........#', '#.#..........#', '##############']); const c = G.creatures[0]; c.search = { t: 2, x: 5.5, y: 2.5, f: null };
+  c.search.f = new Int16Array(14 * 5).fill(0); run(.5); assert.ok(c.search); run(2); assert.equal(c.search, null);
 });

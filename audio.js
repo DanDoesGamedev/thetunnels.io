@@ -142,3 +142,12 @@ export function scrape(k = 1) { burst('bandpass', 260, 170, 1.6, .5 * k, .05, .3
 export function fizz() { burst('highpass', 2600, 4200, .7, .3, .03, .9); }
 export function door() { burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
 export function pickup() { tone('triangle', 520, 700, .16, .01, .1); tone('triangle', 780, 1040, .13, .01, .16, .08); }
+// A call to the others: the monster's own voice, twice, with a long echo so it reads as "that one is telling them".
+export function monsterCall(snd, dx, dist, range) {
+  if (!ac) return; const near = range + 6, k = Math.max(.25, 1 - dist / near);
+  for (const [when, up] of [[0, 1.5], [.32, 1.9]]) {
+    const t = ac.currentTime + when, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), p = panner(dx / 6), d = ac.createDelay(1), fb = ac.createGain(), P = Math.min(900, Math.max(160, snd.pitch));
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(P * up, t); o.frequency.exponentialRampToValueAtTime(P * up * .55, t + .5); f.type = 'bandpass'; f.frequency.value = P * 2; f.Q.value = 1.2;
+    d.delayTime.value = .24; fb.gain.value = .35; o.connect(f); f.connect(g); g.connect(p); g.connect(d); d.connect(fb); fb.connect(d); fb.connect(p); p.connect(busMon); env(g, t, .04, .32 * k, .5); o.start(t); o.stop(t + .6); setTimeout(() => fb.disconnect(), 3000);
+  }
+}
