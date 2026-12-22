@@ -129,6 +129,7 @@ const ICONS = {
   stone(c, r) { c.fillStyle = '#9a968c'; c.beginPath(); c.ellipse(0, 0, r * .8, r * .6, .3, 0, 7); c.fill(); c.fillStyle = '#c7c3b8'; c.beginPath(); c.ellipse(-r * .2, -r * .18, r * .3, r * .16, .3, 0, 7); c.fill(); },
   flare(c, r) { c.rotate(-.6); c.fillStyle = '#c9402c'; c.fillRect(-r * .8, -r * .2, r * 1.3, r * .4); c.fillStyle = '#ffd27a'; c.beginPath(); c.arc(r * .65, 0, r * .28, 0, 7); c.fill(); },
   bait(c, r) { c.fillStyle = '#a8423c'; c.beginPath(); c.ellipse(-r * .15, 0, r * .6, r * .45, 0, 0, 7); c.fill(); c.fillStyle = '#ecdcc2'; c.fillRect(r * .3, -r * .1, r * .55, r * .2); c.beginPath(); c.arc(r * .85, -r * .12, r * .15, 0, 7); c.arc(r * .85, r * .12, r * .15, 0, 7); c.fill(); },
+  bandage(c, r) { c.fillStyle = '#efe6d2'; c.beginPath(); c.ellipse(0, 0, r * .7, r * .55, 0, 0, 7); c.fill(); c.strokeStyle = '#b9ab8c'; c.lineWidth = r * .1; c.beginPath(); c.ellipse(0, 0, r * .38, r * .28, 0, 0, 7); c.stroke(); c.fillStyle = '#c4232b'; c.fillRect(-r * .08, -r * .5, r * .16, r * .32); c.fillRect(-r * .16, -r * .42, r * .32, r * .16); },
   tonic(c, r) { c.fillStyle = '#8fd3a8'; c.beginPath(); c.arc(0, r * .25, r * .55, 0, 7); c.fill(); c.fillRect(-r * .18, -r * .7, r * .36, r * .6); c.fillStyle = '#7a5a34'; c.fillRect(-r * .22, -r * .9, r * .44, r * .25); },
   airsack(c, r) { c.fillStyle = '#9adcf0'; c.beginPath(); c.ellipse(0, r * .1, r * .7, r * .6, 0, 0, 7); c.fill(); c.fillStyle = '#5f8ea0'; c.fillRect(-r * .13, -r * .85, r * .26, r * .4); },
   key(c, r) { c.strokeStyle = '#d6a748'; c.lineWidth = r * .24; c.beginPath(); c.arc(-r * .45, 0, r * .32, 0, 7); c.moveTo(-r * .1, 0); c.lineTo(r * .8, 0); c.moveTo(r * .5, 0); c.lineTo(r * .5, r * .35); c.moveTo(r * .76, 0); c.lineTo(r * .76, r * .3); c.stroke(); }
@@ -150,6 +151,7 @@ function drawPlayer(view, x, y, s) {
   if (G.lost !== 'arm') { ctx.beginPath(); ctx.ellipse(s * .05, s * .24, s * .1, s * .06, 0, 0, 7); ctx.fill(); }
   ctx.beginPath(); ctx.ellipse(s * .05, -s * .24, s * .1, s * .06, 0, 0, 7); ctx.fill();
   if (G.hp < T.healthMax) { ctx.fillStyle = '#9b1118'; ctx.beginPath(); ctx.ellipse(-s * .04, G.lost === 'arm' ? s * .2 : -s * .02, s * .1, s * .08, 0, 0, 7); ctx.fill(); }
+  if (G.bandaged && G.hp >= T.healthMax) { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = s * .06; ctx.beginPath(); const by = G.bandaged === 'arm' ? s * .2 : -s * .02; ctx.moveTo(-s * .14, by - s * .06); ctx.lineTo(s * .08, by + s * .04); ctx.moveTo(-s * .12, by + s * .05); ctx.lineTo(s * .08, by - s * .05); ctx.stroke(); }
   if (G.graceT > 0 && Math.floor(now * 14) % 2) ctx.globalAlpha = .5;
   ctx.fillStyle = '#e9c9a0'; ctx.beginPath(); ctx.arc(s * .04, 0, s * .12, 0, 7); ctx.fill();
   ctx.fillStyle = '#f5c542'; ctx.fillRect(s * .16, s * .1, s * .22, s * .07); // torch in hand

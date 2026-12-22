@@ -54,3 +54,11 @@ test('tonic kills fear; air sack refills air under water only', () => {
   const { G, run } = scene(room('S.........', '..........')); G.fear = 1; G.held = 't'; run(.05, { act: true }); assert.equal(G.fear, 0);
   G.held = 'a'; run(.05, { act: true }); assert.equal(G.held, 'a'); G.layer = 'under'; G.o2 = 10; run(.05, { act: true }); assert.ok(G.o2 > 80); assert.equal(G.held, null);
 });
+test('a bandage heals a wound, stops the bleeding, and is not wasted when healthy', () => {
+  const { G, run, T } = scene(room('S.........', '..........')); G.held = 'b'; run(.05, { act: true }); assert.equal(G.held, 'b');
+  G.hp = 1; run(.1); assert.ok(G.blood.length > 0); run(.05, { act: true }); assert.equal(G.hp, T.healthMax); const n = G.blood.length; run(2); assert.equal(G.blood.length, n);
+});
+test('bandage count follows the difficulty', () => {
+  const map = room('S...b...n.', '..........'), count = t => { const s = scene(map); Object.assign(s.T, t); s.sim.load(0); return s.G.items.filter(i => i.ch === 'b').length; };
+  assert.equal(count({}), 1); assert.equal(count({ bandagesPerLevel: 2 }), 2);
+});

@@ -91,6 +91,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       if (!G.held && foe && foe.d < 1.15 && !foe.c.def.heavy && !(foe.c.shoveCd > 0) && G.stamina >= T.shoveCost && !G.tired) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
       else if (G.held === 's' && foe && foe.d < 3.5 && !(lightRule(foe.c) && foe.c.lit)) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
       else if ((G.held === 'f' || G.held === 'm') && foe?.c.go && foe.d < 4) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
+      else if (use === 'heal' && G.hp < T.healthMax) act = true;
       else if (use === 'drink' && G.fear > .5 && foe?.d < 6) act = true;
       else if (use === 'breathe' && G.layer === 'under' && G.o2 < 30) act = true;
     }
