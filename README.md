@@ -2,7 +2,7 @@
 
 A torch with a dying battery. Every creature is a puzzle with one or two rules. Diary pages teach them.
 
-**Play:** https://dandoesgamedev.github.io/thetunnels/
+**Play:** https://dandoesgamedev.github.io/thetunnels.io/
 
 | Creature | Rule |
 |---|---|
@@ -39,7 +39,7 @@ The hub ([dandoesgamedev.github.io](https://dandoesgamedev.github.io/)) lists th
 | `tag` | yes | Short line under the card, e.g. `Walker puzzle · browser` |
 | `detail` | yes | One sentence, max 140 characters |
 | `status` | yes | `live`, `wip` or `hidden` |
-| `version` | yes | e.g. `"1.0"` (no leading v). Shown as tiny `Title v1.0` text bottom-right while playing. Convention: `0.1` new, `0.2` in development, `1.0` live |
+| `version` | yes | e.g. `"1.0"` (no leading v). Shown as tiny `Title v1.0` text bottom-right while playing. Convention: `0.1` new, `0.2` in development. **`live` requires `1.0` or above** (validator fails otherwise) |
 | `order` | no | Lower numbers come first (default 100) |
 | `url` | no | Play link if not this repo's Pages URL (e.g. itch.io) |
 
@@ -49,16 +49,16 @@ The hub ([dandoesgamedev.github.io](https://dandoesgamedev.github.io/)) lists th
 
 If it covers something of yours:
 
-- **Fixed element in the corner** (e.g. a Quit button): `:root { --ddgd-version-bottom: 40px; }`
+- **Fixed element in the corner**: `:root { --ddgd-version-bottom: 40px; }`
 - **Bottom bar that changes height**: add `data-ddgd-bottom-bar` to it; the badge stays above it
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `index.html` | Page shell with the **Quit** button back to the hub |
+| `index.html` | Page shell; loads the hub pause menu (Resume / Settings / Return to title / Quit) |
 | `game.js` | Entry point |
-| `specs/design.md` | Design plan: loop, rules, data schemas, MVP, roadmap (template to fill in) |
+| `specs/design.md` | Design plan: loop, rules, data schemas, roadmap |
 | `specs/decisions.md` | Append-only decisions log |
 | `.github/ISSUE_TEMPLATE/` | **Epic** (one per game) and **Feature** (one thing per issue) |
 | `data/` | Content as JSON (cards, units, levels) and `tunables.json` for feel constants |
