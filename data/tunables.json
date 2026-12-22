@@ -95,5 +95,7 @@
   "shoveNoise": 0.45,
   "throwSpeed": 10,
   "throwRange": 6,
-  "alignAssist": 0.4
+  "alignAssist": 0.4,
+  "bandagesPerLevel": 1,
+  "bandageEvery": 1
 }

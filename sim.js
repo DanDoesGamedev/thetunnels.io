@@ -84,11 +84,14 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (def.segments) c.segs = Array.from({ length: def.segments }, () => ({ x, y }));
     return c;
   }
+  let bandages = 0; // 'b' is a level's bandage, 'n' an extra one some difficulties add. T.bandageEvery: 2 = only every other level
+  function keepBandage(ch) { return bandages < (T.bandagesPerLevel ?? 1) && (ch === 'b' ? G.level % (T.bandageEvery ?? 1) === 0 : (T.bandagesPerLevel ?? 1) > 1) && !!++bandages; }
   function readMap(rows, diaryLines) { // map text -> grid + things standing on it
     const map = rows.map(r => [...r]), creatures = [], items = [], objects = []; let di = 0, start = null;
     rows.forEach((row, y) => [...row].forEach((c, x) => {
       const cx = x + .5, cy = y + .5;
       if (c === 'S') start = [cx, cy];
+      else if (c === 'b' || c === 'n') { if (keepBandage(c)) items.push({ kind: 'item', ch: 'b', def: itemDefs.b, x: cx, y: cy }); }
       else if (c === 'B') items.push({ kind: 'battery', x: cx, y: cy });
       else if (c === 'D') { const dl = diaryLines[di++ % Math.max(diaryLines.length, 1)]; items.push({ kind: 'diary', x: cx, y: cy, text: dl?.text || '...', creature: dl?.creature }); }
       else if (defById[c]) creatures.push(mkCreature(defById[c], cx, cy));
@@ -99,16 +102,16 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     return { map, creatures, items, objects, start };
   }
   function load(n, retry = false) {
-    const L = levels[n], surf = readMap(L.map, diary.filter(d => d.level === n));
+    G.level = n; bandages = 0; const L = levels[n], surf = readMap(L.map, diary.filter(d => d.level === n));
     Object.assign(G, {
       state: 'play', level: n, L, layer: 'surf', layers: { surf: null, under: null }, p: { x: surf.start[0], y: surf.start[1] }, startPos: surf.start,
       map: surf.map, creatures: surf.creatures, items: surf.items, objects: surf.objects, shots: [], flares: [], grab: null, gateOpen: false, calmT: 0, near: null, timed: (L.timed || []).map(t => ({ ...t })),
-      events: [], remains: [], blood: [], bloodT: 0, hp: T.healthMax, lost: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0,
+      events: [], remains: [], blood: [], bloodT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0,
       stamina: T.staminaMax, tired: false, sprinting: false, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0,
       torchOn: true, torchDim: 0, face: 0, levelTime: 0, deathNote: '',
     });
     if (L.under) { const u = readMap(L.under, []); G.layers.under = { map: u.map, creatures: u.creatures, items: u.items, objects: u.objects }; }
-    if (n === 0) { G.battery = T.batteryMax; G.found = 0; }
+    if (n === 0 && !retry) { G.battery = T.batteryMax; G.found = 0; G.held = null; }
     if (G.held && itemDefs[G.held].use === 'key') G.held = null; // keys belong to their level
     if (retry) { G.battery = G.startBattery; G.held = G.startHeld; } else { G.startBattery = G.battery; G.startHeld = G.held; } // retry with the torch charge and item you started with
     mapChanged(); emit('level', { level: n, L }); if (n > 0) emit('chat', 'You patch yourself up.');
@@ -142,7 +145,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (G.hp <= 0) return die(kind === 'env' ? src.h.death : `The ${src.def.name}. ${src.def.rule}`, kind === 'env' ? src.h.name : src.def.id);
     emitNoise(G.p.x, G.p.y, T.hazardNoise);
     if (kind === 'creature') {
-      G.lost = ['arm', 'leg', 'chunk'][Math.floor(rng() * 3)];
+      G.bandaged = null; G.lost = ['arm', 'leg', 'chunk'][Math.floor(rng() * 3)];
       G.remains.push({ x: G.p.x, y: G.p.y, left: T.devourSecs, kind: G.lost, eaters: 0 });
       emit('limb', G.lost); emit('chat', G.lost === 'arm' ? 'AAGH! My arm!' : G.lost === 'leg' ? 'My leg!! It took my leg!' : 'It tore a chunk out of me!');
     } else {
@@ -219,6 +222,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
       const reach = Math.max(1.2, Math.min(T.throwRange, aimDist ?? T.throwRange));
       G.shots.push({ ch, def: it, x: G.p.x, y: G.p.y, vx: Math.cos(G.face) * T.throwSpeed, vy: Math.sin(G.face) * T.throwSpeed, left: reach, spin: 0 }); emit('throw', it);
     } else if (it.use === 'drink') { G.calmT = it.calmSecs; G.fear = 0; G.stamina = T.staminaMax; G.tired = false; emit('drink'); emit('chat', 'Slow breaths. I can do this.'); }
+    else if (it.use === 'heal') { if (G.hp >= T.healthMax) { emit('chat', "I'm not hurt. Better keep it."); return; } G.hp = Math.min(T.healthMax, G.hp + it.heal); G.bandaged = G.lost || 'cut'; emit('heal'); emit('chat', 'That stops the bleeding.'); }
     else if (it.use === 'breathe') { if (!swimming) { emit('chat', 'Better save it for the water.'); return; } G.o2 = Math.min(T.o2Max, G.o2 + it.air); emit('drink'); emit('chat', 'Air!'); }
     else { used = false; emit('chat', it.use === 'key' ? 'This needs a door.' : 'Not now.'); }
     if (used) { G.held = null; G.used = (G.used || 0) + 1; }
