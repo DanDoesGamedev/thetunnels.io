@@ -4,7 +4,7 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 1.0 | weekend | solo | Vanilla JS + canvas | Darkwood |
+| live 1.3 | weekend | solo | Vanilla JS + canvas | Darkwood |
 
 **Kill if:** every creature is beaten by "keep the torch on it".
 
@@ -14,71 +14,62 @@
 
 ```mermaid
 flowchart LR
-  A[Start] --> B[Player acts] --> C[Game reacts] --> D{Win or lose?}
-  D -- no --> B
-  D -- yes --> E[Score / restart]
+  A[Enter tunnel] --> B[Listen, look, read a page] --> C[Work out each rule] --> D{Reach the exit?}
+  D -- hit once --> E[Bleeding: bandage or run] --> B
+  D -- hit twice --> F[Dead: retry level] --> A
+  D -- yes --> G[Next tunnel, same torch charge] --> A
 ```
 
-- **Hook:** the one rule that makes this different
-- **Fail state:** how you lose
-- **Win state:** how you win
+- **Hook:** the torch helps against some monsters and draws others, and it is running out
+- **Fail state:** a second hit
+- **Win state:** out of level 9; then Endless, where the score is depth
 
 ## 2. Rules
 
-### Turn / frame
-- Bullet per rule. Short.
+### Every frame
+- One free hand, one held item; the other hand has the torch
+- Sprinting and loud floors make noise; noise pulls hearers and leaves a trail
+- Seeing a monster raises fear; fear is what the Dread follows
+- First hit takes a limb and a bite of time (the pack eats); you bleed until bandaged or out
+- Exits are gated: key and door, crate on a plate, or something heavy in the way
 
 ### Edge cases
-- What happens when two rules collide
+- Mixed monsters take every trait of both parents; conflicting traits are refused by `data/traits.json`
+- Something wedged: Restart level in the menu (in Endless, End this run)
+- Monsters follow passages, never rock; surfacing never drops you inside a wall
 
 ## 3. Content as data
 
-Everything the player meets is a row in `data/*.json`. Logic reads rows; it never hard-codes them.
-
-| File | One row is | Key fields |
-|---|---|---|
-| `data/things.json` | one thing | `id`, `name`, ... |
-
-```json
-{ "id": "example", "name": "Example" }
-```
-
-### Tunables (`data/tunables.json`)
-
-| Key | Meaning | Start value |
-|---|---|---|
-| `example_speed` | how fast things move | 1.0 |
+| File | One row is |
+|---|---|
+| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `hints`, `solve` (for the bot) |
+| `creatures.json`, `traits.json` | a monster; which traits conflict |
+| `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates |
+| `floors.json`, `hazards.json`, `props.json` | tile types |
+| `diary.json`, `help.json` | a page; a How to play card |
+| `difficulty.json`, `balance.json` | a preset (overrides of tunables); what the difficulty tests must find |
+| `generator.json` | where each monster may appear in a generated level |
+| `audio.json` | a recorded sound or a caption |
+| `tunables.json` | feel constants |
 
 ## 4. Screens
 
 ```mermaid
 flowchart LR
-  T[Title] --> P[Play] --> R[Result] --> T
+  T[Title: Play, Continue, Endless, difficulty] --> P[Play] --> R[Results] --> T
+  P <--> M[Hub pause menu: settings, help, library, restart] 
 ```
 
-## 5. MVP (first build)
+## 5. Balance targets (`data/balance.json`, checked in CI)
 
-- [ ] Smallest playable thing
-- [ ] ...
+- A careful person wins each level at least 60% (Easy), 40% (Normal), 15% (Hard) of the time
+- "Keep the torch on it" alone, and sprinting alone, must each lose most levels
+- Each preset costs at least 1.2x the hits of the one below
 
-## 6. Roadmap
+## 6. Open questions
 
-One issue = one thing. Order is a suggestion.
-
-| # | Issue | Status |
-|---|---|---|
-| | MVP | Active |
-
-## 7. Inspiration
-
-From the source notes (brain `projects/gamedev/`). Short quotes only.
-
-- **Note:** `note.md` — what it adds
-- **Prior art:** games that do something similar, and what to take or avoid
-
-## 8. Open questions
-
-- [ ] Question → who/what decides it (playtest, Dan, data)
+- [ ] Does it sound right? Nobody has checked the audio by ear (#47)
+- [ ] Seven sounds are still synthesised (#14)
 
 ---
 

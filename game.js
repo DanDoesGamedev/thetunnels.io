@@ -20,9 +20,15 @@ const { creatures: creatureDefs, floors, hazards, props, items: itemDefs, object
 
 // ---- what the player sees and hears beyond the rules ----
 const view = { hint: '', hintT: 0, now: 0, banner: '', bannerT: 0, chat: [], ecg: [], beatPulse: 0, breathPhase: 0, breathAmp: .02, stick: null, gibs: [], nofog: Q.has('nofog') };
-view.opts = Object.assign({ touchAim: true, hints: true }, store.get('options', {})); // settings that change how the game shows or controls
+const calmer = matchMedia('(prefers-reduced-motion: reduce)').matches; view.shake = 0; view.caps = [];
+view.opts = Object.assign({ touchAim: true, hints: true, brightness: 0, hud: 1, shake: !calmer, calm: calmer, captions: false }, store.get('options', {})); // settings that change how the game shows or controls
+let lastLevel = 0;
 const say = (t, s = T.bannerSecs) => { view.banner = t; view.bannerT = s; };
 const chatSay = t => { view.chat.push({ t, age: 0 }); if (view.chat.length > 5) view.chat.shift(); };
+function caption(name, dx, dist, range) { // sounds as text, with an arrow to where they came from
+  const text = data.audio.captions[name]; if (!view.opts.captions || !text || dist > range) return;
+  view.caps = view.caps.filter(c => c.text !== text).slice(-2); view.caps.push({ text: dx < -1 ? `◀ ${text}` : dx > 1 ? `${text} ▶` : text, age: 0 });
+}
 const lib = Object.assign({ seen: {}, read: {}, env: {} }, store.get('library', {}));
 const saveLib = () => store.set('library', lib);
 
@@ -31,11 +37,12 @@ const on = {
   chat: chatSay,
   texture: () => R.buildTexture(),
   step: floor => A.footstep(floor),
-  hurt: () => { A.hurt(); for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
+  torch: on => A.click(on),
+  hurt: () => { A.hurt(); view.shake = 1; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
-  voice: ({ c, alert }) => A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange, !!alert),
-  call: ({ c, woken }) => { A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(woken > 1 ? 'It called the others...' : 'Something answered it...'); },
-  level: ({ level, L }) => { hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); say(G.endless ? `Depth ${level + 1}: ${L.name}` : L.name, 3); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  voice: ({ c, alert }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange, !!alert); },
+  call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(woken > 1 ? 'It called the others...' : 'Something answered it...'); },
+  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); say(G.endless ? `Depth ${level + 1}: ${L.name}` : L.name, 3); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(),
@@ -257,6 +264,9 @@ function showHints(dt) { // levels.json `hints`: a line of advice when you first
 }
 function present(dt) {
   showHints(dt);
+  view.shake = Math.max(0, view.shake - dt / T.shakeSecs); view.caps = view.caps.filter(c => (c.age += dt) < T.captionSecs);
+  A.tickAmbience(dt, T.ambience, G.layer === 'under');
+  const low = G.battery < T.batteryWarnAt; if (low && !view.lowT) { A.lowBattery(); chatSay(G.battery > 0 ? 'The torch is dying...' : 'The torch is dead.'); } view.lowT = low;
   const wounded = G.hp < T.healthMax;
   view.beatPulse = Math.max(0, view.beatPulse - dt * 2.2); if (view.bannerT > 0) view.bannerT -= dt;
   view.chat = view.chat.filter(c => (c.age += dt) < T.chatSecs);
@@ -306,15 +316,17 @@ let last = performance.now();
 function frame(t) {
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t;
   if (state === 'play') { view.now += dt; sim.step(dt, readInput()); present(dt); }
-  view.stick = stick; view.aimStick = aimStick; handUi(); R.draw(view);
+  view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; handUi(); R.draw(view);
   requestAnimationFrame(frame);
 }
 sim.load(0); view.chat = []; setState('title'); requestAnimationFrame(frame);
 window.__tunnels = { sim, G, data, view, get state() { return state; }, get panic() { return panic; } };
 
+// a wedged boulder or crate must never end a run: start the level again (Endless has one life, so there it ends the run)
+const restartLevel = () => { if (G.endless) { G.deathNote = 'You sat down in the dark and gave up.'; setState('dead'); } else sim.load(G.level, true); };
 window.DDGDMenu?.setup({
   playing: () => state === 'play',
   onPause: letGo,
   // the game's own settings screen sits on its pause card
-  settings: [['Sound and controls', 'settings'], ['How to play', 'help'], ['Library', 'library']].map(([label, name]) => ({ label: () => label, close: true, click: () => { setState('pause'); showPanel(name); } })),
+  settings: [['Sound, screen and controls', 'settings'], ['How to play', 'help'], ['Library', 'library']].map(([label, name]) => ({ label: () => label, close: true, click: () => { setState('pause'); showPanel(name); } })).concat({ label: () => (G.endless ? 'End this run' : 'Restart level'), close: true, click: restartLevel }),
 });

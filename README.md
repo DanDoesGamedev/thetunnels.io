@@ -17,14 +17,29 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Dread | Only finds you when you are scared |
 | Patience | Arrives as time passes |
 | Bloodgill | Amphibious; hunts the bleeding |
+| Lamplicker | Mothrit + Wick |
+| Mourner | Weeper + Gloom |
 
-Controls (remappable in Settings): WASD/arrows (or drag on touch), mouse aim, Shift/Run to sprint, Space/F or Torch button for the light, P to pause. Meters: battery, noise, fear, stamina, health (ECG), air underwater. Pause menu has a monster and environment library.
+**Modes:** nine story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+
+
+| Action | Keys (remappable) | Touch |
+|---|---|---|
+| Walk | WASD / arrows | Drag on the left half |
+| Aim the torch | Mouse | Drag on the right half |
+| Torch on/off | Space / F | Torch |
+| Sprint | Shift | Run |
+| Use item, shove, drag | E / click | Round action button |
+| Drop or swap | Q | Drop |
+| Pause | P / Esc | ☰ |
+
+Settings: volumes, brightness, text size, shake, reduced flashing, captions, hints, controls.
 
 ## Develop
 
 - Static, no build step. Serve the folder (e.g. `npx serve .`) and open `index.html`.
 - Content lives in `data/*.json` (levels, creatures, floors, hazards, props, diary, tunables).
-- Checks: `npm test` (balance, level checks, and a bot that plays every level) and `node scripts/validate-manifest.mjs`.
+- Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level; `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
 - Design: `specs/design.md`. Choices: `specs/decisions.md` (append-only).
 
 ## Hub integration
@@ -60,6 +75,9 @@ If it covers something of yours:
 | `game.js` | Entry point: input, menus, sound and presentation |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `render.js` | All canvas drawing |
+| `audio.js` | Recorded sounds from `data/audio.json`, synthesised when there is no file |
+| `content.js` | Prepares the data: creature mixes, difficulty presets |
+| `gen.js`, `route.js`, `mapkit.js` | Level generator, route finding, map building blocks |
 | `specs/design.md` | Design plan: loop, rules, data schemas, roadmap |
 | `specs/decisions.md` | Append-only decisions log |
 | `.github/ISSUE_TEMPLATE/` | **Epic** (one per game) and **Feature** (one thing per issue) |

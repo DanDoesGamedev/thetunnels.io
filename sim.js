@@ -112,6 +112,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     load(Math.min(levels.length - 1, Math.max(0, s.level | 0)), false, true);
   }
   function load(n, retry = false, keep = false) {
+    const wasHurt = G.hp < T.healthMax && !retry && !keep;
     G.level = n; bandages = 0; const L = retry && G.L ? G.L : levelAt(n);
     for (const c of L.creatures || []) defById[c.id] = c; // mixes made for this level only
     const surf = readMap(L.map, source ? [diary[Math.floor(rng() * diary.length)]] : diary.filter(d => d.level === n));
@@ -127,7 +128,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (G.held && itemDefs[G.held].use === 'key') G.held = null; // keys belong to their level
     if (retry) { G.battery = G.startBattery; G.held = G.startHeld; } else { G.startBattery = G.battery; G.startHeld = G.held; } // retry with the torch charge and item you started with
     if (retry) G.run.pages = G.startRun.pages; G.startRun = { ...G.run };
-    mapChanged(); emit('level', { level: n, L }); if (n > 0) emit('chat', 'You patch yourself up.');
+    mapChanged(); emit('level', { level: n, L }); if (wasHurt && n > 0) emit('chat', 'You patch yourself up.');
   }
   function switchLayer(to) {
     G.layers[G.layer] = { map: G.map, creatures: G.creatures, items: G.items, objects: G.objects };
