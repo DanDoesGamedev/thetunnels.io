@@ -106,5 +106,13 @@
   "trailSecs": 7,
   "trailReach": 2.4,
   "limbFlySecs": 0.55,
-  "touchAimHoldSecs": 1.2
+  "touchAimHoldSecs": 1.2,
+  "brightnessMax": 0.14,
+  "beamWarmth": 0.16,
+  "dustPerTile": 1,
+  "shakePx": 9,
+  "shakeSecs": 0.35,
+  "batteryWarnAt": 20,
+  "captionSecs": 2.2,
+  "ambience": { "level": 0.05, "dripSecs": [3, 11], "underMuffleHz": 520 }
 }

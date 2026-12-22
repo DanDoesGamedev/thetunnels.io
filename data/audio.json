@@ -1,6 +1,7 @@
 {
   "note": "Recorded sounds by name. Add a row and a file to replace a synthesised sound: step.<floor>, voice.<voice from creatures.json>, call, scrape. No row means it is synthesised.",
   "credit": "Some sound effects made with ElevenLabs (elevenlabs.io)",
+  "captions": { "weep": "weeping", "growl": "growling", "flutter": "wings fluttering", "hiss": "hissing", "click": "clicking", "rattle": "rattling", "tick": "ticking", "drone": "a low drone", "whisper": "whispering", "whine": "a thin whine", "call": "a call to the others", "answer": "something answers" },
   "sounds": {
     "voice.weep": { "file": "assets/audio/weep.mp3", "vol": 0.6 },
     "voice.growl": { "file": "assets/audio/growl.mp3", "vol": 0.45 },
@@ -8,6 +9,8 @@
     "voice.hiss": { "file": "assets/audio/hiss.mp3", "vol": 0.28 },
     "voice.click": { "file": "assets/audio/click.mp3", "vol": 0.75 },
     "voice.rattle": { "file": "assets/audio/rattle.mp3", "vol": 1 },
+    "voice.whine": { "file": "assets/audio/whine.mp3", "vol": 0.45 },
+    "voice.whisper": { "file": "assets/audio/whisper.mp3", "vol": 0.4 },
     "voice.tick": { "file": "assets/audio/tick.mp3", "vol": 0.9 },
     "call": { "file": "assets/audio/call.mp3", "vol": 0.4 },
     "step.stone": { "file": "assets/audio/step-stone.mp3", "vol": 0.35 },

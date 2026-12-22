@@ -29,6 +29,8 @@ function buildTexture() {
       t.fillStyle = U ? (i % 2 ? 'rgba(150,210,255,.12)' : 'rgba(0,0,0,.25)') : i % 3 === 0 ? 'rgba(0,0,0,.25)' : i % 3 === 1 ? 'rgba(160,140,110,.28)' : 'rgba(70,55,40,.4)';
       t.beginPath(); t.ellipse(px + a * TS, py + b * TS, r * 1.4, r, a * 6, 0, 7); t.fill();
     }
+    if (exit) for (let i = 0; i < 4; i++) { t.fillStyle = `hsl(136 ${26 + i * 4}% ${24 + i * 9}%)`; t.fillRect(px + 3 + i * 3, py + 3 + i * 7, TS - 6 - i * 6, 6); } // steps up towards the light
+    if (!U && wall(x, y - 1)) { const sh = t.createLinearGradient(0, py, 0, py + TS * .7); sh.addColorStop(0, 'rgba(0,0,0,.55)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); t.fillStyle = sh; t.fillRect(px, py, TS, TS * .7); } // rock overhead throws a shadow
     const hz = hazards[G.map[y][x]];
     if (hz?.kind === 'floor') { t.fillStyle = hz.color; for (let i = 0; i < 5; i++) { const sx2 = px + 4 + (i % 3) * 10 + (i > 2 ? 5 : 0), sy2 = py + 8 + (i > 2 ? 14 : 0); t.beginPath(); t.moveTo(sx2 - 4, sy2 + 8); t.lineTo(sx2, sy2 - 5); t.lineTo(sx2 + 4, sy2 + 8); t.fill(); } }
     if (U && 'xo'.includes(G.map[y][x])) { // way up: shaft of daylight; air pocket: ring of bubbles
@@ -152,7 +154,7 @@ function drawPlayer(view, x, y, s) {
   const hurt = G.hp < T.healthMax, limp = hurt && G.lost === 'leg', walking = G.noise > .1, gait = Math.sin(now * (limp ? 6 : 10) * (G.sprinting ? 1.4 : 1)), swing = walking ? gait * s * .13 : 0, skin = '#d8d2c4', blood = '#9b1118';
   const blob = (bx, by, rx, ry, col, rot = 0) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, rot, 0, 7); ctx.fill(); };
   ctx.save(); ctx.translate(x, y - (walking ? Math.abs(gait) * s * (limp ? .06 : .03) : 0)); ctx.rotate(G.face + (limp && walking ? gait * .16 : 0)); // a limp rolls the whole body
-  if (G.graceT > 0 && Math.floor(now * 14) % 2) ctx.globalAlpha = .5;
+  if (G.graceT > 0 && (view.opts.calm || Math.floor(now * 14) % 2)) ctx.globalAlpha = .5;
   blob(swing, s * .11, s * .13, s * .07, '#6b675e');
   if (limp) { blob(-s * .28, -s * .15, s * .15, s * .065, '#6b675e', .45); blob(-s * .19, -s * .1, s * .07, s * .06, blood); } // the ruined leg drags behind
   else blob(-swing, -s * .11, s * .13, s * .07, '#6b675e');
@@ -181,12 +183,14 @@ function draw(view) {
   now = view.now;
   ctx.fillStyle = T.background; ctx.fillRect(0, 0, W, H);
   if (!G.map) return;
+  const calm = view.opts.calm, u = Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / dpr / 330)) * dpr, shake = view.opts.shake ? view.shake * view.shake * T.shakePx * dpr : 0; // u: one HUD pixel
+  ctx.save(); if (shake) ctx.translate(Math.sin(now * 71) * shake, Math.cos(now * 57) * shake);
   const s = scale, ox = W / 2 - G.p.x * s, oy = H / 2 - G.p.y * s;
   const sx = x => x * s + ox, sy = y => y * s + oy;
   ctx.drawImage(tex, sx(0), sy(0), G.map[0].length * s, G.map.length * s);
   const tag = (x, y, text) => { // small label so pickups and props explain themselves when you get close
     if (Math.hypot(x - G.p.x, y - G.p.y) > 3) return;
-    ctx.font = `${11 * dpr}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#f5e9c0'; ctx.fillText(text, sx(x), sy(y) - s * .3);
+    ctx.font = `${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#f5e9c0'; ctx.fillText(text, sx(x), sy(y) - s * .3);
   };
   for (const it of G.items) {
     const r = s * .18, X = sx(it.x), Y = sy(it.y);
@@ -218,9 +222,9 @@ function draw(view) {
   }
   // fog: darken everything, then cut out ambient glow + raycast torch cone
   fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
-  fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha})`; fctx.fillRect(0, 0, W, H);
+  fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha - view.opts.brightness * T.brightnessMax})`; fctx.fillRect(0, 0, W, H);
   fctx.globalCompositeOperation = 'destination-out';
-  const cx = W / 2, cy = H / 2;
+  const cx = W / 2, cy = H / 2; let beam = null, beamR = 0;
   let g = fctx.createRadialGradient(cx, cy, 0, cx, cy, T.ambientRadius * (1 - G.torchDim * .5) * s);
   g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   fctx.fillStyle = g; fctx.beginPath(); fctx.arc(cx, cy, T.ambientRadius * s, 0, 7); fctx.fill();
@@ -241,20 +245,29 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   if (G.torchOn && G.battery > 0) {
-    const flicker = G.battery < 20 ? .5 + .5 * Math.sin(now * 40) * Math.random() : 1;
+    const flicker = G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1;
     const reach = T.coneRange * (1 - G.torchDim) * (.55 + .45 * Math.min(1, G.battery / 30));
     g = fctx.createRadialGradient(cx, cy, 0, cx, cy, reach * s);
     g.addColorStop(0, `rgba(0,0,0,${flicker})`); g.addColorStop(.7, `rgba(0,0,0,${flicker*.85})`); g.addColorStop(1, 'rgba(0,0,0,0)');
-    fctx.fillStyle = g; fctx.beginPath(); fctx.moveTo(cx, cy);
+    fctx.fillStyle = g; const cone = beam = new Path2D(); beamR = reach * s; cone.moveTo(cx, cy);
     const N = 48, h = sim.coneHalf();
     for (let i = 0; i <= N; i++) {
       const a = G.face - h + 2 * h * i / N, ux = Math.cos(a), uy = Math.sin(a);
       let d = 0.2; while (d < reach && !sim.opaque(G.p.x + ux * d, G.p.y + uy * d)) d += .1;
-      fctx.lineTo(cx + ux * d * s, cy + uy * d * s);
+      cone.lineTo(cx + ux * d * s, cy + uy * d * s);
     }
-    fctx.closePath(); fctx.fill();
+    cone.closePath(); fctx.fill(cone);
   }
   if (!view.nofog) ctx.drawImage(fog, 0, 0);
+  if (beam) { // warm light and drifting dust inside the beam
+    const under = G.layer === 'under', tint = under ? '120,200,255' : '255,196,110', w = ctx.createRadialGradient(cx, cy, 0, cx, cy, beamR); w.addColorStop(0, `rgba(${tint},${T.beamWarmth})`); w.addColorStop(1, `rgba(${tint},0)`);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = w; ctx.fill(beam); ctx.clip(beam); const n = Math.ceil(beamR / s);
+    for (let ty = Math.floor(G.p.y) - n; ty <= G.p.y + n; ty++) for (let tx = Math.floor(G.p.x) - n; tx <= G.p.x + n; tx++) for (let i = 0; i < T.dustPerTile; i++) {
+      const x = tx + (hash(tx, ty, i + 200) + now * .03 * (hash(tx, ty, i + 210) + .3)) % 1, y = ty + (hash(tx, ty, i + 220) + Math.sin(now * .4 + tx) * .12 + 1) % 1, d = Math.hypot(x - G.p.x, y - G.p.y) * s; if (d > beamR || d < s * .5) continue;
+      ctx.fillStyle = `rgba(${tint},${.5 * (1 - d / beamR) * (.4 + .6 * hash(tx, ty, i + 230))})`; ctx.beginPath(); ctx.arc(sx(x), sy(y), s * (.012 + .016 * hash(tx, ty, i + 240)), 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
   if (G.layer === 'under') for (const m of waterMarks()) { // bubbles rise from both, so they read in the dark
     const col = m.ch === 'x' ? '225,245,255' : '120,210,255';
     for (let i = 0; i < 5; i++) { const k = (now * .5 + hash(m.x * 2, m.y * 2, i)) % 1; ctx.strokeStyle = `rgba(${col},${.8 * (1 - k)})`; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(sx(m.x + (hash(m.x * 2, i, 3) - .5) * .7), sy(m.y + .3 - k * .9), s * (.04 + .04 * k), 0, 7); ctx.stroke(); }
@@ -270,17 +283,18 @@ function draw(view) {
     const d = Math.hypot(c.x - G.p.x, c.y - G.p.y);
     if (!c.lit && d < T.eyeRange) {
       ctx.fillStyle = c.def.color; ctx.globalAlpha = .9 * (1 - d / T.eyeRange);
-      const r = s * .05, ex = sx(c.x), ey = sy(c.y);
+      const r = s * .05, ex = sx(c.x), ey = sy(c.y); if ((now * .37 + c.def.speed * 7 + c.def.id.charCodeAt(0) * .13) % 1 > .96) { ctx.globalAlpha = 1; continue; } // they blink
       ctx.fillRect(ex - r * 3, ey - r, r * 2, r * 2); ctx.fillRect(ex + r, ey - r, r * 2, r * 2); ctx.globalAlpha = 1;
     }
   }
   if (G.layer === 'under') { ctx.fillStyle = 'rgba(20,90,140,.16)'; ctx.fillRect(0, 0, W, H); }
   if (G.hp < T.healthMax || G.hitFlash > 0) { // pulsing red border, in time with the ECG beep
-    const a = (G.hp < T.healthMax ? T.damageBorderBase + T.damageBorderPulse * view.beatPulse : 0) + G.hitFlash * T.damageFlashAlpha;
+    const a = (G.hp < T.healthMax ? T.damageBorderBase + T.damageBorderPulse * (calm ? .4 : view.beatPulse) : 0) + (calm ? 0 : G.hitFlash * T.damageFlashAlpha);
     const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .28, W / 2, H / 2, Math.hypot(W, H) * .55);
     gr.addColorStop(0, 'rgba(160,0,10,0)'); gr.addColorStop(1, `rgba(190,0,15,${Math.min(.9, a)})`);
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   }
+  ctx.restore();
   if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
   for (const [st, col, dot] of [[view.stick, '#f5c542', 18], [view.aimStick, '#fff3c4', 12]]) if (st) { // touch sticks: ring where the thumb landed, knob follows. Left moves, right aims
     const x0 = st.ox * dpr, y0 = st.oy * dpr, r = 50 * dpr;
@@ -288,52 +302,54 @@ function draw(view) {
     ctx.fillStyle = col + '99'; ctx.beginPath(); ctx.arc(x0 + st.x * r, y0 + st.y * r, dot * dpr, 0, 6.2832); ctx.fill();
   }
   // HUD
-  const pad = 14 * dpr, bw = 160 * dpr, bh = 12 * dpr;
+  const pad = 14 * dpr, bw = Math.min(160 * u, (W - 3 * pad) / 2), bh = 12 * u, frame = (x, y, w, hh) => { ctx.strokeStyle = '#ffffff2e'; ctx.lineWidth = dpr; ctx.strokeRect(x, y, w, hh); };
   ctx.fillStyle = '#000a'; ctx.fillRect(W - bw - pad, pad, bw, bh);
-  ctx.fillStyle = G.battery < 20 ? '#e05252' : T.accent; ctx.fillRect(W - bw - pad, pad, bw * G.battery / T.batteryMax, bh);
-  ctx.fillStyle = '#e6e6e6'; ctx.font = `${12 * dpr}px system-ui`; ctx.textAlign = 'right';
-  ctx.fillText(G.torchOn ? 'TORCH ON' : 'TORCH OFF', W - pad, pad + bh + 14 * dpr);
-  const meter = (label, v, y, col) => { ctx.fillStyle = '#000a'; ctx.fillRect(W - bw - pad, y, bw, bh); ctx.fillStyle = col; ctx.fillRect(W - bw - pad, y, bw * v, bh);
-    ctx.fillStyle = '#e6e6e6'; ctx.textAlign = 'right'; ctx.font = `${11 * dpr}px system-ui`; ctx.fillText(label, W - pad, y + bh + 12 * dpr); };
+  ctx.fillStyle = G.battery < 20 ? '#e05252' : T.accent; ctx.fillRect(W - bw - pad, pad, bw * G.battery / T.batteryMax, bh); frame(W - bw - pad, pad, bw, bh);
+  ctx.fillStyle = '#e6e6e6'; ctx.font = `${12 * u}px system-ui`; ctx.textAlign = 'right';
+  ctx.fillText(G.torchOn ? 'TORCH ON' : 'TORCH OFF', W - pad, pad + bh + 14 * u);
+  const meter = (label, v, y, col) => { ctx.fillStyle = '#000a'; ctx.fillRect(W - bw - pad, y, bw, bh); ctx.fillStyle = col; ctx.fillRect(W - bw - pad, y, bw * v, bh); frame(W - bw - pad, y, bw, bh);
+    ctx.fillStyle = '#e6e6e6'; ctx.textAlign = 'right'; ctx.font = `${11 * u}px system-ui`; ctx.fillText(label, W - pad, y + bh + 12 * u); };
   { // health bar + ECG (top-left under Quit)
-    const hx = pad, hy = pad + 46 * dpr, hw = 160 * dpr, w2 = G.hp < T.healthMax;
-    ctx.fillStyle = '#000a'; ctx.fillRect(hx, hy, hw, bh); ctx.fillStyle = w2 ? '#c4232b' : '#3fbf5a'; ctx.fillRect(hx, hy, hw * G.hp / T.healthMax, bh);
-    ctx.fillStyle = '#e6e6e6'; ctx.textAlign = 'left'; ctx.font = `${11 * dpr}px system-ui`; ctx.fillText(w2 ? 'WOUNDED' : 'HEALTH', hx, hy + bh + 12 * dpr);
-    const ey = hy + bh + 20 * dpr, eh = 30 * dpr; ctx.fillStyle = '#000a'; ctx.fillRect(hx, ey, hw, eh);
-    ctx.strokeStyle = w2 ? '#ff4d4d' : '#4dff88'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath();
+    const hx = pad, hy = pad + 46 * dpr, hw = bw, w2 = G.hp < T.healthMax;
+    ctx.fillStyle = '#000a'; ctx.fillRect(hx, hy, hw, bh); ctx.fillStyle = w2 ? '#c4232b' : '#3fbf5a'; ctx.fillRect(hx, hy, hw * G.hp / T.healthMax, bh); frame(hx, hy, hw, bh);
+    ctx.fillStyle = '#e6e6e6'; ctx.textAlign = 'left'; ctx.font = `${11 * u}px system-ui`; ctx.fillText(w2 ? 'WOUNDED' : 'HEALTH', hx, hy + bh + 12 * u);
+    const ey = hy + bh + 20 * u, eh = 30 * u; ctx.fillStyle = '#000a'; ctx.fillRect(hx, ey, hw, eh);
+    ctx.strokeStyle = w2 ? '#ff4d4d' : '#4dff88'; ctx.lineWidth = 1.5 * u; ctx.beginPath();
     view.ecg.forEach((v, i) => { const X = hx + i / 140 * hw, Y = ey + eh * .75 - v * eh * .6; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke();
-    ctx.font = `${13 * dpr}px system-ui`; ctx.textAlign = 'left';
-    view.chat.forEach((c, i) => { ctx.globalAlpha = Math.min(1, (T.chatSecs - c.age) / 1.5); ctx.fillStyle = '#000b'; const ty = ey + eh + (22 + i * 20) * dpr, tw = ctx.measureText('You: ' + c.t).width + 12 * dpr; ctx.fillRect(hx, ty - 14 * dpr, tw, 18 * dpr); ctx.fillStyle = '#ffd7a8'; ctx.fillText('You: ' + c.t, hx + 6 * dpr, ty); });
+    ctx.font = `${13 * u}px system-ui`; ctx.textAlign = 'left';
+    const tall = W < H, talk = tall ? view.chat.slice(-2) : view.chat; // an upright phone has no room beside the meters: last two lines, below them
+    talk.forEach((c, i) => { ctx.globalAlpha = Math.min(1, (T.chatSecs - c.age) / 1.5); ctx.fillStyle = '#000b'; const ty = (tall ? pad + 154 * u : ey + eh) + (22 + i * 20) * u, tw = ctx.measureText('You: ' + c.t).width + 12 * u; ctx.fillRect(hx, ty - 14 * u, tw, 18 * u); ctx.fillStyle = '#ffd7a8'; ctx.fillText('You: ' + c.t, hx + 6 * u, ty); });
     ctx.globalAlpha = 1;
   }
-  if (G.layer === 'under') meter('AIR', G.o2 / T.o2Max, pad + 170 * dpr, G.o2 < 25 ? '#ff6a6a' : '#6ad4ff');
-  meter('STAMINA', G.stamina / T.staminaMax, pad + 130 * dpr, G.tired ? '#c0623a' : '#6fd36f');
-  meter('NOISE', G.noiseLevel, pad + 50 * dpr, '#7ab8ff');
-  meter('FEAR', G.fear, pad + 90 * dpr, G.fear > T.fearThreshold ? '#ff5a5a' : '#c27aff');
+  if (G.layer === 'under') meter('AIR', G.o2 / T.o2Max, pad + 170 * u, G.o2 < 25 ? '#ff6a6a' : '#6ad4ff');
+  meter('STAMINA', G.stamina / T.staminaMax, pad + 130 * u, G.tired ? '#c0623a' : '#6fd36f');
+  meter('NOISE', G.noiseLevel, pad + 50 * u, '#7ab8ff');
+  meter('FEAR', G.fear, pad + 90 * u, G.fear > T.fearThreshold ? '#ff5a5a' : '#c27aff');
   { // the free hand: what it holds and what the action button does
-    const box = 44 * dpr, hx = pad, hy = pad + 220 * dpr, held = itemDefs[G.held];
-    ctx.fillStyle = '#000a'; ctx.fillRect(hx, hy, box, box); ctx.strokeStyle = held ? T.accent : '#ffffff40'; ctx.lineWidth = 1.5 * dpr; ctx.strokeRect(hx, hy, box, box);
+    const box = 44 * u, hx = pad, hy = pad + 46 * dpr + 174 * u, held = itemDefs[G.held];
+    ctx.fillStyle = '#000a'; ctx.fillRect(hx, hy, box, box); ctx.strokeStyle = held ? T.accent : '#ffffff40'; ctx.lineWidth = 1.5 * u; ctx.strokeRect(hx, hy, box, box);
     if (held) drawItem(ctx, held, hx + box / 2, hy + box / 2, box * .34);
-    ctx.textAlign = 'left'; ctx.font = `${12 * dpr}px system-ui`; ctx.fillStyle = '#e6e6e6'; ctx.fillText(held ? held.name[0].toUpperCase() + held.name.slice(1) : 'Empty hand', hx + box + 8 * dpr, hy + 16 * dpr);
-    ctx.fillStyle = '#e6e6e6b0'; ctx.fillText(view.actHint, hx + box + 8 * dpr, hy + 34 * dpr);
+    ctx.textAlign = 'left'; ctx.font = `${12 * u}px system-ui`; ctx.fillStyle = '#e6e6e6'; ctx.fillText(held ? held.name[0].toUpperCase() + held.name.slice(1) : 'Empty hand', hx + box + 8 * u, hy + 16 * u);
+    ctx.fillStyle = '#e6e6e6b0'; ctx.fillText(view.actHint, hx + box + 8 * u, hy + 34 * u);
   }
-  if (G.near) { ctx.font = `${13 * dpr}px system-ui`; ctx.textAlign = 'center'; const tx = `${view.dropKey}: swap for ${G.near.def.name}`, tw = ctx.measureText(tx).width + 14 * dpr; ctx.fillStyle = '#000c'; ctx.fillRect(cx - tw / 2, cy - s * .95, tw, 20 * dpr); ctx.fillStyle = '#f5e9c0'; ctx.fillText(tx, cx, cy - s * .95 + 14 * dpr); }
+  if (G.near) { ctx.font = `${13 * u}px system-ui`; ctx.textAlign = 'center'; const tx = `${view.dropKey}: swap for ${G.near.def.name}`, tw = ctx.measureText(tx).width + 14 * u; ctx.fillStyle = '#000c'; ctx.fillRect(cx - tw / 2, cy - s * .95, tw, 20 * u); ctx.fillStyle = '#f5e9c0'; ctx.fillText(tx, cx, cy - s * .95 + 14 * u); }
   if (view.hintT > 0) { // advice, above the player's head
-    const fs = 14 * dpr, maxW = Math.min(W - 2 * pad, 320 * dpr); ctx.font = `${fs}px system-ui`; ctx.textAlign = 'center';
-    const lines = []; let cur = ''; for (const w of view.hint.split(' ')) { if (cur && ctx.measureText(cur + ' ' + w).width > maxW - 24 * dpr) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } lines.push(cur);
-    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 24 * dpr, h = lines.length * 19 * dpr + 14 * dpr, y = cy - s * 1.15 - h;
-    ctx.globalAlpha = Math.min(1, view.hintT * 2, (T.hintSecs - view.hintT) * 4 + .05); ctx.fillStyle = '#0b0d14ee'; ctx.fillRect(cx - bw / 2, y, bw, h); ctx.strokeStyle = T.accent; ctx.lineWidth = 1.5 * dpr; ctx.strokeRect(cx - bw / 2, y, bw, h);
-    ctx.fillStyle = '#f5e9c0'; lines.forEach((l, i) => ctx.fillText(l, cx, y + (21 + i * 19) * dpr)); ctx.globalAlpha = 1;
+    const fs = 14 * u, maxW = Math.min(W - 2 * pad, 320 * u); ctx.font = `${fs}px system-ui`; ctx.textAlign = 'center';
+    const lines = []; let cur = ''; for (const w of view.hint.split(' ')) { if (cur && ctx.measureText(cur + ' ' + w).width > maxW - 24 * u) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } lines.push(cur);
+    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 24 * u, h = lines.length * 19 * u + 14 * u, y = cy - s * 1.15 - h;
+    ctx.globalAlpha = Math.min(1, view.hintT * 2, (T.hintSecs - view.hintT) * 4 + .05); ctx.fillStyle = '#0b0d14ee'; ctx.fillRect(cx - bw / 2, y, bw, h); ctx.strokeStyle = T.accent; ctx.lineWidth = 1.5 * u; ctx.strokeRect(cx - bw / 2, y, bw, h);
+    ctx.fillStyle = '#f5e9c0'; lines.forEach((l, i) => ctx.fillText(l, cx, y + (21 + i * 19) * u)); ctx.globalAlpha = 1;
   }
+  // level name and messages: a card low on the screen, lifted clear of the touch buttons on a narrow phone
+  const lift = view.touch && W < H ? 196 * dpr : 14 * dpr; let foot = H - lift;
   if (view.bannerT > 0) {
-    ctx.textAlign = 'center'; ctx.font = `${16 * dpr}px system-ui`;
-    const words = view.banner.split(' '), lines = []; let cur = '';
-    for (const w of words) { if ((cur + w).length > 38) { lines.push(cur); cur = ''; } cur += w + ' '; }
-    lines.push(cur);
-    ctx.fillStyle = '#000b'; ctx.fillRect(0, H - (lines.length * 24 + 24) * dpr - 10, W, (lines.length * 24 + 20) * dpr);
-    ctx.fillStyle = '#f5e9c0';
-    lines.forEach((l, i) => ctx.fillText(l.trim(), W / 2, H - (lines.length * 24 - 20 - i * 24) * dpr - 22 * dpr));
+    const fs = 16 * u, maxW = Math.min(W - 2 * pad, 460 * u); ctx.textAlign = 'center'; ctx.font = `${fs}px system-ui`; const lines = []; let cur = '';
+    for (const w of view.banner.split(' ')) { const next = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(next).width > maxW - 28 * u) { lines.push(cur); cur = w; } else cur = next; } lines.push(cur);
+    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 28 * u, hh = lines.length * 23 * u + 15 * u; foot -= hh;
+    ctx.globalAlpha = Math.min(1, view.bannerT * 2); ctx.fillStyle = '#05070ce6'; ctx.fillRect(cx - w / 2, foot, w, hh); frame(cx - w / 2, foot, w, hh); ctx.fillStyle = '#f5e9c0'; lines.forEach((l, i) => ctx.fillText(l, cx, foot + (23 + i * 23) * u)); ctx.globalAlpha = 1;
   }
+  ctx.font = `italic ${14 * u}px system-ui`; ctx.textAlign = 'center';
+  view.caps.forEach((c, i) => { const y = foot - (12 + (view.caps.length - 1 - i) * 22) * u, tx = `[${c.text}]`, tw = ctx.measureText(tx).width + 14 * u; ctx.globalAlpha = Math.min(1, (T.captionSecs - c.age) * 2); ctx.fillStyle = '#000c'; ctx.fillRect(cx - tw / 2, y - 15 * u, tw, 20 * u); ctx.fillStyle = '#ffc9c9'; ctx.fillText(tx, cx, y); }); ctx.globalAlpha = 1;
 }
 // a creature portrait for the library
 function portrait(c2, def, size) {

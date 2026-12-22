@@ -3,7 +3,7 @@
 const KEY = 'tunnels.settings';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage blocked: use defaults */ }
 export const settings = Object.assign({ master: 0.8, music: 0.6, sfx: 0.8, monsters: 0.8, mute: false }, saved);
-let ac, busMaster, busMusic, busSfx, busMon, noiseBuf, music = null, musicT = 0;
+let ac, busMaster, busMusic, busSfx, busMon, muffle, noiseBuf, music = null, musicT = 0, amb = null;
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* not saved */ } applyVolumes(); };
 function applyVolumes() {
   if (!ac) return;
@@ -18,7 +18,7 @@ export function init() { // call from a user gesture
   ac = new (window.AudioContext || window.webkitAudioContext)();
   const mk = () => { const g = ac.createGain(); return g; };
   busMaster = mk(); busMusic = mk(); busSfx = mk(); busMon = mk();
-  busMusic.connect(busMaster); busSfx.connect(busMaster); busMon.connect(busMaster);
+  busMusic.connect(busMaster); muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; busSfx.connect(muffle); busMon.connect(muffle); muffle.connect(busMaster);
   const comp = ac.createDynamicsCompressor(); busMaster.connect(comp); comp.connect(ac.destination);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -61,7 +61,23 @@ function ping(cfg) {
   const p = panner(rnd(-.8, .8)); o.connect(g); g.connect(p); p.connect(busMusic); env(g, t, 0.02, 0.12, 3); o.start(t); o.stop(t + 3.2);
 }
 
+// ---- the cave itself: a low wind and the odd drip (tunables.json `ambience`) ----
+export function tickAmbience(dt, cfg, under, muffled) {
+  if (!ac) return; const t = ac.currentTime;
+  if (!amb) {
+    const n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(), lf = ac.createOscillator(), lg = ac.createGain();
+    f.type = 'lowpass'; f.frequency.value = 190; g.gain.value = cfg.level; lf.frequency.value = .09; lg.gain.value = 70; lf.connect(lg); lg.connect(f.frequency); n.connect(f); f.connect(g); g.connect(busSfx); n.start(); lf.start(); amb = { g, next: 2 };
+  }
+  muffle.frequency.setTargetAtTime(under ? cfg.underMuffleHz : 20000, t, .12); amb.g.gain.setTargetAtTime(muffled ? 0 : under ? cfg.level * 5 : cfg.level, t, .4);
+  if ((amb.next -= dt) < 0 && !under) { // a drip, with two echoes
+    amb.next = rnd(...cfg.dripSecs); const f0 = rnd(900, 1500), pan = panner(rnd(-.9, .9)); pan.connect(busSfx);
+    for (let i = 0; i < 3; i++) { const at = t + i * .19, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f0 * 1.9, at + .05); o.connect(g); g.connect(pan); env(g, at, .004, .05 / (1 + i * 1.8), .07); o.start(at); o.stop(at + .12); }
+  }
+}
 // ---- player sounds ----
+export function click(on) { burst('bandpass', on ? 2600 : 1700, on ? 2200 : 1300, 3, .35, .002, .03); }
+export function lowBattery() { for (const w of [0, .16]) tone('triangle', 330, 240, .1, .01, .1, w); }
+export function levelDone() { [196, 247, 294, 392].forEach((f, i) => tone('triangle', f, f, .11, .02, .5, i * .11)); }
 export function footstep(floor = 'stone') {
   if (!ac || sample('step.' + floor)) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
   f.type = floor === 'twig' ? 'highpass' : 'lowpass'; f.frequency.value = floor === 'water' ? 1400 : floor === 'twig' ? 1800 : floor === 'gravel' ? 2200 : 500;
