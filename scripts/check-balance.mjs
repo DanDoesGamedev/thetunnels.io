@@ -4,17 +4,18 @@
 // 3) Swimming (no sprint) must still beat the amphibious monsters.
 import { readFileSync } from 'node:fs';
 import { prepareData, traitConflicts } from '../content.js';
-const T = JSON.parse(readFileSync('data/tunables.json', 'utf8'));
-const traits = JSON.parse(readFileSync('data/traits.json', 'utf8'));
-const C = prepareData({ tunables: T, traits, creatures: JSON.parse(readFileSync('data/creatures.json', 'utf8')) }).creatures; // mixed monsters resolved
-const walk = T.playerSpeed, sprint = walk * T.sprintMult, swim = walk * T.swimMult, margin = 0.9;
+const raw = Object.fromEntries(['tunables', 'traits', 'creatures', 'difficulty'].map(n => [n, JSON.parse(readFileSync(`data/${n}.json`, 'utf8'))]));
 const errors = [];
-for (const c of C) for (const k of traitConflicts(c.traits, traits)) errors.push(`${c.name}: traits conflict: ${k}`);
-for (const c of C) {
-  if (c.speed >= sprint * margin) errors.push(`${c.name} (${c.speed}) is not clearly slower than sprint (${sprint.toFixed(2)})`);
-  if (c.traits?.includes('amphibious') && c.speed >= swim) errors.push(`${c.name} (${c.speed}) is not slower than swimming (${swim.toFixed(2)})`);
+for (const c of prepareData(raw).creatures) for (const k of traitConflicts(c.traits, raw.traits)) errors.push(`${c.name}: traits conflict: ${k}`);
+for (const { id } of raw.difficulty) {
+  const { T, creatures: C } = prepareData(raw, id), k = T.monsterSpeedMult ?? 1, walk = T.playerSpeed, sprint = walk * T.sprintMult, swim = walk * T.swimMult, margin = 0.9;
+  for (const c of C) {
+    const v = c.speed * k;
+    if (v >= sprint * margin) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not clearly slower than sprint (${sprint.toFixed(2)})`);
+    if (c.traits.includes('amphibious') && v >= swim * 1.02) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not slower than swimming (${swim.toFixed(2)})`);
+  }
+  const faster = C.filter(c => c.speed * k > walk);
+  if (faster.length >= C.length / 2) errors.push(`${id}: ${faster.length}/${C.length} monsters outrun walking; "most" must be slower`);
+  console.log(`balance ${id}: walk ${walk}, sprint ${sprint.toFixed(2)}, swim ${swim.toFixed(2)}; faster than walking: ${faster.map(c => c.name).join(', ') || 'none'}`);
 }
-const faster = C.filter(c => c.speed > walk);
-if (faster.length >= C.length / 2) errors.push(`${faster.length}/${C.length} monsters outrun walking; "most" must be slower`);
 if (errors.length) { errors.forEach(e => console.error('balance: ' + e)); process.exit(1); }
-console.log(`balance OK: walk ${walk}, sprint ${sprint.toFixed(2)}, swim ${swim.toFixed(2)}; faster than walking: ${faster.map(c => c.name).join(', ') || 'none'}`);

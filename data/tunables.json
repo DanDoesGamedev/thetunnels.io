@@ -10,7 +10,7 @@
   "ambientRadius": 1.5,
   "fogAlpha": 0.985,
   "batteryMax": 100,
-  "batteryDrainPerSec": 3.2,
+  "batteryDrainPerSec": 2.0,
   "batteryPickup": 35,
   "creatureSense": 10,
   "creatureKillRadius": 0.55,
