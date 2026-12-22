@@ -114,7 +114,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   function load(n, retry = false, keep = false) {
     G.level = n; bandages = 0; const L = retry && G.L ? G.L : levelAt(n);
     for (const c of L.creatures || []) defById[c.id] = c; // mixes made for this level only
-    const surf = readMap(L.map, source ? [] : diary.filter(d => d.level === n));
+    const surf = readMap(L.map, source ? [diary[Math.floor(rng() * diary.length)]] : diary.filter(d => d.level === n));
     Object.assign(G, {
       state: 'play', level: n, L, layer: 'surf', layers: { surf: null, under: null }, p: { x: surf.start[0], y: surf.start[1] }, startPos: surf.start,
       map: surf.map, creatures: surf.creatures, items: surf.items, objects: surf.objects, shots: [], flares: [], rings: [], trail: [], trailN: 0, grab: null, gateOpen: false, calmT: 0, near: null, timed: (L.timed || []).map(t => ({ ...t })),
