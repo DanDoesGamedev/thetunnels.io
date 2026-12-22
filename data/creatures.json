@@ -2,6 +2,7 @@
  {
   "id": "W",
   "name": "Weeper",
+  "call": 6,
   "speed": 2.3,
   "traits": [
    "freezeWhenLit"
@@ -19,6 +20,7 @@
  {
   "id": "H",
   "name": "Hound",
+  "call": 8,
   "speed": 2.0,
   "traits": [
    "hearsNoise",
@@ -37,6 +39,7 @@
  {
   "id": "M",
   "name": "Mothrit",
+  "call": 0, "wakes": false,
   "speed": 2.9,
   "traits": [
    "drawnToLight",
@@ -59,6 +62,7 @@
  {
   "id": "X",
   "name": "Shade",
+  "call": 5,
   "speed": 2.2,
   "traits": [
    "fleeWhenLit"
@@ -76,6 +80,7 @@
  {
   "id": "U",
   "name": "Wick",
+  "call": 0, "wakes": false,
   "speed": 1.5,
   "traits": [
    "drainsTorch"
@@ -96,6 +101,7 @@
  {
   "id": "C",
   "name": "Clicker",
+  "call": 9,
   "speed": 3.6,
   "traits": [
    "hearsNoise"
@@ -114,6 +120,7 @@
  {
   "id": "G",
   "name": "Gloom",
+  "call": 0,
   "speed": 1.6,
   "traits": [
    "dimsTorch"
@@ -133,6 +140,7 @@
  {
   "id": "Z",
   "name": "Serpent",
+  "call": 0, "wakes": false,
   "speed": 1.9,
   "traits": [
    "roamsRandomly"
@@ -151,6 +159,7 @@
  {
   "id": "F",
   "name": "Dread",
+  "call": 10,
   "speed": 3.5,
   "traits": [
    "knowsWhenScared"
@@ -168,6 +177,7 @@
  {
   "id": "T",
   "name": "Patience",
+  "call": 0, "wakes": false,
   "speed": 1.8,
   "traits": [
    "relentless"
@@ -186,6 +196,7 @@
  {
   "id": "L",
   "name": "Bloodgill",
+  "call": 6, "wakes": false,
   "speed": 2.2,
   "traits": [
    "smellsBlood",

@@ -238,6 +238,11 @@ function draw(view) {
     for (let i = 0; i < 5; i++) { const k = (now * .5 + hash(m.x * 2, m.y * 2, i)) % 1; ctx.strokeStyle = `rgba(${col},${.8 * (1 - k)})`; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(sx(m.x + (hash(m.x * 2, i, 3) - .5) * .7), sy(m.y + .3 - k * .9), s * (.04 + .04 * k), 0, 7); ctx.stroke(); }
     tag(m.x, m.y, m.ch === 'x' ? 'Way up: swim here' : 'Air pocket');
   }
+  for (const q of G.rings) { // noise you can see: pale for sounds, red for a monster calling others
+    const k = q.t / T.ringSecs; ctx.strokeStyle = q.call ? `rgba(255,70,60,${.75 * (1 - k)})` : `rgba(190,215,255,${.35 * (1 - k)})`; ctx.lineWidth = (q.call ? 3 : 1.5) * dpr;
+    ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * s * Math.sqrt(k), 0, 7); ctx.stroke();
+  }
+  for (const c of G.creatures) if (c.woke > 0 && Math.hypot(c.x - G.p.x, c.y - G.p.y) < T.eyeRange * 1.6) { ctx.font = `bold ${s * .5}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', sx(c.x), sy(c.y) - s * .45); }
   // eyes in the dark
   for (const c of G.creatures) {
     const d = Math.hypot(c.x - G.p.x, c.y - G.p.y);

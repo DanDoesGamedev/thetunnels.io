@@ -105,7 +105,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     G.level = n; bandages = 0; const L = levels[n], surf = readMap(L.map, diary.filter(d => d.level === n));
     Object.assign(G, {
       state: 'play', level: n, L, layer: 'surf', layers: { surf: null, under: null }, p: { x: surf.start[0], y: surf.start[1] }, startPos: surf.start,
-      map: surf.map, creatures: surf.creatures, items: surf.items, objects: surf.objects, shots: [], flares: [], grab: null, gateOpen: false, calmT: 0, near: null, timed: (L.timed || []).map(t => ({ ...t })),
+      map: surf.map, creatures: surf.creatures, items: surf.items, objects: surf.objects, shots: [], flares: [], rings: [], grab: null, gateOpen: false, calmT: 0, near: null, timed: (L.timed || []).map(t => ({ ...t })),
       events: [], remains: [], blood: [], bloodT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0,
       stamina: T.staminaMax, tired: false, sprinting: false, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0,
       torchOn: true, torchDim: 0, face: 0, levelTime: 0, deathNote: '',
@@ -119,7 +119,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   function switchLayer(to) {
     G.layers[G.layer] = { map: G.map, creatures: G.creatures, items: G.items, objects: G.objects };
     G.layer = to; ({ map: G.map, creatures: G.creatures, items: G.items, objects: G.objects } = G.layers[to]);
-    G.grab = null; G.shots = []; G.flares = [];
+    G.grab = null; G.shots = []; G.flares = []; G.rings = [];
     G.fade = 1; G.switchCd = T.layerSwitchCd; G.events = []; unstick(G.p); mapChanged();
     emit('texture'); emit('splash', to); emit('chat', to === 'under' ? 'Taking a deep breath...' : 'Gasp! Air!');
   }
@@ -127,6 +127,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   // ---- noise, light, damage ----
   function emitNoise(x, y, loud, extra) { // loud 0..~1 -> radius in tiles
     G.events.push({ x, y, r: loud * T.noiseRange, t: T.noiseEventSecs, ...extra });
+    if (loud >= T.ringMinLoud) G.rings.push({ x, y, r: loud * T.noiseRange, t: 0 });
     if (x === G.p.x && y === G.p.y) G.noiseLevel = Math.min(1, Math.max(G.noiseLevel, loud));
   }
   const coneHalf = () => T.coneAngleDeg * Math.PI / 360;
@@ -242,7 +243,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (def.bait) G.remains.push({ x: s.x, y: s.y, left: def.bait, full: def.bait, kind: 'bait', eaters: 0 });
   }
   function stepShots(dt) {
-    G.flares = G.flares.filter(f => (f.t -= dt) > 0);
+    G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
     G.shots = G.shots.filter(s => {
       for (let i = 0; i < 4; i++) {
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
@@ -300,6 +301,23 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     let px = c.x, py = c.y;
     for (const s of c.segs || []) { const dx = s.x - px, dy = s.y - py, sd = Math.hypot(dx, dy) || 1; if (sd > .32) { s.x = px + dx / sd * .32; s.y = py + dy / sd * .32; } px = s.x; py = s.y; }
   }
+  // A call: noise-hearers run to it (it is a noise), everything else near by wakes and searches there for a while.
+  function callOthers(c) {
+    const r = c.def.call; c.callCd = T.callCdSecs; let woken = 0;
+    G.events.push({ x: c.x, y: c.y, r, t: .5, from: c }); G.rings.push({ x: c.x, y: c.y, r, t: 0, call: true });
+    for (const o of G.creatures) {
+      if (o === c || o.go || o.stun > 0 || dist(o, c) > r) continue;
+      if (o.def.traits.includes('hearsNoise')) { o.woke = 1.2; woken++; } else if (o.def.wakes !== false) { o.woke = 1.2; o.search = { t: T.searchSecs, x: c.x, y: c.y, f: flowField(c.x, c.y) }; woken++; }
+    }
+    emit('call', { c, woken });
+  }
+  function search(c, speed, dt) {
+    const s = c.search; if ((s.t -= dt) <= 0) { c.search = null; return; }
+    if (c.lit && c.def.traits.includes('freezeWhenLit')) return;
+    if (Math.hypot(s.x - c.x, s.y - c.y) < .4 || !walkTowards(c, s.x, s.y, s.f, speed)) { // look somewhere else close by
+      for (let i = 0; i < 8; i++) { const x = Math.floor(c.x + (rng() - .5) * 7) + .5, y = Math.floor(c.y + (rng() - .5) * 7) + .5; if (!solid(x, y)) { s.x = x; s.y = y; s.f = flowField(x, y); return; } }
+    }
+  }
   function thinkCreature(c, dt) {
     const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), speed = D.speed * (T.monsterSpeedMult ?? 1) * dt;
     c.lit = inBeam(c.x, c.y) || G.flares.some(f => dist(f, c) < f.r * .8 && hasLOS(f.x, f.y, c.x, c.y));
@@ -334,10 +352,11 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
       if (tr.includes('fleeWhenLit') && c.lit) { const a = Math.atan2(c.y - p.y, c.x - p.x); c.ang = a; move(c, Math.cos(a) * speed, Math.sin(a) * speed, .28); }
       else if (!walkTowards(c, tx, ty, tf, speed)) { go = false; c.target = null; }
     }
-    c.go = go;
-    // calls: a hunting monster near you gives itself away, and noise-hearers come to it
+    c.go = go; c.callCd = Math.max(0, (c.callCd || 0) - dt); c.woke = Math.max(0, (c.woke || 0) - dt);
+    if (go) c.search = null; else if (c.search) search(c, speed, dt);
+    // a monster that starts hunting you near by gives itself away, and calls the others
     c.vt -= dt; const near = d < T.monsterVoiceRange && go;
-    if (near && !c.near) { emit('voice', { c, alert: true }); c.vt = 4; G.events.push({ x: c.x, y: c.y, r: T.alertNoiseRange, t: .5, from: c }); }
+    if (near && !c.near) { emit('voice', { c, alert: true }); c.vt = 4; if (D.call && c.callCd <= 0) callOthers(c); }
     else if (d < T.monsterVoiceRange && c.vt <= 0) { emit('voice', { c }); c.vt = T.monsterIdleSecs[0] + rng() * (T.monsterIdleSecs[1] - T.monsterIdleSecs[0]); }
     c.near = near;
     let hitD = d; for (const s of c.segs || []) hitD = Math.min(hitD, dist(s, p));
