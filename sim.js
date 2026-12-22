@@ -105,7 +105,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     G.level = n; bandages = 0; const L = levels[n], surf = readMap(L.map, diary.filter(d => d.level === n));
     Object.assign(G, {
       state: 'play', level: n, L, layer: 'surf', layers: { surf: null, under: null }, p: { x: surf.start[0], y: surf.start[1] }, startPos: surf.start,
-      map: surf.map, creatures: surf.creatures, items: surf.items, objects: surf.objects, shots: [], flares: [], rings: [], grab: null, gateOpen: false, calmT: 0, near: null, timed: (L.timed || []).map(t => ({ ...t })),
+      map: surf.map, creatures: surf.creatures, items: surf.items, objects: surf.objects, shots: [], flares: [], rings: [], trail: [], trailN: 0, grab: null, gateOpen: false, calmT: 0, near: null, timed: (L.timed || []).map(t => ({ ...t })),
       events: [], remains: [], blood: [], bloodT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0,
       stamina: T.staminaMax, tired: false, sprinting: false, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0,
       torchOn: true, torchDim: 0, face: 0, levelTime: 0, deathNote: '',
@@ -119,7 +119,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   function switchLayer(to) {
     G.layers[G.layer] = { map: G.map, creatures: G.creatures, items: G.items, objects: G.objects };
     G.layer = to; ({ map: G.map, creatures: G.creatures, items: G.items, objects: G.objects } = G.layers[to]);
-    G.grab = null; G.shots = []; G.flares = []; G.rings = [];
+    G.grab = null; G.shots = []; G.flares = []; G.rings = []; G.trail = [];
     G.fade = 1; G.switchCd = T.layerSwitchCd; G.events = []; unstick(G.p); mapChanged();
     emit('texture'); emit('splash', to); emit('chat', to === 'under' ? 'Taking a deep breath...' : 'Gasp! Air!');
   }
@@ -243,7 +243,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (def.bait) G.remains.push({ x: s.x, y: s.y, left: def.bait, full: def.bait, kind: 'bait', eaters: 0 });
   }
   function stepShots(dt) {
-    G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
+    G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
     G.shots = G.shots.filter(s => {
       for (let i = 0; i < 4; i++) {
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
@@ -338,8 +338,13 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (tr.includes('hearsNoise')) { // goes to the nearest audible noise, else stays put
       let best = null;
       for (const e of G.events) { if (e.from === c) continue; const ed = dist(e, c); if (ed < e.r * (D.hearMult || 1) && (!best || ed < best.d)) best = { e, d: ed }; }
-      if (best && (!c.target || Math.hypot(best.e.x - c.target.x, best.e.y - c.target.y) > .3)) c.target = { x: best.e.x, y: best.e.y, f: flowField(best.e.x, best.e.y) };
-      if (c.target && Math.hypot(c.target.x - c.x, c.target.y - c.y) < .35) c.target = null;
+      if (best && (!c.target || Math.hypot(best.e.x - c.target.x, best.e.y - c.target.y) > .3)) { c.target = { x: best.e.x, y: best.e.y, f: flowField(best.e.x, best.e.y) }; c.trailN = best.e.n ?? c.trailN; }
+      if (c.target && Math.hypot(c.target.x - c.x, c.target.y - c.y) < .35) {
+        c.target = null;
+        if (tr.includes('followsTrail')) { // step by step along the newer echoes of loud footsteps
+          const q = G.trail.find(q => q.n > (c.trailN || 0) && dist(q, c) < T.trailReach); if (q) { c.trailN = q.n; c.target = { x: q.x, y: q.y, f: flowField(q.x, q.y) }; }
+        }
+      }
       if (c.target) { go = true; tx = c.target.x; ty = c.target.y; tf = c.target.f; } else if (!(tr.includes('smellsBlood') && G.hp < T.healthMax && path < T.bloodSmellRange)) go = false;
     }
     if (tr.includes('knowsWhenScared') && G.fear < T.fearThreshold) go = false;
@@ -404,7 +409,8 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
         let loud = T.stepNoise * (fl?.noise ?? 1) * (sprinting ? T.sprintNoiseMult : 1);
         if (fl?.snap) { loud = fl.snap * T.stepNoise; G.map[Math.floor(p.y)][Math.floor(p.x)] = '.'; emit('texture'); emit('say', { t: '*SNAP*', s: 1 }); emit('step', 'twig'); }
         else emit('step', fl?.sound || 'stone');
-        if (loud > 0) emitNoise(p.x, p.y, loud);
+        if (loud >= T.trailMinLoud) { G.trail.push({ x: p.x, y: p.y, t: T.trailSecs, n: ++G.trailN }); emitNoise(p.x, p.y, loud, { n: G.trailN }); } // loud steps leave a trail to follow
+        else if (loud > 0) emitNoise(p.x, p.y, loud);
       }
     }
     G.noiseLevel = Math.max(0, G.noiseLevel - T.noiseDecayPerSec * dt);

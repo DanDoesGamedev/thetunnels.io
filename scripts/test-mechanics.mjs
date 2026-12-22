@@ -72,3 +72,8 @@ test('a woken monster gives up after a while', () => {
   const { G, run } = scene(['##############', '#S#.........X#', '#.#..........#', '#.#..........#', '##############']); const c = G.creatures[0]; c.search = { t: 2, x: 5.5, y: 2.5, f: null };
   c.search.f = new Int16Array(14 * 5).fill(0); run(.5); assert.ok(c.search); run(2); assert.equal(c.search, null);
 });
+test('loud steps leave a trail a Hound follows; soft steps leave none', () => {
+  const map = ['################', '#S.............#', '#..............#', '#H.............#', '#..............#', '################'];
+  const a = scene(map); a.G.creatures[0].stun = 1; a.run(1.2, { ix: 1, sprint: true }); assert.ok(a.G.trail.length > 3); a.G.p.y = 4.4; a.run(2.5); assert.ok(a.G.creatures[0].x > 4, `hound at ${a.G.creatures[0].x}`);
+  const b = scene(map); b.G.creatures = []; b.run(2, { ix: 1 }); assert.equal(b.G.trail.length, 0);
+});

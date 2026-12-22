@@ -100,5 +100,8 @@
   "callCdSecs": 8,
   "searchSecs": 7,
   "ringSecs": 0.9,
-  "ringMinLoud": 0.55
+  "ringMinLoud": 0.55,
+  "trailMinLoud": 0.5,
+  "trailSecs": 7,
+  "trailReach": 2.4
 }
