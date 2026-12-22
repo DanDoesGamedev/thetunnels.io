@@ -1,0 +1,56 @@
+// One test per rule, on tiny maps. Run: node --test scripts/test-mechanics.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { scene } from './lib/scene.mjs';
+const room = (...rows) => ['############', ...rows.map(r => '#' + r.padEnd(10, '.') + '#'), '############'];
+
+test('one item at a time: pick up, swap, drop', () => {
+  const { G, run } = scene(room('S.s..f....', '..........'));
+  run(.8, { ix: 1 }); assert.equal(G.held, 's');
+  run(.65, { ix: 1 }); assert.equal(G.held, 's', 'hand is full'); assert.equal(G.near?.ch, 'f');
+  run(.05, { drop: true }); assert.equal(G.held, 'f'); assert.ok(G.items.some(i => i.ch === 's'));
+  run(.05, { drop: true, ix: 0 }); assert.ok(G.held === 's' || G.held === null);
+});
+test('a thrown stone lands loudly and can be picked up again; a hit staggers', () => {
+  const { G, run } = scene(room('S.........', '..........')); G.held = 's';
+  run(.05, { act: true, aim: 0, aimDist: 4 }); assert.equal(G.held, null); assert.equal(G.shots.length, 1);
+  run(.5); assert.equal(G.shots.length, 0); assert.ok(G.items.some(i => i.ch === 's' && i.x > 5));
+  const b = scene(room('S....X....', '..........')); b.G.held = 's'; b.run(.6, { act: true, aim: 0, torch: true }); assert.ok(b.G.creatures[0].stun > 0);
+});
+test('a Hound goes to a thrown stone, not to you', () => {
+  const { G, run } = scene(room('S...H....s', '..........')); G.items = []; G.held = 's'; const h = G.creatures[0];
+  run(.05, { act: true, aim: 0, aimDist: 6 }); run(2); assert.ok(h.x > 5.5, `hound at ${h.x}`);
+});
+test('shove costs stamina, staggers, and cannot be chained', () => {
+  const { G, run, T } = scene(room('SX........', '..........')); const c = G.creatures[0];
+  run(.05, { act: true, aim: 0 }); assert.ok(c.stun > 0 && G.stamina < T.staminaMax); assert.equal(G.hp, T.healthMax);
+  run(1.4); const before = c.stun; run(.05, { act: true, aim: 0 }); assert.ok(!(c.stun > before));
+});
+test('flares light monsters: Weepers freeze', () => {
+  const { G, run } = scene(room('S......W..', '..........')); G.torchOn = false; G.flares.push({ x: 8.5, y: 1.5, r: 3.6, t: 9 }); const x = G.creatures[0].x;
+  run(1); assert.ok(Math.abs(G.creatures[0].x - x) < .01);
+});
+test('bait distracts eaters', () => {
+  const { G, run } = scene(room('S........X', '..........', '..........')); G.torchOn = false; G.held = 'm';
+  run(.05, { act: true, aim: 0, aimDist: 5 }); run(3); assert.ok(G.creatures[0].feed); assert.equal(G.hp, 2);
+});
+test('a boulder pushes along a tunnel, flattens spikes and blocks monsters', () => {
+  const { G, run } = scene(['############', '#S..O...^..#', '#.......^..#', '############']);
+  run(6, { ix: 1 }); const b = G.objects[0]; assert.ok(b.x > 8, `boulder at ${b.x}`); assert.equal(G.map[1][8], '.'); assert.equal(G.hp, 2);
+});
+test('dragging pulls a crate out of a corner', () => {
+  const { G, run } = scene(room('S........c', '..........')); G.p.x = 9.5; const x = G.objects[0].x;
+  run(.1, { act: true, hold: true, aim: 0 }); assert.ok(G.grab); run(1, { ix: -1, hold: true }); assert.ok(G.objects[0].x < x - 1, `crate at ${G.objects[0].x}`);
+});
+test('a crate on the plate holds the grate open', () => {
+  const { G, run } = scene(room('S.c.p...g.', '........g.'));
+  assert.ok(!G.gateOpen); run(1.15, { ix: 1 }); assert.ok(G.gateOpen, `crate at ${G.objects[0].x}`); run(.1); assert.ok(G.gateOpen);
+});
+test('a locked door opens only with the key in hand', () => {
+  const { G, run } = scene(room('S..d......', '...d......'));
+  run(1.5, { ix: 1 }); assert.equal(G.map[1][4], 'd'); G.held = 'k'; run(.2, { ix: 1 }); assert.equal(G.map[1][4], '.'); assert.equal(G.map[2][4], '.'); assert.equal(G.held, null);
+});
+test('tonic kills fear; air sack refills air under water only', () => {
+  const { G, run } = scene(room('S.........', '..........')); G.fear = 1; G.held = 't'; run(.05, { act: true }); assert.equal(G.fear, 0);
+  G.held = 'a'; run(.05, { act: true }); assert.equal(G.held, 'a'); G.layer = 'under'; G.o2 = 10; run(.05, { act: true }); assert.ok(G.o2 > 80); assert.equal(G.held, null);
+});

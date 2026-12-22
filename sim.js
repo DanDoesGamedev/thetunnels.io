@@ -8,14 +8,16 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
-  const { T, levels, creatures: creatureDefs, diary, floors, hazards } = data;
+  const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
   const defById = Object.fromEntries(creatureDefs.map(d => [d.id, d]));
-  const G = { state: 'title', level: 0, battery: T.batteryMax, startBattery: T.batteryMax, found: 0, now: 0 };
+  const G = { state: 'title', level: 0, battery: T.batteryMax, startBattery: T.batteryMax, found: 0, now: 0, held: null, startHeld: null };
 
   // ---- map queries ----
   const tile = (x, y) => G.map[Math.floor(y)]?.[Math.floor(x)];
-  const tileSolid = c => c === undefined || c === '#' || hazards[c]?.kind === 'wall';
-  const solid = (x, y) => tileSolid(tile(x, y));
+  const tileSolid = c => c === undefined || c === '#' || hazards[c]?.kind === 'wall' || (gates[c]?.solid && !(gates[c].opens === 'plate' && G.gateOpen));
+  const objectAt = (x, y, skip) => G.objects.find(o => o !== skip && Math.abs(x - o.x) < o.def.w / 2 && Math.abs(y - o.y) < o.def.h / 2);
+  const solid = (x, y) => tileSolid(tile(x, y)) || !!objectAt(x, y);
+  const opaque = (x, y) => { const c = tile(x, y); return gates[c] && !gates[c].opaque ? false : tileSolid(c) || !!objectAt(x, y)?.def.opaque; }; // what stops light and sight
   const blockedAt = (x, y, r) => solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r);
   function move(e, dx, dy, r) {
     if (!blockedAt(e.x + dx, e.y, r)) e.x += dx;
@@ -31,7 +33,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   }
   function hasLOS(x0, y0, x1, y1) {
     const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 4);
-    for (let i = 1; i < n; i++) if (solid(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+    for (let i = 1; i < n; i++) if (opaque(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
     return true;
   }
   const clearWalk = (x0, y0, x1, y1) => { // straight line wide enough for a body
@@ -59,7 +61,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (k !== pKey || !pField) { pField = flowField(G.p.x, G.p.y); pKey = k; }
     return pField;
   }
-  const mapChanged = () => { pField = null; G.fieldGen = (G.fieldGen || 0) + 1; };
+  const mapChanged = () => { pField = null; };
   const fieldAt = (f, x, y) => { const v = f[Math.floor(y) * G.map[0].length + Math.floor(x)]; return v === undefined || v < 0 ? Infinity : v; };
   function walkTowards(c, tx, ty, field, speed) { // straight when clear, otherwise down the flow field
     let ax = tx, ay = ty;
@@ -83,34 +85,38 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     return c;
   }
   function readMap(rows, diaryLines) { // map text -> grid + things standing on it
-    const map = rows.map(r => [...r]), creatures = [], items = []; let di = 0, start = null;
+    const map = rows.map(r => [...r]), creatures = [], items = [], objects = []; let di = 0, start = null;
     rows.forEach((row, y) => [...row].forEach((c, x) => {
       const cx = x + .5, cy = y + .5;
       if (c === 'S') start = [cx, cy];
       else if (c === 'B') items.push({ kind: 'battery', x: cx, y: cy });
       else if (c === 'D') { const dl = diaryLines[di++ % Math.max(diaryLines.length, 1)]; items.push({ kind: 'diary', x: cx, y: cy, text: dl?.text || '...', creature: dl?.creature }); }
       else if (defById[c]) creatures.push(mkCreature(defById[c], cx, cy));
-      if (!'#.Exo'.includes(c) && !floors[c] && !hazards[c]) map[y][x] = '.';
+      else if (itemDefs[c]) items.push({ kind: 'item', ch: c, def: itemDefs[c], x: cx, y: cy });
+      else if (objectDefs[c]) { const def = objectDefs[c]; objects.push({ def, x: x + Math.ceil(def.w) / 2, y: y + Math.ceil(def.h) / 2, acc: 0 }); }
+      if (!'#.Exo'.includes(c) && !floors[c] && !hazards[c] && !gates[c]) map[y][x] = '.';
     }));
-    return { map, creatures, items, start };
+    return { map, creatures, items, objects, start };
   }
   function load(n, retry = false) {
     const L = levels[n], surf = readMap(L.map, diary.filter(d => d.level === n));
     Object.assign(G, {
       state: 'play', level: n, L, layer: 'surf', layers: { surf: null, under: null }, p: { x: surf.start[0], y: surf.start[1] }, startPos: surf.start,
-      map: surf.map, creatures: surf.creatures, items: surf.items, timed: (L.timed || []).map(t => ({ ...t })),
+      map: surf.map, creatures: surf.creatures, items: surf.items, objects: surf.objects, shots: [], flares: [], grab: null, gateOpen: false, calmT: 0, near: null, timed: (L.timed || []).map(t => ({ ...t })),
       events: [], remains: [], blood: [], bloodT: 0, hp: T.healthMax, lost: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0,
       stamina: T.staminaMax, tired: false, sprinting: false, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0,
       torchOn: true, torchDim: 0, face: 0, levelTime: 0, deathNote: '',
     });
-    if (L.under) { const u = readMap(L.under, []); G.layers.under = { map: u.map, creatures: u.creatures, items: u.items }; }
+    if (L.under) { const u = readMap(L.under, []); G.layers.under = { map: u.map, creatures: u.creatures, items: u.items, objects: u.objects }; }
     if (n === 0) { G.battery = T.batteryMax; G.found = 0; }
-    if (retry) G.battery = G.startBattery; else G.startBattery = G.battery; // retry a level with the torch charge you started it with
+    if (G.held && itemDefs[G.held].use === 'key') G.held = null; // keys belong to their level
+    if (retry) { G.battery = G.startBattery; G.held = G.startHeld; } else { G.startBattery = G.battery; G.startHeld = G.held; } // retry with the torch charge and item you started with
     mapChanged(); emit('level', { level: n, L }); if (n > 0) emit('chat', 'You patch yourself up.');
   }
   function switchLayer(to) {
-    G.layers[G.layer] = { map: G.map, creatures: G.creatures, items: G.items };
-    G.layer = to; ({ map: G.map, creatures: G.creatures, items: G.items } = G.layers[to]);
+    G.layers[G.layer] = { map: G.map, creatures: G.creatures, items: G.items, objects: G.objects };
+    G.layer = to; ({ map: G.map, creatures: G.creatures, items: G.items, objects: G.objects } = G.layers[to]);
+    G.grab = null; G.shots = []; G.flares = [];
     G.fade = 1; G.switchCd = T.layerSwitchCd; G.events = []; unstick(G.p); mapChanged();
     emit('texture'); emit('splash', to); emit('chat', to === 'under' ? 'Taking a deep breath...' : 'Gasp! Air!');
   }
@@ -154,11 +160,124 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     return null;
   }
 
+  // ---- pushing and dragging ----
+  const rectBlocked = (o, x, y) => { // would this object fit here?
+    const hw = o.def.w / 2 - .02, hh = o.def.h / 2 - .02;
+    for (let ty = Math.floor(y - hh); ty <= Math.floor(y + hh); ty++) for (let tx = Math.floor(x - hw); tx <= Math.floor(x + hw); tx++) { const c = G.map[ty]?.[tx]; if (tileSolid(c) || floors[c]?.deep || (c === 'E')) return true; }
+    return G.objects.some(q => q !== o && Math.abs(q.x - x) < (q.def.w + o.def.w) / 2 - .02 && Math.abs(q.y - y) < (q.def.h + o.def.h) / 2 - .02);
+  };
+  function moveObject(o, dx, dy) {
+    if (rectBlocked(o, o.x + dx, o.y + dy)) { // help it line up with a tunnel mouth
+      const step = Math.abs(dx + dy);
+      for (let s = .05; s <= T.alignAssist; s += .05) for (const k of [1, -1]) {
+        if (dx ? !rectBlocked(o, o.x + dx, o.y + s * k) && !rectBlocked(o, o.x, o.y + step * k) : !rectBlocked(o, o.x + s * k, o.y + dy) && !rectBlocked(o, o.x + step * k, o.y)) { if (dx) o.y += Math.min(step, s) * k; else o.x += Math.min(step, s) * k; return false; }
+      }
+      return false;
+    }
+    const nx = o.x + dx, ny = o.y + dy, hw = o.def.w / 2 + .26, hh = o.def.h / 2 + .26;
+    for (const c of G.creatures) if (Math.abs(c.x - nx) < hw && Math.abs(c.y - ny) < hh) { // shoulder monsters aside
+      if (Math.abs(c.x - o.x) < o.def.w / 2 && Math.abs(c.y - o.y) < o.def.h / 2) continue;
+      const x0 = c.x, y0 = c.y; if (!tileSolid(tile(c.x + dx + Math.sign(dx) * .26, c.y + dy + Math.sign(dy) * .26))) { c.x += dx; c.y += dy; }
+      if (c.x === x0 && c.y === y0 && Math.abs(c.x - nx) < hw - .1 && Math.abs(c.y - ny) < hh - .1) return false;
+    }
+    o.x = nx; o.y = ny; o.acc += Math.abs(dx + dy);
+    if (o.def.crush) for (let ty = Math.floor(o.y - 1); ty <= o.y + 1; ty++) for (let tx = Math.floor(o.x - 1); tx <= o.x + 1; tx++) if (hazards[G.map[ty]?.[tx]]?.kind === 'floor' && Math.abs(tx + .5 - o.x) < o.def.w / 2 + .35 && Math.abs(ty + .5 - o.y) < o.def.h / 2) { G.map[ty][tx] = '.'; emit('texture'); emit('crush'); }
+    if (o.acc > .5) { o.acc = 0; mapChanged(); emit('scrape', o.def); emitNoise(G.p.x, G.p.y, o.def.noise); }
+    return true;
+  }
+  const hitObject = (x, y, r) => objectAt(x - r, y - r) || objectAt(x + r, y - r) || objectAt(x - r, y + r) || objectAt(x + r, y + r);
+  const tilesBlock = (x, y, r) => [[-r, -r], [r, -r], [-r, r], [r, r]].some(([ox, oy]) => tileSolid(tile(x + ox, y + oy)));
+  function movePlayer(dx, dy) {
+    const p = G.p, r = T.playerRadius, g = G.grab;
+    for (const [ax, ay] of [[dx, 0], [0, dy]]) {
+      if (!ax && !ay) continue;
+      const k = g ? g.def.push : 1, mx = ax * k, my = ay * k, o = hitObject(p.x + mx, p.y + my, r);
+      if (tilesBlock(p.x + mx, p.y + my, r)) continue;
+      if (o) { const q = g ? 1 : o.def.push; if (moveObject(o, mx * q, my * q) && !hitObject(p.x + mx * q, p.y + my * q, r)) { p.x += mx * q; p.y += my * q; } G.pushing = o; }
+      else { p.x += mx; p.y += my; if (g) { moveObject(g, mx, my); G.pushing = g; } }
+    }
+    if (g && gapTo(g) > T.grabReach + .25) G.grab = null;
+  }
+  const gapTo = o => Math.hypot(Math.max(0, Math.abs(G.p.x - o.x) - o.def.w / 2), Math.max(0, Math.abs(G.p.y - o.y) - o.def.h / 2)) - T.playerRadius;
+
+  // ---- the free hand: one item at a time (the other hand holds the torch) ----
+  function shove() {
+    if (G.tired || G.stamina < T.shoveCost) return emit('chat', 'Too tired to push...');
+    G.stamina -= T.shoveCost; G.shoveT = .25; emitNoise(G.p.x, G.p.y, T.shoveNoise); let hit = false;
+    for (const c of G.creatures) {
+      const d = dist(c, G.p); if (d > T.shoveRange || !hasLOS(G.p.x, G.p.y, c.x, c.y) || (d > .3 && Math.abs(wrap(Math.atan2(c.y - G.p.y, c.x - G.p.x) - G.face)) > T.shoveArcDeg * Math.PI / 360)) continue;
+      if (c.def.heavy || c.shoveCd > 0) { emit('chat', c.def.heavy ? "It won't budge!" : "It's braced!"); continue; }
+      stagger(c, T.shoveStunSecs, Math.atan2(c.y - G.p.y, c.x - G.p.x)); c.shoveCd = T.shoveResistSecs; hit = true;
+    }
+    emit('shove', hit);
+  }
+  function stagger(c, secs, a) { c.stun = Math.max(c.stun || 0, secs); c.kb = { vx: Math.cos(a) * T.shoveKnock, vy: Math.sin(a) * T.shoveKnock, t: .16 }; c.target = null; }
+  function useHeld(aimDist) {
+    const ch = G.held, it = itemDefs[ch], swimming = G.layer === 'under'; let used = true;
+    if (it.use === 'throw') {
+      if (swimming) { emit('chat', "Can't throw down here."); return; }
+      const reach = Math.max(1.2, Math.min(T.throwRange, aimDist ?? T.throwRange));
+      G.shots.push({ ch, def: it, x: G.p.x, y: G.p.y, vx: Math.cos(G.face) * T.throwSpeed, vy: Math.sin(G.face) * T.throwSpeed, left: reach, spin: 0 }); emit('throw', it);
+    } else if (it.use === 'drink') { G.calmT = it.calmSecs; G.fear = 0; G.stamina = T.staminaMax; G.tired = false; emit('drink'); emit('chat', 'Slow breaths. I can do this.'); }
+    else if (it.use === 'breathe') { if (!swimming) { emit('chat', 'Better save it for the water.'); return; } G.o2 = Math.min(T.o2Max, G.o2 + it.air); emit('drink'); emit('chat', 'Air!'); }
+    else { used = false; emit('chat', it.use === 'key' ? 'This needs a door.' : 'Not now.'); }
+    if (used) { G.held = null; G.used = (G.used || 0) + 1; }
+  }
+  function dropHeld() { // drop, or swap with the item at your feet
+    const swap = G.near, ch = G.held;
+    if (swap) { G.items = G.items.filter(i => i !== swap); G.held = swap.ch; emit('grab', swap.def); emit('say', { t: `${swap.def.name}: ${swap.def.rule}`, s: 5 }); } else G.held = null;
+    if (ch) G.items.push({ kind: 'item', ch, def: itemDefs[ch], x: G.p.x, y: G.p.y, skip: true });
+    if (!swap && ch) emit('drop');
+  }
+  function land(s) {
+    const { def } = s, wet = floors[tile(s.x, s.y)]?.deep;
+    if (def.noise) emitNoise(s.x, s.y, def.noise, { thrown: true }); emit('land', { def, x: s.x, y: s.y, wet });
+    if (wet) return;
+    if (def.keep) G.items.push({ kind: 'item', ch: s.ch, def, x: s.x, y: s.y });
+    if (def.light) G.flares.push({ x: s.x, y: s.y, r: def.light.r, t: def.light.secs });
+    if (def.bait) G.remains.push({ x: s.x, y: s.y, left: def.bait, full: def.bait, kind: 'bait', eaters: 0 });
+  }
+  function stepShots(dt) {
+    G.flares = G.flares.filter(f => (f.t -= dt) > 0);
+    G.shots = G.shots.filter(s => {
+      for (let i = 0; i < 4; i++) {
+        const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
+        if (s.left <= 0 || solid(nx, ny)) { land(s); return false; }
+        s.x = nx; s.y = ny;
+        const c = s.def.stun && G.creatures.find(q => dist(q, s) < .5); if (c) { if (!c.def.heavy) stagger(c, s.def.stun, Math.atan2(s.vy, s.vx)); emit('hitCreature', c); land(s); return false; }
+      }
+      return true;
+    });
+  }
+
+  // ---- locked doors, pressure plates and grates ----
+  function stepGates() {
+    const p = G.p, r = T.playerRadius + .3;
+    for (const [ox, oy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (gates[tile(p.x + ox, p.y + oy)]?.opens === 'key') {
+      if (G.held && itemDefs[G.held].use === 'key') {
+        const q = [[Math.floor(p.x + ox), Math.floor(p.y + oy)]], ch = tile(p.x + ox, p.y + oy);
+        while (q.length) { const [x, y] = q.pop(); if (G.map[y]?.[x] !== ch) continue; G.map[y][x] = '.'; q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+        G.held = null; mapChanged(); emit('texture'); emit('door'); emit('say', { t: 'The lock gives way.', s: 3 });
+      } else if (!(G.lockT > G.now)) { G.lockT = G.now + 5; emit('say', { t: 'Locked. The key must be somewhere near.', s: 3 }); emit('locked'); }
+      return;
+    }
+    if (G.layer !== 'surf' || !G.L.map.some(row => row.includes('p'))) return;
+    let all = true, inGate = false;
+    for (let y = 0; y < G.map.length; y++) for (let x = 0; x < G.map[y].length; x++) {
+      const g = gates[G.map[y][x]]; if (!g) continue; const cx = x + .5, cy = y + .5;
+      if (g.plate && !(Math.hypot(cx - p.x, cy - p.y) < .6 || G.objects.some(o => Math.abs(o.x - cx) < o.def.w / 2 + .2 && Math.abs(o.y - cy) < o.def.h / 2 + .2))) all = false;
+      if (g.opens === 'plate' && [p, ...G.creatures].some(e => Math.abs(e.x - cx) < .8 && Math.abs(e.y - cy) < .8)) inGate = true;
+    }
+    const open = all || (G.gateOpen && inGate);
+    if (open !== G.gateOpen) { G.gateOpen = open; mapChanged(); emit('texture'); emit('gate', open); }
+  }
+
   // ---- monsters: one step each, driven by traits ----
   function flit(c, dt, d) { // never stops, bounces off walls, circles whatever it likes (torch first, then wall fires)
     const D = c.def; c.cool = Math.max(0, (c.cool || 0) - dt); if (c.hd === undefined) c.hd = rng() * 6.28; c.ph = (c.ph || 0) + dt;
     let tgt = null;
-    if (beamOn() && d < T.creatureSense * 1.4) tgt = [G.p.x, G.p.y];
+    const flare = G.flares.find(f => dist(f, c) < D.lightRange); if (flare) tgt = [flare.x, flare.y];
+    else if (beamOn() && d < T.creatureSense * 1.4) tgt = [G.p.x, G.p.y];
     else if (G.layer === 'surf') { let bd = D.lightRange; for (const L of G.L.lights || []) { const ld = dist(L, c); if (ld < bd) { bd = ld; tgt = [L.x, L.y]; } } }
     let want = c.hd, steer = 0;
     if (tgt && c.cool <= 0) {
@@ -179,7 +298,10 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   }
   function thinkCreature(c, dt) {
     const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), speed = D.speed * (T.monsterSpeedMult ?? 1) * dt;
-    c.lit = inBeam(c.x, c.y);
+    c.lit = inBeam(c.x, c.y) || G.flares.some(f => dist(f, c) < f.r * .8 && hasLOS(f.x, f.y, c.x, c.y));
+    c.shoveCd = Math.max(0, (c.shoveCd || 0) - dt);
+    if (c.kb) { move(c, c.kb.vx * dt, c.kb.vy * dt, .28); if ((c.kb.t -= dt) <= 0) c.kb = null; }
+    if (c.stun > 0) { c.stun -= dt; c.go = false; return false; }
     // feeding: eaters go to the nearest remains and devour them, ignoring the player
     c.feed = null;
     if (D.eats !== false && G.remains.length) {
@@ -234,7 +356,8 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     else G.stamina = Math.min(T.staminaMax, G.stamina + T.staminaRegenPerSec * (m > .1 ? .6 : 1.6) * dt);
     G.graceT = Math.max(0, G.graceT - dt); G.slowT = Math.max(0, G.slowT - dt); G.hitFlash = Math.max(0, G.hitFlash - dt / T.damageFlashSecs);
     const sp = T.playerSpeed * (fl?.speed ?? 1) * (sprinting ? T.sprintMult : 1) * (swimming ? T.swimMult : 1) * (G.slowT > 0 ? T.hitSlowMult : 1) * dt;
-    move(p, ix * sp, iy * sp, T.playerRadius);
+    G.pushing = null; if (G.grab && !input.hold) G.grab = null;
+    movePlayer(ix * sp, iy * sp);
     if (G.kb) { move(p, G.kb.vx * dt, G.kb.vy * dt, T.playerRadius); if ((G.kb.t -= dt) <= 0) G.kb = null; }
 
     // water
@@ -268,6 +391,12 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (input.torch) { G.torchOn = !G.torchOn; emit('torch', G.torchOn); }
     if (beamOn()) G.battery = Math.max(0, G.battery - T.batteryDrainPerSec * dt);
 
+    // free hand
+    G.shoveT = Math.max(0, (G.shoveT || 0) - dt); G.calmT = Math.max(0, G.calmT - dt);
+    if (input.act) { if (G.held) useHeld(input.aimDist); else { G.grab = G.objects.find(o => gapTo(o) < T.grabReach) || null; if (!G.grab) shove(); } }
+    if (input.drop) dropHeld();
+    stepShots(dt); stepGates();
+
     // monsters
     for (const tm of G.timed) if (G.levelTime > tm.after && !tm.done) {
       tm.done = true; (G.layer === 'surf' ? G.creatures : G.layers.surf.creatures).push(mkCreature(defById[tm.id], ...G.startPos));
@@ -280,18 +409,25 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     let nearest = 99; for (const c of G.creatures) nearest = Math.min(nearest, dist(c, p));
     const threat = Math.max(0, 1 - nearest / T.fearRange);
     G.fear = threat > G.fear ? Math.min(1, G.fear + T.fearRisePerSec * dt * (.4 + threat)) : Math.max(0, G.fear - T.fearFallPerSec * dt);
+    if (G.calmT > 0) G.fear = 0;
     G.events = G.events.filter(e => (e.t -= dt) > 0);
 
+    G.near = null;
     G.items = G.items.filter(it => {
-      if (dist(it, p) > .6) return true;
-      if (it.kind === 'battery') { G.battery = Math.min(T.batteryMax, G.battery + T.batteryPickup); emit('pickup', it); emit('say', { t: 'Battery +' + T.batteryPickup, s: 2 }); }
+      const d = dist(it, p); if (d > T.reach) { if (d > T.reach + .3) it.skip = false; return true; }
+      if (it.kind === 'item') {
+        if (it.skip) return true;
+        if (G.held) { G.near = it; return true; }
+        G.held = it.ch; emit('grab', it.def); emit('say', { t: `${it.def.name[0].toUpperCase() + it.def.name.slice(1)}. ${it.def.rule}`, s: 5 }); return false;
+      }
+      if (it.kind === 'battery') { if (G.battery > T.batteryMax - 1) return true; G.battery = Math.min(T.batteryMax, G.battery + T.batteryPickup); emit('pickup', it); emit('say', { t: 'Battery +' + T.batteryPickup, s: 2 }); }
       else { G.found++; emit('pickup', it); emit('say', { t: it.text }); }
       return false;
     });
     if (tile(p.x, p.y) === 'E') { if (G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emit('win'); } }
   }
 
-  return { G, load, step, solid, inBeam, coneHalf, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
+  return { G, load, step, solid, opaque, gapTo, objectAt, tileSolid, inBeam, coneHalf, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
 }
 
 export function seededRng(seed) { // small repeatable random generator (mulberry32)
