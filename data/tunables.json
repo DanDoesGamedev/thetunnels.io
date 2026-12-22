@@ -103,5 +103,6 @@
   "ringMinLoud": 0.55,
   "trailMinLoud": 0.5,
   "trailSecs": 7,
-  "trailReach": 2.4
+  "trailReach": 2.4,
+  "limbFlySecs": 0.55
 }

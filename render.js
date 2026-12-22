@@ -148,20 +148,34 @@ const OBJECTS = {
     ctx.fillStyle = '#b58a55'; ctx.beginPath(); ctx.ellipse(w * .95, 0, h * .35, h * .85, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#7d5a30'; ctx.beginPath(); ctx.ellipse(w * .95, 0, h * .17, h * .45, 0, 0, 7); ctx.stroke(); }
 };
 function drawPlayer(view, x, y, s) {
-  const ph = view.breathPhase, inf = T.breath.inhaleFrac, br = ph < inf ? Math.sin(ph / inf * Math.PI / 2) : Math.cos((ph - inf) / (1 - inf) * Math.PI / 2), bob = G.noise > .1 ? Math.abs(Math.sin(now * 9)) * s * .03 : 0;
-  ctx.save(); ctx.translate(x, y - bob); ctx.rotate(G.face);
-  ctx.fillStyle = '#d8d2c4'; ctx.beginPath(); ctx.ellipse(0, 0, s * (.22 + br * view.breathAmp * .8), s * (.27 + br * view.breathAmp), 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#d8d2c4';
-  if (G.lost !== 'arm') { ctx.beginPath(); ctx.ellipse(s * .05, s * .24, s * .1, s * .06, 0, 0, 7); ctx.fill(); }
-  ctx.beginPath(); ctx.ellipse(s * .05, -s * .24, s * .1, s * .06, 0, 0, 7); ctx.fill();
-  if (G.hp < T.healthMax) { ctx.fillStyle = '#9b1118'; ctx.beginPath(); ctx.ellipse(-s * .04, G.lost === 'arm' ? s * .2 : -s * .02, s * .1, s * .08, 0, 0, 7); ctx.fill(); }
-  if (G.bandaged && G.hp >= T.healthMax) { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = s * .06; ctx.beginPath(); const by = G.bandaged === 'arm' ? s * .2 : -s * .02; ctx.moveTo(-s * .14, by - s * .06); ctx.lineTo(s * .08, by + s * .04); ctx.moveTo(-s * .12, by + s * .05); ctx.lineTo(s * .08, by - s * .05); ctx.stroke(); }
+  const ph = view.breathPhase, inf = T.breath.inhaleFrac, br = ph < inf ? Math.sin(ph / inf * Math.PI / 2) : Math.cos((ph - inf) / (1 - inf) * Math.PI / 2);
+  const hurt = G.hp < T.healthMax, limp = hurt && G.lost === 'leg', walking = G.noise > .1, gait = Math.sin(now * (limp ? 6 : 10) * (G.sprinting ? 1.4 : 1)), swing = walking ? gait * s * .13 : 0, skin = '#d8d2c4', blood = '#9b1118';
+  const blob = (bx, by, rx, ry, col, rot = 0) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, rot, 0, 7); ctx.fill(); };
+  ctx.save(); ctx.translate(x, y - (walking ? Math.abs(gait) * s * (limp ? .06 : .03) : 0)); ctx.rotate(G.face + (limp && walking ? gait * .16 : 0)); // a limp rolls the whole body
   if (G.graceT > 0 && Math.floor(now * 14) % 2) ctx.globalAlpha = .5;
-  ctx.fillStyle = '#e9c9a0'; ctx.beginPath(); ctx.arc(s * .04, 0, s * .12, 0, 7); ctx.fill();
-  ctx.fillStyle = '#f5c542'; ctx.fillRect(s * .16, s * .1, s * .22, s * .07); // torch in hand
-  if (G.shoveT > 0) { ctx.fillStyle = '#e9c9a0'; const k = Math.sin(G.shoveT / .25 * Math.PI); ctx.beginPath(); ctx.ellipse(s * (.2 + .25 * k), -s * .14, s * .1, s * .06, 0, 0, 7); ctx.ellipse(s * (.2 + .25 * k), s * .02, s * .1, s * .06, 0, 0, 7); ctx.fill(); }
+  blob(swing, s * .11, s * .13, s * .07, '#6b675e');
+  if (limp) { blob(-s * .28, -s * .15, s * .15, s * .065, '#6b675e', .45); blob(-s * .19, -s * .1, s * .07, s * .06, blood); } // the ruined leg drags behind
+  else blob(-swing, -s * .11, s * .13, s * .07, '#6b675e');
+  blob(0, 0, s * (.2 + br * view.breathAmp * .8), s * (.26 + br * view.breathAmp), skin);
+  if (hurt && G.lost === 'chunk') { // a bite out of the back
+    blob(-s * .13, s * .1, s * .12, s * .1, '#3a0508'); ctx.strokeStyle = blood; ctx.lineWidth = s * .035; ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * 4.4 - .9, r = s * (i % 2 ? .1 : .15); ctx.lineTo(-s * .13 + Math.cos(a) * r, s * .1 + Math.sin(a) * r * .85); } ctx.stroke(); }
+  if (hurt && G.lost === 'arm') { blob(0, s * .23, s * .07, s * .06, blood); ctx.fillStyle = '#efe6d2'; ctx.fillRect(-s * .015, s * .2, s * .03, s * .08); }
+  else blob(s * .05, s * .24, s * .1, s * .06, skin);
+  blob(s * .05, -s * .24, s * .1, s * .06, skin);
+  if (hurt && !G.lost) blob(-s * .04, -s * .02, s * .1, s * .08, blood);
+  if (G.bandaged && !hurt) { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = s * .06; ctx.beginPath(); const by = G.bandaged === 'arm' ? s * .2 : -s * .02; ctx.moveTo(-s * .14, by - s * .06); ctx.lineTo(s * .08, by + s * .04); ctx.moveTo(-s * .12, by + s * .05); ctx.lineTo(s * .08, by - s * .05); ctx.stroke(); }
+  blob(s * .04, 0, s * .12, s * .12, '#e9c9a0'); blob(s * .0, 0, s * .1, s * .115, '#4a3a2c');
+  ctx.fillStyle = '#f5c542'; ctx.fillRect(s * .16, hurt && G.lost === 'arm' ? -s * .02 : s * .1, s * .22, s * .07); // torch in hand (held close when an arm is gone)
+  if (G.shoveT > 0) { const k = Math.sin(G.shoveT / .25 * Math.PI); blob(s * (.2 + .25 * k), -s * .14, s * .1, s * .06, '#e9c9a0'); blob(s * (.2 + .25 * k), s * .02, s * .1, s * .06, '#e9c9a0'); }
   if (G.held) drawItem(ctx, itemDefs[G.held], s * .26, -s * .18, s * .14);
   ctx.restore();
+}
+function drawLimb(kind, s) {
+  ctx.fillStyle = '#d8c3a0';
+  if (kind === 'arm') { ctx.fillRect(-s * .18, -s * .04, s * .3, s * .08); ctx.beginPath(); ctx.arc(s * .15, 0, s * .06, 0, 7); ctx.fill(); }
+  else if (kind === 'leg') { ctx.fillRect(-s * .05, -s * .2, s * .1, s * .36); ctx.fillStyle = '#6b675e'; ctx.fillRect(-s * .05, s * .12, s * .18, s * .09); }
+  else { ctx.beginPath(); ctx.ellipse(0, 0, s * .12, s * .09, .4, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.arc(kind === 'arm' ? -s * .18 : 0, kind === 'leg' ? -s * .2 : 0, s * .06, 0, 7); ctx.fill();
 }
 function draw(view) {
   now = view.now;
@@ -191,7 +205,7 @@ function draw(view) {
   }
   for (const q of G.remains) { ctx.save(); ctx.translate(sx(q.x), sy(q.y)); const k = Math.max(.25, q.left / T.devourSecs); ctx.scale(k, k);
     ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .18, .4, 0, 7); ctx.fill();
-    ctx.fillStyle = '#d8c3a0'; if (q.kind === 'bait') ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); else if (q.kind === 'arm') ctx.fillRect(-s * .18, -s * .04, s * .36, s * .08); else if (q.kind === 'leg') ctx.fillRect(-s * .04, -s * .2, s * .08, s * .4); else ctx.fillRect(-s * .08, -s * .08, s * .16, s * .16);
+    if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawLimb(q.kind, s);
     ctx.restore(); }
   for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || OBJECTS.crate)(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
   for (const f of G.flares) { const fl = 1 + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
@@ -199,6 +213,9 @@ function draw(view) {
   for (const q of G.shots) { ctx.save(); ctx.translate(sx(q.x), sy(q.y) - s * .15 * Math.sin(Math.min(1, q.left / 3) * Math.PI)); ctx.rotate(now * 14); drawItem(ctx, q.def, 0, 0, s * .16); ctx.restore(); }
   drawPlayer(view, sx(G.p.x), sy(G.p.y), s);
 
+  for (const g of view.gibs) { // the lost part flies off, spinning, and lands where the eaters will find it
+    ctx.save(); ctx.translate(sx(g.x), sy(g.y) - s * 1.1 * Math.sin(g.t * Math.PI)); ctx.rotate(g.t * 9); if (g.kind) drawLimb(g.kind, s); else { ctx.fillStyle = '#a3131b'; ctx.beginPath(); ctx.arc(0, 0, s * g.r, 0, 7); ctx.fill(); } ctx.restore();
+  }
   // fog: darken everything, then cut out ambient glow + raycast torch cone
   fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
   fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha})`; fctx.fillRect(0, 0, W, H);

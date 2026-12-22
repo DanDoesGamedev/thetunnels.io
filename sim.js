@@ -147,7 +147,8 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     emitNoise(G.p.x, G.p.y, T.hazardNoise);
     if (kind === 'creature') {
       G.bandaged = null; G.lost = ['arm', 'leg', 'chunk'][Math.floor(rng() * 3)];
-      G.remains.push({ x: G.p.x, y: G.p.y, left: T.devourSecs, kind: G.lost, eaters: 0 });
+      const at = { x: G.p.x, y: G.p.y }, back = Math.atan2(G.p.y - src.y, G.p.x - src.x) + (rng() - .5) * 2.4; move(at, Math.cos(back) * .3, Math.sin(back) * .3, .2); move(at, Math.cos(back) * .4, Math.sin(back) * .4, .2); move(at, Math.cos(back) * .4, Math.sin(back) * .4, .2);
+      G.remains.push({ x: at.x, y: at.y, left: T.devourSecs, kind: G.lost, eaters: 0 });
       emit('limb', G.lost); emit('chat', G.lost === 'arm' ? 'AAGH! My arm!' : G.lost === 'leg' ? 'My leg!! It took my leg!' : 'It tore a chunk out of me!');
     } else {
       const a = Math.atan2(G.p.y - src.y, G.p.x - src.x); G.kb = { vx: Math.cos(a) * T.bounceSpeed, vy: Math.sin(a) * T.bounceSpeed, t: T.bounceSecs };
