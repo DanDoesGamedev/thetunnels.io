@@ -1,0 +1,16 @@
+{
+  "freezeWhenLit": { "text": "Freezes when lit.", "conflicts": ["fleeWhenLit", "drawnToLight", "bounces", "roamsRandomly"] },
+  "fleeWhenLit": { "text": "Backs away from light.", "conflicts": ["freezeWhenLit", "drawnToLight", "bounces", "roamsRandomly"] },
+  "drawnToLight": { "text": "Loves the light.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "roamsRandomly"] },
+  "bounces": { "text": "Never stops moving.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "roamsRandomly", "hearsNoise", "knowsWhenScared", "bloodOnly", "relentless"] },
+  "roamsRandomly": { "text": "Wanders without a plan.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "bounces", "hearsNoise", "knowsWhenScared", "bloodOnly", "relentless", "smellsBlood"] },
+  "hearsNoise": { "text": "Blind; comes to noise.", "conflicts": ["bounces", "roamsRandomly", "knowsWhenScared", "bloodOnly", "relentless"] },
+  "followsTrail": { "text": "Tracks loud footsteps.", "needs": "hearsNoise", "conflicts": [] },
+  "knowsWhenScared": { "text": "Finds you when you are scared.", "conflicts": ["bounces", "roamsRandomly", "hearsNoise", "bloodOnly", "relentless"] },
+  "relentless": { "text": "Never stops coming.", "conflicts": ["bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "bloodOnly", "freezeWhenLit"] },
+  "bloodOnly": { "text": "Only comes for the bleeding.", "conflicts": ["bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless"] },
+  "smellsBlood": { "text": "Smells blood.", "conflicts": ["roamsRandomly"] },
+  "drainsTorch": { "text": "Drinks your torch when close.", "conflicts": [] },
+  "dimsTorch": { "text": "Dims your torch when close.", "conflicts": [] },
+  "amphibious": { "text": "At home in water.", "conflicts": [] }
+}

@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scene } from './lib/scene.mjs';
 import { dist } from '../sim.js';
+import { combine, traitConflicts } from '../content.js';
+import { loadData } from './lib/bot.mjs';
 const room = (...rows) => ['############', ...rows.map(r => '#' + r.padEnd(10, '.') + '#'), '############'];
 
 test('one item at a time: pick up, swap, drop', () => {
@@ -76,4 +78,13 @@ test('loud steps leave a trail a Hound follows; soft steps leave none', () => {
   const map = ['################', '#S.............#', '#..............#', '#H.............#', '#..............#', '################'];
   const a = scene(map); a.G.creatures[0].stun = 1; a.run(1.2, { ix: 1, sprint: true }); assert.ok(a.G.trail.length > 3); a.G.p.y = 4.4; a.run(2.5); assert.ok(a.G.creatures[0].x > 4, `hound at ${a.G.creatures[0].x}`);
   const b = scene(map); b.G.creatures = []; b.run(2, { ix: 1 }); assert.equal(b.G.trail.length, 0);
+});
+test('monsters combine only when their traits do not fight', () => {
+  const d = loadData(), by = id => d.creatures.find(c => c.id === id);
+  assert.equal(combine(by('W'), by('X'), d.traits), null, 'freeze + flee'); assert.equal(combine(by('H'), by('Z'), d.traits), null, 'hearing + aimless');
+  const m = by('2'); assert.deepEqual(m.parts, ['W', 'G']); assert.ok(m.traits.includes('freezeWhenLit') && m.traits.includes('dimsTorch')); assert.equal(traitConflicts(m.traits, d.traits).length, 0);
+});
+test('a Lamplicker both hears you and drains the torch', () => {
+  const { G, run } = scene(room('S....1....', '..........')); G.events.push({ x: 2.5, y: 1.5, r: 9, t: .5 }); const x = G.creatures[0].x, b = G.battery; run(.6); assert.ok(G.creatures[0].x < x - .3);
+  const a = scene(room('S..1......', '..........')); a.run(1); const c = scene(room('S..H......', '..........')); c.run(1); assert.ok(a.G.battery < c.G.battery - 5);
 });
