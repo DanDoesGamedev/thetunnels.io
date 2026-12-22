@@ -12,7 +12,7 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
   del(k) { try { localStorage.removeItem('tunnels.' + k); } catch { /* nothing to clear */ } },
 };
-const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits'];
+const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help'];
 const data = prepareData(Object.fromEntries(await Promise.all(names.map(async n => [n, await fetch(`data/${n}.json`).then(r => r.json())]))));
 const T = data.T;
 const { creatures: creatureDefs, floors, hazards, props, items: itemDefs, objects: objectDefs, gates } = data;
@@ -111,7 +111,7 @@ function setState(s) {
   $('ovTitle').textContent = h;
   $('ovSub').textContent = s === 'dead' ? G.deathNote : s === 'win' ? `Diary pages found: ${G.found}. Battery left: ${Math.round(G.battery)}%.` : sub;
   $('btnPlay').textContent = b;
-  $('help').hidden = s !== 'title';
+  showPanel(null);
 }
 const ACTIONS = [['up', 'Move up'], ['down', 'Move down'], ['left', 'Move left'], ['right', 'Move right'], ['torch', 'Torch'], ['sprint', 'Sprint'], ['act', 'Use item / shove'], ['drop', 'Drop / swap'], ['pause', 'Pause']];
 const keyName = c => c.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]);
@@ -135,9 +135,27 @@ function rebind(code) {
 }
 $('btnResetKeys').addEventListener('click', () => { Object.assign(BIND, structuredClone(DEFAULT_BIND)); store.del('keys'); capturing = null; renderKeys(); });
 renderKeys();
-const panel = $('settings'), libPanel = $('library'), mainUI = ['ovSub', 'btnPlay', 'btnSettings', 'btnLibrary', 'help'];
-const hideMain = hide => mainUI.forEach(id => { $(id).style.display = hide ? 'none' : ''; });
-function showSettings(show) { panel.hidden = !show; hideMain(show); if (show) A.init(); }
+// panels that replace the card's main buttons: settings, library, how to play
+const panel = $('settings'), PANELS = { settings: () => {}, library: () => renderLibrary('mon'), help: renderHelp };
+function showPanel(name) {
+  for (const id in PANELS) $(id).hidden = id !== name;
+  $('overlay').classList.toggle('panel', !!name); $('overlay').scrollTop = 0;
+  if (name) { A.init(); PANELS[name](); }
+}
+for (const [btn, name] of [['btnSettings', 'settings'], ['btnLibrary', 'library'], ['btnHelp', 'help']]) $(btn).addEventListener('click', () => showPanel(name));
+for (const btn of ['btnBack', 'btnLibBack', 'btnHelpBack']) $(btn).addEventListener('click', () => { showPanel(null); A.ui(); });
+const isTouch = () => matchMedia('(pointer: coarse)').matches;
+function renderHelp() { // data/help.json; {act} becomes the key it is bound to
+  const list = $('helpList'); list.innerHTML = '';
+  for (const h of data.help) {
+    const d = document.createElement('div'); d.className = 'lib'; const cv = document.createElement('canvas'); cv.width = cv.height = 128; R.helpIcon(cv.getContext('2d'), h.icon, 128);
+    const t = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'); b.textContent = h.title;
+    const line = isTouch() && h.touch || h.text;
+    line.split(/(\{\w+\})/).forEach(part => { const m = part.match(/^\{(\w+)\}$/); if (!m) return s.append(part); const k = document.createElement('kbd'); k.textContent = keyName(BIND[m[1]]?.[0] || '?'); s.append(k); });
+    t.append(b, s); if (h.more) { const m = document.createElement('small'); m.className = 'more'; m.textContent = h.more; t.append(m); }
+    d.append(cv, t); list.append(d);
+  }
+}
 panel.querySelectorAll('[data-k]').forEach(el => {
   const k = el.dataset.k, chk = el.type === 'checkbox';
   chk ? (el.checked = A.settings[k]) : (el.value = A.settings[k]);
@@ -147,9 +165,6 @@ panel.querySelectorAll('[data-o]').forEach(el => { // options: checkboxes and ra
   const k = el.dataset.o, chk = el.type === 'checkbox'; chk ? (el.checked = view.opts[k]) : (el.value = view.opts[k]);
   el.addEventListener('input', () => { view.opts[k] = chk ? el.checked : +el.value; store.set('options', view.opts); });
 });
-$('btnSettings').addEventListener('click', () => showSettings(true));
-$('btnBack').addEventListener('click', () => { showSettings(false); A.ui(); });
-function showLibrary(show, tab = 'mon') { libPanel.hidden = !show; hideMain(show); if (show) { A.init(); renderLibrary(tab); } }
 function renderLibrary(tab) {
   $('tabMon').classList.toggle('on', tab === 'mon'); $('tabEnv').classList.toggle('on', tab === 'env');
   const list = $('libList'); list.innerHTML = '';
@@ -179,8 +194,6 @@ function renderLibrary(tab) {
     }
   }
 }
-$('btnLibrary').addEventListener('click', () => showLibrary(true));
-$('btnLibBack').addEventListener('click', () => { showLibrary(false); A.ui(); });
 $('tabMon').addEventListener('click', () => renderLibrary('mon'));
 $('tabEnv').addEventListener('click', () => renderLibrary('env'));
 $('btnPlay').addEventListener('click', () => {
@@ -229,7 +242,7 @@ function present(dt) {
   if (dirty) saveLib();
 }
 
-const keyLabel = a => (matchMedia('(pointer: coarse)').matches ? { act: 'Act', drop: 'Drop' }[a] : keyName(BIND[a][0] || '?'));
+const keyLabel = a => (isTouch() ? { act: 'Act', drop: 'Drop' }[a] : keyName(BIND[a][0] || '?'));
 function actionLabel() { const it = itemDefs[G.held]; if (it) return it.verb; return G.objects.some(o => sim.gapTo(o) < T.grabReach) ? 'Hold to drag' : 'Shove'; }
 let btnText = '';
 function handUi() {
@@ -252,5 +265,5 @@ window.DDGDMenu?.setup({
   playing: () => state === 'play',
   onPause: letGo,
   // the game's own settings screen sits on its pause card
-  settings: [{ label: () => 'Sound and controls', close: true, click: () => { setState('pause'); showSettings(true); } }],
+  settings: [['Sound and controls', 'settings'], ['How to play', 'help'], ['Library', 'library']].map(([label, name]) => ({ label: () => label, close: true, click: () => { setState('pause'); showPanel(name); } })),
 });

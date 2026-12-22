@@ -38,15 +38,19 @@
     #overlay { overflow-y: auto; justify-content: safe center; }
     .touchonly { display: none !important; } @media (pointer: coarse) { .touchonly { display: flex !important; } }
     #settings .chk { justify-content: flex-start; }
+    #overlay.panel > :not(#ovTitle, #settings, #library, #help) { display: none; } #overlay.panel #ovTitle { font-size: 22px; opacity: .6; }
+    .lib .more { margin-top: 3px; opacity: .6; }
     #ovSub { max-width: 32em; opacity: .85; margin: 0; }
-    #help { max-width: 32em; font-size: 14px; opacity: .7; line-height: 1.5; }
+    #help { width: min(460px, 94vw); display: flex; flex-direction: column; gap: 10px; } #help[hidden] { display: none; } #help h2 { margin: 0; color: #f5c542; font-size: 20px; }
+    #helpList { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .lib kbd { display: inline-block; min-width: 1.2em; margin: 0 2px; padding: 1px 5px; border: 1px solid #f5c54288; border-radius: 4px; background: #1a1608; color: #f5c542; font: inherit; font-size: .92em; text-align: center; }
     #btnSprint { position: fixed; right: calc(100px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; user-select: none; }
     #btnAct, #btnDrop { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; }
     #btnDrop { right: calc(100px + env(safe-area-inset-right)); } #btnDrop.off { visibility: hidden; }
     #btnTorch { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; }
     @media (pointer: coarse) { body.playing :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) { display: block; } }
     @media (pointer: coarse) and (max-height: 500px) { #btnTorch, #btnSprint, #btnAct, #btnDrop { width: 64px; height: 64px; } #btnSprint, #btnDrop { right: calc(88px + env(safe-area-inset-right)); } #btnTorch, #btnSprint { bottom: calc(12px + env(safe-area-inset-bottom)); } #btnAct, #btnDrop { bottom: calc(84px + env(safe-area-inset-bottom)); } }
-    @media (max-height: 500px) { #overlay { gap: 8px; padding: 8px; } h1 { font-size: 28px; } button { padding: 8px 24px; min-height: 40px; font-size: 18px; } #help { font-size: 12px; } }
+    @media (max-height: 500px) { #overlay { gap: 8px; padding: 8px; } h1 { font-size: 28px; } button { padding: 8px 24px; min-height: 40px; font-size: 18px; } }
   </style>
   <script src="/ddgd-menu.js"></script>
 </head>
@@ -60,6 +64,7 @@
     <h1 id="ovTitle">THE TUNNELS</h1>
     <p id="ovSub"></p>
     <button id="btnPlay">Play</button>
+    <button id="btnHelp" class="sec">How to play</button>
     <button id="btnLibrary" class="sec">Library</button>
     <button id="btnSettings" class="sec">Settings</button>
     <a class="ddgd-quit" href="/">Quit game</a>
@@ -80,7 +85,11 @@
       <button id="btnResetKeys" class="sec">Reset controls</button>
       <button id="btnBack" class="sec">Back</button>
     </div>
-    <p id="help">Move: WASD / arrows, or drag on the left half of the screen. Aim: mouse, or drag on the right half (or just face where you walk). Sprint: hold Shift (or Run). Torch: Space / F, or the Torch button. Your free hand holds one item: E or click uses it (or shoves, when empty), Q drops or swaps. Pause: P. Find diary pages to learn what hunts you.</p>
+    <div id="help" hidden>
+      <h2>How to play</h2>
+      <div id="helpList"></div>
+      <button id="btnHelpBack" class="sec">Back</button>
+    </div>
   </div>
   <script type="module" src="game.js"></script>
   <script src="/ddgd-version.js" defer></script>
