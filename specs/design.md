@@ -69,7 +69,7 @@ flowchart LR
 ## 6. Open questions
 
 - [ ] Does it sound right? Nobody has checked the audio by ear (#47)
-- [ ] Seven sounds are still synthesised (#14)
+- [ ] Five sounds (drone, gravel step, door, splash, cave) are still synthesised (#14)
 
 ---
 
