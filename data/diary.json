@@ -1,98 +1,21 @@
 [
- {
-  "level": 0,
-  "text": "Day 3. The thing in the east tunnel stopped dead when my torch hit it. Don't look away.",
-  "creature": "W"
- },
- {
-  "level": 1,
-  "text": "Day 5. Something follows my footsteps but never my light. When I stood still it lost me.",
-  "creature": "H"
- },
- {
-  "level": 1,
-  "text": "Day 6. Stood still for a full minute. The dog-thing walked right past me.",
-  "creature": "H"
- },
- {
-  "level": 2,
-  "text": "Day 8. The Mothrit never stop moving. They love the torch and the wall fires. Turn yours off when they close in, and let them drift.",
-  "creature": "M"
- },
- {
-  "level": 2,
-  "text": "Day 9. The dark one hates the light but the light is dying. Every battery counts.",
-  "creature": "X"
- },
- {
-  "level": 3,
-  "creature": "U",
-  "text": "Day 12. The little lights drain my torch. Keep away or the dark wins."
- },
- {
-  "level": 3,
-  "creature": "C",
-  "text": "Day 13. The clicking never stops. It cannot see, but it hears everything."
- },
- {
-  "level": 3,
-  "creature": "Z",
-  "text": "Day 14. The long thing roams without purpose. Never touch it, never hug the wall."
- },
- {
-  "level": 3,
-  "creature": "G",
-  "text": "Day 15. My torch dims near the knot of shadow. Pull back, wait, go round."
- },
- {
-  "level": 3,
-  "creature": "F",
-  "text": "Day 16. The tall one found me the moment I panicked. Breathe. Stay calm."
- },
- {
-  "level": 3,
-  "creature": "T",
-  "text": "Day 17. I stayed too long. It arrives if you dawdle. Keep moving."
- },
- {
-  "level": 4,
-  "text": "Day 20. Every corridor looks the same. I scratched marks in the wall. Something rubbed them out."
- },
- {
-  "level": 4,
-  "creature": "W",
-  "text": "Day 21. If it follows, keep the light on it and walk backwards. It cannot move while seen."
- },
- {
-  "level": 4,
-  "text": "Day 22. Dead ends everywhere. Count your turns, trust the batteries."
- },
- {
-  "level": 5,
-  "creature": "L",
-  "text": "Day 24. I crossed under the rock, but I was bleeding. The gilled thing smelled me from the far end."
- },
- {
-  "level": 5,
-  "text": "Day 25. Air pockets under the water. Hold on to them. The surface is further than it looks."
- },
- {
-  "level": 5,
-  "creature": "Z",
-  "text": "Day 26. The long one follows its own path. Watch where its head points, not where it has been."
- },
- {
-  "level": 6,
-  "text": "Day 30. The deep hollow. I can hear all of them from here."
- },
- {
-  "level": 6,
-  "creature": "X",
-  "text": "Day 31. The dark ones hate the light. But the light does not last."
- },
- {
-  "level": 6,
-  "creature": "M",
-  "text": "Day 32. Mothrit again. Torch off. Let them pass, then go."
- }
+ {"level": 0, "creature": "W", "text": "Day 3. The thing in the east tunnel stopped dead when my torch hit it. Don't look away."},
+ {"level": 1, "creature": "H", "text": "Day 5. Something follows my footsteps but never my light. When I stood still it lost me."},
+ {"level": 1, "text": "Day 6. Threw a stone down the far passage. The dog-thing went to look at the stone. I went the other way."},
+ {"level": 2, "text": "Day 8. They mined here once. The boulders still roll if you lean on them, and nothing gets past one in a tunnel."},
+ {"level": 2, "creature": "X", "text": "Day 9. The dark one hates the light but the light is dying. Every battery counts."},
+ {"level": 3, "creature": "M", "text": "Day 11. The Mothrit never stop moving. They love the torch and the wall fires. Turn yours off when they close in, and let them drift."},
+ {"level": 3, "creature": "U", "text": "Day 12. The little cold lights drain my torch. Keep away or the dark wins."},
+ {"level": 4, "creature": "G", "text": "Day 15. My torch dims near the knot of shadow. Pull back, wait, go round."},
+ {"level": 4, "text": "Day 16. Every corridor looks the same. I scratched marks in the wall. Something rubbed them out."},
+ {"level": 5, "creature": "C", "text": "Day 18. The clicking never stops. It cannot see, but it hears everything."},
+ {"level": 5, "creature": "Z", "text": "Day 19. The long one follows its own path. Watch where its head points, and never touch the tail."},
+ {"level": 6, "creature": "L", "text": "Day 24. I crossed under the rock, but I was bleeding. The gilled thing smelled me from the far end."},
+ {"level": 6, "text": "Day 25. Air pockets under the water. Hold on to them. The surface is further than it looks."},
+ {"level": 6, "text": "Day 26. Two swims. I left a bandage behind and wished I had not."},
+ {"level": 7, "creature": "F", "text": "Day 28. The tall one found me the moment I panicked. Breathe. Stay calm."},
+ {"level": 7, "creature": "T", "text": "Day 29. I stayed too long. It arrives if you dawdle. Keep moving."},
+ {"level": 8, "creature": "2", "text": "Day 31. A Weeper that carries its own dark. Hold the light on it before it gets close, or there is no light to hold."},
+ {"level": 8, "creature": "1", "text": "Day 32. It hears like a hound and it drinks like a wick. Torch off, feet quiet, and let it go hungry."},
+ {"level": 8, "text": "Day 33. I can feel air on my face. If you are reading this, keep going."}
 ]

@@ -17,6 +17,7 @@
   "noiseThreshold": 0.1,
   "eyeRange": 6,
   "bannerSecs": 7,
+  "hintSecs": 8,
   "mouseAimTimeoutSecs": 3,
   "stepDistance": 0.75,
   "monsterVoiceRange": 9,
@@ -57,7 +58,7 @@
   "o2Max": 100,
   "o2DrainPerSec": 4.2,
   "o2RefillPerSec": 55,
-  "swimMult": 0.72,
+  "swimMult": 0.8,
   "layerSwitchCd": 1.2,
   "layerFadeSecs": 0.9,
   "breath": {
