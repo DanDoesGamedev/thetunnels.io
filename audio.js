@@ -1,4 +1,5 @@
-// Synthesised audio (WebAudio). No files. Data: tunables.json, creatures.json[].sound, levels.json[].music.
+// Sound. Recorded files come from data/audio.json; any sound without a file (or whose file fails to load) is synthesised here.
+// Data: audio.json, tunables.json, creatures.json[].sound, levels.json[].music.
 const KEY = 'tunnels.settings';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage blocked: use defaults */ }
 export const settings = Object.assign({ master: 0.8, music: 0.6, sfx: 0.8, monsters: 0.8, mute: false }, saved);
@@ -22,6 +23,15 @@ export function init() { // call from a user gesture
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   applyVolumes();
+  for (const [name, s] of Object.entries(manifest)) fetch(new URL(s.file, document.baseURI)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then(b => ac.decodeAudioData(b)).then(b => { buffers[name] = b; }).catch(() => { /* synthesised instead */ });
+}
+const buffers = {}; let manifest = {};
+export const loaded = () => Object.keys(buffers); // for checks
+export const useManifest = m => { manifest = m.sounds; }; // call before init()
+function sample(name, { bus = busSfx, vol = 1, pan = 0, rate = 1 } = {}) { // plays a recorded sound; false if there is none
+  const b = buffers[name]; if (!b) return false;
+  const s = ac.createBufferSource(), g = ac.createGain(), p = panner(pan); s.buffer = b; s.playbackRate.value = rate * rnd(.94, 1.06); g.gain.value = vol * (manifest[name].vol ?? 1);
+  s.connect(g); g.connect(p); p.connect(bus); s.start(); return true;
 }
 const noise = () => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; };
 function env(g, t, a, peak, d) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
@@ -53,7 +63,7 @@ function ping(cfg) {
 
 // ---- player sounds ----
 export function footstep(floor = 'stone') {
-  if (!ac) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
+  if (!ac || sample('step.' + floor)) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
   f.type = floor === 'twig' ? 'highpass' : 'lowpass'; f.frequency.value = floor === 'water' ? 1400 : floor === 'twig' ? 1800 : floor === 'gravel' ? 2200 : 500;
   n.connect(f); f.connect(g); g.connect(busSfx); env(g, t, 0.005, floor === 'twig' ? 0.8 : floor === 'gravel' ? 0.45 : 0.35, floor === 'twig' ? 0.2 : 0.11);
   n.start(t, Math.random()); n.stop(t + 0.2);
@@ -86,6 +96,7 @@ export function breath({ inhale, exhale, vol, panic, gasp }) {
 export function monsterVoice(snd, dx, dist, range, alert = false) {
   if (!ac) return;
   const vol = Math.max(0, 1 - dist / range) * (alert ? 1 : 0.6); if (vol <= 0.02) return;
+  if (sample('voice.' + snd.voice, { bus: busMon, vol, pan: dx / 6, rate: (snd.rate ?? 1) * (alert ? 1.12 : 1) })) return;
   const t = ac.currentTime, p = panner(dx / 6), g = ac.createGain(); g.connect(p); p.connect(busMon);
   const P = snd.pitch * (alert ? 1.25 : 1), peak = 0.3 * vol;
   if (snd.voice === 'growl') {
@@ -138,13 +149,14 @@ function burst(type, f0, f1, q, peak, a, d) { // filtered noise burst
 function tone(type, f0, f1, peak, a, d, when = 0) { if (!ac) return; const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(g); g.connect(busSfx); env(g, t, a, peak, d); o.start(t); o.stop(t + a + d + .05); }
 export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16); tone('sine', 120, 45, .5 * k, .005, .18); }
 export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
-export function scrape(k = 1) { burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
+export function scrape(k = 1) { if (ac && sample('scrape', { vol: k })) return; burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
 export function fizz() { burst('highpass', 2600, 4200, .7, .3, .03, .9); }
 export function door() { burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
 export function pickup() { tone('triangle', 520, 700, .16, .01, .1); tone('triangle', 780, 1040, .13, .01, .16, .08); }
 // A call to the others: the monster's own voice, twice, with a long echo so it reads as "that one is telling them".
 export function monsterCall(snd, dx, dist, range) {
   if (!ac) return; const near = range + 6, k = Math.max(.25, 1 - dist / near);
+  if (sample('call', { bus: busMon, vol: k, pan: dx / 6, rate: Math.min(1.35, Math.max(.75, .8 + snd.pitch / 2000)) })) return;
   for (const [when, up] of [[0, 1.5], [.32, 1.9]]) {
     const t = ac.currentTime + when, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), p = panner(dx / 6), d = ac.createDelay(1), fb = ac.createGain(), P = Math.min(900, Math.max(160, snd.pitch));
     o.type = 'sawtooth'; o.frequency.setValueAtTime(P * up, t); o.frequency.exponentialRampToValueAtTime(P * up * .55, t + .5); f.type = 'bandpass'; f.frequency.value = P * 2; f.Q.value = 1.2;
