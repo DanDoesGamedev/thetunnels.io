@@ -104,5 +104,6 @@
   "trailMinLoud": 0.5,
   "trailSecs": 7,
   "trailReach": 2.4,
-  "limbFlySecs": 0.55
+  "limbFlySecs": 0.55,
+  "touchAimHoldSecs": 1.2
 }

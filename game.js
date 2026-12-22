@@ -19,6 +19,7 @@ const { creatures: creatureDefs, floors, hazards, props, items: itemDefs, object
 
 // ---- what the player sees and hears beyond the rules ----
 const view = { now: 0, banner: '', bannerT: 0, chat: [], ecg: [], beatPulse: 0, breathPhase: 0, breathAmp: .02, stick: null, gibs: [], nofog: Q.has('nofog') };
+view.opts = Object.assign({ touchAim: true }, store.get('options', {})); // settings that change how the game shows or controls
 const say = (t, s = T.bannerSecs) => { view.banner = t; view.bannerT = s; };
 const chatSay = t => { view.chat.push({ t, age: 0 }); if (view.chat.length > 5) view.chat.shift(); };
 const lib = Object.assign({ seen: {}, read: {}, env: {} }, store.get('library', {}));
@@ -47,7 +48,7 @@ addEventListener('resize', R.resize); R.resize();
 
 // ---- input: keys, mouse aim, touch stick ----
 const keys = new Set();
-let torchPressed = false, actPressed = false, actHeld = false, dropPressed = false, sprintHeld = false, mouse = null, mouseAt = -99, stick = null, state = 'title';
+let torchPressed = false, actPressed = false, actHeld = false, dropPressed = false, sprintHeld = false, mouse = null, mouseAt = -99, stick = null, aimStick = null, touchAim = 0, touchAimAt = -99, state = 'title';
 const BIND = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], torch: ['Space', 'KeyF'], sprint: ['ShiftLeft', 'ShiftRight'], act: ['KeyE'], drop: ['KeyQ'], pause: ['KeyP', 'Escape'] };
 const DEFAULT_BIND = structuredClone(BIND);
 { const saved = store.get('keys', {}); for (const k in BIND) if (Array.isArray(saved[k])) BIND[k] = saved[k]; }
@@ -63,18 +64,21 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 canvas.addEventListener('mousemove', e => { mouse = [e.offsetX * devicePixelRatio, e.offsetY * devicePixelRatio]; mouseAt = view.now; });
+const freshStick = e => ({ id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && state === 'play') { if (e.button === 0) actPressed = actHeld = true; return; }
-  if (e.pointerType === 'mouse' || stick || state !== 'play') return; // one finger steers; extra touches are ignored
-  stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
+  if (e.pointerType === 'mouse' || state !== 'play') return;
+  // left half steers, right half aims the torch; further fingers are ignored
+  if (view.opts.touchAim && e.clientX > innerWidth / 2) { if (aimStick) return; aimStick = freshStick(e); } else { if (stick) return; stick = freshStick(e); }
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
-  if (!stick || e.pointerId !== stick.id) return;
-  const dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, m = Math.hypot(dx, dy), r = 50;
-  stick.x = m > 6 ? dx / Math.max(m, r) : 0; stick.y = m > 6 ? dy / Math.max(m, r) : 0;
+  const s = [stick, aimStick].find(q => q?.id === e.pointerId); if (!s) return;
+  const dx = e.clientX - s.ox, dy = e.clientY - s.oy, m = Math.hypot(dx, dy), r = 50;
+  s.x = m > 6 ? dx / Math.max(m, r) : 0; s.y = m > 6 ? dy / Math.max(m, r) : 0;
+  if (s === aimStick && m > 6) { touchAim = Math.atan2(dy, dx); touchAimAt = view.now; }
 });
-const endStick = e => { if (stick && e.pointerId === stick.id) stick = null; };
+const endStick = e => { if (stick?.id === e.pointerId) stick = null; if (aimStick?.id === e.pointerId) aimStick = null; };
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') actHeld = false; });
 canvas.addEventListener('pointerup', endStick); canvas.addEventListener('pointercancel', endStick);
 $('btnSprint').addEventListener('pointerdown', e => { e.preventDefault(); sprintHeld = true; });
@@ -84,13 +88,14 @@ $('btnAct').addEventListener('pointerdown', e => { e.preventDefault(); actPresse
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('btnAct').addEventListener(ev, () => { actHeld = false; });
 $('btnDrop').addEventListener('pointerdown', e => { e.preventDefault(); dropPressed = true; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') window.DDGDMenu?.open(); });
-const letGo = () => { sprintHeld = actHeld = actPressed = dropPressed = torchPressed = false; stick = null; keys.clear(); };
+const letGo = () => { sprintHeld = actHeld = actPressed = dropPressed = torchPressed = false; stick = aimStick = null; keys.clear(); };
 addEventListener('blur', letGo);
 function readInput() {
   let ix = (down('right') ? 1 : 0) - (down('left') ? 1 : 0), iy = (down('down') ? 1 : 0) - (down('up') ? 1 : 0);
   if (stick) { ix += stick.x; iy += stick.y; }
   const mouseLive = view.now - mouseAt < T.mouseAimTimeoutSecs && mouse, mx = mouse ? mouse[0] - R.W / 2 : 0, my = mouse ? mouse[1] - R.H / 2 : 0;
-  const input = { ix, iy, aim: mouseLive ? Math.atan2(my, mx) : null, aimDist: mouseLive ? Math.hypot(mx, my) / R.scale : undefined, sprint: down('sprint') || sprintHeld, torch: torchPressed, act: actPressed, hold: down('act') || actHeld, drop: dropPressed };
+  const touchLive = aimStick?.x || aimStick?.y || view.now - touchAimAt < T.touchAimHoldSecs;
+  const input = { ix, iy, aim: touchLive ? touchAim : mouseLive ? Math.atan2(my, mx) : null, aimDist: mouseLive ? Math.hypot(mx, my) / R.scale : undefined, sprint: down('sprint') || sprintHeld, torch: torchPressed, act: actPressed, hold: down('act') || actHeld, drop: dropPressed };
   torchPressed = actPressed = dropPressed = false;
   return input;
 }
@@ -137,6 +142,10 @@ panel.querySelectorAll('[data-k]').forEach(el => {
   const k = el.dataset.k, chk = el.type === 'checkbox';
   chk ? (el.checked = A.settings[k]) : (el.value = A.settings[k]);
   el.addEventListener('input', () => { A.settings[k] = chk ? el.checked : +el.value; A.saveSettings(); });
+});
+panel.querySelectorAll('[data-o]').forEach(el => { // options: checkboxes and ranges stored in view.opts
+  const k = el.dataset.o, chk = el.type === 'checkbox'; chk ? (el.checked = view.opts[k]) : (el.value = view.opts[k]);
+  el.addEventListener('input', () => { view.opts[k] = chk ? el.checked : +el.value; store.set('options', view.opts); });
 });
 $('btnSettings').addEventListener('click', () => showSettings(true));
 $('btnBack').addEventListener('click', () => { showSettings(false); A.ui(); });
@@ -233,7 +242,7 @@ let last = performance.now();
 function frame(t) {
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t;
   if (state === 'play') { view.now += dt; sim.step(dt, readInput()); present(dt); }
-  view.stick = stick; handUi(); R.draw(view);
+  view.stick = stick; view.aimStick = aimStick; handUi(); R.draw(view);
   requestAnimationFrame(frame);
 }
 sim.load(0); view.chat = []; setState('title'); requestAnimationFrame(frame);

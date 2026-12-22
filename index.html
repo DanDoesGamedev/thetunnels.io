@@ -36,6 +36,7 @@
     #keys label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .keybtn { font-size: 14px; padding: 6px 12px; min-height: 40px; min-width: 130px; }
     #overlay { overflow-y: auto; justify-content: safe center; }
+    .touchonly { display: none !important; } @media (pointer: coarse) { .touchonly { display: flex !important; } }
     #settings .chk { justify-content: flex-start; }
     #ovSub { max-width: 32em; opacity: .85; margin: 0; }
     #help { max-width: 32em; font-size: 14px; opacity: .7; line-height: 1.5; }
@@ -74,11 +75,12 @@
       <label>Monsters <input type="range" min="0" max="1" step="0.05" data-k="monsters"></label>
       <label class="chk"><input type="checkbox" data-k="mute"> Mute all</label>
       <h2>Controls</h2>
+      <label class="chk touchonly"><input type="checkbox" data-o="touchAim"> Right thumb aims the torch</label>
       <div id="keys"></div>
       <button id="btnResetKeys" class="sec">Reset controls</button>
       <button id="btnBack" class="sec">Back</button>
     </div>
-    <p id="help">Move: WASD / arrows, or drag on touch. Aim: mouse (or move direction). Sprint: hold Shift (or Run). Torch: Space / F, or the Torch button. Your free hand holds one item: E or click uses it (or shoves, when empty), Q drops or swaps. Pause: P. Find diary pages to learn what hunts you.</p>
+    <p id="help">Move: WASD / arrows, or drag on the left half of the screen. Aim: mouse, or drag on the right half (or just face where you walk). Sprint: hold Shift (or Run). Torch: Space / F, or the Torch button. Your free hand holds one item: E or click uses it (or shoves, when empty), Q drops or swaps. Pause: P. Find diary pages to learn what hunts you.</p>
   </div>
   <script type="module" src="game.js"></script>
   <script src="/ddgd-version.js" defer></script>
