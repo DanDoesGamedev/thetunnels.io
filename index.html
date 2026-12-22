@@ -42,6 +42,7 @@
     #overlay.panel > :not(#ovTitle, #settings, #library, #help) { display: none; } #overlay.panel #ovTitle { font-size: 22px; opacity: .6; }
     .lib .more { margin-top: 3px; opacity: .6; }
     #ovSub { max-width: 32em; opacity: .85; margin: 0; }
+    #difficulty { display: flex; flex-direction: column; gap: 6px; } #difficulty[hidden] { display: none; } #difficulty small { opacity: .75; max-width: 26em; min-height: 2.6em; } #difficulty button { padding: 10px 16px; }
     #stats { display: grid; grid-template-columns: repeat(3, minmax(88px, 1fr)); gap: 8px; margin: 0; width: min(420px, 94vw); } #stats[hidden] { display: none; }
     #stats div { display: flex; flex-direction: column-reverse; padding: 10px 4px; border: 1px solid #f5c54255; border-radius: 8px; background: #0b0d14; }
     #stats dt { font-size: 12px; opacity: .7; } #stats dd { margin: 0; font-size: 22px; font-weight: 600; color: #f5c542; font-variant-numeric: tabular-nums; }
@@ -71,6 +72,8 @@
     <button id="btnShare" class="sec" hidden>Share</button>
     <button id="btnContinue" hidden>Continue</button>
     <button id="btnPlay">Play</button>
+    <div id="difficulty"><div class="tabs" id="diffButtons" role="group" aria-label="Difficulty"></div><small id="diffBlurb"></small></div>
+    <button id="btnTitle" class="sec" hidden>Return to title</button>
     <button id="btnHelp" class="sec">How to play</button>
     <button id="btnLibrary" class="sec">Library</button>
     <button id="btnSettings" class="sec">Settings</button>

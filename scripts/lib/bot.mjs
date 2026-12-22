@@ -5,9 +5,9 @@ import { createSim, seededRng, dist } from '../../sim.js';
 import { prepareData } from '../../content.js';
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
-export function loadData() {
-  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits'].map(n => [n, J(n)]));
-  return prepareData(d);
+export function loadData(difficulty) {
+  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'difficulty'].map(n => [n, J(n)]));
+  return prepareData(d, difficulty);
 }
 
 // Cheapest route over both layers (surface and under water) to any tile where goal(layer, x, y) is true.

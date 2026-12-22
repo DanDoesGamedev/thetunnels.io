@@ -1,0 +1,7 @@
+[
+  { "id": "easy", "name": "Easy", "blurb": "Slower monsters, a longer torch, quieter feet, more bandages.",
+    "tunables": { "monsterSpeedMult": 0.8, "batteryDrainPerSec": 1.3, "batteryPickup": 45, "noiseRange": 6.5, "bandagesPerLevel": 2 } },
+  { "id": "normal", "name": "Normal", "blurb": "As the tunnels intended.", "default": true, "tunables": {} },
+  { "id": "hard", "name": "Hard", "blurb": "Faster monsters, a hungrier torch, louder feet, a bandage every other level.",
+    "tunables": { "monsterSpeedMult": 1.12, "batteryDrainPerSec": 2.9, "batteryPickup": 30, "noiseRange": 9.5, "bandageEvery": 2 } }
+]

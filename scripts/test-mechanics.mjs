@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scene } from './lib/scene.mjs';
 import { dist } from '../sim.js';
-import { combine, traitConflicts } from '../content.js';
+import { combine, traitConflicts, applyDifficulty } from '../content.js';
 import { loadData } from './lib/bot.mjs';
 const room = (...rows) => ['############', ...rows.map(r => '#' + r.padEnd(10, '.') + '#'), '############'];
 
@@ -95,4 +95,7 @@ test('a saved run comes back with its level, torch, item and stats', () => {
 });
 test('retrying does not count a page twice', () => {
   const { G, sim, run } = scene(room('S.D.......', '..........')); run(1, { ix: 1 }); assert.equal(G.run.pages, 1); sim.load(0, true); assert.equal(G.run.pages, 0); run(1, { ix: 1 }); assert.equal(G.run.pages, 1);
+});
+test('difficulty changes tunables and changes them back', () => {
+  const d = loadData(), base = d.T.batteryDrainPerSec; applyDifficulty(d, 'hard'); assert.ok(d.T.batteryDrainPerSec > base && d.T.monsterSpeedMult > 1); applyDifficulty(d, 'normal'); assert.equal(d.T.batteryDrainPerSec, base); assert.ok(!(d.T.monsterSpeedMult > 1));
 });
