@@ -18,6 +18,7 @@
     #overlay[hidden] { display: none; }
     h1 { margin: 0; letter-spacing: .15em; color: #f5c542; font-size: clamp(28px, 8vw, 56px); }
     button { font: inherit; font-size: 20px; padding: 14px 32px; min-height: 48px; border: 2px solid #f5c542; background: #1a1608; color: #f5c542; border-radius: 8px; cursor: pointer; }
+    button[hidden] { display: none; }
     button.sec { font-size: 16px; padding: 10px 24px; opacity: .85; }
     #settings { display: flex; flex-direction: column; gap: 12px; width: min(320px, 90vw); }
     #settings[hidden] { display: none; }
@@ -63,6 +64,7 @@
   <div id="overlay">
     <h1 id="ovTitle">THE TUNNELS</h1>
     <p id="ovSub"></p>
+    <button id="btnContinue" hidden>Continue</button>
     <button id="btnPlay">Play</button>
     <button id="btnHelp" class="sec">How to play</button>
     <button id="btnLibrary" class="sec">Library</button>

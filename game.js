@@ -34,13 +34,13 @@ const on = {
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
   voice: ({ c, alert }) => A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange, !!alert),
   call: ({ c, woken }) => { A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(woken > 1 ? 'It called the others...' : 'Something answered it...'); },
-  level: ({ L }) => { view.gibs = []; R.buildTexture(); say(L.name, 3); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (state === 'play' && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', sim.saveRun()); view.gibs = []; R.buildTexture(); say(L.name, 3); A.startMusic(L.music, T); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(),
   pickup: it => { A.pickup(); if (it.creature) { lib.read[it.creature] = 1; saveLib(); } },
   dead: () => setState('dead'),
-  win: () => setState('win'),
+  win: () => { store.del('save'); setState('win'); },
 };
 const sim = createSim(data, { emit: (type, v) => on[type]?.(v) }), G = sim.G;
 const canvas = $('game'), R = createRenderer(canvas, data, sim);
@@ -109,8 +109,10 @@ function setState(s) {
   if (s === 'play') { document.activeElement?.blur(); return; }
   const [h, sub, b] = titles[s];
   $('ovTitle').textContent = h;
-  $('ovSub').textContent = s === 'dead' ? G.deathNote : s === 'win' ? `Diary pages found: ${G.found}. Battery left: ${Math.round(G.battery)}%.` : sub;
-  $('btnPlay').textContent = b;
+  $('ovSub').textContent = s === 'dead' ? G.deathNote : s === 'win' ? `Diary pages found: ${G.run.pages}. Battery left: ${Math.round(G.battery)}%.` : sub;
+  const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
+  $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = `Continue: ${save.level + 1}. ${data.levels[save.level].name}`;
+  $('btnPlay').textContent = ok ? 'New game' : b; $('btnPlay').classList.toggle('sec', !!ok);
   showPanel(null);
 }
 const ACTIONS = [['up', 'Move up'], ['down', 'Move down'], ['left', 'Move left'], ['right', 'Move right'], ['torch', 'Torch'], ['sprint', 'Sprint'], ['act', 'Use item / shove'], ['drop', 'Drop / swap'], ['pause', 'Pause']];
@@ -196,11 +198,12 @@ function renderLibrary(tab) {
 }
 $('tabMon').addEventListener('click', () => renderLibrary('mon'));
 $('tabEnv').addEventListener('click', () => renderLibrary('env'));
+$('btnContinue').addEventListener('click', () => { const s = store.get('save', null); A.init(); A.ui(); if (!s) return setState('title'); setState('play'); sim.restore(s); });
 $('btnPlay').addEventListener('click', () => {
   A.init(); A.ui();
   if (state === 'pause') return setState('play');
-  if (state === 'dead') sim.load(G.level, true); else sim.load(+Q.get('level') || 0);
-  setState('play');
+  const retry = state === 'dead'; setState('play');
+  if (retry) sim.load(G.level, true); else sim.load(+Q.get('level') || 0);
 });
 
 // ---- presentation that follows the simulation: heartbeat, breath, library sightings ----

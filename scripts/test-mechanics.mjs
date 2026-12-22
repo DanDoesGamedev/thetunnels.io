@@ -88,3 +88,11 @@ test('a Lamplicker both hears you and drains the torch', () => {
   const { G, run } = scene(room('S....1....', '..........')); G.events.push({ x: 2.5, y: 1.5, r: 9, t: .5 }); const x = G.creatures[0].x, b = G.battery; run(.6); assert.ok(G.creatures[0].x < x - .3);
   const a = scene(room('S..1......', '..........')); a.run(1); const c = scene(room('S..H......', '..........')); c.run(1); assert.ok(a.G.battery < c.G.battery - 5);
 });
+test('a saved run comes back with its level, torch, item and stats', () => {
+  const { G, sim, run } = scene(room('S.........', '..........')); G.battery = 60; G.held = 's'; sim.load(1); const saved = JSON.parse(JSON.stringify(sim.saveRun()));
+  assert.equal(saved.level, 1); sim.load(0); assert.equal(G.held, null); sim.restore(saved); assert.equal(G.level, 1); assert.equal(G.held, 's'); assert.equal(Math.round(G.battery), 60);
+  sim.restore({ level: 99, battery: 'x', held: 'nope' }); assert.equal(G.level, 1); assert.equal(G.held, null);
+});
+test('retrying does not count a page twice', () => {
+  const { G, sim, run } = scene(room('S.D.......', '..........')); run(1, { ix: 1 }); assert.equal(G.run.pages, 1); sim.load(0, true); assert.equal(G.run.pages, 0); run(1, { ix: 1 }); assert.equal(G.run.pages, 1);
+});

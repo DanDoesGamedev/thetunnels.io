@@ -10,7 +10,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
   const defById = Object.fromEntries(creatureDefs.map(d => [d.id, d]));
-  const G = { state: 'title', level: 0, battery: T.batteryMax, startBattery: T.batteryMax, found: 0, now: 0, held: null, startHeld: null };
+  const G = { state: 'title', level: 0, battery: T.batteryMax, startBattery: T.batteryMax, now: 0, held: null, startHeld: null };
 
   // ---- map queries ----
   const tile = (x, y) => G.map[Math.floor(y)]?.[Math.floor(x)];
@@ -101,7 +101,14 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     }));
     return { map, creatures, items, objects, start };
   }
-  function load(n, retry = false) {
+  // A run is everything that carries over between levels. It is plain data, so it can be saved.
+  const newRun = () => ({ time: 0, pages: 0, hits: 0, deaths: 0, used: 0 });
+  function saveRun() { return { level: G.level, battery: G.startBattery, held: G.startHeld, run: { ...G.startRun } }; }
+  function restore(s) {
+    G.battery = Math.min(T.batteryMax, Math.max(0, +s.battery || 0)); G.held = itemDefs[s.held] ? s.held : null; G.run = { ...newRun(), ...s.run };
+    load(Math.min(levels.length - 1, Math.max(0, s.level | 0)), false, true);
+  }
+  function load(n, retry = false, keep = false) {
     G.level = n; bandages = 0; const L = levels[n], surf = readMap(L.map, diary.filter(d => d.level === n));
     Object.assign(G, {
       state: 'play', level: n, L, layer: 'surf', layers: { surf: null, under: null }, p: { x: surf.start[0], y: surf.start[1] }, startPos: surf.start,
@@ -111,9 +118,10 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
       torchOn: true, torchDim: 0, face: 0, levelTime: 0, deathNote: '',
     });
     if (L.under) { const u = readMap(L.under, []); G.layers.under = { map: u.map, creatures: u.creatures, items: u.items, objects: u.objects }; }
-    if (n === 0 && !retry) { G.battery = T.batteryMax; G.found = 0; G.held = null; }
+    if (!G.run || (n === 0 && !retry && !keep)) { G.battery = T.batteryMax; G.held = null; G.run = newRun(); }
     if (G.held && itemDefs[G.held].use === 'key') G.held = null; // keys belong to their level
     if (retry) { G.battery = G.startBattery; G.held = G.startHeld; } else { G.startBattery = G.battery; G.startHeld = G.held; } // retry with the torch charge and item you started with
+    if (retry) G.run.pages = G.startRun.pages; G.startRun = { ...G.run };
     mapChanged(); emit('level', { level: n, L }); if (n > 0) emit('chat', 'You patch yourself up.');
   }
   function switchLayer(to) {
@@ -139,10 +147,10 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (d > .4 && Math.abs(wrap(Math.atan2(dy, dx) - G.face)) > coneHalf()) return false;
     return hasLOS(G.p.x, G.p.y, x, y);
   }
-  function die(note, by) { G.state = 'dead'; G.deathNote = note; G.killer = by; emit('dead', note); return true; }
+  function die(note, by) { G.run.deaths++; G.state = 'dead'; G.deathNote = note; G.killer = by; emit('dead', note); return true; }
   function hurt(kind, src) { // kind: 'creature' | 'env'. Returns true if it killed you
     if (G.graceT > 0) return false;
-    G.hp--; G.hitFlash = 1; G.graceT = T.hitGraceSecs; G.slowT = T.hitSlowSecs; emit('hurt', { kind });
+    G.hp--; G.run.hits++; G.hitFlash = 1; G.graceT = T.hitGraceSecs; G.slowT = T.hitSlowSecs; emit('hurt', { kind });
     if (G.hp <= 0) return die(kind === 'env' ? src.h.death : `The ${src.def.name}. ${src.def.rule}`, kind === 'env' ? src.h.name : src.def.id);
     emitNoise(G.p.x, G.p.y, T.hazardNoise);
     if (kind === 'creature') {
@@ -227,7 +235,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     else if (it.use === 'heal') { if (G.hp >= T.healthMax) { emit('chat', "I'm not hurt. Better keep it."); return; } G.hp = Math.min(T.healthMax, G.hp + it.heal); G.bandaged = G.lost || 'cut'; emit('heal'); emit('chat', 'That stops the bleeding.'); }
     else if (it.use === 'breathe') { if (!swimming) { emit('chat', 'Better save it for the water.'); return; } G.o2 = Math.min(T.o2Max, G.o2 + it.air); emit('drink'); emit('chat', 'Air!'); }
     else { used = false; emit('chat', it.use === 'key' ? 'This needs a door.' : 'Not now.'); }
-    if (used) { G.held = null; G.used = (G.used || 0) + 1; }
+    if (used) { G.held = null; G.run.used++; }
   }
   function dropHeld() { // drop, or swap with the item at your feet
     const swap = G.near, ch = G.held;
@@ -376,7 +384,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   // ---- one step of the world ----
   function step(dt, input) {
     if (G.state !== 'play') return;
-    const p = G.p; G.now += dt; G.levelTime += dt;
+    const p = G.p; G.now += dt; G.levelTime += dt; G.run.time += dt;
     let { ix = 0, iy = 0 } = input; const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
     const swimming = G.layer === 'under', fl = floors[tile(p.x, p.y)];
     if (G.tired && G.stamina >= T.staminaResumeAt) G.tired = false;
@@ -451,13 +459,13 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
         G.held = it.ch; emit('grab', it.def); emit('say', { t: `${it.def.name[0].toUpperCase() + it.def.name.slice(1)}. ${it.def.rule}`, s: 5 }); return false;
       }
       if (it.kind === 'battery') { if (G.battery > T.batteryMax - 1) return true; G.battery = Math.min(T.batteryMax, G.battery + T.batteryPickup); emit('pickup', it); emit('say', { t: 'Battery +' + T.batteryPickup, s: 2 }); }
-      else { G.found++; emit('pickup', it); emit('say', { t: it.text }); }
+      else { G.run.pages++; emit('pickup', it); emit('say', { t: it.text }); }
       return false;
     });
     if (tile(p.x, p.y) === 'E') { if (G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emit('win'); } }
   }
 
-  return { G, load, step, solid, opaque, gapTo, objectAt, tileSolid, inBeam, coneHalf, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
+  return { G, load, step, saveRun, restore, solid, opaque, gapTo, objectAt, tileSolid, inBeam, coneHalf, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
 }
 
 export function seededRng(seed) { // small repeatable random generator (mulberry32)
