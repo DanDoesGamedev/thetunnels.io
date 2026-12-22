@@ -109,12 +109,28 @@ function setState(s) {
   if (s === 'play') { document.activeElement?.blur(); return; }
   const [h, sub, b] = titles[s];
   $('ovTitle').textContent = h;
-  $('ovSub').textContent = s === 'dead' ? G.deathNote : s === 'win' ? `Diary pages found: ${G.run.pages}. Battery left: ${Math.round(G.battery)}%.` : sub;
+  $('ovSub').textContent = s === 'dead' ? G.deathNote : s === 'win' ? 'Daylight. You had forgotten the colour of it.' : sub;
+  const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win'; $('btnShare').textContent = 'Share'; if (over) renderStats();
   const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
   $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = `Continue: ${save.level + 1}. ${data.levels[save.level].name}`;
   $('btnPlay').textContent = ok ? 'New game' : b; $('btnPlay').classList.toggle('sec', !!ok);
   showPanel(null);
 }
+// ---- results ----
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const pagesTotal = data.levels.reduce((n, L) => n + L.map.join('').split('D').length - 1, 0);
+function renderStats() {
+  const r = G.run, rows = [['Time', clock(r.time)], ['Pages', `${r.pages}/${pagesTotal}`], ['Deaths', r.deaths], ['Hits taken', r.hits], ['Items used', r.used], ['Torch left', Math.round(G.battery) + '%']];
+  $('stats').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; d.append(t, n); return d; }));
+}
+$('btnShare').addEventListener('click', async () => {
+  const r = G.run, url = location.origin + location.pathname;
+  const text = `I made it out of The Tunnels in ${clock(r.time)}. Pages ${r.pages}/${pagesTotal}, deaths ${r.deaths}, hits taken ${r.hits}.`;
+  try {
+    if (navigator.share) return await navigator.share({ title: 'The Tunnels', text, url });
+    await navigator.clipboard.writeText(`${text} ${url}`); $('btnShare').textContent = 'Copied to clipboard';
+  } catch (e) { if (e?.name !== 'AbortError') $('btnShare').textContent = 'Could not share here'; }
+});
 const ACTIONS = [['up', 'Move up'], ['down', 'Move down'], ['left', 'Move left'], ['right', 'Move right'], ['torch', 'Torch'], ['sprint', 'Sprint'], ['act', 'Use item / shove'], ['drop', 'Drop / swap'], ['pause', 'Pause']];
 const keyName = c => c.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]);
 function renderKeys() {

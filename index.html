@@ -42,6 +42,9 @@
     #overlay.panel > :not(#ovTitle, #settings, #library, #help) { display: none; } #overlay.panel #ovTitle { font-size: 22px; opacity: .6; }
     .lib .more { margin-top: 3px; opacity: .6; }
     #ovSub { max-width: 32em; opacity: .85; margin: 0; }
+    #stats { display: grid; grid-template-columns: repeat(3, minmax(88px, 1fr)); gap: 8px; margin: 0; width: min(420px, 94vw); } #stats[hidden] { display: none; }
+    #stats div { display: flex; flex-direction: column-reverse; padding: 10px 4px; border: 1px solid #f5c54255; border-radius: 8px; background: #0b0d14; }
+    #stats dt { font-size: 12px; opacity: .7; } #stats dd { margin: 0; font-size: 22px; font-weight: 600; color: #f5c542; font-variant-numeric: tabular-nums; }
     #help { width: min(460px, 94vw); display: flex; flex-direction: column; gap: 10px; } #help[hidden] { display: none; } #help h2 { margin: 0; color: #f5c542; font-size: 20px; }
     #helpList { display: flex; flex-direction: column; gap: 8px; text-align: left; }
     .lib kbd { display: inline-block; min-width: 1.2em; margin: 0 2px; padding: 1px 5px; border: 1px solid #f5c54288; border-radius: 4px; background: #1a1608; color: #f5c542; font: inherit; font-size: .92em; text-align: center; }
@@ -64,6 +67,8 @@
   <div id="overlay">
     <h1 id="ovTitle">THE TUNNELS</h1>
     <p id="ovSub"></p>
+    <dl id="stats" hidden></dl>
+    <button id="btnShare" class="sec" hidden>Share</button>
     <button id="btnContinue" hidden>Continue</button>
     <button id="btnPlay">Play</button>
     <button id="btnHelp" class="sec">How to play</button>
