@@ -282,10 +282,10 @@ function draw(view) {
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   }
   if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
-  if (view.stick) { // touch stick: ring where the thumb landed, knob follows
-    const d = dpr, sx0 = view.stick.ox * d, sy0 = view.stick.oy * d, r = 50 * d;
-    ctx.strokeStyle = '#f5c54266'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(sx0, sy0, r, 0, 6.2832); ctx.stroke();
-    ctx.fillStyle = '#f5c54299'; ctx.beginPath(); ctx.arc(sx0 + view.stick.x * r, sy0 + view.stick.y * r, 18 * d, 0, 6.2832); ctx.fill();
+  for (const [st, col, dot] of [[view.stick, '#f5c542', 18], [view.aimStick, '#fff3c4', 12]]) if (st) { // touch sticks: ring where the thumb landed, knob follows. Left moves, right aims
+    const x0 = st.ox * dpr, y0 = st.oy * dpr, r = 50 * dpr;
+    ctx.strokeStyle = col + '66'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(x0, y0, r, 0, 6.2832); ctx.stroke();
+    ctx.fillStyle = col + '99'; ctx.beginPath(); ctx.arc(x0 + st.x * r, y0 + st.y * r, dot * dpr, 0, 6.2832); ctx.fill();
   }
   // HUD
   const pad = 14 * dpr, bw = 160 * dpr, bh = 12 * dpr;
