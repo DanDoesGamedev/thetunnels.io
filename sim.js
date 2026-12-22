@@ -10,6 +10,9 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
   const defById = Object.fromEntries(creatureDefs.map(d => [d.id, d]));
+  let source = null; // Endless mode: a function depth -> level. null plays the story levels
+  const levelAt = n => (source ? source(n) : levels[n]);
+  function setSource(fn) { source = fn; G.endless = !!fn; }
   const G = { state: 'title', level: 0, battery: T.batteryMax, startBattery: T.batteryMax, now: 0, held: null, startHeld: null };
 
   // ---- map queries ----
@@ -109,7 +112,9 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     load(Math.min(levels.length - 1, Math.max(0, s.level | 0)), false, true);
   }
   function load(n, retry = false, keep = false) {
-    G.level = n; bandages = 0; const L = levels[n], surf = readMap(L.map, diary.filter(d => d.level === n));
+    G.level = n; bandages = 0; const L = retry && G.L ? G.L : levelAt(n);
+    for (const c of L.creatures || []) defById[c.id] = c; // mixes made for this level only
+    const surf = readMap(L.map, source ? [] : diary.filter(d => d.level === n));
     Object.assign(G, {
       state: 'play', level: n, L, layer: 'surf', layers: { surf: null, under: null }, p: { x: surf.start[0], y: surf.start[1] }, startPos: surf.start,
       map: surf.map, creatures: surf.creatures, items: surf.items, objects: surf.objects, shots: [], flares: [], rings: [], trail: [], trailN: 0, grab: null, gateOpen: false, calmT: 0, near: null, timed: (L.timed || []).map(t => ({ ...t })),
@@ -462,10 +467,10 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
       else { G.run.pages++; emit('pickup', it); emit('say', { t: it.text }); }
       return false;
     });
-    if (tile(p.x, p.y) === 'E') { if (G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emit('win'); } }
+    if (tile(p.x, p.y) === 'E') { if (source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emit('win'); } }
   }
 
-  return { G, load, step, saveRun, restore, solid, opaque, gapTo, objectAt, tileSolid, inBeam, coneHalf, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
+  return { G, load, step, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, coneHalf, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
 }
 
 export function seededRng(seed) { // small repeatable random generator (mulberry32)
