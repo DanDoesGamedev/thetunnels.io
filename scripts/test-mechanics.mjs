@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scene } from './lib/scene.mjs';
 import { dist } from '../sim.js';
+import { createSim } from '../sim.js';
 import { combine, traitConflicts, applyDifficulty } from '../content.js';
 import { loadData } from './lib/bot.mjs';
 const room = (...rows) => ['############', ...rows.map(r => '#' + r.padEnd(10, '.') + '#'), '############'];
@@ -98,4 +99,9 @@ test('retrying does not count a page twice', () => {
 });
 test('difficulty changes tunables and changes them back', () => {
   const d = loadData(), base = d.T.batteryDrainPerSec; applyDifficulty(d, 'hard'); assert.ok(d.T.batteryDrainPerSec > base && d.T.monsterSpeedMult > 1); applyDifficulty(d, 'normal'); assert.equal(d.T.batteryDrainPerSec, base); assert.ok(!(d.T.monsterSpeedMult > 1));
+});
+test('endless mode goes deeper after each exit and never runs out', () => {
+  const d = loadData(), depths = []; let wins = 0; const sim = createSim(d, { emit: t => { if (t === 'win') wins++; } }); sim.setSource(n => { depths.push(n + 1); return { ...d.levels[0], name: 'depth ' + (n + 1) }; }); sim.load(0);
+  for (let i = 0; i < 12; i++) { sim.G.map[Math.floor(sim.G.p.y)][Math.floor(sim.G.p.x)] = 'E'; sim.step(1 / 30, {}); }
+  assert.deepEqual(depths, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]); assert.equal(wins, 0); sim.setSource(null); sim.load(0); assert.equal(sim.G.L.name, d.levels[0].name);
 });
