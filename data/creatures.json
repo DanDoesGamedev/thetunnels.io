@@ -54,7 +54,6 @@
    "pitch": 900
   },
   "shape": "moth",
-  "erratic": 1.0,
   "eats": false,
   "lore": "A restless pale thing that bounces off the walls and loves the light.",
   "lightRange": 14,
@@ -76,6 +75,7 @@
    "pitch": 3000
   },
   "shape": "shade",
+  "smoke": 15,
   "lore": "Hates light. Hunts in the dark."
  },
  {
@@ -135,6 +135,7 @@
    "pitch": 48
   },
   "shape": "gloom",
+  "smoke": 26,
   "range": 6.5,
   "dim": 0.75
  },
@@ -192,7 +193,8 @@
    "pitch": 1400
   },
   "shape": "hollow",
-  "timed": true
+  "timed": true,
+  "text": { "arrive": "You hear a slow tick behind you.", "secs": 3 }
  },
  {
   "id": "L",
@@ -224,6 +226,7 @@
   "id": "2",
   "name": "Mourner",
   "mix": ["W", "G"],
+  "smoke": 0,
   "lore": "A Weeper wrapped in shadow. Light still holds it, if your light can reach."
  }
 ]

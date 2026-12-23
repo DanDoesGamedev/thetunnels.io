@@ -4,7 +4,7 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 1.3 | weekend | solo | Vanilla JS + canvas | Darkwood |
+| live 2.0 | weekend | solo | Vanilla JS, WebGL 2 + canvas | Darkwood |
 
 **Kill if:** every creature is beaten by "keep the torch on it".
 
@@ -22,7 +22,7 @@ flowchart LR
 
 - **Hook:** the torch helps against some monsters and draws others, and it is running out
 - **Fail state:** a second hit
-- **Win state:** out of level 9; then Endless, where the score is depth
+- **Win state:** out of the last level; then Endless, where the score is depth
 
 ## 2. Rules
 
@@ -30,7 +30,7 @@ flowchart LR
 - One free hand, one held item; the other hand has the torch
 - Sprinting and loud floors make noise; noise pulls hearers and leaves a trail
 - Seeing a monster raises fear; fear is what the Dread follows
-- First hit takes a limb and a bite of time (the pack eats); you bleed until bandaged or out
+- First hit tears out a chunk and buys a bite of time (the pack eats); you bleed until bandaged or out
 - Exits are gated: key and door, crate on a plate, or something heavy in the way
 
 ### Edge cases
@@ -43,7 +43,8 @@ flowchart LR
 | File | One row is |
 |---|---|
 | `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `hints`, `solve` (for the bot) |
-| `creatures.json`, `traits.json` | a monster; which traits conflict |
+| `creatures.json`, `creature-defaults.json`, `traits.json` | a monster; stats it does not set itself; which traits conflict |
+| `text.json` | every word on screen that does not belong to a level, monster, item or page |
 | `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates |
 | `floors.json`, `hazards.json`, `props.json` | tile types |
 | `diary.json`, `help.json` | a page; a How to play card |
@@ -64,6 +65,7 @@ flowchart LR
 
 - A careful person wins each level at least 60% (Easy), 40% (Normal), 15% (Hard) of the time
 - "Keep the torch on it" alone, and sprinting alone, must each lose most levels
+- One new monster per level, met alone and after its page; at most 2 kinds close together (`scripts/check-pacing.mjs`)
 - Each preset costs at least 1.2x the hits of the one below
 
 ## 6. Open questions

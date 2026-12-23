@@ -39,6 +39,7 @@
     .keybtn { font-size: 14px; padding: 6px 12px; min-height: 40px; min-width: 130px; }
     #overlay { overflow-y: auto; justify-content: safe center; }
     .touchonly { display: none !important; } @media (pointer: coarse) { .touchonly { display: flex !important; } }
+    #sounds, #ambience { display: flex; flex-direction: column; gap: 4px; } #settings .mix { display: flex; justify-content: space-between; align-items: center; gap: 12px; } #settings .mix label { justify-content: flex-start; gap: 10px; min-height: 44px; flex: 1; } #settings input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: #f5c542; } #settings input[type=range] { accent-color: #f5c542; } #settings .mix.off input[type=range] { opacity: .35; }
     #settings .chk { justify-content: flex-start; }
     #overlay.panel > :not(#ovTitle, #settings, #library, #help) { display: none; } #overlay.panel #ovTitle { font-size: 22px; opacity: .6; }
     .lib .more { margin-top: 3px; opacity: .6; }
@@ -50,66 +51,73 @@
     #help { width: min(460px, 94vw); display: flex; flex-direction: column; gap: 10px; } #help[hidden] { display: none; } #help h2 { margin: 0; color: #f5c542; font-size: 20px; }
     #helpList { display: flex; flex-direction: column; gap: 8px; text-align: left; }
     .lib kbd { display: inline-block; min-width: 1.2em; margin: 0 2px; padding: 1px 5px; border: 1px solid #f5c54288; border-radius: 4px; background: #1a1608; color: #f5c542; font: inherit; font-size: .92em; text-align: center; }
+    /* round touch buttons: a picture of what it does, its name under it, the cave showing through */
+    :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) { background: #05070c73; border: 1.5px solid #e8dfc466; color: #e8dfc4; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px !important; line-height: 1; }
+    :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) canvas { width: 32px; height: 32px; pointer-events: none; touch-action: none; } :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) span { pointer-events: none; text-shadow: 0 0 4px #000; }
+    :is(#btnTorch, #btnSprint, #btnAct, #btnDrop):active { background: #e8dfc433; border-color: #e8dfc4; } #btnTorch.lit { border-color: #f5c542; } #btnSprint.dim { opacity: .45; }
+    #more { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 20px; } #more button { border: 0; background: none; padding: 10px 6px; color: #e8dfc4; text-decoration: underline; text-decoration-color: #e8dfc455; text-underline-offset: 5px; } #more button:is(:hover, :focus-visible) { text-decoration-color: #f5c542; color: #f5c542; }
+    #diffButtons button { display: flex; flex-direction: column; align-items: center; gap: 4px; border-width: 1px; border-color: transparent; background: none; color: #e8dfc4; } #diffButtons button.on { border-color: #f5c542; background: #1a160880; color: #f5c542; } #diffButtons canvas { width: 64px; height: 40px; background: none; }
+    .title #overlay:not(.panel) { background: radial-gradient(ellipse at center, #05070ce0, #05070c66 75%); }
     #btnSprint { position: fixed; right: calc(100px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; user-select: none; }
     #btnAct, #btnDrop { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; }
     #btnDrop { right: calc(100px + env(safe-area-inset-right)); } #btnDrop.off { visibility: hidden; }
     #btnTorch { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; }
-    @media (pointer: coarse) { body.playing :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) { display: block; } }
+    @media (pointer: coarse) { body.playing :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) { display: flex; } }
     @media (pointer: coarse) and (max-height: 500px) { #btnTorch, #btnSprint, #btnAct, #btnDrop { width: 64px; height: 64px; } #btnSprint, #btnDrop { right: calc(88px + env(safe-area-inset-right)); } #btnTorch, #btnSprint { bottom: calc(12px + env(safe-area-inset-bottom)); } #btnAct, #btnDrop { bottom: calc(84px + env(safe-area-inset-bottom)); } }
     @media (max-height: 500px) { #overlay { gap: 8px; padding: 8px; } h1 { font-size: 28px; } button { padding: 8px 24px; min-height: 40px; font-size: 18px; } }
+    @media (max-height: 500px) { #diffButtons button { flex-direction: row; padding: 4px 14px; } #diffButtons canvas { width: 48px; height: 30px; } #difficulty small { min-height: 0; max-width: none; } }
   </style>
   <script src="/ddgd-menu.js"></script>
 </head>
 <body>
   <canvas id="game"></canvas>
-  <button id="btnTorch" aria-label="Toggle torch">Torch</button>
-  <button id="btnSprint" aria-label="Sprint (hold)">Run</button>
-  <button id="btnAct" aria-label="Use item, or shove with an empty hand">Shove</button>
-  <button id="btnDrop" class="off" aria-label="Drop or swap item">Drop</button>
+  <button id="btnTorch" data-spoken="spoken.torch"><canvas width="72" height="72"></canvas><span></span></button>
+  <button id="btnSprint" data-spoken="spoken.sprint"><canvas width="72" height="72"></canvas><span></span></button>
+  <button id="btnAct" data-spoken="spoken.act"><canvas width="72" height="72"></canvas><span></span></button>
+  <button id="btnDrop" class="off" data-spoken="spoken.drop"><canvas width="72" height="72"></canvas><span></span></button>
   <div id="overlay">
-    <h1 id="ovTitle">THE TUNNELS</h1>
+    <h1 id="ovTitle"></h1>
     <p id="ovSub"></p>
     <dl id="stats" hidden></dl>
-    <button id="btnShare" class="sec" hidden>Share</button>
-    <button id="btnContinue" hidden>Continue</button>
-    <button id="btnPlay">Play</button>
-    <div id="difficulty"><div class="tabs" id="diffButtons" role="group" aria-label="Difficulty"></div><small id="diffBlurb"></small></div>
-    <button id="btnEndless" class="sec">Endless</button>
-    <button id="btnTitle" class="sec" hidden>Return to title</button>
-    <button id="btnHelp" class="sec">How to play</button>
-    <button id="btnLibrary" class="sec">Library</button>
-    <button id="btnSettings" class="sec">Settings</button>
+    <button id="btnShare" class="sec" hidden data-t="share.button"></button>
+    <button id="btnContinue" hidden></button>
+    <button id="btnPlay" disabled>Loading…</button>
+    <div id="difficulty"><div class="tabs" id="diffButtons" role="group" data-spoken="menu.difficulty"></div><small id="diffBlurb"></small></div>
+    <button id="btnEndless" class="sec" hidden></button>
+    <button id="btnTitle" class="sec" hidden data-t="menu.toTitle"></button>
+    <div id="more"><button id="btnHelp" class="sec" data-t="menu.help"></button><button id="btnLibrary" class="sec" data-t="menu.library"></button><button id="btnSettings" class="sec" data-t="menu.settings"></button></div>
     <a class="ddgd-quit" href="/">Quit game</a>
     <small id="audioCredit" style="opacity:.55"></small>
     <div id="library" hidden>
-      <div class="tabs"><button id="tabMon" class="sec on">Monsters</button><button id="tabEnv" class="sec">Environment</button></div>
+      <div class="tabs"><button id="tabMon" class="sec on" data-t="library.monsters"></button><button id="tabEnv" class="sec" data-t="library.environment"></button></div>
       <div id="libList"></div>
-      <button id="btnLibBack" class="sec">Back</button>
+      <button id="btnLibBack" class="sec" data-t="menu.back"></button>
     </div>
     <div id="settings" hidden>
-      <label>Master <input type="range" min="0" max="1" step="0.05" data-k="master"></label>
-      <label>Music <input type="range" min="0" max="1" step="0.05" data-k="music"></label>
-      <label>Footsteps &amp; breath <input type="range" min="0" max="1" step="0.05" data-k="sfx"></label>
-      <label>Monsters <input type="range" min="0" max="1" step="0.05" data-k="monsters"></label>
-      <label class="chk"><input type="checkbox" data-k="mute"> Mute all</label>
-      <h2>Screen</h2>
-      <label>Brightness <input type="range" min="0" max="1" step="0.1" data-o="brightness"></label>
-      <label>Text and meter size <input type="range" min="1" max="1.6" step="0.1" data-o="hud"></label>
-      <label class="chk"><input type="checkbox" data-o="shake"> Shake when hit</label>
-      <label class="chk"><input type="checkbox" data-o="calm"> Reduce flashing</label>
-      <label class="chk"><input type="checkbox" data-o="captions"> Caption the sounds of monsters</label>
-      <h2>Game</h2>
-      <label class="chk"><input type="checkbox" data-o="hints"> Show hints</label>
-      <h2>Controls</h2>
-      <label class="chk touchonly"><input type="checkbox" data-o="touchAim"> Right thumb aims the torch</label>
+      <label><span data-t="settings.master"></span> <input type="range" min="0" max="1" step="0.05" data-k="master"></label>
+      <label class="chk"><input type="checkbox" data-k="mute"> <span data-t="settings.mute"></span></label>
+      <h2 data-t="settings.sounds"></h2>
+      <div id="sounds"></div>
+      <h2 data-t="settings.ambience"></h2>
+      <div id="ambience"></div>
+      <h2 data-t="settings.screen"></h2>
+      <label><span data-t="settings.brightness"></span> <input type="range" min="0" max="1" step="0.1" data-o="brightness"></label>
+      <label><span data-t="settings.size"></span> <input type="range" min="1" max="1.6" step="0.1" data-o="hud"></label>
+      <label class="chk"><input type="checkbox" data-o="shake"> <span data-t="settings.shake"></span></label>
+      <label class="chk"><input type="checkbox" data-o="calm"> <span data-t="settings.calm"></span></label>
+      <label class="chk"><input type="checkbox" data-o="captions"> <span data-t="settings.captions"></span></label>
+      <h2 data-t="settings.game"></h2>
+      <label class="chk"><input type="checkbox" data-o="hints"> <span data-t="settings.hints"></span></label>
+      <h2 data-t="settings.controls"></h2>
+      <label class="chk touchonly"><input type="checkbox" data-o="touchAim"> <span data-t="settings.touchAim"></span></label>
       <div id="keys"></div>
-      <button id="btnResetKeys" class="sec">Reset controls</button>
-      <button id="btnBack" class="sec">Back</button>
+      <button id="btnResetKeys" class="sec" data-t="settings.resetKeys"></button>
+      <button id="btnBack" class="sec" data-t="menu.back"></button>
     </div>
     <div id="help" hidden>
-      <h2>How to play</h2>
+      <h2 data-t="menu.help"></h2>
       <div id="helpList"></div>
-      <button id="btnHelpBack" class="sec">Back</button>
+      <button id="btnHelpBack" class="sec" data-t="menu.back"></button>
     </div>
   </div>
   <script type="module" src="game.js"></script>

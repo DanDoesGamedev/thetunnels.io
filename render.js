@@ -1,6 +1,7 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
-export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates }, sim) {
+import { createHud, glyph, ringAlpha, drained } from './hud.js';
+export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates, t: words }, sim) {
 const G = sim.G, mainCtx = canvas.getContext('2d'), fog = document.createElement('canvas'), fctx = fog.getContext('2d');
 let ctx = mainCtx, W = 0, H = 0, scale = 1, dpr = 1, now = 0;
 function resize() {
@@ -151,39 +152,33 @@ const OBJECTS = {
 };
 function drawPlayer(view, x, y, s) {
   const ph = view.breathPhase, inf = T.breath.inhaleFrac, br = ph < inf ? Math.sin(ph / inf * Math.PI / 2) : Math.cos((ph - inf) / (1 - inf) * Math.PI / 2);
-  const hurt = G.hp < T.healthMax, limp = hurt && G.lost === 'leg', walking = G.noise > .1, gait = Math.sin(now * (limp ? 6 : 10) * (G.sprinting ? 1.4 : 1)), swing = walking ? gait * s * .13 : 0, skin = '#d8d2c4', blood = '#9b1118';
+  const hurt = G.hp < T.healthMax, walking = G.noise > .1, gait = Math.sin(now * 10 * (G.sprinting ? 1.4 : 1)), swing = walking ? gait * s * .13 : 0, skin = '#d8d2c4', blood = '#9b1118';
   const blob = (bx, by, rx, ry, col, rot = 0) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, rot, 0, 7); ctx.fill(); };
-  ctx.save(); ctx.translate(x, y - (walking ? Math.abs(gait) * s * (limp ? .06 : .03) : 0)); ctx.rotate(G.face + (limp && walking ? gait * .16 : 0)); // a limp rolls the whole body
+  ctx.save(); ctx.translate(x, y - (walking ? Math.abs(gait) * s * .03 : 0)); ctx.rotate(G.face);
   if (G.graceT > 0 && (view.opts.calm || Math.floor(now * 14) % 2)) ctx.globalAlpha = .5;
   blob(swing, s * .11, s * .13, s * .07, '#6b675e');
-  if (limp) { blob(-s * .28, -s * .15, s * .15, s * .065, '#6b675e', .45); blob(-s * .19, -s * .1, s * .07, s * .06, blood); } // the ruined leg drags behind
-  else blob(-swing, -s * .11, s * .13, s * .07, '#6b675e');
+  blob(-swing, -s * .11, s * .13, s * .07, '#6b675e');
   blob(0, 0, s * (.2 + br * view.breathAmp * .8), s * (.26 + br * view.breathAmp), skin);
   if (hurt && G.lost === 'chunk') { // a bite out of the back
     blob(-s * .13, s * .1, s * .12, s * .1, '#3a0508'); ctx.strokeStyle = blood; ctx.lineWidth = s * .035; ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * 4.4 - .9, r = s * (i % 2 ? .1 : .15); ctx.lineTo(-s * .13 + Math.cos(a) * r, s * .1 + Math.sin(a) * r * .85); } ctx.stroke(); }
-  if (hurt && G.lost === 'arm') { blob(0, s * .23, s * .07, s * .06, blood); ctx.fillStyle = '#efe6d2'; ctx.fillRect(-s * .015, s * .2, s * .03, s * .08); }
   else blob(s * .05, s * .24, s * .1, s * .06, skin);
   blob(s * .05, -s * .24, s * .1, s * .06, skin);
   if (hurt && !G.lost) blob(-s * .04, -s * .02, s * .1, s * .08, blood);
-  if (G.bandaged && !hurt) { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = s * .06; ctx.beginPath(); const by = G.bandaged === 'arm' ? s * .2 : -s * .02; ctx.moveTo(-s * .14, by - s * .06); ctx.lineTo(s * .08, by + s * .04); ctx.moveTo(-s * .12, by + s * .05); ctx.lineTo(s * .08, by - s * .05); ctx.stroke(); }
+  if (G.bandaged && !hurt) { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = s * .06; ctx.beginPath(); const by = -s * .02; ctx.moveTo(-s * .14, by - s * .06); ctx.lineTo(s * .08, by + s * .04); ctx.moveTo(-s * .12, by + s * .05); ctx.lineTo(s * .08, by - s * .05); ctx.stroke(); }
   blob(s * .04, 0, s * .12, s * .12, '#e9c9a0'); blob(s * .0, 0, s * .1, s * .115, '#4a3a2c');
-  ctx.fillStyle = '#f5c542'; ctx.fillRect(s * .16, hurt && G.lost === 'arm' ? -s * .02 : s * .1, s * .22, s * .07); // torch in hand (held close when an arm is gone)
+  ctx.fillStyle = '#f5c542'; ctx.fillRect(s * .16, s * .1, s * .22, s * .07); // torch in hand
   if (G.shoveT > 0) { const k = Math.sin(G.shoveT / .25 * Math.PI); blob(s * (.2 + .25 * k), -s * .14, s * .1, s * .06, '#e9c9a0'); blob(s * (.2 + .25 * k), s * .02, s * .1, s * .06, '#e9c9a0'); }
   if (G.held) drawItem(ctx, itemDefs[G.held], s * .26, -s * .18, s * .14);
   ctx.restore();
 }
-function drawLimb(kind, s) {
-  ctx.fillStyle = '#d8c3a0';
-  if (kind === 'arm') { ctx.fillRect(-s * .18, -s * .04, s * .3, s * .08); ctx.beginPath(); ctx.arc(s * .15, 0, s * .06, 0, 7); ctx.fill(); }
-  else if (kind === 'leg') { ctx.fillRect(-s * .05, -s * .2, s * .1, s * .36); ctx.fillStyle = '#6b675e'; ctx.fillRect(-s * .05, s * .12, s * .18, s * .09); }
-  else { ctx.beginPath(); ctx.ellipse(0, 0, s * .12, s * .09, .4, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.arc(kind === 'arm' ? -s * .18 : 0, kind === 'leg' ? -s * .2 : 0, s * .06, 0, 7); ctx.fill();
+function drawChunk(s) { // what was torn out of you
+  ctx.fillStyle = '#d8c3a0'; ctx.beginPath(); ctx.ellipse(0, 0, s * .12, s * .09, .4, 0, 7); ctx.fill(); ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.arc(0, 0, s * .06, 0, 7); ctx.fill();
 }
 function draw(view) {
   now = view.now;
   ctx.fillStyle = T.background; ctx.fillRect(0, 0, W, H);
   if (!G.map) return;
-  const calm = view.opts.calm, u = Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / dpr / 330)) * dpr, shake = view.opts.shake ? view.shake * view.shake * T.shakePx * dpr : 0; // u: one HUD pixel
+  const calm = view.opts.calm, u = hudUnit(view), shake = view.opts.shake ? view.shake * view.shake * T.shakePx * dpr : 0; // u: one HUD pixel
   ctx.save(); if (shake) ctx.translate(Math.sin(now * 71) * shake, Math.cos(now * 57) * shake);
   const s = scale, ox = W / 2 - G.p.x * s, oy = H / 2 - G.p.y * s;
   const sx = x => x * s + ox, sy = y => y * s + oy;
@@ -197,7 +192,7 @@ function draw(view) {
     if (it.kind === 'item') { drawItem(ctx, it.def, X, Y, s * .2); if (it !== G.near) tag(it.x, it.y, it.def.name[0].toUpperCase() + it.def.name.slice(1)); }
     else if (it.kind === 'battery') { ctx.fillStyle = '#5be37a'; ctx.fillRect(X - r * .7, Y - r, r * 1.4, r * 2); ctx.fillRect(X - r * .3, Y - r * 1.3, r * .6, r * .3); }
     else { ctx.fillStyle = '#e8d9a8'; ctx.fillRect(X - r, Y - r, r * 2, r * 2); ctx.fillStyle = '#8a7a55'; for (let i = 0; i < 3; i++) ctx.fillRect(X - r * .7, Y - r * .6 + i * r * .6, r * 1.4, r * .15); }
-    if (it.kind !== 'item') tag(it.x, it.y, it.kind === 'battery' ? 'Battery (walk over it)' : 'Diary page (walk over it)');
+    if (it.kind !== 'item') tag(it.x, it.y, words('tags.' + it.kind));
   }
   for (const q of G.trail) { ctx.strokeStyle = `rgba(170,205,255,${.5 * Math.min(1, q.t / T.trailSecs)})`; ctx.lineWidth = 1.5 * dpr; for (const r of [.1, .2]) { ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), s * r * (1.6 - q.t / T.trailSecs * .6), 0, 7); ctx.stroke(); } } // echoes of loud steps
   ctx.fillStyle = '#7a0d12'; for (const b of G.blood) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * s, 0, 7); ctx.fill(); }
@@ -209,7 +204,7 @@ function draw(view) {
   }
   for (const q of G.remains) { ctx.save(); ctx.translate(sx(q.x), sy(q.y)); const k = Math.max(.25, q.left / T.devourSecs); ctx.scale(k, k);
     ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .18, .4, 0, 7); ctx.fill();
-    if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawLimb(q.kind, s);
+    if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawChunk(s);
     ctx.restore(); }
   for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || OBJECTS.crate)(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
   for (const f of G.flares) { const fl = 1 + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
@@ -218,7 +213,7 @@ function draw(view) {
   drawPlayer(view, sx(G.p.x), sy(G.p.y), s);
 
   for (const g of view.gibs) { // the lost part flies off, spinning, and lands where the eaters will find it
-    ctx.save(); ctx.translate(sx(g.x), sy(g.y) - s * 1.1 * Math.sin(g.t * Math.PI)); ctx.rotate(g.t * 9); if (g.kind) drawLimb(g.kind, s); else { ctx.fillStyle = '#a3131b'; ctx.beginPath(); ctx.arc(0, 0, s * g.r, 0, 7); ctx.fill(); } ctx.restore();
+    ctx.save(); ctx.translate(sx(g.x), sy(g.y) - s * 1.1 * Math.sin(g.t * Math.PI)); ctx.rotate(g.t * 9); if (g.kind) drawChunk(s); else { ctx.fillStyle = '#a3131b'; ctx.beginPath(); ctx.arc(0, 0, s * g.r, 0, 7); ctx.fill(); } ctx.restore();
   }
   // fog: darken everything, then cut out ambient glow + raycast torch cone
   fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
@@ -245,7 +240,7 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   if (G.torchOn && G.battery > 0) {
-    const flicker = G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1;
+    const robbed = drained(T, view), flicker = (G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1) * (1 - robbed * (calm ? .5 : .35 + .6 * Math.random()));
     const reach = T.coneRange * (1 - G.torchDim) * (.55 + .45 * Math.min(1, G.battery / 30));
     g = fctx.createRadialGradient(cx, cy, 0, cx, cy, reach * s);
     g.addColorStop(0, `rgba(0,0,0,${flicker})`); g.addColorStop(.7, `rgba(0,0,0,${flicker*.85})`); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -271,10 +266,10 @@ function draw(view) {
   if (G.layer === 'under') for (const m of waterMarks()) { // bubbles rise from both, so they read in the dark
     const col = m.ch === 'x' ? '225,245,255' : '120,210,255';
     for (let i = 0; i < 5; i++) { const k = (now * .5 + hash(m.x * 2, m.y * 2, i)) % 1; ctx.strokeStyle = `rgba(${col},${.8 * (1 - k)})`; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(sx(m.x + (hash(m.x * 2, i, 3) - .5) * .7), sy(m.y + .3 - k * .9), s * (.04 + .04 * k), 0, 7); ctx.stroke(); }
-    tag(m.x, m.y, m.ch === 'x' ? 'Way up: swim here' : 'Air pocket');
+    tag(m.x, m.y, words(m.ch === 'x' ? 'tags.wayUp' : 'tags.air'));
   }
   for (const q of G.rings) { // noise you can see: pale for sounds, red for a monster calling others
-    const k = q.t / T.ringSecs; ctx.strokeStyle = q.call ? `rgba(255,70,60,${.75 * (1 - k)})` : `rgba(190,215,255,${.35 * (1 - k)})`; ctx.lineWidth = (q.call ? 3 : 1.5) * dpr;
+    const k = q.t / T.ringSecs; ctx.strokeStyle = `rgba(${q.call ? '255,70,60' : '190,215,255'},${ringAlpha(T, q)})`; ctx.lineWidth = ((q.call ? 2 : 1) + Math.min(1, q.loud)) * dpr;
     ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * s * Math.sqrt(k), 0, 7); ctx.stroke();
   }
   for (const c of G.creatures) if (c.woke > 0 && Math.hypot(c.x - G.p.x, c.y - G.p.y) < T.eyeRange * 1.6) { ctx.font = `bold ${s * .5}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', sx(c.x), sy(c.y) - s * .45); }
@@ -295,62 +290,10 @@ function draw(view) {
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   }
   ctx.restore();
-  if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
-  for (const [st, col, dot] of [[view.stick, '#f5c542', 18], [view.aimStick, '#fff3c4', 12]]) if (st) { // touch sticks: ring where the thumb landed, knob follows. Left moves, right aims
-    const x0 = st.ox * dpr, y0 = st.oy * dpr, r = 50 * dpr;
-    ctx.strokeStyle = col + '66'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(x0, y0, r, 0, 6.2832); ctx.stroke();
-    ctx.fillStyle = col + '99'; ctx.beginPath(); ctx.arc(x0 + st.x * r, y0 + st.y * r, dot * dpr, 0, 6.2832); ctx.fill();
-  }
-  // HUD
-  const pad = 14 * dpr, bw = Math.min(160 * u, (W - 3 * pad) / 2), bh = 12 * u, frame = (x, y, w, hh) => { ctx.strokeStyle = '#ffffff2e'; ctx.lineWidth = dpr; ctx.strokeRect(x, y, w, hh); };
-  ctx.fillStyle = '#000a'; ctx.fillRect(W - bw - pad, pad, bw, bh);
-  ctx.fillStyle = G.battery < 20 ? '#e05252' : T.accent; ctx.fillRect(W - bw - pad, pad, bw * G.battery / T.batteryMax, bh); frame(W - bw - pad, pad, bw, bh);
-  ctx.fillStyle = '#e6e6e6'; ctx.font = `${12 * u}px system-ui`; ctx.textAlign = 'right';
-  ctx.fillText(G.torchOn ? 'TORCH ON' : 'TORCH OFF', W - pad, pad + bh + 14 * u);
-  const meter = (label, v, y, col) => { ctx.fillStyle = '#000a'; ctx.fillRect(W - bw - pad, y, bw, bh); ctx.fillStyle = col; ctx.fillRect(W - bw - pad, y, bw * v, bh); frame(W - bw - pad, y, bw, bh);
-    ctx.fillStyle = '#e6e6e6'; ctx.textAlign = 'right'; ctx.font = `${11 * u}px system-ui`; ctx.fillText(label, W - pad, y + bh + 12 * u); };
-  { // health bar + ECG (top-left under Quit)
-    const hx = pad, hy = pad + 46 * dpr, hw = bw, w2 = G.hp < T.healthMax;
-    ctx.fillStyle = '#000a'; ctx.fillRect(hx, hy, hw, bh); ctx.fillStyle = w2 ? '#c4232b' : '#3fbf5a'; ctx.fillRect(hx, hy, hw * G.hp / T.healthMax, bh); frame(hx, hy, hw, bh);
-    ctx.fillStyle = '#e6e6e6'; ctx.textAlign = 'left'; ctx.font = `${11 * u}px system-ui`; ctx.fillText(w2 ? 'WOUNDED' : 'HEALTH', hx, hy + bh + 12 * u);
-    const ey = hy + bh + 20 * u, eh = 30 * u; ctx.fillStyle = '#000a'; ctx.fillRect(hx, ey, hw, eh);
-    ctx.strokeStyle = w2 ? '#ff4d4d' : '#4dff88'; ctx.lineWidth = 1.5 * u; ctx.beginPath();
-    view.ecg.forEach((v, i) => { const X = hx + i / 140 * hw, Y = ey + eh * .75 - v * eh * .6; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke();
-    ctx.font = `${13 * u}px system-ui`; ctx.textAlign = 'left';
-    const tall = W < H, talk = tall ? view.chat.slice(-2) : view.chat; // an upright phone has no room beside the meters: last two lines, below them
-    talk.forEach((c, i) => { ctx.globalAlpha = Math.min(1, (T.chatSecs - c.age) / 1.5); ctx.fillStyle = '#000b'; const ty = (tall ? pad + 154 * u : ey + eh) + (22 + i * 20) * u, tw = ctx.measureText('You: ' + c.t).width + 12 * u; ctx.fillRect(hx, ty - 14 * u, tw, 18 * u); ctx.fillStyle = '#ffd7a8'; ctx.fillText('You: ' + c.t, hx + 6 * u, ty); });
-    ctx.globalAlpha = 1;
-  }
-  if (G.layer === 'under') meter('AIR', G.o2 / T.o2Max, pad + 170 * u, G.o2 < 25 ? '#ff6a6a' : '#6ad4ff');
-  meter('STAMINA', G.stamina / T.staminaMax, pad + 130 * u, G.tired ? '#c0623a' : '#6fd36f');
-  meter('NOISE', G.noiseLevel, pad + 50 * u, '#7ab8ff');
-  meter('FEAR', G.fear, pad + 90 * u, G.fear > T.fearThreshold ? '#ff5a5a' : '#c27aff');
-  { // the free hand: what it holds and what the action button does
-    const box = 44 * u, hx = pad, hy = pad + 46 * dpr + 174 * u, held = itemDefs[G.held];
-    ctx.fillStyle = '#000a'; ctx.fillRect(hx, hy, box, box); ctx.strokeStyle = held ? T.accent : '#ffffff40'; ctx.lineWidth = 1.5 * u; ctx.strokeRect(hx, hy, box, box);
-    if (held) drawItem(ctx, held, hx + box / 2, hy + box / 2, box * .34);
-    ctx.textAlign = 'left'; ctx.font = `${12 * u}px system-ui`; ctx.fillStyle = '#e6e6e6'; ctx.fillText(held ? held.name[0].toUpperCase() + held.name.slice(1) : 'Empty hand', hx + box + 8 * u, hy + 16 * u);
-    ctx.fillStyle = '#e6e6e6b0'; ctx.fillText(view.actHint, hx + box + 8 * u, hy + 34 * u);
-  }
-  if (G.near) { ctx.font = `${13 * u}px system-ui`; ctx.textAlign = 'center'; const tx = `${view.dropKey}: swap for ${G.near.def.name}`, tw = ctx.measureText(tx).width + 14 * u; ctx.fillStyle = '#000c'; ctx.fillRect(cx - tw / 2, cy - s * .95, tw, 20 * u); ctx.fillStyle = '#f5e9c0'; ctx.fillText(tx, cx, cy - s * .95 + 14 * u); }
-  if (view.hintT > 0) { // advice, above the player's head
-    const fs = 14 * u, maxW = Math.min(W - 2 * pad, 320 * u); ctx.font = `${fs}px system-ui`; ctx.textAlign = 'center';
-    const lines = []; let cur = ''; for (const w of view.hint.split(' ')) { if (cur && ctx.measureText(cur + ' ' + w).width > maxW - 24 * u) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } lines.push(cur);
-    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 24 * u, h = lines.length * 19 * u + 14 * u, y = cy - s * 1.15 - h;
-    ctx.globalAlpha = Math.min(1, view.hintT * 2, (T.hintSecs - view.hintT) * 4 + .05); ctx.fillStyle = '#0b0d14ee'; ctx.fillRect(cx - bw / 2, y, bw, h); ctx.strokeStyle = T.accent; ctx.lineWidth = 1.5 * u; ctx.strokeRect(cx - bw / 2, y, bw, h);
-    ctx.fillStyle = '#f5e9c0'; lines.forEach((l, i) => ctx.fillText(l, cx, y + (21 + i * 19) * u)); ctx.globalAlpha = 1;
-  }
-  // level name and messages: a card low on the screen, lifted clear of the touch buttons on a narrow phone
-  const lift = view.touch && W < H ? 196 * dpr : 14 * dpr; let foot = H - lift;
-  if (view.bannerT > 0) {
-    const fs = 16 * u, maxW = Math.min(W - 2 * pad, 460 * u); ctx.textAlign = 'center'; ctx.font = `${fs}px system-ui`; const lines = []; let cur = '';
-    for (const w of view.banner.split(' ')) { const next = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(next).width > maxW - 28 * u) { lines.push(cur); cur = w; } else cur = next; } lines.push(cur);
-    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 28 * u, hh = lines.length * 23 * u + 15 * u; foot -= hh;
-    ctx.globalAlpha = Math.min(1, view.bannerT * 2); ctx.fillStyle = '#05070ce6'; ctx.fillRect(cx - w / 2, foot, w, hh); frame(cx - w / 2, foot, w, hh); ctx.fillStyle = '#f5e9c0'; lines.forEach((l, i) => ctx.fillText(l, cx, foot + (23 + i * 23) * u)); ctx.globalAlpha = 1;
-  }
-  ctx.font = `italic ${14 * u}px system-ui`; ctx.textAlign = 'center';
-  view.caps.forEach((c, i) => { const y = foot - (12 + (view.caps.length - 1 - i) * 22) * u, tx = `[${c.text}]`, tw = ctx.measureText(tx).width + 14 * u; ctx.globalAlpha = Math.min(1, (T.captionSecs - c.age) * 2); ctx.fillStyle = '#000c'; ctx.fillRect(cx - tw / 2, y - 15 * u, tw, 20 * u); ctx.fillStyle = '#ffc9c9'; ctx.fillText(tx, cx, y); }); ctx.globalAlpha = 1;
+  hud(view);
 }
+const hudUnit = view => Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / dpr / 330)) * dpr; // one HUD pixel
+const paint = createHud({ T, itemDefs, G, drawItem, words: (id, v) => words('hud.' + id, v) }), hud = (view, cx = W / 2, cy = H / 2, s = scale) => paint(ctx, W, H, hudUnit(view), view, cx, cy, s); // everything pinned to the screen (hud.js); iso.js draws it too
 // a creature portrait for the library
 function portrait(c2, def, size) {
   ctx = c2; try { drawCreature({ def, ang: 0, lit: true, x: 0, y: 0, segs: Array.from({ length: def.segments || 0 }, (_, i) => ({ x: -.3 * (i + 1), y: 0 })) }, size / 2, size / 2, size * .86); } finally { ctx = mainCtx; }
@@ -358,7 +301,8 @@ function portrait(c2, def, size) {
 function helpIcon(c, id, n) { // simple pictures for the how-to-play cards
   c.fillStyle = '#14161c'; c.fillRect(0, 0, n, n); c.save(); c.translate(n / 2, n / 2); c.scale(n / 128, n / 128); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#e6ecff'; c.fillStyle = '#e6ecff';
   const P = (...pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); };
-  if (id === 'exit') { c.fillStyle = '#3a8b54'; c.fillRect(-26, -40, 52, 80); c.strokeStyle = '#7be39a'; P([-10, 0], [12, 0]); c.stroke(); P([2, -12], [14, 0], [2, 12]); c.stroke(); }
+  if (id === 'exit') { const g = c.createLinearGradient(0, -56, 0, 40); g.addColorStop(0, '#cfeeff'); g.addColorStop(1, '#9fdcff00'); c.fillStyle = g; P([-14, -56], [30, -56], [46, 30], [-30, 30]); c.fill(); c.fillStyle = '#e8dfc4'; for (let i = 0; i < 5; i++) c.fillRect(-40 + i * 16, 30 - i * 13, 80 - i * 16, 11); }
+  else if (id === 'meters') { glyph(c, 'stamina', -54, -40, 30); c.fillStyle = '#8fbf7a'; c.fillRect(-14, -32, 40, 14); c.strokeStyle = '#e8dfc4'; c.lineWidth = 3; c.strokeRect(-18, -36, 66, 22); glyph(c, 'noise', -50, 0, 44, .5); glyph(c, 'fear', 4, 0, 44, .8, true); }
   else if (id === 'torch') { const g = c.createRadialGradient(-30, 0, 4, -30, 0, 84); g.addColorStop(0, '#fff1b8'); g.addColorStop(1, '#f5c54200'); c.fillStyle = g; P([-26, -6], [54, -40], [54, 40], [-26, 6]); c.fill(); c.fillStyle = '#f5c542'; c.fillRect(-52, -8, 28, 16); }
   else if (id === 'move') { c.fillStyle = '#e6ecff'; for (const [x, y, r] of [[-20, 26, -.3], [16, 4, .3], [-16, -24, -.3]]) { c.save(); c.translate(x, y); c.rotate(r); c.beginPath(); c.ellipse(0, 0, 9, 16, 0, 0, 7); c.ellipse(0, 22, 7, 7, 0, 0, 7); c.fill(); c.restore(); } }
   else if (id === 'hand') { drawItem(c, { id: 'stone' }, 0, -14, 30); P([-34, 10], [-22, 34], [22, 34], [34, 10]); c.stroke(); }
@@ -367,5 +311,5 @@ function helpIcon(c, id, n) { // simple pictures for the how-to-play cards
   else if (id === 'air') { c.strokeStyle = '#9adcf0'; for (const [x, y, r] of [[-8, 22, 18], [16, -8, 12], [-6, -32, 8]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } }
   c.restore();
 }
-return { resize, buildTexture, helpIcon, draw, portrait, drawItem, get W() { return W; }, get H() { return H; }, get scale() { return scale; } };
+return { resize, buildTexture, helpIcon, draw, hud, hudUnit, portrait, drawItem, get W() { return W; }, get H() { return H; }, get scale() { return scale; } };
 }

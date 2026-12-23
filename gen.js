@@ -29,12 +29,13 @@ function attempt(data, depth, rng) {
   const want = Math.round(R.count.base + depth * R.count.perDepth), nRooms = Math.min(R.rooms.max, Math.round(R.rooms.base + depth * R.rooms.perDepth));
   const cast = [], made = [], count = {}, total = Math.min(want, Math.floor(nRooms * R.count.maxPerRoom)), base = Object.fromEntries(data.creatures.filter(c => !c.parts).map(c => [c.id, c]));
   if (depth >= R.mixes.from) for (let i = 0; i < R.mixes.max; i++) if (rng() < R.mixes.chance) { // two monsters in one body
-    const ids = Object.keys(R.monsters).filter(k => !R.monsters[k].timed && !R.monsters[k].water), a = pick(ids), b = pick(ids), m = a !== b && combine(base[a], base[b], data.traits, { id: 'αβγ'[made.length] });
+    const ids = Object.keys(R.monsters).filter(k => !R.monsters[k].timed && !R.monsters[k].water), a = pick(ids), b = pick(ids), m = a !== b && combine(base[a], base[b], data.traits, { id: 'αβγ'[made.length], name: data.t('endless.mixName', { a: base[a].name, b: base[b].name }), lore: data.t('endless.mixLore', { a: base[a].name, b: base[b].name }) });
     if (m && !made.some(q => q.name === m.name)) { made.push(m); cast.push({ id: m.id, rule: { ...R.monsters[a], floors: R.monsters[a].floors || R.monsters[b].floors, lights: R.monsters[a].lights || R.monsters[b].lights } }); }
   }
+  const kinds = Math.min(R.kinds.max, Math.floor(R.kinds.base + depth * R.kinds.perDepth)), repeats = () => cast.length - new Set(cast.map(q => q.id)).size; // few kinds, so a level can be read; more of each as it gets deeper
   for (let i = 0; cast.length < total && i < 60; i++) {
-    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] || 0) < (r.max ?? 3)).map(([k, r]) => [k, r.weight]));
-    count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
+    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight]));
+    if (!id) break; count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
   }
   const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance);
 
@@ -74,7 +75,7 @@ function attempt(data, depth, rng) {
   // ---- things ----
   const spot = (q, ok = () => true) => { const s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '.' && under?.[y][x] !== 'x' && ok(x, y)) s.push([x, y]); return s.length ? pick(s) : null; };
   const put = (q, ch, ok) => { const s = spot(q, ok); if (s) g[s[1]][s[0]] = ch; return !!s; };
-  const L = { name: `The ${pick(R.names.first)} ${pick(R.names.second)}`, lights: [], timed: [], music: { root: int(36, 52), notes: [1, pick([1.067, 1.125, 1.2]), pick([1.333, 1.4, 1.5])], pingSecs: [4, 8] } };
+  const L = { name: data.t('endless.place', { first: pick(R.names.first), second: pick(R.names.second) }), lights: [], timed: [], music: { root: int(36, 52), notes: [1, pick([1.067, 1.125, 1.2]), pick([1.333, 1.4, 1.5])], pingSecs: [4, 8] } };
   if (!put(start, 'S') || !put(exit, 'E')) return null;
   { const t = edges.find(e => e.b === exit).t, ch = gate === 'key' ? 'd' : 'g'; for (let i = 0; i < (t.horiz ? t.h : t.w); i++) { const x = t.horiz ? t.x + 1 : t.x + i, y = t.horiz ? t.y + i : t.y + 1; if (g[y][x] !== '.') return null; g[y][x] = ch; } }
   if (puzzle) { // a straight free row: plate, a gap, crate, room to stand behind it
@@ -100,7 +101,7 @@ function attempt(data, depth, rng) {
     const q = pick(rooms.filter(o => o !== start)), s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g[y + b][x + a] === '.')) s.push([x, y]);
     if (s.length) { const [x, y] = pick(s); g[y][x] = 'v'; }
   }
-  if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: `Something is wrong here. ${made.map(m => `${m.name}: ${m.rule}`).join(' ')}` }]; }
+  if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: data.t('endless.mixes', { list: made.map(m => `${m.name}: ${m.rule}`).join(' ') }) }]; }
   // cut away empty rock around the edges
   const solidRow = y => g[y].every(c => c === '#') && (!under || under[y].every(c => c === '#')), solidCol = x => g.every((r, y) => r[x] === '#' && (!under || under[y][x] === '#'));
   let x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1; while (solidRow(y0 + 1)) y0++; while (solidRow(y1 - 1)) y1--; while (solidCol(x0 + 1)) x0++; while (solidCol(x1 - 1)) x1--;

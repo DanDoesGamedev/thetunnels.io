@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test scripts/test-mechanics.mjs && node scripts/check-balance.mjs && node scripts/check-levels.mjs && node scripts/check-library.mjs && node scripts/playtest.mjs && node scripts/test-difficulty.mjs && node scripts/test-generator.mjs 12"
+    "test": "node --test scripts/test-mechanics.mjs && node scripts/check-data.mjs && node scripts/check-balance.mjs && node scripts/check-levels.mjs && node scripts/check-pacing.mjs && node scripts/check-library.mjs && node scripts/playtest.mjs && node scripts/test-difficulty.mjs && node scripts/test-generator.mjs 12 && node scripts/check-iso.mjs && node scripts/check-draw.mjs"
   }
 }

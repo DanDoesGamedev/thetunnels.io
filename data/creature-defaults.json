@@ -1,0 +1,18 @@
+{
+ "damage": 1, "touchRange": 0.55, "heavy": false, "segments": 0, "segmentGap": 0.32,
+ "senseMult": 1, "hearMult": 1, "smellRange": 9, "trailReach": 2.4, "scaredAt": null,
+ "call": 0, "callEverySecs": 8, "wakes": true, "searchSecs": 7, "voiceRange": 9, "voiceEverySecs": [4, 9],
+ "eats": true, "feedRange": 8, "feedReach": 0.6,
+ "stunMult": 1, "knockMult": 1, "braceSecs": 5,
+ "steal": 40, "stealEverySecs": 1.4, "range": 5, "drain": 16, "dim": 0.75,
+ "lightRange": 14, "torchPull": 1.4, "orbit": 2.2, "flitTurn": 3.5, "flitJitter": 0.9, "speedWobble": 0.45, "wanderTurn": 4,
+ "smoke": 0,
+ "text": {
+  "seen": "A {name}!",
+  "bite": "AAGH! It tore a chunk out of my {where}!", "biteWhere": ["arm", "leg", "side"],
+  "death": "The {name}. {rule}",
+  "drain": "The {name} drained your battery!",
+  "arriveThought": "Something is following me...", "arrive": "You hear it coming behind you.",
+  "secs": 2
+ }
+}

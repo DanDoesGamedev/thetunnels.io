@@ -85,6 +85,42 @@ test('monsters combine only when their traits do not fight', () => {
   assert.equal(combine(by('W'), by('X'), d.traits), null, 'freeze + flee'); assert.equal(combine(by('H'), by('Z'), d.traits), null, 'hearing + aimless');
   const m = by('2'); assert.deepEqual(m.parts, ['W', 'G']); assert.ok(m.traits.includes('freezeWhenLit') && m.traits.includes('dimsTorch')); assert.equal(traitConflicts(m.traits, d.traits).length, 0);
 });
+// How far a monster comes towards you (tiles, minus is away) and what it does to the torch, in two seconds. You stand still.
+const watch = (id, set = {}, secs = 2) => {
+  const { G, run } = scene(room('S......' + id + '..', '..........', '..........')); G.creatures[0].cool = 0; const m = G.creatures[0], x0 = m.x, y0 = m.y, d0 = dist(m, G.p), b = G.battery;
+  for (let t = 0; t < secs && G.state === 'play' && dist(m, G.p) > 1; t += .1) { Object.assign(G, set); run(.1); }
+  return { closer: d0 - dist(m, G.p), moved: Math.hypot(m.x - x0, m.y - y0), drained: b - G.battery, dim: G.torchDim };
+};
+const DARK = { torchOn: false }, LIT = { torchOn: true, battery: 100 };
+test('every monster keeps its one rule', () => {
+  assert.ok(watch('W', DARK).closer > 2 && watch('W', LIT).moved < .1, 'Weeper: comes in the dark, stops in the light');
+  assert.ok(watch('H', DARK).moved < .1, 'Hound: a quiet person is not heard'); assert.ok(watch('C', DARK).moved < .1, 'Clicker: the same');
+  for (const id of ['H', 'C']) { const { G, run } = scene(room('S......' + id + '..', '..........')); G.torchOn = false; const x = G.creatures[0].x; G.events.push({ x: 2.5, y: 1.5, r: 9, t: .5 }); run(.6); assert.ok(G.creatures[0].x < x - .5, id + ' goes to a noise'); }
+  assert.ok(watch('X', DARK).closer > 2 && watch('X', LIT).closer < 0, 'Shade: hunts in the dark, backs away from light');
+  const away = (id, on) => { // how far off it stays, averaged over 24 runs
+     let sum = 0; for (let s = 1; s <= 24; s++) { const { G, run } = scene(room('S......' + id + '..', '..........', '..........'), {}, s); G.torchOn = on; for (let i = 0; i < 10; i++) { run(.3); sum += dist(G.creatures[0], G.p) / 240; } } return sum; };
+  assert.ok(watch('M', DARK).moved > .3 && away('M', true) < away('M', false) - .8, 'Mothrit: never stops, and only a lit torch draws it');
+  assert.ok(watch('G', LIT).dim > watch('W', LIT).dim, 'Gloom: weakens the torch');
+  assert.ok(watch('Z', DARK).moved > .5 && away('Z', false) > away('W', false) + 1.5, 'Serpent: wanders, but does not hunt you');
+  assert.ok(watch('F', { ...DARK, fear: 0 }).moved < .1 && watch('F', { ...DARK, fear: 1 }).closer > 2, 'Dread: only comes when you are scared');
+  assert.ok(watch('L', { ...DARK, hp: 2 }).moved < .1 && watch('L', { ...DARK, hp: 1 }).closer > 1.5, 'Bloodgill: only comes for the bleeding');
+  assert.ok(watch('2', DARK).closer > 1 && watch('2', DARK).dim > .1 && watch('2', LIT).moved < .1, 'Mourner: stops in the light, and weakens the torch when close');
+});
+test('a Wick drinks from a lit torch, and only a lit one', () => {
+  const drink = on => { const { G, run } = scene(room('S..U......', '..........')); G.torchOn = on; const b = G.battery; run(1); return b - G.battery; }; assert.ok(drink(true) > 10); assert.ok(drink(false) < 1);
+});
+test('a Mothrit takes torch charge and never health', () => {
+  const { G, run } = scene(room('S.M.......', '..........')), m = G.creatures[0]; m.x = G.p.x + .2; m.y = G.p.y; run(.1); assert.ok(G.battery < 70, `torch at ${G.battery}`); const b = G.battery; run(.5); assert.equal(G.hp, 2); assert.ok(G.battery > b - 5, 'not twice in a row');
+});
+test('Patience comes from any distance, which nothing else does', () => {
+  const far = id => { const m = '#S' + '.'.repeat(38) + id + '#', { G, run } = scene(['#'.repeat(42), m, '#' + '.'.repeat(40) + '#', '#'.repeat(42)]), x = G.creatures[0].x; G.torchOn = false; run(2); return x - G.creatures[0].x; };
+  assert.ok(far('T') > .5); assert.ok(far('W') < .1);
+});
+test('Patience arrives late, and comes whatever you do', () => {
+  const d = loadData(), n = d.levels.findIndex(L => L.timed), sim = createSim(d, { rng: () => .5 }), { G } = sim; sim.load(n); const after = d.levels[n].timed[0].after; G.creatures = [];
+  const run = s => { for (let t = 0; t < s && G.state === 'play'; t += .05) sim.step(.05, {}); }, it = () => G.creatures.find(c => c.def.id === 'T');
+  run(after - 2); assert.ok(!it()); run(4); assert.ok(it(), 'it is here'); assert.ok(G.torchOn && G.hp === 1, 'light does not stop it: it bit');
+});
 test('a Lamplicker both hears you and drains the torch', () => {
   const { G, run } = scene(room('S....1....', '..........')); G.events.push({ x: 2.5, y: 1.5, r: 9, t: .5 }); const x = G.creatures[0].x, b = G.battery; run(.6); assert.ok(G.creatures[0].x < x - .3);
   const a = scene(room('S..1......', '..........')); a.run(1); const c = scene(room('S..H......', '..........')); c.run(1); assert.ok(a.G.battery < c.G.battery - 5);

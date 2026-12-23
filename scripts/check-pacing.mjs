@@ -1,0 +1,34 @@
+// Can a player read the situation? Limits in data/balance.json `pacing`. Run: node scripts/check-pacing.mjs [--table]
+// 1) A level brings in at most one new monster (a mix counts, and both its halves must be known), and few other new things.
+// 2) The new monster is met alone, before any other kind, and its diary page is nearer the start than it is.
+// 3) Few kinds in a level, and never more than two close together.
+import { readFileSync } from 'node:fs';
+import { loadData } from './lib/bot.mjs';
+const data = loadData(), { levels, creatures, diary, gates } = data, P = JSON.parse(readFileSync('data/balance.json', 'utf8')).pacing, errors = [], known = new Set(), things = new Set(), name = id => creatures.find(c => c.id === id).name;
+const mixes = Object.fromEntries(JSON.parse(readFileSync('data/creatures.json', 'utf8')).filter(c => c.mix).map(c => [c.id, c.mix])), ids = new Set(creatures.map(c => c.id));
+const find = (rows, ok) => rows.flatMap((r, y) => [...r].flatMap((c, x) => (ok(c) ? [{ c, x, y }] : [])));
+function steps(rows, { x, y }) { // walking distance to every tile, with doors open
+  const d = rows.map(r => Array(r.length).fill(Infinity)), q = [[x, y]]; d[y][x] = 0;
+  for (const [i, j] of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rows[j + b][i + a] !== '#' && d[j + b][i + a] === Infinity) { d[j + b][i + a] = d[j][i] + 1; q.push([i + a, j + b]); }
+  return d;
+}
+levels.forEach((L, i) => {
+  const say = t => errors.push(`${i + 1} ${L.name}: ${t}`), here = find(L.map, c => ids.has(c)), kinds = [...new Set([...here, ...find(L.under || [], c => ids.has(c)), ...(L.timed || []).map(t => ({ c: t.id }))].map(m => m.c))], fresh = kinds.filter(k => !known.has(k));
+  const other = [...new Set([...L.map, ...(L.under || [])].join(''))].filter(c => (data.items[c] || data.floors[c] || data.hazards[c] || data.objects[c]) && !things.has(c)), start = find(L.map, c => c === 'S')[0], from = steps(L.map, start), at = m => from[m.y][m.x];
+  if (fresh.length > P.newMonsters) say(`${fresh.length} new monsters at once: ${fresh.map(name).join(', ')}`);
+  if (fresh.length && i >= P.basicsUntilLevel && other.length > P.newThings) say(`${other.length} new things on top of a new monster: ${other.join(' ')}`);
+  const cap = i + 1 === levels.length ? P.kindsLast : P.kinds.findLast(([n]) => n <= i + 1)[1]; if (kinds.length > cap) say(`${kinds.length} kinds of monster, at most ${cap}`);
+  for (const k of fresh) {
+    for (const half of mixes[k] || []) if (!known.has(half)) say(`${name(k)} appears before ${name(half)}`);
+    const mine = here.filter(m => m.c === k).sort((a, b) => at(a) - at(b))[0]; if (!mine) continue; // timed, or under water
+    const near = steps(L.map, mine), page = diary.filter(d => d.level === i).findIndex(d => d.creature === k), spot = find(L.map, c => c === 'D')[page];
+    for (const m of here) if (m.c !== k) { if (at(m) < at(mine)) say(`${name(m.c)} is met before the new ${name(k)}`); if (near[m.y][m.x] < P.aloneTiles) say(`${name(m.c)} is ${near[m.y][m.x]} steps from the new ${name(k)}, needs ${P.aloneTiles}`); }
+    if (!spot || at(spot) >= at(mine)) say(`the page about ${name(k)} is not before it`);
+  }
+  for (const m of here) { const d = steps(L.map, m), pack = new Set(here.filter(o => d[o.y][o.x] <= P.groupTiles).map(o => o.c)); if (pack.size > P.together) say(`${[...pack].map(name).join(', ')} all wait within ${P.groupTiles} steps of each other`); }
+  if (process.argv.includes('--table')) console.log(`${i + 1} ${L.name}`.padEnd(24), 'new:', (fresh.map(name).join(', ') || '-').padEnd(12), 'also:', kinds.filter(k => known.has(k)).map(name).join(', ') || '-', other.length ? `  other new: ${other.join(' ')}` : '');
+  kinds.forEach(k => known.add(k)); other.forEach(c => things.add(c));
+});
+for (const c of creatures) if (!known.has(c.id)) errors.push(`${c.name} is never met`);
+if (errors.length) { console.error([...new Set(errors)].map(e => 'pacing: ' + e).join('\n')); process.exit(1); }
+console.log(`pacing OK: ${levels.length} levels, never more than ${P.newMonsters} new monster each`);

@@ -20,7 +20,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Lamplicker | Mothrit + Wick |
 | Mourner | Weeper + Gloom |
 
-**Modes:** nine story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+**Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
 
 | Action | Keys (remappable) | Touch |
@@ -39,6 +39,7 @@ Settings: volumes, brightness, text size, shake, reduced flashing, captions, hin
 
 - Static, no build step. Serve the folder (e.g. `npx serve .`) and open `index.html`.
 - Content lives in `data/*.json` (levels, creatures, floors, hazards, props, diary, tunables).
+- Every word on screen is in `data/text.json`, and every monster number is in `data/creatures.json`. See [Changing words and monsters](#changing-words-and-monsters).
 - Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level; `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
 - Design: `specs/design.md`. Choices: `specs/decisions.md` (append-only).
 
@@ -74,7 +75,13 @@ If it covers something of yours:
 | `index.html` | Page shell; loads the hub pause menu (Resume / Settings / Return to title / Quit) |
 | `game.js` | Entry point: input, menus, sound and presentation |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
-| `render.js` | All canvas drawing |
+| `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
+| `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
+| `hud.js` | Everything pinned to the screen, in both views: body, meters, torch cells, hand, messages. Draws pictures, not labels |
+| `render.js` | The old flat view: used without WebGL 2, or with `?flat=1` |
+| `map.js` | The corner map. What it shows is `map` and `mapEntities` in `data/difficulty.json` |
+| `data/art.json` | Which sprite sheet each monster shape uses, and their animations. Feel: `iso` and `minimap` in `tunables.json` |
+| `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `make-portraits.py`, `make-textures.py`. Needs `pip install bpy numpy pillow` |
 | `audio.js` | Recorded sounds from `data/audio.json`, synthesised when there is no file |
 | `content.js` | Prepares the data: creature mixes, difficulty presets |
 | `gen.js`, `route.js`, `mapkit.js` | Level generator, route finding, map building blocks |
@@ -112,3 +119,34 @@ Without a `shots` block a live game falls back to a single `assets/games/<slug>.
 ## Credits
 
 - Some sound effects in `assets/audio/` were made with ElevenLabs (elevenlabs.io) on a free plan: **non-commercial use only, credit required**. The list is in `data/audio.json`.
+
+## Changing words and monsters
+
+No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos and missing words.
+
+| To change | Edit |
+|---|---|
+| Any message, button, label or menu line | `data/text.json`. `{name}` and the like are filled in by the game. A list of lines means one is picked at random |
+| Hints in a level | `hints` in `data/levels.json` |
+| How to play, diary, sound captions | `data/help.json`, `data/diary.json`, `captions` in `data/audio.json` |
+| One monster | Its row in `data/creatures.json`. Add any stat below to that row |
+| Every monster at once | `data/creature-defaults.json`, used wherever a row does not set its own |
+| Monsters by difficulty | `monsterSpeedMult` and `creatureSense` in `data/difficulty.json` |
+
+| Stat | Meaning (distances in tiles, times in seconds) |
+|---|---|
+| `speed`, `touch` | How fast; `kill` bites, `drain` takes torch charge |
+| `damage`, `touchRange` | Wounds per bite (you have 2), how close counts as touching |
+| `heavy`, `stunMult`, `knockMult`, `braceSecs` | Cannot be shoved; how long and how far a shove works; how long until it can be shoved again |
+| `senseMult`, `hearMult`, `smellRange`, `trailReach`, `scaredAt` | How far it notices you, hears and smells blood; how far it reaches for the next footprint; the fear (0 to 1) that lets it find you, or `null` for `fearThreshold` |
+| `call`, `callEverySecs`, `wakes`, `searchSecs` | How far its call carries (0: never), how often; whether calls wake it, and how long it then looks |
+| `voiceRange`, `voiceEverySecs` | How far you hear it, and the shortest and longest gap |
+| `eats`, `feedRange`, `feedReach` | Whether, from how far, and how close it goes for flesh and bait |
+| `steal`, `stealEverySecs` | Charge taken by a `drain` touch, and the gap between two |
+| `range`, `drain`, `dim` | For `drainsTorch` and `dimsTorch`: how far it works, charge per second, how much it dims (0 to 1) |
+| `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
+| `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
+| `smoke` | How much dark smoke it sheds |
+| `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |
+
+What a monster does comes from its `traits`; `data/traits.json` lists them and which ones clash.
