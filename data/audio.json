@@ -1,5 +1,5 @@
 {
-  "note": "Recorded sounds by name. Add a row and a file to replace a synthesised sound: step.<floor>, voice.<voice from creatures.json>, call, scrape. No row means it is synthesised.",
+  "note": "Recorded sounds by name. Add a row and a file to replace a synthesised sound: step.<floor>, voice.<voice from creatures.json>, call, scrape, door, splash, cave (loops). No row means it is synthesised.",
   "credit": "Some sound effects made with ElevenLabs (elevenlabs.io)",
   "captions": { "weep": "weeping", "growl": "growling", "flutter": "wings fluttering", "hiss": "hissing", "click": "clicking", "rattle": "rattling", "tick": "ticking", "drone": "a low drone", "whisper": "whispering", "whine": "a thin whine", "call": "a call to the others", "answer": "something answers" },
   "sounds": {
@@ -12,10 +12,15 @@
     "voice.whine": { "file": "assets/audio/whine.mp3", "vol": 0.45 },
     "voice.whisper": { "file": "assets/audio/whisper.mp3", "vol": 0.4 },
     "voice.tick": { "file": "assets/audio/tick.mp3", "vol": 0.9 },
+    "voice.drone": { "file": "assets/audio/drone.mp3", "vol": 0.75 },
     "call": { "file": "assets/audio/call.mp3", "vol": 0.4 },
     "step.stone": { "file": "assets/audio/step-stone.mp3", "vol": 0.35 },
     "step.water": { "file": "assets/audio/step-water.mp3", "vol": 0.8 },
+    "step.gravel": { "file": "assets/audio/step-gravel.mp3", "vol": 1 },
     "step.twig": { "file": "assets/audio/twig.mp3", "vol": 0.9 },
-    "scrape": { "file": "assets/audio/scrape.mp3", "vol": 0.6 }
+    "scrape": { "file": "assets/audio/scrape.mp3", "vol": 0.6 },
+    "door": { "file": "assets/audio/door.mp3", "vol": 1.8 },
+    "splash": { "file": "assets/audio/splash.mp3", "vol": 1 },
+    "cave": { "file": "assets/audio/cave.mp3", "vol": 5 }
   }
 }
