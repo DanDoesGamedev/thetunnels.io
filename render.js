@@ -299,6 +299,7 @@ function draw(view) {
 }
 const hudUnit = view => Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / dpr / 330)) * dpr; // one HUD pixel
 function hud(view, cy = H / 2, s = scale) { // everything pinned to the screen; the isometric view (iso.js) draws it too
+  if (view.title) return; // nothing to read behind the title screen
   const u = hudUnit(view), cx = W / 2;
   if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
   for (const [st, col, dot] of [[view.stick, '#f5c542', 18], [view.aimStick, '#fff3c4', 12]]) if (st) { // touch sticks: ring where the thumb landed, knob follows. Left moves, right aims
@@ -306,6 +307,7 @@ function hud(view, cy = H / 2, s = scale) { // everything pinned to the screen; 
     ctx.strokeStyle = col + '66'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(x0, y0, r, 0, 6.2832); ctx.stroke();
     ctx.fillStyle = col + '99'; ctx.beginPath(); ctx.arc(x0 + st.x * r, y0 + st.y * r, dot * dpr, 0, 6.2832); ctx.fill();
   }
+  view.map?.draw(ctx, W, H, u, view);
   // HUD
   const pad = 14 * dpr, bw = Math.min(160 * u, (W - 3 * pad) / 2), bh = 12 * u, frame = (x, y, w, hh) => { ctx.strokeStyle = '#ffffff2e'; ctx.lineWidth = dpr; ctx.strokeRect(x, y, w, hh); };
   ctx.fillStyle = '#000a'; ctx.fillRect(W - bw - pad, pad, bw, bh);

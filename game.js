@@ -1,14 +1,15 @@
 // The Tunnels: browser shell. Input, menus, sound and presentation around the rules in sim.js.
-// Content is in data/*.json, feel in data/tunables.json, drawing in render.js.
+// Content is in data/*.json, feel in data/tunables.json, drawing in iso.js (isometric) with render.js for the HUD and as the flat fallback.
 import * as A from './audio.js';
 import { createSim } from './sim.js';
 import { createRenderer } from './render.js';
 import { createIsoRenderer } from './iso.js';
+import { createMap } from './map.js';
 import { generateLevel } from './gen.js';
 import { prepareData, applyDifficulty } from './content.js';
 
 const $ = id => document.getElementById(id);
-const Q = new URLSearchParams(location.search); // dev flags: ?nofog ?level=N ?room=1 (the isometric prototype: one room, nothing saved)
+const Q = new URLSearchParams(location.search); // dev flags: ?level=N, ?flat=1 (the flat view), ?nofog (flat view only)
 const store = { // localStorage can be missing or blocked (private mode, embedded frames)
   get(k, d) { try { return JSON.parse(localStorage.getItem('tunnels.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
@@ -16,7 +17,7 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
 };
 const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator'];
 const data = prepareData(Object.fromEntries(await Promise.all(names.map(async n => [n, await fetch(`data/${n}.json`).then(r => r.json())]))));
-const T = data.T, ROOM = Q.has('room'); if (ROOM) data.levels = [await fetch('data/iso-room.json').then(r => r.json())];
+const T = data.T;
 const { creatures: creatureDefs, floors, hazards, props, items: itemDefs, objects: objectDefs, gates } = data;
 
 // ---- what the player sees and hears beyond the rules ----
@@ -36,26 +37,27 @@ const saveLib = () => store.set('library', lib);
 const on = {
   say: ({ t, s }) => say(t, s),
   chat: chatSay,
-  texture: () => R.buildTexture(),
+  texture: () => { R.buildTexture(); view.map?.stale(); },
   step: floor => A.footstep(floor),
   torch: on => A.click(on),
-  hurt: () => { A.hurt(); view.shake = 1; if (ROOM) view.stop = T.iso.hitStopSecs; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
+  hurt: () => { A.hurt(); view.shake = 1; if (R.iso) view.stop = T.iso.hitStopSecs; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
   voice: ({ c, alert }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange, !!alert); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(woken > 1 ? 'It called the others...' : 'Something answered it...'); },
-  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); say(G.endless ? `Depth ${level + 1}: ${L.name}` : L.name, 3); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(`${G.endless ? `Depth ${level + 1}: ` : ''}${L.name}. ${props.exit.goal}`, T.goalSecs); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
   pickup: it => { A.pickup(); if (it.creature) { lib.read[it.creature] = 1; saveLib(); } },
   dead: () => { if (!R.deathSecs) return setState('dead'); A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
-  win: () => { if (!ROOM) { store.del('save'); store.set('finished', true); } setState('win'); },
+  win: () => { store.del('save'); store.set('finished', true); setState('win'); },
 };
 A.useManifest(data.audio); $('audioCredit').textContent = data.audio.credit;
 const bestDepth = (id = data.currentDifficulty.id) => store.get('best', {})[id] || 0;
-const hintsSeen = new Set();
+const hintsSeen = new Set(); let exitSeen = false; // told about the stairs yet?
 const sim = createSim(data, { emit: (type, v) => { on[type]?.(v); R.event?.(type, v); } }), G = sim.G;
-const canvas = $('game'), R = (ROOM && await createIsoRenderer(canvas, data, sim)) || createRenderer(canvas, data, sim);
+const canvas = $('game'), flat = createRenderer(canvas, data, sim), R = !Q.has('flat') && await createIsoRenderer(canvas, data, sim, flat).catch(e => { console.warn('Flat view:', e); return null; }) || flat;
+view.map = createMap(data, sim); view.squash = R.squash;
 addEventListener('resize', R.resize); R.resize();
 
 // ---- input: keys, mouse aim, touch stick ----
@@ -126,10 +128,10 @@ function setState(s) {
   $('ovSub').textContent = s === 'dead' ? G.deathNote : s === 'win' ? 'Daylight. You had forgotten the colour of it.' : sub;
   $('difficulty').hidden = s !== 'title'; $('btnTitle').hidden = s !== 'dead' && s !== 'win';
   const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = 'Share'; if (over) renderStats();
-  const save = s === 'title' && !Q.has('level') && !ROOM ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
+  const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
   $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = `Continue: ${save.level + 1}. ${data.levels[save.level].name}` + (save.difficulty && save.difficulty !== 'normal' ? ` (${data.difficulty.find(d => d.id === save.difficulty)?.name})` : '');
   const open = store.get('finished', false); $('btnEndless').hidden = s !== 'title'; $('btnEndless').disabled = !open; $('btnEndless').textContent = !open ? 'Endless: finish the story first' : 'Endless' + (bestDepth(difficulty.id) ? ` (best: depth ${bestDepth(difficulty.id)})` : '');
-  $('btnPlay').textContent = ok ? 'New game' : deep ? 'New run' : b; $('btnPlay').classList.toggle('sec', !!ok);
+  $('btnPlay').disabled = false; $('btnPlay').textContent = ok ? 'New game' : deep ? 'New run' : b; $('btnPlay').classList.toggle('sec', !!ok);
   showPanel(null);
 }
 // ---- difficulty (data/difficulty.json) ----
@@ -198,8 +200,12 @@ function renderHelp() { // data/help.json; {act} becomes the key it is bound to
     d.append(cv, t); list.append(d);
   }
 }
+for (const [id, rows] of [['sounds', data.audio.mix.sounds], ['ambience', data.audio.mix.ambience]]) $(id).replaceChildren(...rows.map(([k, name]) => { // one row per kind of sound: a switch and a level
+  const row = document.createElement('div'), label = document.createElement('label'), chk = document.createElement('input'), range = document.createElement('input'); row.className = 'mix';
+  chk.type = 'checkbox'; chk.dataset.k = k + 'On'; range.type = 'range'; range.min = 0; range.max = 1; range.step = .05; range.dataset.k = k; range.setAttribute('aria-label', `${name} volume`); label.append(chk, ' ' + name); row.append(label, range); return row;
+}));
 panel.querySelectorAll('[data-k]').forEach(el => {
-  const k = el.dataset.k, chk = el.type === 'checkbox';
+  const k = el.dataset.k, chk = el.type === 'checkbox', dim = () => { if (chk && k !== 'mute') el.closest('.mix').classList.toggle('off', !el.checked); }; el.addEventListener('input', dim); queueMicrotask(dim);
   chk ? (el.checked = A.settings[k]) : (el.value = A.settings[k]);
   el.addEventListener('input', () => { A.settings[k] = chk ? el.checked : +el.value; A.saveSettings(); });
 });
@@ -238,10 +244,10 @@ function renderLibrary(tab) {
 }
 $('tabMon').addEventListener('click', () => renderLibrary('mon'));
 $('tabEnv').addEventListener('click', () => renderLibrary('env'));
-$('btnContinue').addEventListener('click', () => { const s = store.get('save', null); A.init(); A.ui(); if (!s) return setState('title'); setState('play'); applyDifficulty(data, s.difficulty); sim.setSource(null); sim.restore(s); });
+$('btnContinue').addEventListener('click', () => { const s = store.get('save', null); A.init(); A.ui(); if (!s) return setState('title'); setState('play'); view.map.forget(); applyDifficulty(data, s.difficulty); sim.setSource(null); sim.restore(s); });
 // Endless: generated levels, deeper each time. One life. Every level is checked to be solvable before you enter it.
 function startEndless() {
-  const seed = Math.floor(Math.random() * 1e6); setState('play'); applyDifficulty(data, difficulty.id);
+  const seed = Math.floor(Math.random() * 1e6); setState('play'); view.map.forget(); applyDifficulty(data, difficulty.id);
   sim.setSource(n => generateLevel(data, { depth: n + 1, seed })); sim.load(0);
 }
 $('btnEndless').addEventListener('click', () => { A.init(); A.ui(); startEndless(); });
@@ -251,7 +257,7 @@ $('btnPlay').addEventListener('click', () => {
   if (state === 'pause') return setState('play');
   if (state === 'dead' && G.endless) return startEndless();
   const retry = state === 'dead'; setState('play'); sim.setSource(null);
-  if (retry) sim.load(G.level, true); else { applyDifficulty(data, difficulty.id); sim.load(+Q.get('level') || 0); }
+  if (retry) sim.load(G.level, true); else { view.map.forget(); applyDifficulty(data, difficulty.id); sim.load(+Q.get('level') || 0); }
 });
 
 // ---- presentation that follows the simulation: heartbeat, breath, library sightings ----
@@ -302,7 +308,8 @@ function present(dt) {
   }
   for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const ch = sim.tile(p.x + ox, p.y + oy); if ((floors[ch] || hazards[ch] || gates[ch]) && !lib.env[ch]) { lib.env[ch] = 1; dirty = true; } }
   if (!lib.env.torch && G.layer === 'surf' && (G.L.lights || []).some(L => Math.hypot(L.x - p.x, L.y - p.y) < 4)) { lib.env.torch = 1; dirty = true; }
-  if (dirty) saveLib();
+  if (!exitSeen && G.layer === 'surf') for (let y = 0; y < G.map.length && !exitSeen; y++) for (let x = 0; x < G.map[y].length; x++) if (G.map[y][x] === 'E' && Math.hypot(x + .5 - p.x, y + .5 - p.y) < T.exitSeenTiles && sim.hasLOS(p.x, p.y, x + .5, y + .5)) { exitSeen = true; say(props.exit.seen, 4); if (!lib.env.exit) { lib.env.exit = 1; dirty = true; } break; }
+  if (dirty) saveLib(); view.map.look(dt);
 }
 
 const keyLabel = a => (isTouch() ? { act: 'Act', drop: 'Drop' }[a] : keyName(BIND[a][0] || '?'));
@@ -318,11 +325,11 @@ let last = performance.now();
 function frame(t) {
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t;
   if (state === 'play') { const slow = view.stop > 0 ? .06 : 1; view.stop = Math.max(0, (view.stop || 0) - dt); view.now += dt * slow; sim.step(dt * slow, readInput()); present(dt * slow); }
-  view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; handUi(); R.draw(view);
+  view.title = state === 'title'; view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; handUi(); R.draw(view);
   requestAnimationFrame(frame);
 }
 sim.load(0); view.chat = []; setState('title'); requestAnimationFrame(frame);
-window.__tunnels = { sim, G, data, view, get state() { return state; }, get panic() { return panic; } };
+window.__tunnels = { sim, G, data, view, get state() { return state; }, get panic() { return panic; }, R };
 
 // a wedged boulder or crate must never end a run: start the level again (Endless has one life, so there it ends the run)
 const restartLevel = () => { if (G.endless) { G.deathNote = 'You sat down in the dark and gave up.'; setState('dead'); } else sim.load(G.level, true); };

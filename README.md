@@ -74,10 +74,12 @@ If it covers something of yours:
 | `index.html` | Page shell; loads the hub pause menu (Resume / Settings / Return to title / Quit) |
 | `game.js` | Entry point: input, menus, sound and presentation |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
-| `render.js` | All canvas drawing |
-| `iso.js` | Isometric view, prototype: open `?room=1`. WebGL cave and torch light; reads the same rules |
-| `data/art.json`, `data/iso-room.json` | Sprite sheets and animations for `iso.js`; the prototype room. Feel: `iso` in `tunables.json` |
-| `scripts/art/` | Makes `assets/iso/`: `render-sprites.py` (Blender models and poses), `make-textures.py`. Needs `pip install bpy numpy pillow` |
+| `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
+| `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
+| `render.js` | Meters and messages for both views, and the old flat view: used without WebGL 2, or with `?flat=1` |
+| `map.js` | The corner map. What it shows is `map` and `mapEntities` in `data/difficulty.json` |
+| `data/art.json` | Which sprite sheet each monster shape uses, and their animations. Feel: `iso` and `minimap` in `tunables.json` |
+| `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `make-portraits.py`, `make-textures.py`. Needs `pip install bpy numpy pillow` |
 | `audio.js` | Recorded sounds from `data/audio.json`, synthesised when there is no file |
 | `content.js` | Prepares the data: creature mixes, difficulty presets |
 | `gen.js`, `route.js`, `mapkit.js` | Level generator, route finding, map building blocks |

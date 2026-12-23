@@ -4,7 +4,7 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 1.3 | weekend | solo | Vanilla JS + canvas | Darkwood |
+| live 2.0 | weekend | solo | Vanilla JS, WebGL 2 + canvas | Darkwood |
 
 **Kill if:** every creature is beaten by "keep the torch on it".
 

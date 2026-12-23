@@ -1,37 +1,37 @@
 // Sound. Recorded files come from data/audio.json; any sound without a file (or whose file fails to load) is synthesised here.
-// Data: audio.json, tunables.json, creatures.json[].sound, levels.json[].music.
+// Every kind of sound has its own bus, so Settings can turn each one down or off. Data: audio.json (`mix` names the rows in Settings), tunables.json, creatures.json[].sound, levels.json[].music.
 const KEY = 'tunnels.settings';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage blocked: use defaults */ }
-export const settings = Object.assign({ master: 0.8, music: 0.6, sfx: 0.8, monsters: 0.8, mute: false }, saved);
-let ac, busMaster, busMusic, busSfx, busMon, muffle, noiseBuf, music = null, musicT = 0, amb = null;
+if ('sfx' in saved) { for (const k of ['breath', 'heart', 'acts', 'air', 'drips']) saved[k] ??= saved.sfx; saved.steps ??= saved.sfx * .5; delete saved.sfx; } // one slider before version 2.0
+const KINDS = ['steps', 'breath', 'heart', 'acts', 'monsters', 'air', 'drips', 'music']; // each has a bus, a level and a switch (settings `steps` and `stepsOn`)
+export const settings = Object.assign({ master: .8, steps: .4, breath: .7, heart: .5, acts: .8, monsters: .8, air: .5, drips: .5, music: .6, mute: false }, Object.fromEntries(KINDS.map(k => [k + 'On', true])), saved);
+let ac, busMaster, busMusic, busMon, muffle, noiseBuf, music = null, musicT = 0, amb = null;
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* not saved */ } applyVolumes(); };
 function applyVolumes() {
   if (!ac) return;
   const t = ac.currentTime;
   busMaster.gain.setTargetAtTime(settings.mute ? 0 : settings.master, t, 0.05);
-  busMusic.gain.setTargetAtTime(settings.music, t, 0.05);
-  busSfx.gain.setTargetAtTime(settings.sfx, t, 0.05);
-  busMon.gain.setTargetAtTime(settings.monsters, t, 0.05);
+  for (const k of KINDS) bus[k].gain.setTargetAtTime(settings[k + 'On'] ? settings[k] : 0, t, 0.05);
 }
 export function init() { // call from a user gesture
   if (ac) { ac.resume(); return; }
   ac = new (window.AudioContext || window.webkitAudioContext)();
   const mk = () => { const g = ac.createGain(); return g; };
-  busMaster = mk(); busMusic = mk(); busSfx = mk(); busMon = mk();
-  busMusic.connect(busMaster); muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; busSfx.connect(muffle); busMon.connect(muffle); muffle.connect(busMaster);
+  busMaster = mk(); for (const k of KINDS) bus[k] = mk(); busMusic = bus.music; busMon = bus.monsters;
+  busMusic.connect(busMaster); muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; for (const k of KINDS) if (k !== 'music') bus[k].connect(muffle); muffle.connect(busMaster);
   const comp = ac.createDynamicsCompressor(); busMaster.connect(comp); comp.connect(ac.destination);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   applyVolumes();
   for (const [name, s] of Object.entries(manifest)) fetch(new URL(s.file, document.baseURI)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then(b => ac.decodeAudioData(b)).then(b => { buffers[name] = b; }).catch(() => { /* synthesised instead */ });
 }
-const buffers = {}; let manifest = {};
+const buffers = {}, bus = {}; let manifest = {};
 export const loaded = () => Object.keys(buffers); // for checks
 export const useManifest = m => { manifest = m.sounds; }; // call before init()
-function sample(name, { bus = busSfx, vol = 1, pan = 0, rate = 1 } = {}) { // plays a recorded sound; false if there is none
+function sample(name, { to = 'acts', vol = 1, pan = 0, rate = 1 } = {}) { // plays a recorded sound; false if there is none
   const b = buffers[name]; if (!b) return false;
   const s = ac.createBufferSource(), g = ac.createGain(), p = panner(pan); s.buffer = b; s.playbackRate.value = rate * rnd(.94, 1.06); g.gain.value = vol * (manifest[name].vol ?? 1);
-  s.connect(g); g.connect(p); p.connect(bus); s.start(); return true;
+  s.connect(g); g.connect(p); p.connect(bus[to]); s.start(); return true;
 }
 const noise = () => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; };
 function env(g, t, a, peak, d) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
@@ -66,15 +66,15 @@ export function tickAmbience(dt, cfg, under, muffled) {
   if (!ac) return; const t = ac.currentTime;
   if (!amb) {
     const n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(), lf = ac.createOscillator(), lg = ac.createGain();
-    f.type = 'lowpass'; f.frequency.value = 190; g.gain.value = cfg.level; lf.frequency.value = .09; lg.gain.value = 70; lf.connect(lg); lg.connect(f.frequency); n.connect(f); f.connect(g); g.connect(busSfx); n.start(); lf.start(); amb = { g, next: 2 };
+    f.type = 'lowpass'; f.frequency.value = 190; g.gain.value = cfg.level; lf.frequency.value = .09; lg.gain.value = 70; lf.connect(lg); lg.connect(f.frequency); n.connect(f); f.connect(g); g.connect(bus.air); n.start(); lf.start(); amb = { g, next: 2 };
   }
   if (!amb.cave && buffers.cave) { // the recorded air loops over a quieter wind
-    const s = ac.createBufferSource(); s.buffer = buffers.cave; s.loop = true; amb.cave = ac.createGain(); amb.cave.gain.value = 0; s.connect(amb.cave); amb.cave.connect(busSfx); s.start();
+    const s = ac.createBufferSource(); s.buffer = buffers.cave; s.loop = true; amb.cave = ac.createGain(); amb.cave.gain.value = 0; s.connect(amb.cave); amb.cave.connect(bus.air); s.start();
   }
   if (amb.cave) amb.cave.gain.setTargetAtTime(muffled || under ? 0 : manifest.cave.vol ?? 1, t, .6);
   muffle.frequency.setTargetAtTime(under ? cfg.underMuffleHz : 20000, t, .12); amb.g.gain.setTargetAtTime(muffled ? 0 : under ? cfg.level * 5 : amb.cave ? cfg.level * .4 : cfg.level, t, .4);
   if ((amb.next -= dt) < 0 && !under) { // a drip, with two echoes
-    amb.next = rnd(...cfg.dripSecs); const f0 = rnd(900, 1500), pan = panner(rnd(-.9, .9)); pan.connect(busSfx);
+    amb.next = rnd(...cfg.dripSecs); const f0 = rnd(900, 1500), pan = panner(rnd(-.9, .9)); pan.connect(bus.drips);
     for (let i = 0; i < 3; i++) { const at = t + i * .19, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f0 * 1.9, at + .05); o.connect(g); g.connect(pan); env(g, at, .004, .05 / (1 + i * 1.8), .07); o.start(at); o.stop(at + .12); }
   }
 }
@@ -83,9 +83,9 @@ export function click(on) { burst('bandpass', on ? 2600 : 1700, on ? 2200 : 1300
 export function lowBattery() { for (const w of [0, .16]) tone('triangle', 330, 240, .1, .01, .1, w); }
 export function levelDone() { [196, 247, 294, 392].forEach((f, i) => tone('triangle', f, f, .11, .02, .5, i * .11)); }
 export function footstep(floor = 'stone') {
-  if (!ac || sample('step.' + floor)) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
+  if (!ac || sample('step.' + floor, { to: 'steps' })) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
   f.type = floor === 'twig' ? 'highpass' : 'lowpass'; f.frequency.value = floor === 'water' ? 1400 : floor === 'twig' ? 1800 : floor === 'gravel' ? 2200 : 500;
-  n.connect(f); f.connect(g); g.connect(busSfx); env(g, t, 0.005, floor === 'twig' ? 0.8 : floor === 'gravel' ? 0.45 : 0.35, floor === 'twig' ? 0.2 : 0.11);
+  n.connect(f); f.connect(g); g.connect(bus.steps); env(g, t, 0.005, floor === 'twig' ? 0.8 : floor === 'gravel' ? 0.45 : 0.35, floor === 'twig' ? 0.2 : 0.11);
   n.start(t, Math.random()); n.stop(t + 0.2);
 }
 // One breath = inhale (air rushing in, rising) then exhale (longer, falling). panic 0..1 sets depth, speed, loudness and rasp.
@@ -95,7 +95,7 @@ export function breath({ inhale, exhale, vol, panic, gasp }) {
     const n = noise(), bp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(), p = panner(rnd(-.05, .05));
     bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f0, t0); bp.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
     lp.type = 'lowpass'; lp.frequency.value = 2600 + panic * 1800;
-    n.connect(bp); bp.connect(lp); lp.connect(g); g.connect(p); p.connect(busSfx);
+    n.connect(bp); bp.connect(lp); lp.connect(g); g.connect(p); p.connect(bus.breath);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + dur * atk); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     n.start(t0, Math.random() * 1.5); n.stop(t0 + dur + .05);
   };
@@ -106,7 +106,7 @@ export function breath({ inhale, exhale, vol, panic, gasp }) {
     const o = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), lp = ac.createBiquadFilter(), g = ac.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(rnd(105, 135), t + inhale); o.frequency.linearRampToValueAtTime(70, t + inhale + exhale);
     lf.frequency.value = 7 + panic * 8; lg.gain.value = .5; lf.connect(lg); lg.connect(g.gain);
-    lp.type = 'lowpass'; lp.frequency.value = 520; o.connect(lp); lp.connect(g); g.connect(busSfx);
+    lp.type = 'lowpass'; lp.frequency.value = 520; o.connect(lp); lp.connect(g); g.connect(bus.breath);
     g.gain.setValueAtTime(0, t + inhale); g.gain.linearRampToValueAtTime(vol * .22 * (panic - .4), t + inhale + exhale * .2); g.gain.linearRampToValueAtTime(0, t + inhale + exhale);
     o.start(t + inhale); lf.start(t + inhale); o.stop(t + inhale + exhale + .05); lf.stop(t + inhale + exhale + .05);
   }
@@ -116,7 +116,7 @@ export function breath({ inhale, exhale, vol, panic, gasp }) {
 export function monsterVoice(snd, dx, dist, range, alert = false) {
   if (!ac) return;
   const vol = Math.max(0, 1 - dist / range) * (alert ? 1 : 0.6); if (vol <= 0.02) return;
-  if (sample('voice.' + snd.voice, { bus: busMon, vol, pan: dx / 6, rate: (snd.rate ?? 1) * (alert ? 1.12 : 1) })) return;
+  if (sample('voice.' + snd.voice, { to: 'monsters', vol, pan: dx / 6, rate: (snd.rate ?? 1) * (alert ? 1.12 : 1) })) return;
   const t = ac.currentTime, p = panner(dx / 6), g = ac.createGain(); g.connect(p); p.connect(busMon);
   const P = snd.pitch * (alert ? 1.25 : 1), peak = 0.3 * vol;
   if (snd.voice === 'growl') {
@@ -151,10 +151,10 @@ export function monsterVoice(snd, dx, dist, range, alert = false) {
     env(g, t, .2, peak * .7, alert ? 1 : .7); n.start(t); n.stop(t + 1.4);
   }
 }
-export function beep(pitch = 880) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = pitch; o.connect(g); g.connect(busSfx); env(g, t, .005, .07, .09); o.start(t); o.stop(t + .12); }
-export function hurt() { if (!ac) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 1.2; n.connect(f); f.connect(g); g.connect(busSfx); env(g, t, .01, .7, .35); n.start(t); n.stop(t + .5);
-  const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(110, t + .35); o.connect(og); og.connect(busSfx); env(og, t, .01, .3, .35); o.start(t); o.stop(t + .45); }
-export function ui() { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 220; o.connect(g); g.connect(busSfx); env(g, t, .01, .15, .15); o.start(t); o.stop(t + .2); }
+export function beep(pitch = 880) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = pitch; o.connect(g); g.connect(bus.heart); env(g, t, .005, .07, .09); o.start(t); o.stop(t + .12); }
+export function hurt() { if (!ac) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 1.2; n.connect(f); f.connect(g); g.connect(bus.acts); env(g, t, .01, .7, .35); n.start(t); n.stop(t + .5);
+  const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(110, t + .35); o.connect(og); og.connect(bus.acts); env(og, t, .01, .3, .35); o.start(t); o.stop(t + .45); }
+export function ui() { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 220; o.connect(g); g.connect(bus.acts); env(g, t, .01, .15, .15); o.start(t); o.stop(t + .2); }
 export function tickMusic(dt) {
   if (!ac || !music) return; musicT += dt;
   if (ac.currentTime >= music.next) { ping(music.cfg); music.next = ac.currentTime + rnd(...music.cfg.pingSecs); }
@@ -164,9 +164,9 @@ export function tickMusic(dt) {
 function burst(type, f0, f1, q, peak, a, d) { // filtered noise burst
   if (!ac) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
   f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d);
-  n.connect(f); f.connect(g); g.connect(busSfx); env(g, t, a, peak, d); n.start(t, Math.random()); n.stop(t + a + d + .05);
+  n.connect(f); f.connect(g); g.connect(bus.acts); env(g, t, a, peak, d); n.start(t, Math.random()); n.stop(t + a + d + .05);
 }
-function tone(type, f0, f1, peak, a, d, when = 0) { if (!ac) return; const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(g); g.connect(busSfx); env(g, t, a, peak, d); o.start(t); o.stop(t + a + d + .05); }
+function tone(type, f0, f1, peak, a, d, when = 0) { if (!ac) return; const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(g); g.connect(bus.acts); env(g, t, a, peak, d); o.start(t); o.stop(t + a + d + .05); }
 export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16); tone('sine', 120, 45, .5 * k, .005, .18); }
 export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
 export function scrape(k = 1) { if (ac && sample('scrape', { vol: k })) return; burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
@@ -177,7 +177,7 @@ export function pickup() { tone('triangle', 520, 700, .16, .01, .1); tone('trian
 // A call to the others: the monster's own voice, twice, with a long echo so it reads as "that one is telling them".
 export function monsterCall(snd, dx, dist, range) {
   if (!ac) return; const near = range + 6, k = Math.max(.25, 1 - dist / near);
-  if (sample('call', { bus: busMon, vol: k, pan: dx / 6, rate: Math.min(1.35, Math.max(.75, .8 + snd.pitch / 2000)) })) return;
+  if (sample('call', { to: 'monsters', vol: k, pan: dx / 6, rate: Math.min(1.35, Math.max(.75, .8 + snd.pitch / 2000)) })) return;
   for (const [when, up] of [[0, 1.5], [.32, 1.9]]) {
     const t = ac.currentTime + when, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), p = panner(dx / 6), d = ac.createDelay(1), fb = ac.createGain(), P = Math.min(900, Math.max(160, snd.pitch));
     o.type = 'sawtooth'; o.frequency.setValueAtTime(P * up, t); o.frequency.exponentialRampToValueAtTime(P * up * .55, t + .5); f.type = 'bandpass'; f.frequency.value = P * 2; f.Q.value = 1.2;

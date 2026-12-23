@@ -1,16 +1,30 @@
-// Checks the isometric prototype (?room=1): the sheets listed in data/art.json exist and are big enough for their
-// animations, and a careful bot can walk out of data/iso-room.json. Run: node scripts/check-iso.mjs
-import { existsSync, readFileSync } from 'node:fs';
-import { loadData, play } from './lib/bot.mjs';
-const art = JSON.parse(readFileSync('data/art.json', 'utf8')), room = JSON.parse(readFileSync('data/iso-room.json', 'utf8')), errors = [];
+// Checks the isometric view without a browser: every sheet in data/art.json exists and is big enough for its animations,
+// every monster shape has one with the animations iso.js asks for, every item and object has a model, and every level
+// (both layers, and a few generated ones) turns into a sound mesh with a lit exit. Run: node scripts/check-iso.mjs
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { loadData } from './lib/bot.mjs';
+import { createSim } from '../sim.js';
+import { generateLevel } from '../gen.js';
+import { buildCave, buildStill, ITEM_IDS } from '../iso-world.js';
+const art = JSON.parse(readFileSync('data/art.json', 'utf8')), data = loadData(), errors = [], file = (who, f) => { if (!existsSync(art.folder + f)) errors.push(`${who}: ${art.folder}${f} is missing`); else return statSync(art.folder + f).size; };
+let bytes = 0;
 for (const [name, s] of Object.entries(art.sprites)) {
-  for (const f of [s.file, s.normals]) if (!existsSync(art.folder + f)) errors.push(`${name}: ${art.folder}${f} is missing`);
+  for (const f of [s.file, s.normals]) bytes += file(name, f) || 0;
   for (const [a, r] of Object.entries(s.anims)) if (r.at + r.frames * r.dirs > s.cols * s.rows) errors.push(`${name}: "${a}" runs off the end of the sheet`);
 }
-for (const [shape, name] of Object.entries(art.creatures)) if (!art.sprites[name]) errors.push(`creatures.${shape}: no sprite called "${name}"`);
-const W = room.map[0].length, open = (x, y) => (room.map[y]?.[x] ?? '#') !== '#';
-room.map.forEach((row, y) => { if (row.length !== W) errors.push(`${room.name}: row ${y} has length ${row.length}, expected ${W}`); [...row].forEach((c, x) => { if (open(x, y) && ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => open(x + a, y + b) && open(x + a + 1, y + b) && open(x + a, y + b + 1) && open(x + a + 1, y + b + 1))) errors.push(`${room.name}: tile (${x},${y}) is in a gap narrower than 2 tiles`); }); });
-const data = loadData(); data.levels = [room]; let won = 0; const runs = 12; if (!errors.length) for (let seed = 1; seed <= runs; seed++) won += play(data, { level: 0, seed }).won ? 1 : 0;
-if (!errors.length && won < runs * .4) errors.push(`${room.name}: the careful bot only got out ${won} times in ${runs}`);
-if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-console.log(`iso OK: ${Object.keys(art.sprites).length} sprite sheets, ${room.name}: bot got out ${won}/${runs}`);
+const need = (name, list) => { const s = art.sprites[name]; if (!s) errors.push(`no sprite called "${name}"`); else for (const a of list) if (!s.anims[a]) errors.push(`${name}: no "${a}" animation`); };
+need('survivor', ['idle', 'walk', 'run', 'shove', 'fall']); need('survivor-swim', ['swim']); for (const k of ['arm', 'leg', 'chunk']) need('survivor-' + k, ['idle', 'walk', 'run', 'shove', 'fall']);
+for (const c of data.creatures) { const n = art.creatures[c.shape]; if (!n) errors.push(`${c.name}: no sprite for shape "${c.shape}" in art.json creatures`); else need(n, art.sprites[n]?.anims.fly ? ['fly'] : c.segs || art.sprites[n]?.spine ? ['walk', 'body', 'end', 'lunge'] : ['walk', 'lunge']); }
+for (const n of new Set(Object.values(art.creatures))) if (!art.portraits.order.includes(n)) errors.push(`${n}: no portrait (run scripts/art/make-portraits.py)`); file('portraits', art.portraits.file);
+for (const i of Object.values(data.items)) if (!ITEM_IDS.includes(i.id)) errors.push(`iso-world.js has no model for the item "${i.id}"`);
+const sim = createSim(data), G = sim.G, EL = art.camera.elevation * Math.PI / 180, F = data.T.iso; let meshes = 0;
+const check = (name, layer) => {
+  if (!G.creatures) return; const cave = buildCave({ map: G.map, tileSolid: sim.tileSolid, data, F, SE: Math.sin(EL), CE: Math.cos(EL) }), still = buildStill({ G, L: G.L, layer, data, tileSolid: sim.tileSolid, F }); meshes++;
+  if (cave.verts.some(v => !Number.isFinite(v)) || still.verts.some(v => !Number.isFinite(v))) errors.push(`${name}: the mesh has a hole in it (not a number)`);
+  if (!cave.chunks.length || still.verts.length % 36) errors.push(`${name}: broken mesh`);
+  if (layer === 'surf' ? !still.lights.some(l => l.day) : !still.lights.some(l => l.up)) errors.push(`${name}: no light on the way ${layer === 'surf' ? 'out' : 'up'}`);
+};
+data.levels.forEach((L, n) => { sim.load(n); check(L.name, 'surf'); if (L.under) { G.map = G.layers.under.map; check(L.name + ' (underwater)', 'under'); } });
+for (const depth of [1, 5, 9]) { sim.setSource(() => generateLevel(data, { depth, seed: depth })); sim.load(0); check(`Endless depth ${depth}`, 'surf'); }
+if (errors.length) { console.error([...new Set(errors)].join('\n')); process.exit(1); }
+console.log(`iso OK: ${Object.keys(art.sprites).length} sprite sheets (${(bytes / 1e6).toFixed(1)} MB), ${meshes} caves`);

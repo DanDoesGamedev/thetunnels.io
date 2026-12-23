@@ -39,6 +39,7 @@
     .keybtn { font-size: 14px; padding: 6px 12px; min-height: 40px; min-width: 130px; }
     #overlay { overflow-y: auto; justify-content: safe center; }
     .touchonly { display: none !important; } @media (pointer: coarse) { .touchonly { display: flex !important; } }
+    #sounds, #ambience { display: flex; flex-direction: column; gap: 4px; } #settings .mix { display: flex; justify-content: space-between; align-items: center; gap: 12px; } #settings .mix label { justify-content: flex-start; gap: 10px; min-height: 44px; flex: 1; } #settings input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: #f5c542; } #settings input[type=range] { accent-color: #f5c542; } #settings .mix.off input[type=range] { opacity: .35; }
     #settings .chk { justify-content: flex-start; }
     #overlay.panel > :not(#ovTitle, #settings, #library, #help) { display: none; } #overlay.panel #ovTitle { font-size: 22px; opacity: .6; }
     .lib .more { margin-top: 3px; opacity: .6; }
@@ -72,7 +73,7 @@
     <dl id="stats" hidden></dl>
     <button id="btnShare" class="sec" hidden>Share</button>
     <button id="btnContinue" hidden>Continue</button>
-    <button id="btnPlay">Play</button>
+    <button id="btnPlay" disabled>Loading…</button>
     <div id="difficulty"><div class="tabs" id="diffButtons" role="group" aria-label="Difficulty"></div><small id="diffBlurb"></small></div>
     <button id="btnEndless" class="sec">Endless</button>
     <button id="btnTitle" class="sec" hidden>Return to title</button>
@@ -88,10 +89,11 @@
     </div>
     <div id="settings" hidden>
       <label>Master <input type="range" min="0" max="1" step="0.05" data-k="master"></label>
-      <label>Music <input type="range" min="0" max="1" step="0.05" data-k="music"></label>
-      <label>Footsteps &amp; breath <input type="range" min="0" max="1" step="0.05" data-k="sfx"></label>
-      <label>Monsters <input type="range" min="0" max="1" step="0.05" data-k="monsters"></label>
       <label class="chk"><input type="checkbox" data-k="mute"> Mute all</label>
+      <h2>Sounds</h2>
+      <div id="sounds"></div>
+      <h2>Ambience</h2>
+      <div id="ambience"></div>
       <h2>Screen</h2>
       <label>Brightness <input type="range" min="0" max="1" step="0.1" data-o="brightness"></label>
       <label>Text and meter size <input type="range" min="1" max="1.6" step="0.1" data-o="hud"></label>

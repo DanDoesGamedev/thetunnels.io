@@ -1,0 +1,160 @@
+// What the isometric view (iso.js) is built from: the cave surface and everything standing in it, as triangles.
+// No drawing and no DOM, so scripts/check-iso.mjs can build every level. Reads sim.G and never changes it.
+// One vertex is 12 numbers: position 3, normal 3, then open sky (AO), a, b, material, u, v. Materials (see SURF_F in iso.js):
+// 0 cave (a rock, b wet, u deep water, v gravel) · 1 wood · 3 paper · 4 plain colour (a, b, u = red, green, blue; v shine) · 5 stone
+export const Q2 = Math.SQRT1_2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mod = (a, n) => ((a % n) + n) % n;
+export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const hash = (x, y = 0, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+function vnoise(x, y, k) { const X = Math.floor(x), Y = Math.floor(y), u = smooth(0, 1, x - X), v = smooth(0, 1, y - Y), a = hash(X, Y, k), b = hash(X + 1, Y, k), c = hash(X, Y + 1, k), d = hash(X + 1, Y + 1, k); return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1; }
+const fbm = (x, y, k, n = 4) => { let s = 0, a = .5; for (let i = 0; i < n; i++) { s += a * vnoise(x, y, k + i); x *= 2.1; y *= 2.1; a *= .5; } return s; };
+
+// ---- shapes ----
+export const WOOD = { m: 1 }, STONE = { m: 5 }, PAPER = { m: 3 }, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+export const paint = (c, shine = .1) => ({ m: 4, c: typeof c === 'string' ? hex(c) : c, shine });
+const IRON = paint([.36, .34, .33], .8), RUST = paint([.38, .27, .2], .35), BRASS = paint([.72, .54, .24], 1.1), BONE = paint([.78, .72, .58], .2), FLESH = paint([.52, .13, .11], .7);
+function put(out, x, y, z, nx, ny, nz, mat, u = 0, v = 0, c = mat.c) {
+  const ao = .55 + .45 * smooth(0, .5, z); if (mat.m === 4) out.push(x, y, z, nx, ny, nz, ao, c[0], c[1], 4, c[2], mat.shine); else out.push(x, y, z, nx, ny, nz, ao, .35, 0, mat.m, u, v);
+}
+export function box(out, x, y, z, hx, hy, hz, mat, rot = 0, grain = 0) { // grain: axis the planks run along
+  const c = Math.cos(rot), s = Math.sin(rot), h = [hx, hy, hz], off = hash(x * 91 | 0, y * 57 | 0) * 3, wood = mat.m === 1 || mat.m === 5;
+  for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) {
+    const u = (ax + 1) % 3, v = (ax + 2) % 3, along = grain === u ? u : grain === v ? v : u, across = along === u ? v : u;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0], n = [0, 0, 0]; p[ax] = sg * h[ax]; p[u] = a * h[u]; p[v] = b * h[v]; n[ax] = sg; put(out, x + p[0] * c - p[1] * s, y + p[0] * s + p[1] * c, z + p[2], n[0] * c - n[1] * s, n[0] * s + n[1] * c, n[2], mat, wood ? p[along] * .55 + off : (a + 1) / 2, wood ? p[across] * .55 + off * .37 : (b + 1) / 2); }
+  }
+}
+const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export function tube(out, a, b, ra, rb, mat, { n = 7, tip = mat.c, cap = true } = {}) { // a cylinder or cone from a to b; `tip` is its colour at b
+  const d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), U = norm(cross(d, Math.abs(d[2]) > .9 ? [1, 0, 0] : [0, 0, 1])), V = cross(d, U), L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), off = hash(a[0] * 77 | 0, a[1] * 53 | 0) * 4;
+  const at = (i, end) => { const k = i / n * TAU, c = Math.cos(k), s = Math.sin(k), N = [0, 1, 2].map(j => U[j] * c + V[j] * s), r = end ? rb : ra, o = end ? b : a; put(out, o[0] + N[0] * r, o[1] + N[1] * r, o[2] + N[2] * r, ...N, mat, end * L * .55 + off, i / n * .4 + off, end ? tip : mat.c); };
+  for (let i = 0; i < n; i++) { at(i, 0); at(i + 1, 0); at(i + 1, 1); at(i, 0); at(i + 1, 1); at(i, 1); }
+  if (cap) for (const [o, r, sg, col] of [[a, ra, -1, mat.c], [b, rb, 1, tip]]) if (r > .012) for (let i = 0; i < n; i++) for (const k of [null, i, i + 1]) { const t = (k ?? 0) / n * TAU, q = k === null ? 0 : r; put(out, o[0] + (U[0] * Math.cos(t) + V[0] * Math.sin(t)) * q, o[1] + (U[1] * Math.cos(t) + V[1] * Math.sin(t)) * q, o[2] + (U[2] * Math.cos(t) + V[2] * Math.sin(t)) * q, d[0] * sg, d[1] * sg, d[2] * sg, mat, .5 + Math.cos(t) * q, .5 + Math.sin(t) * q, col); }
+}
+export function blob(out, x, y, z, r, mat, { flat = 1, seed = 1, rough = .2, n = 9, turn = null, long = 1, rot = 0 } = {}) { // a lumpy stone. turn: 3x3 rotation, for boulders that roll
+  const P = [], c = Math.cos(rot), s = Math.sin(rot);
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n * 2; i++) {
+    const a = i % (n * 2) / (n * 2) * TAU, t = j / n * Math.PI, d = [Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a), Math.cos(t)], k = r * (1 + rough * (vnoise(d[0] * 1.6 + seed, d[1] * 1.6 + d[2] * 2.3, 5) * .75 + vnoise(d[0] * 4 + seed, d[1] * 4 - d[2] * 3, 9) * .3));
+    let p = d.map(q => q * k); if (turn) p = [0, 1, 2].map(m => turn[m * 3] * p[0] + turn[m * 3 + 1] * p[1] + turn[m * 3 + 2] * p[2]); p[0] *= long; p[2] *= flat; P.push([p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2], i / n * r * 1.2, j / n * r * 1.2]);
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n * 2; i++) { const w = n * 2 + 1, q = [j * w + i, (j + 1) * w + i, (j + 1) * w + i + 1, j * w + i + 1].map(m => P[m]); for (const f of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) {
+    const N = cross(f[1].slice(0, 3).map((v, m) => v - f[0][m]), f[2].slice(0, 3).map((v, m) => v - f[0][m])); if (Math.hypot(...N) < 1e-9) continue; const e = norm(N);
+    for (const p of f) { const o = norm(p.slice(0, 3)), S = norm([0, 1, 2].map(m => e[m] * .65 + o[m] * .35)); put(out, x + p[0], y + p[1], z + p[2], ...S, mat, p[3], p[4]); } } }
+}
+
+// ---- the cave: a surface over the map. Rock between you and the camera is cut low so it never hides the floor ----
+const CHUNK = 6; // tiles
+export function buildCave({ map, tileSolid, data, F, SE, CE }) {
+  const K = F.meshPerTile, rows = map.length, cols = map[0].length, nx = cols * K + 1, ny = rows * K + 1, tile = (x, y) => map[y]?.[x], N = nx * ny;
+  const kind = (fn) => { const g = new Float32Array((rows + 2) * (cols + 2)); for (let y = -1; y <= rows; y++) for (let x = -1; x <= cols; x++) g[(y + 1) * (cols + 2) + x + 1] = fn(tile(x, y)); return g; };
+  const R = Math.round(K * .42), ker = Array.from({ length: 2 * R + 1 }, (_, i) => Math.sin(Math.PI * (i + 1) / (2 * R + 2)) ** 2), sum = ker.reduce((a, b) => a + b); for (let i = 0; i < ker.length; i++) ker[i] /= sum;
+  const spread = fn => { // tiles -> soft-edged field on the vertices
+    const g = kind(fn); if (g.every(v => v === g[0])) return new Float32Array(N).fill(g[0]); let a = new Float32Array(N); const w = cols + 2;
+    for (let j = 0; j < ny; j++) { const y0 = Math.floor((j - .001) / K) + 1, y1 = Math.floor((j + .001) / K) + 1; for (let i = 0; i < nx; i++) { const x0 = Math.floor((i - .001) / K) + 1, x1 = Math.floor((i + .001) / K) + 1; a[j * nx + i] = (g[y0 * w + x0] + g[y0 * w + x1] + g[y1 * w + x0] + g[y1 * w + x1]) / 4; } }
+    let b = new Float32Array(N); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; for (let k = -R; k <= R; k++) s += ker[k + R] * a[j * nx + Math.min(nx - 1, Math.max(0, i + k))]; b[j * nx + i] = s; }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; for (let k = -R; k <= R; k++) s += ker[k + R] * b[Math.min(ny - 1, Math.max(0, j + k)) * nx + i]; a[j * nx + i] = s; } return a;
+  };
+  const raw = spread(c => (tileSolid(c) && !data.gates[c] ? 1 : 0)), wet = spread(c => (data.floors[c]?.sound === 'water' ? 1 : 0)), deep = spread(c => (data.floors[c]?.deep ? 1 : 0)), gravel = spread(c => (data.floors[c]?.sound === 'gravel' ? 1 : 0));
+  const far = new Float32Array(N).fill(99); for (let n = 0; n < N; n++) if (raw[n] < .5) far[n] = 0; // distance from open floor, in tiles
+  const st = 1 / K, dg = Math.SQRT2 / K; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const n = j * nx + i; if (i) far[n] = Math.min(far[n], far[n - 1] + st); if (j) { far[n] = Math.min(far[n], far[n - nx] + st, i ? far[n - nx - 1] + dg : 99, i < nx - 1 ? far[n - nx + 1] + dg : 99); } }
+  for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const n = j * nx + i; if (i < nx - 1) far[n] = Math.min(far[n], far[n + 1] + st); if (j < ny - 1) { far[n] = Math.min(far[n], far[n + nx] + st, i ? far[n + nx - 1] + dg : 99, i < nx - 1 ? far[n + nx + 1] + dg : 99); } }
+  const EDGE = 2.4, rock = new Float32Array(N), high = new Float32Array(N), tan = SE / CE;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const b = raw[j * nx + i]; rock[j * nx + i] = b + (b > .03 && b < .97 ? .1 * fbm(i / K * 1.7, j / K * 1.7, 3) : 0); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const n = j * nx + i, x = i / K, y = j / K, t = smooth(.48, .84, rock[n]); if (far[n] > EDGE + .3) { high[n] = F.wallHeight; continue; }
+    let h = 0; if (t > 0) { const r = fbm(x * 1.1, y * 1.1, 11, 4); let top = F.wallHeight + .7 * r;
+      for (let d = .08; d < 3; d += .1) { const a = Math.round((x - d * Q2) * K), c = Math.round((y - d * Q2) * K); if (a < 0 || c < 0) break; if (rock[c * nx + a] < .5) { top = Math.min(top, F.lip + .1 * r + d * tan * .95); break; } } h = t * top; }
+    high[n] = h + (1 - t) * (.05 * fbm(x * 2.3, y * 2.3, 21, 3) * (1 - deep[n]) - .05 * smooth(.3, .7, wet[n]) - .06 * smooth(.35, .65, deep[n]) + .035 * gravel[n]);
+  }
+  const verts = new Float32Array(N * 12); let k = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, k += 12) {
+    const n = j * nx + i; if (far[n] > EDGE + .3) { verts[k] = i / K; verts[k + 1] = j / K; continue; }
+    const gx = (high[j * nx + Math.min(nx - 1, i + 1)] - high[j * nx + Math.max(0, i - 1)]) * K / 2, gy = (high[Math.min(ny - 1, j + 1) * nx + i] - high[Math.max(0, j - 1) * nx + i]) * K / 2, l = Math.hypot(gx, gy, 1), t = smooth(.48, .84, rock[n]);
+    const ao = (t > .02 ? .45 + .55 * smooth(0, .9, high[n]) : 1 - .55 * smooth(.08, .5, raw[n])) * (1 - smooth(1.3, EDGE, far[n])); // rock fades to nothing away from the floor
+    verts[k] = i / K; verts[k + 1] = j / K; verts[k + 2] = high[n]; verts[k + 3] = -gx / l; verts[k + 4] = -gy / l; verts[k + 5] = 1 / l; verts[k + 6] = ao; verts[k + 7] = t; verts[k + 8] = wet[n]; verts[k + 10] = deep[n]; verts[k + 11] = gravel[n];
+  }
+  const chunks = [], idx = new Uint32Array((nx - 1) * (ny - 1) * 6); let m = 0;
+  for (let cy = 0; cy < rows; cy += CHUNK) for (let cx = 0; cx < cols; cx += CHUNK) {
+    const from = m; for (let j = cy * K; j < Math.min(ny - 1, (cy + CHUNK) * K); j++) for (let i = cx * K; i < Math.min(nx - 1, (cx + CHUNK) * K); i++) { const a = j * nx + i; if (far[a] > EDGE && far[a + nx + 1] > EDGE) continue; idx[m++] = a; idx[m++] = a + 1; idx[m++] = a + nx; idx[m++] = a + 1; idx[m++] = a + nx + 1; idx[m++] = a + nx; }
+    if (m > from) chunks.push({ x: cx + CHUNK / 2, y: cy + CHUNK / 2, from, count: m - from });
+  }
+  return { verts, idx: idx.subarray(0, m), chunks };
+}
+
+// ---- pit props: a timber frame here and there where a passage is two tiles wide ----
+export function timber(map, tileSolid) {
+  const out = [], H = map.length, W = map[0].length, open = (x, y) => map[y]?.[x] === '.', rock = (x, y) => tileSolid(map[y]?.[x]) && map[y]?.[x] !== 'd' && map[y]?.[x] !== 'g';
+  for (const axis of ['x', 'y']) { const A = axis === 'x' ? H : W, B = axis === 'x' ? W : H, at = (a, b) => (axis === 'x' ? [b, a] : [a, b]);
+    for (let b = 1; b < B - 2; b++) { let run = 0; for (let a = 0; a <= A; a++) { const ok = open(...at(a, b)) && open(...at(a, b + 1)) && rock(...at(a, b - 1)) && rock(...at(a, b + 2)); if (ok) { run++; continue; }
+      if (run >= 3) for (let i = 0, n = Math.max(1, Math.round(run / 5)); i < n; i++) { const c = a - run + run * (i + .5) / n, [x, y] = axis === 'x' ? [b + 1, c] : [c, b + 1]; out.push({ type: 'frame', x, y, axis, width: 2 }); } run = 0; } } }
+  return out;
+}
+
+// ---- things that never move ----
+const DIRS = [[-1, 0], [0, -1], [0, 1], [1, 0]]; // up the screen first, so stairs climb away from the camera
+export function runs(map, ch) { // neighbouring tiles of one kind, as rectangles
+  const seen = new Set(), out = []; map.forEach((r, y) => r.forEach((c, x) => { if (c !== ch || seen.has(x + ',' + y)) return; let w = 1, h = 1; while (map[y][x + w] === ch) w++; while (map[y + h]?.[x] === ch) h++; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) seen.add(x + i + ',' + (y + j)); out.push({ x, y, w, h }); })); return out;
+}
+export const across = (map, r, solid) => (r.h > r.w || (r.h === r.w && solid(map[r.y - 1]?.[r.x]) && solid(map[r.y + r.h]?.[r.x])) ? 'y' : 'x'); // which way a door or grate spans
+export function buildStill({ G, L, layer, data, tileSolid, F }) {
+  const out = [], lights = [], beams = [], shafts = [], water = [], map = G.map, tile = (x, y) => map[y]?.[x], { floors, hazards, gates } = data;
+  const casts = (x, y, hx, hy, lo, hi) => beams.push([x, y, hx, hy, lo, hi]), rnd = (x, y, k) => hash(x, y, k + 300);
+  if (layer === 'surf') for (const d of L.decor || timber(map, tileSolid)) if (d.type === 'frame') { const s = d.axis === 'x' ? [1, 0] : [0, 1], w = d.width / 2 - .1; for (const q of [-1, 1]) { box(out, d.x + s[0] * w * q, d.y + s[1] * w * q, .8, .09, .09, .82, WOOD, .04 * q, 2); casts(d.x + s[0] * w * q, d.y + s[1] * w * q, .09, .09, 0, 1.6); } box(out, d.x, d.y, 1.62, s[0] ? w + .25 : .1, s[0] ? .1 : w + .25, .1, WOOD, .02, s[0] ? 0 : 1); }
+  map.forEach((row, y) => row.forEach((ch, x) => {
+    const fl = floors[ch], hz = hazards[ch], cx = x + .5, cy = y + .5;
+    if (fl?.snap) for (let i = 0; i < 9; i++) { const a = rnd(x, y, i) * TAU, l = .16 + .22 * rnd(x, y, i + 20), px = cx + (rnd(x, y, i + 40) - .5) * .55, py = cy + (rnd(x, y, i + 60) - .5) * .55; tube(out, [px - Math.cos(a) * l, py - Math.sin(a) * l, .03 + .012 * i], [px + Math.cos(a) * l, py + Math.sin(a) * l, .05 + .05 * rnd(x, y, i + 80)], .022, .009, WOOD, { n: 5, cap: false }); }
+    if (fl?.sound === 'gravel') for (let i = 0; i < 9; i++) blob(out, x + rnd(x, y, i), y + rnd(x, y, i + 20), .03, .035 + .06 * rnd(x, y, i + 40), STONE, { flat: .65, seed: i + x, n: 3 });
+    if (hz?.kind === 'floor') for (let i = 0; i < 7; i++) { const px = x + .2 + .3 * (i % 3) + (i > 2 && i < 5 ? .15 : 0) + (rnd(x, y, i) - .5) * .1, py = y + .2 + .3 * Math.floor(i / 2.5) + (rnd(x, y, i + 9) - .5) * .1, h = .34 + .2 * rnd(x, y, i + 18); tube(out, [px, py, -.02], [px + (rnd(x, y, i + 27) - .5) * .1, py + (rnd(x, y, i + 36) - .5) * .1, h], .055, .004, RUST, { n: 6, tip: i % 3 ? [.62, .6, .58] : [.45, .06, .05], cap: false }); }
+    if (hz?.kind === 'wall') for (const [dx, dy] of DIRS) if (!tileSolid(tile(x + dx, y + dy)) || gates[tile(x + dx, y + dy)]) for (let i = 0; i < 9; i++) { const al = (rnd(x, y, i + dx * 5 + dy * 11) - .5) * .95, z = .12 + 1. * rnd(x, y, i + 50 + dx) * (i % 3 ? .55 : 1), l = .26 + .3 * rnd(x, y, i + 70 + dy), bx = cx + dx * .3 + (dy ? al : 0), by = cy + dy * .3 + (dx ? al : 0); tube(out, [bx, by, z * .75], [bx + dx * l + (rnd(x, y, i + 90) - .5) * .2, by + dy * l + (rnd(x, y, i + 95) - .5) * .2, z + .16], .075, .003, paint([.4, .37, .38], .9), { n: 4, tip: [.8, .42, .38], cap: false }); }
+    if (fl?.deep) water.push([cx, cy]);
+    if (layer === 'under' && ch === 'x' && tile(x - 1, y) !== 'x' && tile(x, y - 1) !== 'x') { let h = 1; while (tile(x, y + h) === 'x') h++; lights.push({ x: cx, y: y + h / 2, z: 1.9, r: 4.6, c: [.55, .95, 1.15], up: true }); shafts.push({ x: cx, y: y + h / 2, r: .5 + h * .22, top: 3.4, c: [.5, .85, 1] }); }
+    if (layer === 'under' && ch === 'o' && tile(x - 1, y) !== 'o' && tile(x, y - 1) !== 'o') lights.push({ x: cx, y: cy, z: .8, r: 2.2, c: [.12, .42, .62], air: true });
+  }));
+  if (layer === 'surf') for (const e of runs(map, 'E')) { // the way out: stone steps up into a shaft of daylight
+    const mx = e.x + e.w / 2, my = e.y + e.h / 2, reach = ([dx, dy]) => { let n = 1; while (n < 6 && !tileSolid(tile(Math.floor(mx + dx * (n + .01)), Math.floor(my + dy * (n + .01))))) n++; return n; }, [dx, dy] = DIRS.map((d, i) => [d, reach(d) + i * .4]).sort((a, b) => a[1] - b[1])[0][0];
+    const wide = dx ? e.h : e.w, deep = dx ? e.w : e.h, hw = wide === 1 ? .62 : wide / 2; for (let i = 0; i < 7; i++) { const f = -deep / 2 + .16 + i * .27, hgt = .085 * (i + 1); box(out, mx + dx * f, my + dy * f, hgt, dx ? .16 : hw, dx ? hw : .16, hgt, STONE, (rnd(e.x, e.y, i) - .5) * .03, dx ? 1 : 0); }
+    const tx = mx + dx * .6, ty = my + dy * .6; lights.push({ x: tx, y: ty, z: 2.3, r: F.dayRange, c: F.dayLight, day: true }); shafts.push({ x: tx - dx * .3, y: ty - dy * .3, r: .55 + wide * .24, top: 4.6, c: F.dayLight, day: true });
+  }
+  if (layer === 'surf') for (const l of L.lights || []) { let ox = 0, oy = 0; for (const [dx, dy] of DIRS) if (!ox && !oy && tile(Math.floor(l.x) + dx, Math.floor(l.y) + dy) === '#') { ox = dx * .42; oy = dy * .42; } tube(out, [l.x + ox * 1.15, l.y + oy * 1.15, .86], [l.x + ox * .8, l.y + oy * .8, 1.16], .028, .038, WOOD); tube(out, [l.x + ox * .82, l.y + oy * .82, 1.12], [l.x + ox * .78, l.y + oy * .78, 1.24], .05, .065, IRON); lights.push({ x: l.x + ox * .78, y: l.y + oy * .78, z: 1.32, r: l.r * 1.25, c: [1.5, .72, .26], fire: true }); }
+  return { verts: new Float32Array(out), lights, beams, shafts, water };
+}
+
+// ---- things that move or change: doors, grates, plates, objects, items ----
+export function door(out, r, axis, open) { // two leaves of planks; open 0..1 swings them back against the rock
+  const n = axis === 'y' ? r.h : r.w, cx = r.x + r.w / 2, cy = r.y + r.h / 2, Y = axis === 'y', at = (s, d) => (Y ? [cx + d, cy + s] : [cx + s, cy + d]), leaf = n / 2;
+  for (const q of [-1, 1]) {
+    const [px, py] = at(q * (leaf + .02), 0); box(out, px, py, .82, .11, .11, .84, WOOD, 0, 2); const a = open * 1.75, dir = Math.cos(a), off = Math.sin(a), base = Y ? Math.atan2(-q * dir, off) : Math.atan2(off, -q * dir);
+    const put1 = (along, z, hl, hz, mat, thick, grain, bump = 0) => { const X = q * (leaf - .06) - q * dir * along, D = off * along, [x, y] = at(X, D); box(out, x + Math.sin(base) * bump, y - Math.cos(base) * bump, z, hl, thick, hz, mat, base, grain); };
+    for (let i = 0; i < 4; i++) { const w = (leaf - .08) / 4; put1(w * (i + .5), .76, w / 2 - .008, .74 - .02 * (i % 2), WOOD, .045, 2); }
+    for (const z of [.3, 1.2]) put1((leaf - .08) / 2, z, (leaf - .08) / 2, .045, IRON, .06, 0);
+    if (!open && q === 1) { put1(leaf - .06, .78, .1, .1, BRASS, .08, 0); }
+  }
+  const [bx, by] = at(0, 0); box(out, bx, by, 1.68, Y ? .13 : leaf + .16, Y ? leaf + .16 : .13, .1, WOOD, 0, Y ? 1 : 0);
+}
+export function grate(out, r, axis, open) { // iron bars that sink into the floor
+  const n = axis === 'y' ? r.h : r.w, cx = r.x + r.w / 2, cy = r.y + r.h / 2, Y = axis === 'y', dz = -1.42 * open, at = s => (Y ? [cx, cy + s] : [cx + s, cy]);
+  for (const q of [-1, 1]) { const [x, y] = at(q * (n / 2 + .02)); box(out, x, y, .78, .12, .12, .8, STONE, 0, 2); }
+  for (let i = 0, m = n * 5; i < m; i++) { const [x, y] = at((i + .5) / m * n - n / 2); if (dz > -1.4) tube(out, [x, y, dz], [x, y, 1.42 + dz], .03, .03, RUST, { n: 5 }); tube(out, [x, y, 1.42 + dz], [x, y, 1.56 + dz], .035, .003, RUST, { n: 5, tip: [.6, .58, .55], cap: false }); }
+  if (open < .95) for (const z of [.35, 1.1]) if (z + dz > 0) { const [x, y] = at(0); box(out, x, y, z + dz, Y ? .028 : n / 2, Y ? n / 2 : .028, .035, IRON); }
+}
+export function plate(out, x, y, down, lit) { box(out, x, y, .02, .44, .44, .03, paint([.13, .12, .11], .2)); box(out, x, y, .075 - .055 * down, .36, .36, .03, STONE); for (const q of [-1, 1]) for (const v of [0, 1]) box(out, x + (v ? 0 : q * .33), y + (v ? q * .33 : 0), .1 - .055 * down, v ? .36 : .03, v ? .03 : .36, .014, lit ? paint([.35, .62, .36], .6) : BRASS); }
+export function thing(out, o, turn) { // boulder, crate or log
+  const { id, w, h } = o.def;
+  if (id === 'boulder') blob(out, o.x, o.y, w * .46, w * .49, STONE, { rough: .26, n: 11, seed: 4.2, turn });
+  else if (id === 'log') { const v = h > w, l = Math.max(w, h) / 2, r = Math.min(w, h) * .44, e = v ? [0, 1] : [1, 0]; tube(out, [o.x - e[0] * l, o.y - e[1] * l, r], [o.x + e[0] * l, o.y + e[1] * l, r], r * 1.04, r * .94, WOOD, { n: 12 }); for (const [k, s] of [[-.4, 1], [.35, -1]]) tube(out, [o.x + e[0] * l * k, o.y + e[1] * l * k, r * 1.6], [o.x + e[0] * l * (k + .2) + e[1] * .16 * s, o.y + e[1] * l * (k + .2) + e[0] * .16 * s, r * 2.7], .05, .02, WOOD, { n: 5 }); }
+  else { box(out, o.x, o.y, .42, w / 2, h / 2, .42, WOOD, 0, h > w ? 1 : 0); for (const q of [-1, 1]) box(out, o.x + q * (w / 2 - .07), o.y, .44, .075, h / 2 + .025, .435, WOOD, 0, 1); }
+}
+const ITEMS = { // drawn a little larger than life, so they can be found by torchlight
+  battery(o, x, y, z, a) { const c = Math.cos(a) * .15, s = Math.sin(a) * .15, g = paint([.12, .42, .2], 1.1), k = paint([.07, .07, .08], .9); tube(o, [x - c, y - s, z + .1], [x + c * .3, y + s * .3, z + .1], .1, .1, k, { n: 10 }); tube(o, [x + c * .3, y + s * .3, z + .1], [x + c, y + s, z + .1], .1, .1, g, { n: 10 }); tube(o, [x + c, y + s, z + .1], [x + c * 1.3, y + s * 1.3, z + .1], .035, .035, IRON); },
+  diary(o, x, y, z, a) { box(o, x, y, z + .035, .17, .22, .03, paint([.3, .16, .09], .25), a); box(o, x, y, z + .075, .155, .205, .018, PAPER, a); },
+  stone(o, x, y, z) { blob(o, x, y, z + .08, .13, STONE, { flat: .75, seed: 2, n: 5 }); },
+  flare(o, x, y, z, a) { const c = Math.cos(a), s = Math.sin(a); tube(o, [x - c * .22, y - s * .22, z + .05], [x + c * .14, y + s * .14, z + .05], .048, .048, paint([.68, .14, .1], .5)); tube(o, [x + c * .14, y + s * .14, z + .05], [x + c * .22, y + s * .22, z + .05], .052, .04, paint([.85, .68, .34], .4)); },
+  bait(o, x, y, z, a) { const c = Math.cos(a), s = Math.sin(a); blob(o, x, y, z + .08, .14, FLESH, { flat: .7, seed: 7, n: 6, rough: .3 }); tube(o, [x, y, z + .09], [x + c * .3, y + s * .3, z + .1], .032, .028, BONE); blob(o, x + c * .31, y + s * .31, z + .1, .05, BONE, { n: 4 }); },
+  tonic(o, x, y, z) { const g = paint([.3, .58, .42], 2.2); tube(o, [x, y, z], [x, y, z + .2], .1, .1, g, { n: 10 }); tube(o, [x, y, z + .2], [x, y, z + .27], .1, .035, g, { n: 10 }); tube(o, [x, y, z + .27], [x, y, z + .36], .035, .035, g); tube(o, [x, y, z + .35], [x, y, z + .41], .04, .036, paint([.45, .32, .19])); },
+  airsack(o, x, y, z, a) { blob(o, x, y, z + .13, .16, paint([.5, .66, .7], 1.3), { flat: .85, seed: 3, n: 7, rough: .12 }); tube(o, [x, y, z + .24], [x + Math.cos(a) * .08, y + Math.sin(a) * .08, z + .36], .04, .032, paint([.28, .22, .16], .4)); },
+  bandage(o, x, y, z, a) { const c = Math.cos(a) * .1, s = Math.sin(a) * .1; tube(o, [x - c, y - s, z + .1], [x + c, y + s, z + .1], .1, .1, paint([.82, .77, .67]), { n: 12 }); tube(o, [x - c * .3, y - s * .3, z + .1], [x + c * .3, y + s * .3, z + .1], .104, .104, paint([.62, .1, .09]), { n: 12, cap: false }); },
+  key(o, x, y, z, a) { const c = Math.cos(a), s = Math.sin(a), n = 10; for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU, f = t => [x - c * .16 + Math.cos(t) * .09, y - s * .16 + Math.sin(t) * .09, z + .05]; tube(o, f(p), f(q), .024, .024, BRASS, { n: 5, cap: false }); } tube(o, [x - c * .07, y - s * .07, z + .05], [x + c * .26, y + s * .26, z + .05], .024, .024, BRASS, { n: 6 }); for (const k of [.17, .24]) box(o, x + c * k - s * .05, y + s * k + c * .05, z + .05, .016, .05, .016, BRASS, a); },
+  arm(o, x, y, z, a) { const c = Math.cos(a), s = Math.sin(a), k = paint([.66, .48, .38], .3); tube(o, [x - c * .24, y - s * .24, z + .06], [x, y, z + .07], .07, .06, paint([.3, .3, .22])); tube(o, [x, y, z + .07], [x + c * .16, y + s * .16, z + .06], .042, .036, k); blob(o, x + c * .22, y + s * .22, z + .06, .058, k, { long: 1.3, rot: a, n: 5 }); blob(o, x - c * .25, y - s * .25, z + .06, .07, FLESH, { n: 5, rough: .5 }); },
+  leg(o, x, y, z, a) { const c = Math.cos(a), s = Math.sin(a); tube(o, [x - c * .24, y - s * .24, z + .07], [x + c * .14, y + s * .14, z + .07], .08, .06, paint([.17, .18, .21])); blob(o, x + c * .22, y + s * .22, z + .08, .09, paint([.2, .14, .1], .3), { long: 1.4, rot: a, n: 5 }); blob(o, x - c * .25, y - s * .25, z + .07, .08, FLESH, { n: 5, rough: .5 }); },
+  chunk(o, x, y, z) { blob(o, x, y, z + .07, .13, FLESH, { flat: .6, seed: 9, n: 6, rough: .5 }); }
+};
+export const ITEM_IDS = Object.keys(ITEMS);
+export const item = (out, id, x, y, z = 0, a = hash(x * 7 | 0, y * 5 | 0) * 6) => (ITEMS[id] || ITEMS.stone)(out, x, y, z, a);

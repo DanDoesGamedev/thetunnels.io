@@ -1,0 +1,20 @@
+"""Cuts the Library's portraits out of the sprite sheets, so they always match the game. Run after render-sprites.py. Needs: pip install numpy pillow
+  python scripts/art/make-portraits.py
+Writes assets/iso/portraits.webp (one square per monster) and puts `portraits` in data/art.json."""
+import json, os
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); PX = 256
+TOP = {'weeper': .62, 'shade': .6, 'dread': .55, 'patience': .55, 'wick': .7}  # how much of the height to show, for tall ones
+art = json.load(open('data/art.json')); order = [n for n in dict.fromkeys(art['creatures'].values()) if n in art['sprites']]; strip = Image.new('RGBA', (PX * len(order), PX))
+for i, name in enumerate(order):
+    s = art['sprites'][name]; a = s['anims'].get('lunge') or s['anims'].get('fly') or s['anims']['walk']; px = s['px']; f = 0 if 'fly' in s['anims'] else min(1, a['frames'] - 1)
+    cell = a['at'] + round(a['dirs'] * 7 / 8 - .25) % a['dirs'] * a['frames'] + f; x, y = cell % s['cols'] * px, cell // s['cols'] * px  # turned to the camera
+    im = Image.open(art['folder'] + s['file']).convert('RGBA').crop((x, y, x + px, y + px)); l, t, r, b = Image.fromarray((np.array(im)[..., 3] > 40).astype('uint8') * 255).getbbox()
+    size = max((b - t) * TOP.get(name, 1), (r - l) * (.8 if name in TOP else 1)) * 1.12; cx, cy = (l + r) / 2, t + (b - t) * TOP.get(name, 1) / 2; im = im.crop([round(v) for v in (cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2)]).resize((PX, PX), Image.LANCZOS)
+    n = np.array(im).astype(float); g = np.linspace(-1, 1, PX); n[..., :3] *= (.95 - .5 * np.clip(g[None, :] * .5 + g[:, None] * .6, -.6, 1))[..., None]  # light from the upper left
+    strip.paste(ImageEnhance.Contrast(Image.fromarray(np.clip(n, 0, 255).astype('uint8'))).enhance(1.15), (i * PX, 0))
+strip.save(art['folder'] + 'portraits.webp', quality=84, method=6); art['portraits'] = {'file': 'portraits.webp', 'order': order}
+inline = lambda v: json.dumps(v, ensure_ascii=False)
+open('data/art.json', 'w').write('{\n' + ',\n'.join(f' "{k}": {inline(v)}' for k, v in art.items() if k != 'sprites') + ',\n "sprites": {\n' + ',\n'.join(f'  "{k}": {inline(v)}' for k, v in art['sprites'].items()) + '\n }\n}\n')
+print('portraits:', ', '.join(order))

@@ -1,20 +1,25 @@
 {
  "folder": "assets/iso/",
- "camera": { "elevation": 35, "viewTiles": 9.5, "maxDpr": 1.5 },
- "creatures": { "weeper": "weeper", "default": "weeper" },
+ "camera": {"elevation": 35, "viewTiles": 9.5, "maxDpr": 1.5},
+ "creatures": {"weeper": "weeper", "hound": "hound", "moth": "moth", "shade": "shade", "wick": "wick", "clicker": "clicker", "gloom": "gloom", "serpent": "serpent", "dread": "dread", "hollow": "patience", "gill": "bloodgill"},
+ "gain": {"shade": 2.2, "gloom": 2.4, "dread": 1.7, "hound": 1.35, "clicker": 1.3, "serpent": 1.3, "bloodgill": 1.25},
+ "portraits": {"file": "portraits.webp", "order": ["weeper", "hound", "moth", "shade", "wick", "clicker", "gloom", "serpent", "dread", "patience", "bloodgill"]},
  "sprites": {
-  "survivor": { "file": "survivor.webp", "normals": "survivor-n.webp", "px": 160, "cols": 25, "rows": 16, "units": 2.1, "foot": 0.2, "lamp": [0.48, -0.165, 0.985],
-   "anims": {
-    "idle": {"at": 0, "frames": 4, "fps": 1.6, "dirs": 16},
-    "walk": {"at": 64, "frames": 10, "fps": 13, "dirs": 16, "stride": 1.9},
-    "run": {"at": 224, "frames": 8, "fps": 15, "dirs": 16, "stride": 2.7},
-    "fall": {"at": 352, "frames": 6, "fps": 9, "dirs": 8}
-   } },
-  "weeper": { "file": "weeper.webp", "normals": "weeper-n.webp", "px": 192, "cols": 21, "rows": 9, "units": 2.4, "foot": 0.2, "eyes": [0.61, 0.046, 1.33],
-   "anims": {
-    "freeze": {"at": 0, "frames": 6, "fps": 5, "dirs": 8},
-    "walk": {"at": 48, "frames": 10, "fps": 9, "dirs": 8, "stride": 1.6},
-    "lunge": {"at": 128, "frames": 6, "fps": 14, "dirs": 8}
-   } }
+  "survivor": {"file": "survivor.webp", "normals": "survivor-n.webp", "px": 160, "cols": 25, "rows": 18, "units": 2.1, "foot": 0.2, "lamp": [0.48, -0.165, 0.985], "anims": {"idle": {"at": 0, "frames": 4, "fps": 1.6, "dirs": 16}, "walk": {"at": 64, "frames": 10, "fps": 13, "dirs": 16, "stride": 1.9}, "run": {"at": 224, "frames": 8, "fps": 15, "dirs": 16, "stride": 2.7}, "shove": {"at": 352, "frames": 5, "fps": 17, "dirs": 8}, "fall": {"at": 392, "frames": 6, "fps": 9, "dirs": 8}}},
+  "weeper": {"file": "weeper.webp", "normals": "weeper-n.webp", "px": 192, "cols": 21, "rows": 9, "units": 2.4, "foot": 0.2, "eyes": [0.61, 0.046, 1.33], "anims": {"freeze": {"at": 0, "frames": 6, "fps": 5, "dirs": 8}, "walk": {"at": 48, "frames": 10, "fps": 9, "dirs": 8, "stride": 1.6}, "lunge": {"at": 128, "frames": 6, "fps": 14, "dirs": 8}}},
+  "hound": {"file": "hound.webp", "normals": "hound-n.webp", "px": 160, "cols": 25, "rows": 6, "units": 2.2, "foot": 0.2, "eyes": [0.66, 0.08, 0.8], "throat": [0.8, 0, 0.66], "anims": {"freeze": {"at": 0, "frames": 4, "fps": 3, "dirs": 8}, "walk": {"at": 32, "frames": 8, "fps": 11, "dirs": 8, "stride": 2.1}, "lunge": {"at": 96, "frames": 5, "fps": 13, "dirs": 8}}},
+  "shade": {"file": "shade.webp", "normals": "shade-n.webp", "px": 160, "cols": 25, "rows": 6, "units": 2.3, "foot": 0.2, "eyes": [0.24, 0.045, 1.57], "anims": {"freeze": {"at": 0, "frames": 4, "fps": 4, "dirs": 8}, "walk": {"at": 32, "frames": 8, "fps": 8, "dirs": 8, "stride": 1.3}, "lunge": {"at": 96, "frames": 5, "fps": 13, "dirs": 8}}},
+  "moth": {"file": "moth.webp", "normals": "moth-n.webp", "px": 136, "cols": 30, "rows": 3, "units": 2.1, "foot": 0.2, "eyes": [0.25, 0.05, 0.93], "anims": {"fly": {"at": 0, "frames": 8, "fps": 26, "dirs": 8}}},
+  "clicker": {"file": "clicker.webp", "normals": "clicker-n.webp", "px": 160, "cols": 25, "rows": 6, "units": 2.2, "foot": 0.2, "eyes": [0.48, 0.05, 0.5], "anims": {"freeze": {"at": 0, "frames": 4, "fps": 6, "dirs": 8}, "walk": {"at": 32, "frames": 8, "fps": 16, "dirs": 8, "stride": 1.5}, "lunge": {"at": 96, "frames": 5, "fps": 14, "dirs": 8}}},
+  "gloom": {"file": "gloom.webp", "normals": "gloom-n.webp", "px": 160, "cols": 25, "rows": 7, "units": 2.2, "foot": 0.2, "eyes": [0.32, 0, 0.86], "anims": {"freeze": {"at": 0, "frames": 6, "fps": 4, "dirs": 8}, "walk": {"at": 48, "frames": 8, "fps": 7, "dirs": 8, "stride": 1.1}, "lunge": {"at": 112, "frames": 5, "fps": 12, "dirs": 8}}},
+  "serpent": {"file": "serpent.webp", "normals": "serpent-n.webp", "px": 112, "cols": 36, "rows": 5, "units": 1.5, "foot": 0.2, "eyes": [0.2, 0.12, 0.33], "spine": true, "anims": {"walk": {"at": 0, "frames": 4, "fps": 5, "dirs": 16}, "body": {"at": 64, "frames": 1, "fps": 1, "dirs": 16}, "end": {"at": 80, "frames": 1, "fps": 1, "dirs": 16}, "lunge": {"at": 96, "frames": 4, "fps": 13, "dirs": 16}}},
+  "wick": {"file": "wick.webp", "normals": "wick-n.webp", "px": 112, "cols": 36, "rows": 2, "units": 1.7, "foot": 0.2, "eyes": [0.12, 0.045, 1.15], "flame": [0, 0, 1.42], "anims": {"fly": {"at": 0, "frames": 8, "fps": 7, "dirs": 8}}},
+  "dread": {"file": "dread.webp", "normals": "dread-n.webp", "px": 208, "cols": 19, "rows": 8, "units": 3.0, "foot": 0.2, "eyes": [0.2, 0.05, 2.2], "anims": {"freeze": {"at": 0, "frames": 4, "fps": 2, "dirs": 8}, "walk": {"at": 32, "frames": 8, "fps": 11, "dirs": 8, "stride": 2.6}, "lunge": {"at": 96, "frames": 5, "fps": 13, "dirs": 8}}},
+  "patience": {"file": "patience.webp", "normals": "patience-n.webp", "px": 176, "cols": 23, "rows": 6, "units": 2.4, "foot": 0.2, "eyes": [0.27, 0.035, 1.65], "anims": {"freeze": {"at": 0, "frames": 4, "fps": 4, "dirs": 8}, "walk": {"at": 32, "frames": 8, "fps": 7, "dirs": 8, "stride": 1.2}, "lunge": {"at": 96, "frames": 5, "fps": 10, "dirs": 8}}},
+  "bloodgill": {"file": "bloodgill.webp", "normals": "bloodgill-n.webp", "px": 176, "cols": 23, "rows": 6, "units": 2.5, "foot": 0.2, "eyes": [0.58, 0.1, 0.62], "anims": {"freeze": {"at": 0, "frames": 4, "fps": 3, "dirs": 8}, "walk": {"at": 32, "frames": 8, "fps": 10, "dirs": 8, "stride": 1.5}, "lunge": {"at": 96, "frames": 5, "fps": 13, "dirs": 8}}},
+  "survivor-swim": {"file": "survivor-swim.webp", "normals": "survivor-swim-n.webp", "px": 160, "cols": 25, "rows": 6, "units": 2.1, "foot": 0.2, "lamp": [0.78, -0.17, 0.72], "anims": {"swim": {"at": 0, "frames": 8, "fps": 8, "dirs": 16, "stride": 1.6}}},
+  "survivor-arm": {"file": "survivor-arm.webp", "normals": "survivor-arm-n.webp", "px": 160, "cols": 25, "rows": 16, "units": 2.1, "foot": 0.2, "lamp": [0.48, -0.165, 0.985], "anims": {"idle": {"at": 0, "frames": 2, "fps": 1.6, "dirs": 16}, "walk": {"at": 32, "frames": 8, "fps": 13, "dirs": 16, "stride": 1.9}, "run": {"at": 160, "frames": 8, "fps": 15, "dirs": 16, "stride": 2.7}, "shove": {"at": 288, "frames": 5, "fps": 17, "dirs": 8}, "fall": {"at": 328, "frames": 6, "fps": 9, "dirs": 8}}},
+  "survivor-leg": {"file": "survivor-leg.webp", "normals": "survivor-leg-n.webp", "px": 160, "cols": 25, "rows": 16, "units": 2.1, "foot": 0.2, "lamp": [0.48, -0.165, 0.985], "anims": {"idle": {"at": 0, "frames": 2, "fps": 1.6, "dirs": 16}, "walk": {"at": 32, "frames": 8, "fps": 13, "dirs": 16, "stride": 1.9}, "run": {"at": 160, "frames": 8, "fps": 15, "dirs": 16, "stride": 2.7}, "shove": {"at": 288, "frames": 5, "fps": 17, "dirs": 8}, "fall": {"at": 328, "frames": 6, "fps": 9, "dirs": 8}}},
+  "survivor-chunk": {"file": "survivor-chunk.webp", "normals": "survivor-chunk-n.webp", "px": 160, "cols": 25, "rows": 16, "units": 2.1, "foot": 0.2, "lamp": [0.48, -0.165, 0.985], "anims": {"idle": {"at": 0, "frames": 2, "fps": 1.6, "dirs": 16}, "walk": {"at": 32, "frames": 8, "fps": 13, "dirs": 16, "stride": 1.9}, "run": {"at": 160, "frames": 8, "fps": 15, "dirs": 16, "stride": 2.7}, "shove": {"at": 288, "frames": 5, "fps": 17, "dirs": 8}, "fall": {"at": 328, "frames": 6, "fps": 9, "dirs": 8}}}
  }
 }
