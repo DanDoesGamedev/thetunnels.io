@@ -56,3 +56,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-22 | Restart level sits in the pause menu's Settings, the only list a game can add to; Endless shows "End this run" there instead | A wedged boulder or crate must not end a run | |
 | 2026-12-22 | Message card is lifted above the touch buttons on upright phones; text size is capped by screen size, so on a small phone the slider has less effect | Checked at 390x844, 844x390 and 1280x720 | |
 | 2026-12-22 | Art modules from the template are not used: everything is drawn on the canvas in render.js, with no image files | No art to manage | |
+| 2026-12-23 | All 19 planned sounds are recorded. The cave file loops over a quieter synthesised wind, and stops underwater. Diving and surfacing now splash: the event existed but nothing played it. Breathing, music, drips, torch click and other small effects stay synthesised | Replace synthesised audio (#14) | |

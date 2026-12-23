@@ -68,7 +68,11 @@ export function tickAmbience(dt, cfg, under, muffled) {
     const n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(), lf = ac.createOscillator(), lg = ac.createGain();
     f.type = 'lowpass'; f.frequency.value = 190; g.gain.value = cfg.level; lf.frequency.value = .09; lg.gain.value = 70; lf.connect(lg); lg.connect(f.frequency); n.connect(f); f.connect(g); g.connect(busSfx); n.start(); lf.start(); amb = { g, next: 2 };
   }
-  muffle.frequency.setTargetAtTime(under ? cfg.underMuffleHz : 20000, t, .12); amb.g.gain.setTargetAtTime(muffled ? 0 : under ? cfg.level * 5 : cfg.level, t, .4);
+  if (!amb.cave && buffers.cave) { // the recorded air loops over a quieter wind
+    const s = ac.createBufferSource(); s.buffer = buffers.cave; s.loop = true; amb.cave = ac.createGain(); amb.cave.gain.value = 0; s.connect(amb.cave); amb.cave.connect(busSfx); s.start();
+  }
+  if (amb.cave) amb.cave.gain.setTargetAtTime(muffled || under ? 0 : manifest.cave.vol ?? 1, t, .6);
+  muffle.frequency.setTargetAtTime(under ? cfg.underMuffleHz : 20000, t, .12); amb.g.gain.setTargetAtTime(muffled ? 0 : under ? cfg.level * 5 : amb.cave ? cfg.level * .4 : cfg.level, t, .4);
   if ((amb.next -= dt) < 0 && !under) { // a drip, with two echoes
     amb.next = rnd(...cfg.dripSecs); const f0 = rnd(900, 1500), pan = panner(rnd(-.9, .9)); pan.connect(busSfx);
     for (let i = 0; i < 3; i++) { const at = t + i * .19, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f0 * 1.9, at + .05); o.connect(g); g.connect(pan); env(g, at, .004, .05 / (1 + i * 1.8), .07); o.start(at); o.stop(at + .12); }
@@ -167,7 +171,8 @@ export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16);
 export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
 export function scrape(k = 1) { if (ac && sample('scrape', { vol: k })) return; burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
 export function fizz() { burst('highpass', 2600, 4200, .7, .3, .03, .9); }
-export function door() { burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
+export function door() { if (ac && sample('door')) return; burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
+export function splash(under) { if (ac && sample('splash', { rate: under ? 1 : 1.2 })) return; burst('lowpass', under ? 1800 : 900, under ? 300 : 2200, .8, .6, .02, .5); }
 export function pickup() { tone('triangle', 520, 700, .16, .01, .1); tone('triangle', 780, 1040, .13, .01, .16, .08); }
 // A call to the others: the monster's own voice, twice, with a long echo so it reads as "that one is telling them".
 export function monsterCall(snd, dx, dist, range) {

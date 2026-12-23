@@ -10,7 +10,7 @@ for (const c of creatures) {
   else if (first >= 0 && page > first) errors.push(`${c.name} is met in level ${first + 1} but its page is in level ${page + 1}`);
 }
 levels.forEach((L, i) => { const pages = diary.filter(d => d.level === i).length, spots = count(L, 'D'); if (pages !== spots) errors.push(`${L.name}: ${spots} page(s) on the map, ${pages} in diary.json`); });
-const { sounds } = JSON.parse(readFileSync('data/audio.json', 'utf8')), names = new Set(['call', 'scrape', 'step.stone', ...creatures.map(c => 'voice.' + c.sound.voice), ...Object.values(loadData().floors).map(f => 'step.' + f.sound)]);
+const { sounds } = JSON.parse(readFileSync('data/audio.json', 'utf8')), names = new Set(['call', 'scrape', 'door', 'splash', 'cave', 'step.stone', ...creatures.map(c => 'voice.' + c.sound.voice), ...Object.values(loadData().floors).map(f => 'step.' + f.sound)]);
 for (const [n, s] of Object.entries(sounds)) { if (!existsSync(s.file)) errors.push(`audio.json: ${s.file} does not exist`); if (!names.has(n)) errors.push(`audio.json: nothing plays "${n}"`); }
 if (errors.length) { errors.forEach(e => console.error('library: ' + e)); process.exit(1); }
 console.log(`library OK: ${creatures.length} creatures, ${diary.length} diary pages`);
