@@ -7,7 +7,7 @@ import { createIsoRenderer } from './iso.js';
 import { createMap } from './map.js';
 import { glyph } from './hud.js';
 import { generateLevel } from './gen.js';
-import { prepareData, applyDifficulty } from './content.js';
+import { prepareData, applyDifficulty, fill } from './content.js';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search); // dev flags: ?level=N, ?flat=1 (the flat view), ?nofog (flat view only)
@@ -16,10 +16,14 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
   del(k) { try { localStorage.removeItem('tunnels.' + k); } catch { /* nothing to clear */ } },
 };
-const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator'];
-const data = prepareData(Object.fromEntries(await Promise.all(names.map(async n => [n, await fetch(`data/${n}.json`).then(r => r.json())]))));
+const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text'];
+const row = async (file, key = file) => [key, await fetch(`data/${file}.json`).then(r => r.json())];
+const data = prepareData(Object.fromEntries(await Promise.all([...names.map(n => row(n)), row('creature-defaults', 'creatureDefaults')]))), words = data.t;
 const T = data.T;
 const { creatures: creatureDefs, floors, hazards, props, items: itemDefs, objects: objectDefs, gates } = data;
+
+for (const el of document.querySelectorAll('[data-t]')) el.textContent = words(el.dataset.t); // the words in index.html
+for (const el of document.querySelectorAll('[data-spoken]')) el.setAttribute('aria-label', words(el.dataset.spoken)); // for screen readers
 
 // ---- what the player sees and hears beyond the rules ----
 const view = { hint: '', hintT: 0, now: 0, banner: '', bannerT: 0, chat: [], ecg: [], beatPulse: 0, breathPhase: 0, breathAmp: .02, stick: null, gibs: [], nofog: Q.has('nofog') };
@@ -44,9 +48,9 @@ const on = {
   hurt: () => { A.hurt(); view.shake = 1; if (R.iso) view.stop = T.iso.hitStopSecs; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
   drain: ({ had }) => { view.drain = { had, at: view.now }; A.drained(); },
-  voice: ({ c, alert }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange, !!alert); },
-  call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(woken > 1 ? 'It called the others...' : 'Something answered it...'); },
-  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, `${G.endless ? `Depth ${level + 1}: ` : ''}${L.name}`); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  voice: ({ c, alert }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert); },
+  call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(words(woken > 1 ? 'think.calledMany' : 'think.calledOne')); },
+  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name }) : L.name); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
@@ -120,20 +124,17 @@ function readInput() {
 // ---- screens ----
 function setState(s) {
   state = s; document.body.classList.toggle('playing', s === 'play'); document.body.classList.toggle('title', s === 'title');
-  const titles = { title: ['THE TUNNELS', 'Your torch is dying. Every creature has a rule. Learn it.', 'Play'],
-    pause: ['Paused', '', 'Resume'], dead: ['You were taken', '', 'Try again'], win: ['You made it out', '', 'Play again'] };
   $('overlay').hidden = s === 'play';
   if (s === 'play') { document.activeElement?.blur(); return; }
-  const [h, sub, b] = titles[s];
-  const deep = s === 'dead' && G.endless;
-  $('ovTitle').textContent = deep ? `You reached depth ${G.level + 1}` : h;
-  $('ovSub').textContent = s === 'dead' ? G.deathNote : s === 'win' ? 'Daylight. You had forgotten the colour of it.' : sub;
+  const deep = s === 'dead' && G.endless, says = k => words(`screens.${deep ? 'deep' : s}.${k}`, { n: G.level + 1 });
+  $('ovTitle').textContent = says('head');
+  $('ovSub').textContent = s === 'dead' ? G.deathNote : says('sub');
   $('difficulty').hidden = s !== 'title'; $('btnTitle').hidden = s !== 'dead' && s !== 'win';
-  const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = 'Share'; if (over) renderStats();
+  const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = words('share.button'); if (over) renderStats();
   const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
-  $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = `Continue: ${save.level + 1}. ${data.levels[save.level].name}` + (save.difficulty && save.difficulty !== 'normal' ? ` (${data.difficulty.find(d => d.id === save.difficulty)?.name})` : '');
-  const open = store.get('finished', false); $('btnEndless').hidden = s !== 'title'; $('btnEndless').disabled = !open; $('btnEndless').textContent = !open ? 'Endless: finish the story first' : 'Endless' + (bestDepth(difficulty.id) ? ` (best: depth ${bestDepth(difficulty.id)})` : '');
-  $('btnPlay').disabled = false; $('btnPlay').textContent = ok ? 'New game' : deep ? 'New run' : b; $('btnPlay').classList.toggle('sec', !!ok);
+  $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = words('menu.continue', { n: save.level + 1, name: data.levels[save.level].name }) + (save.difficulty && save.difficulty !== 'normal' ? words('menu.onDifficulty', { name: data.difficulty.find(d => d.id === save.difficulty)?.name }) : '');
+  const open = store.get('finished', false); $('btnEndless').hidden = s !== 'title'; $('btnEndless').disabled = !open; $('btnEndless').textContent = words(!open ? 'menu.endlessLocked' : bestDepth(difficulty.id) ? 'menu.endlessBest' : 'menu.endless', { n: bestDepth(difficulty.id) });
+  $('btnPlay').disabled = false; $('btnPlay').textContent = ok ? words('menu.newGame') : says('button'); $('btnPlay').classList.toggle('sec', !!ok);
   showPanel(null);
 }
 // ---- difficulty (data/difficulty.json) ----
@@ -154,25 +155,25 @@ renderDifficulty();
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const pagesTotal = data.levels.reduce((n, L) => n + L.map.join('').split('D').length - 1, 0);
 function renderStats() {
-  const r = G.run, rows = [[`Time (${data.currentDifficulty.name})`, clock(r.time)], G.endless ? ['Best depth', bestDepth()] : ['Pages', `${r.pages}/${pagesTotal}`], G.endless ? ['Depth', G.level + 1] : ['Deaths', r.deaths], ['Hits taken', r.hits], ['Items used', r.used], ['Torch left', Math.round(G.battery) + '%']];
-  $('stats').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = k; n.textContent = v; d.append(t, n); return d; }));
+  const r = G.run, rows = [['time', clock(r.time)], G.endless ? ['bestDepth', bestDepth()] : ['pages', `${r.pages}/${pagesTotal}`], G.endless ? ['depth', G.level + 1] : ['deaths', r.deaths], ['hits', r.hits], ['used', r.used], ['torch', Math.round(G.battery) + '%']];
+  $('stats').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), t = document.createElement('dt'), n = document.createElement('dd'); t.textContent = words('stats.' + k, { difficulty: data.currentDifficulty.name }); n.textContent = v; d.append(t, n); return d; }));
 }
 $('btnShare').addEventListener('click', async () => {
   const r = G.run, url = location.origin + location.pathname;
-  const text = G.endless ? `I reached depth ${G.level + 1} in The Tunnels (Endless, ${data.currentDifficulty.name}) before something found me.` : `I made it out of The Tunnels in ${clock(r.time)} on ${data.currentDifficulty.name}. Pages ${r.pages}/${pagesTotal}, deaths ${r.deaths}, hits taken ${r.hits}.`;
+  const text = words(G.endless ? 'share.deep' : 'share.win', { n: G.level + 1, time: clock(r.time), difficulty: data.currentDifficulty.name, pages: r.pages, of: pagesTotal, deaths: r.deaths, hits: r.hits });
   try {
-    if (navigator.share) return await navigator.share({ title: 'The Tunnels', text, url });
-    await navigator.clipboard.writeText(`${text} ${url}`); $('btnShare').textContent = 'Copied to clipboard';
-  } catch (e) { if (e?.name !== 'AbortError') $('btnShare').textContent = 'Could not share here'; }
+    if (navigator.share) return await navigator.share({ title: words('share.title'), text, url });
+    await navigator.clipboard.writeText(`${text} ${url}`); $('btnShare').textContent = words('share.copied');
+  } catch (e) { if (e?.name !== 'AbortError') $('btnShare').textContent = words('share.failed'); }
 });
-const ACTIONS = [['up', 'Move up'], ['down', 'Move down'], ['left', 'Move left'], ['right', 'Move right'], ['torch', 'Torch'], ['sprint', 'Sprint'], ['act', 'Use item / shove'], ['drop', 'Drop / swap'], ['pause', 'Pause']];
+const ACTIONS = Object.entries(data.text.controls);
 const keyName = c => c.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]);
 function renderKeys() {
   const box = $('keys'); box.innerHTML = '';
   for (const [a, label] of ACTIONS) {
     const row = document.createElement('label'); row.textContent = label + ' ';
     const b = document.createElement('button'); b.className = 'sec keybtn'; b.dataset.a = a;
-    b.textContent = capturing === a ? 'Press a key…' : [...new Set(BIND[a].map(keyName))].join(' / ') || 'Not set';
+    b.textContent = capturing === a ? words('settings.pressKey') : [...new Set(BIND[a].map(keyName))].join(' / ') || words('settings.noKey');
     b.addEventListener('click', () => { capturing = capturing === a ? null : a; renderKeys(); });
     row.append(b); box.append(row);
   }
@@ -210,7 +211,7 @@ function renderHelp() { // data/help.json; {act} becomes the key it is bound to
 }
 for (const [id, rows] of [['sounds', data.audio.mix.sounds], ['ambience', data.audio.mix.ambience]]) $(id).replaceChildren(...rows.map(([k, name]) => { // one row per kind of sound: a switch and a level
   const row = document.createElement('div'), label = document.createElement('label'), chk = document.createElement('input'), range = document.createElement('input'); row.className = 'mix';
-  chk.type = 'checkbox'; chk.dataset.k = k + 'On'; range.type = 'range'; range.min = 0; range.max = 1; range.step = .05; range.dataset.k = k; range.setAttribute('aria-label', `${name} volume`); label.append(chk, ' ' + name); row.append(label, range); return row;
+  chk.type = 'checkbox'; chk.dataset.k = k + 'On'; range.type = 'range'; range.min = 0; range.max = 1; range.step = .05; range.dataset.k = k; range.setAttribute('aria-label', words('settings.volume', { name })); label.append(chk, ' ' + name); row.append(label, range); return row;
 }));
 panel.querySelectorAll('[data-k]').forEach(el => {
   const k = el.dataset.k, chk = el.type === 'checkbox', dim = () => { if (chk && k !== 'mute') el.closest('.mix').classList.toggle('off', !el.checked); }; el.addEventListener('input', dim); queueMicrotask(dim);
@@ -233,12 +234,12 @@ function renderLibrary(tab) {
   const plate = (c2, col) => { c2.fillStyle = col; c2.fillRect(0, 0, 128, 128); };
   if (tab === 'mon') {
     const n = creatureDefs.filter(c => lib.seen[c.id] && lib.read[c.id]).length;
-    const h = document.createElement('small'); h.textContent = `Fully studied: ${n}/${creatureDefs.length}. Meet a monster, then find its diary page.`; list.append(h);
+    const h = document.createElement('small'); h.textContent = words('library.progress', { n, of: creatureDefs.length }); list.append(h);
     for (const def of creatureDefs) {
       const seen = lib.seen[def.id], full = seen && lib.read[def.id];
       row(c2 => { plate(c2, seen ? '#14161c' : '#2a2d36'); if (seen) R.portrait(c2, def, 128); },
-        full ? def.name : seen ? def.name + ' (unstudied)' : '???',
-        full ? `${def.rule} ${def.lore}` : seen ? 'You have seen it. Find the diary page that explains it.' : 'Not yet encountered.', !seen);
+        full ? def.name : seen ? words('library.unstudied', def) : words('library.unknown'),
+        full ? `${def.rule} ${def.lore}` : seen ? words('library.needsPage') : words('library.unseen'), !seen);
     }
   } else {
     const seenOnce = new Map(); // logs come in two directions but are one entry
@@ -246,7 +247,7 @@ function renderLibrary(tab) {
       if (seenOnce.has(ch)) continue; seenOnce.set(ch, 1);
       const got = lib.env[ch];
       row(c2 => { if (got && e.use) { plate(c2, '#14161c'); R.drawItem(c2, e, 64, 64, 44); return; } plate(c2, got ? e.color : '#2a2d36'); if (got && e.kind) { c2.fillStyle = '#c9c9d2'; for (let i = 0; i < 4; i++) { c2.beginPath(); c2.moveTo(16 + i * 28, 100); c2.lineTo(30 + i * 28, 30); c2.lineTo(44 + i * 28, 100); c2.fill(); } } },
-        got ? e.name[0].toUpperCase() + e.name.slice(1) : '???', got ? e.rule : 'Not yet discovered.', !got);
+        got ? e.name[0].toUpperCase() + e.name.slice(1) : words('library.unknown'), got ? e.rule : words('library.unfound'), !got);
     }
   }
 }
@@ -282,7 +283,7 @@ function present(dt) {
   showHints(dt);
   view.shake = Math.max(0, view.shake - dt / T.shakeSecs); view.caps = view.caps.filter(c => (c.age += dt) < T.captionSecs);
   A.tickAmbience(dt, T.ambience, G.layer === 'under');
-  const low = G.battery < T.batteryWarnAt; if (low && !view.lowT) { A.lowBattery(); chatSay(G.battery > 0 ? 'The torch is dying...' : 'The torch is dead.'); } view.lowT = low;
+  const low = G.battery < T.batteryWarnAt; if (low && !view.lowT) { A.lowBattery(); chatSay(words(G.battery > 0 ? 'think.torchLow' : 'think.torchDead')); } view.lowT = low;
   const wounded = G.hp < T.healthMax;
   view.beatPulse = Math.max(0, view.beatPulse - dt * 2.2); if (view.bannerT > 0) view.bannerT -= dt;
   view.chat = view.chat.filter(c => (c.age += dt) < T.chatSecs);
@@ -312,7 +313,7 @@ function present(dt) {
   const p = G.p; let dirty = false;
   for (const c of G.creatures) if (!lib.seen[c.def.id] && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange && sim.hasLOS(p.x, p.y, c.x, c.y))) {
     lib.seen[c.def.id] = 1; dirty = true;
-    if (view.now - lastSight > 4) { chatSay(lib.read[c.def.id] ? `A ${c.def.name}!` : "Something's there..."); lastSight = view.now; }
+    if (view.now - lastSight > 4) { chatSay(lib.read[c.def.id] ? fill(c.def.text.seen, c.def) : words('think.unknown')); lastSight = view.now; }
   }
   for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const ch = sim.tile(p.x + ox, p.y + oy); if ((floors[ch] || hazards[ch] || gates[ch]) && !lib.env[ch]) { lib.env[ch] = 1; dirty = true; } }
   if (!lib.env.torch && G.layer === 'surf' && (G.L.lights || []).some(L => Math.hypot(L.x - p.x, L.y - p.y) < 4)) { lib.env.torch = 1; dirty = true; }
@@ -320,15 +321,14 @@ function present(dt) {
   if (dirty) saveLib(); view.map.look(dt);
 }
 
-const keyLabel = a => (isTouch() ? { act: 'Act', drop: 'Drop' }[a] : keyName(BIND[a][0] || '?'));
-function actionLabel() { const it = itemDefs[G.held]; if (it) return it.verb; return G.objects.some(o => sim.gapTo(o) < T.grabReach) ? 'Hold to drag' : 'Shove'; }
+const keyLabel = a => (isTouch() ? words('hand.' + a) : keyName(BIND[a][0] || '?'));
 let btnSig = '';
 const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 72, 72); c.save(); c.translate(36, 36); draw(c); c.restore(); b.lastElementChild.textContent = text; };
 function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen
-  const label = actionLabel(), held = itemDefs[G.held], drag = label === 'Hold to drag', lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
-  view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), G.near ? 'Swap' : 'Drop']].filter(Boolean);
+  const held = itemDefs[G.held], drag = !held && G.objects.some(o => sim.gapTo(o) < T.grabReach), label = held ? held.verb : words(drag ? 'hand.hold' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
+  view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), dropLabel]].filter(Boolean);
   const sig = [label, G.held, !!G.near, lit, G.tired].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => glyph(c, n, -30, -30, 60, ...a);
-  face('btnAct', drag ? 'Drag' : label || 'Use', held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', G.near ? 'Swap' : 'Drop', g(G.near ? 'swap' : 'drop')); face('btnTorch', 'Torch', g('torch', lit)); face('btnSprint', 'Run', g('run'));
+  face('btnAct', drag ? words('hand.drag') : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit)); face('btnSprint', words('hand.run'), g('run'));
   $('btnDrop').classList.toggle('off', !held); $('btnTorch').classList.toggle('lit', lit); $('btnSprint').classList.toggle('dim', G.tired);
 }
 let last = performance.now();
@@ -342,10 +342,10 @@ sim.load(0); view.chat = []; setState('title'); requestAnimationFrame(frame);
 window.__tunnels = { sim, G, data, view, get state() { return state; }, get panic() { return panic; }, R };
 
 // a wedged boulder or crate must never end a run: start the level again (Endless has one life, so there it ends the run)
-const restartLevel = () => { if (G.endless) { G.deathNote = 'You sat down in the dark and gave up.'; setState('dead'); } else sim.load(G.level, true); };
+const restartLevel = () => { if (G.endless) { G.deathNote = words('death.gaveUp'); setState('dead'); } else sim.load(G.level, true); };
 window.DDGDMenu?.setup({
   playing: () => state === 'play',
   onPause: letGo,
   // the game's own settings screen sits on its pause card
-  settings: [['Sound, screen and controls', 'settings'], ['How to play', 'help'], ['Library', 'library']].map(([label, name]) => ({ label: () => label, close: true, click: () => { setState('pause'); showPanel(name); } })).concat({ label: () => (G.endless ? 'End this run' : 'Restart level'), close: true, click: restartLevel }),
+  settings: [['pauseSettings', 'settings'], ['help', 'help'], ['library', 'library']].map(([label, name]) => ({ label: () => words('menu.' + label), close: true, click: () => { setState('pause'); showPanel(name); } })).concat({ label: () => (words(G.endless ? 'menu.endRun' : 'menu.restart')), close: true, click: restartLevel }),
 });

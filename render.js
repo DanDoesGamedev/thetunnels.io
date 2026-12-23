@@ -1,7 +1,7 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
 import { createHud, glyph, ringAlpha, drained } from './hud.js';
-export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates }, sim) {
+export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates, t: words }, sim) {
 const G = sim.G, mainCtx = canvas.getContext('2d'), fog = document.createElement('canvas'), fctx = fog.getContext('2d');
 let ctx = mainCtx, W = 0, H = 0, scale = 1, dpr = 1, now = 0;
 function resize() {
@@ -192,7 +192,7 @@ function draw(view) {
     if (it.kind === 'item') { drawItem(ctx, it.def, X, Y, s * .2); if (it !== G.near) tag(it.x, it.y, it.def.name[0].toUpperCase() + it.def.name.slice(1)); }
     else if (it.kind === 'battery') { ctx.fillStyle = '#5be37a'; ctx.fillRect(X - r * .7, Y - r, r * 1.4, r * 2); ctx.fillRect(X - r * .3, Y - r * 1.3, r * .6, r * .3); }
     else { ctx.fillStyle = '#e8d9a8'; ctx.fillRect(X - r, Y - r, r * 2, r * 2); ctx.fillStyle = '#8a7a55'; for (let i = 0; i < 3; i++) ctx.fillRect(X - r * .7, Y - r * .6 + i * r * .6, r * 1.4, r * .15); }
-    if (it.kind !== 'item') tag(it.x, it.y, it.kind === 'battery' ? 'Battery (walk over it)' : 'Diary page (walk over it)');
+    if (it.kind !== 'item') tag(it.x, it.y, words('tags.' + it.kind));
   }
   for (const q of G.trail) { ctx.strokeStyle = `rgba(170,205,255,${.5 * Math.min(1, q.t / T.trailSecs)})`; ctx.lineWidth = 1.5 * dpr; for (const r of [.1, .2]) { ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), s * r * (1.6 - q.t / T.trailSecs * .6), 0, 7); ctx.stroke(); } } // echoes of loud steps
   ctx.fillStyle = '#7a0d12'; for (const b of G.blood) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * s, 0, 7); ctx.fill(); }
@@ -266,7 +266,7 @@ function draw(view) {
   if (G.layer === 'under') for (const m of waterMarks()) { // bubbles rise from both, so they read in the dark
     const col = m.ch === 'x' ? '225,245,255' : '120,210,255';
     for (let i = 0; i < 5; i++) { const k = (now * .5 + hash(m.x * 2, m.y * 2, i)) % 1; ctx.strokeStyle = `rgba(${col},${.8 * (1 - k)})`; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(sx(m.x + (hash(m.x * 2, i, 3) - .5) * .7), sy(m.y + .3 - k * .9), s * (.04 + .04 * k), 0, 7); ctx.stroke(); }
-    tag(m.x, m.y, m.ch === 'x' ? 'Way up: swim here' : 'Air pocket');
+    tag(m.x, m.y, words(m.ch === 'x' ? 'tags.wayUp' : 'tags.air'));
   }
   for (const q of G.rings) { // noise you can see: pale for sounds, red for a monster calling others
     const k = q.t / T.ringSecs; ctx.strokeStyle = `rgba(${q.call ? '255,70,60' : '190,215,255'},${ringAlpha(T, q)})`; ctx.lineWidth = ((q.call ? 2 : 1) + Math.min(1, q.loud)) * dpr;
@@ -293,7 +293,7 @@ function draw(view) {
   hud(view);
 }
 const hudUnit = view => Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / dpr / 330)) * dpr; // one HUD pixel
-const paint = createHud({ T, itemDefs, G, drawItem }), hud = (view, cx = W / 2, cy = H / 2, s = scale) => paint(ctx, W, H, hudUnit(view), view, cx, cy, s); // everything pinned to the screen (hud.js); iso.js draws it too
+const paint = createHud({ T, itemDefs, G, drawItem, words: (id, v) => words('hud.' + id, v) }), hud = (view, cx = W / 2, cy = H / 2, s = scale) => paint(ctx, W, H, hudUnit(view), view, cx, cy, s); // everything pinned to the screen (hud.js); iso.js draws it too
 // a creature portrait for the library
 function portrait(c2, def, size) {
   ctx = c2; try { drawCreature({ def, ang: 0, lit: true, x: 0, y: 0, segs: Array.from({ length: def.segments || 0 }, (_, i) => ({ x: -.3 * (i + 1), y: 0 })) }, size / 2, size / 2, size * .86); } finally { ctx = mainCtx; }

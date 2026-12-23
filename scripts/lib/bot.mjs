@@ -9,8 +9,8 @@ export { route };
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
 export function loadData(difficulty) {
-  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'difficulty', 'generator'].map(n => [n, J(n)]));
-  return prepareData(d, difficulty);
+  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'difficulty', 'generator', 'text'].map(n => [n, J(n)]));
+  d.creatureDefaults = J('creature-defaults'); return prepareData(d, difficulty);
 }
 
 export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420, dt = 1 / 30, battery = 100, trace, person, ghost } = {}) {

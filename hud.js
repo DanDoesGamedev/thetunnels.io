@@ -36,7 +36,7 @@ export function glyph(c, name, x, y, size, ...a) { c.save(); c.translate(x, y); 
 export const drained = (T, view) => (view.drain ? clamp(1 - (view.now - view.drain.at) / T.drainFlashSecs) : 0); // 1 when something has just taken torch charge, then falls to 0
 export const ringAlpha = (T, q) => { const [a, b] = T.ringAlpha, k = clamp((q.loud - T.ringMinLoud) / (1 - T.ringMinLoud)); return (a + (b - a) * k) * (1 - q.t / T.ringSecs); }; // a quiet sound is a faint ring
 
-export function createHud({ T, itemDefs, G, drawItem }) {
+export function createHud({ T, itemDefs, G, drawItem, words }) {
   // text that can be read on anything: a dark edge round the letters in place of a box
   const say = (c, t, x, y, col, u) => { c.lineJoin = 'round'; c.lineWidth = 3.5 * u; c.strokeStyle = DARK + 'd0'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
   const capW = (c, k, fs) => Math.max(fs * 1.35, c.measureText(k).width + fs * .7);
@@ -75,11 +75,11 @@ export function createHud({ T, itemDefs, G, drawItem }) {
     const low = G.battery < T.batteryWarnAt, ty = pad, cw = (tw - gap * (cells + 1)) / cells, left = G.battery / T.batteryMax * cells, robbed = drained(T, view), had = robbed ? view.drain.had / T.batteryMax * cells : 0; lit('torch', G.torchOn || robbed, low);
     trough(tx, ty, 17 * u, low || robbed); ctx.fillStyle = low ? RED : BONE; ctx.fillRect(tx + tw, ty + 5 * u, 3 * u, 7 * u); ctx.fillStyle = low ? RED : GOLD; for (let i = 0; i < cells; i++) ctx.fillRect(tx + gap + i * (cw + gap), ty + gap, cw * clamp(left - i), 13 * u);
     if (robbed) { ctx.save(); ctx.globalAlpha = Math.min(1, robbed * 1.6) * (still ? 1 : .6 + .4 * Math.sin(view.now * 28)); ctx.fillStyle = RED; for (let i = 0; i < cells; i++) { const a = clamp(left - i), b = clamp(had - i); if (b > a) ctx.fillRect(tx + gap + i * (cw + gap) + cw * a, ty + gap, cw * (b - a), 13 * u); } ctx.restore(); } // what was just taken
-    glyph(ctx, 'torch', tx - 28 * u, ty - 3 * u, 23 * u, G.torchOn && G.battery > 0); if (teach) { ctx.font = small; ctx.textAlign = 'right'; say(ctx, 'Torch', tx - 32 * u, ty + 12 * u, BONE, u); }
-    const st = G.stamina / T.staminaMax; lit('stamina', st < .98, G.tired); bar('stamina', tx, ty + 24 * u, st, G.tired ? '#e08a5a' : '#8fbf7a', G.tired, G.tired ? 'Tired' : teach && 'Stamina');
+    glyph(ctx, 'torch', tx - 28 * u, ty - 3 * u, 23 * u, G.torchOn && G.battery > 0); if (teach) { ctx.font = small; ctx.textAlign = 'right'; say(ctx, words('torch'), tx - 32 * u, ty + 12 * u, BONE, u); }
+    const st = G.stamina / T.staminaMax; lit('stamina', st < .98, G.tired); bar('stamina', tx, ty + 24 * u, st, G.tired ? '#e08a5a' : '#8fbf7a', G.tired, G.tired ? words('tired') : teach && words('stamina'));
 
     const size = 24 * u, gy = ty + 39 * u, scared = G.fear > T.fearThreshold; ctx.textAlign = 'center'; ctx.font = small;
-    for (const [name, v, bad, x, warn, title] of [['noise', G.noiseLevel, G.noiseLevel > .7, tx + 2 * u, 'Loud', 'Noise'], ['fear', G.fear, scared, tx + tw - 26 * u, 'Afraid', 'Fear']]) { lit(name, v > .06, name === 'fear' && bad); glyph(ctx, name, x, gy, size, v, bad); if (bad || teach) say(ctx, bad ? warn : title, x + size / 2, gy + size + 9 * u, bad ? '#ffb0a6' : BONE, u); }
+    for (const [name, v, bad, x, warn, title] of [['noise', G.noiseLevel, G.noiseLevel > .7, tx + 2 * u, 'loud', 'noise'], ['fear', G.fear, scared, tx + tw - 26 * u, 'afraid', 'fear']]) { lit(name, v > .06, name === 'fear' && bad); glyph(ctx, name, x, gy, size, v, bad); if (bad || teach) say(ctx, words(bad ? warn : title), x + size / 2, gy + size + 9 * u, bad ? '#ffb0a6' : BONE, u); }
     ctx.globalAlpha = 1;
 
     // your free hand. On a touch screen it is on the buttons themselves
@@ -87,7 +87,7 @@ export function createHud({ T, itemDefs, G, drawItem }) {
       const held = itemDefs[G.held], hx = pad + 16 * u, hy = H - pad - 16 * u; if (held) drawItem(ctx, held, hx, hy, 16 * u); else glyph(ctx, 'hand', hx - 12 * u, hy - 12 * u, 24 * u);
       ctx.font = `${12 * u}px ${FONT}`; ctx.textAlign = 'left'; let x = hx + 26 * u; for (const [key, what] of view.actKeys || []) { x += cap(ctx, key, x, hy + 4 * u, 12 * u, u) + 6 * u; ctx.globalAlpha = .85; say(ctx, what, x, hy + 4 * u, BONE, u); ctx.globalAlpha = 1; x += ctx.measureText(what).width + 14 * u; }
     }
-    if (G.near) { ctx.font = `${12 * u}px ${FONT}`; const tx = view.touch ? `Swap for ${G.near.def.name}` : `‹${view.dropKey}› swap for ${G.near.def.name}`; paragraph(ctx, tx, cx, cy + 24 * u, 12 * u, BONE, W, u); }
+    if (G.near) { ctx.font = `${12 * u}px ${FONT}`; const tx = words(view.touch ? 'swapTouch' : 'swapKey', { key: view.dropKey, item: G.near.def.name }); paragraph(ctx, tx, cx, cy + 24 * u, 12 * u, BONE, W, u); }
 
     // what you think, over your head
     ctx.font = `italic ${13 * u}px ${FONT}`; ctx.textAlign = 'center'; view.chat.slice(-2).forEach((c, i, l) => { const w = ctx.measureText(c.t).width / 2 + pad; ctx.globalAlpha = clamp((T.chatSecs - c.age) / 1.5) * (i < l.length - 1 ? .5 : 1); say(ctx, c.t, clamp(cx, w, W - w), cy - s * .78 - (l.length - 1 - i) * 18 * u, '#ffd7a8', u); });

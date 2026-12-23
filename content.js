@@ -1,5 +1,11 @@
 // Turns the raw data/*.json rows into what the rules use. Shared by the browser and the test bot.
 
+export const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m); // "{name} drained you" + { name } -> words
+export function talker(data) { // t('think.air') -> the words in data/text.json. A list there means: pick one at random
+  return (id, v) => { const q = id.split('.').reduce((o, k) => o?.[k], data.text); if (q === undefined) { console.error(`text.json has no "${id}"`); return id; } return fill(Array.isArray(q) ? q[Math.floor(Math.random() * q.length)] : q, v); };
+}
+export const fullCreature = (c, data) => ({ ...data.creatureDefaults, ...c, text: { ...data.creatureDefaults.text, ...c.text } }); // what a monster does not set comes from data/creature-defaults.json
+
 export function traitConflicts(traits, table) { // pairs that cannot live in one body
   const out = [];
   for (const a of traits) {
@@ -16,8 +22,8 @@ const blend = (a, b) => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.slice(i,
 export function combine(a, b, table, extra = {}) {
   const traits = [...new Set([...a.traits, ...b.traits])];
   if (traitConflicts(traits, table).length) return null;
-  return { ...b, ...a, id: extra.id ?? a.id + b.id, name: `${b.name}-${a.name}`, color: blend(a.color, b.color), aura: b.color, speed: Math.round((a.speed + b.speed) * 5) / 10,
-    rule: traits.map(t => table[t].text).join(' '), lore: `Part ${a.name}, part ${b.name}.`, touch: a.touch === 'kill' || b.touch === 'kill' ? 'kill' : 'drain', eats: a.eats !== false || b.eats !== false, wakes: a.wakes !== false && b.wakes !== false,
+  return { ...b, ...a, id: extra.id ?? a.id + b.id, color: blend(a.color, b.color), aura: b.color, speed: Math.round((a.speed + b.speed) * 5) / 10,
+    rule: traits.map(t => table[t].text).join(' '), touch: a.touch === 'kill' || b.touch === 'kill' ? 'kill' : 'drain', eats: a.eats !== false || b.eats !== false, wakes: a.wakes !== false && b.wakes !== false,
     call: Math.max(a.call || 0, b.call || 0), ...extra, traits, parts: [a.id, b.id] };
 }
 
@@ -29,7 +35,7 @@ export function applyDifficulty(data, id) {
 }
 
 export function prepareData(raw, difficulty) {
-  const data = { ...raw, T: { ...raw.tunables } }, base = Object.fromEntries(raw.creatures.map(c => [c.id, c]));
+  const data = { ...raw, T: { ...raw.tunables } }; data.t = talker(data); const base = Object.fromEntries(raw.creatures.map(c => [c.id, c]));
   data.creatures = raw.creatures.map(c => {
     if (!c.mix) return c;
     const made = combine(base[c.mix[0]], base[c.mix[1]], raw.traits, c); if (!made) throw new Error(`creatures.json: ${c.name} mixes traits that conflict`);

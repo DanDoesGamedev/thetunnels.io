@@ -71,53 +71,53 @@
 </head>
 <body>
   <canvas id="game"></canvas>
-  <button id="btnTorch" aria-label="Toggle torch"><canvas width="72" height="72"></canvas><span>Torch</span></button>
-  <button id="btnSprint" aria-label="Sprint (hold)"><canvas width="72" height="72"></canvas><span>Run</span></button>
-  <button id="btnAct" aria-label="Use item, or shove with an empty hand"><canvas width="72" height="72"></canvas><span>Shove</span></button>
-  <button id="btnDrop" class="off" aria-label="Drop or swap item"><canvas width="72" height="72"></canvas><span>Drop</span></button>
+  <button id="btnTorch" data-spoken="spoken.torch"><canvas width="72" height="72"></canvas><span></span></button>
+  <button id="btnSprint" data-spoken="spoken.sprint"><canvas width="72" height="72"></canvas><span></span></button>
+  <button id="btnAct" data-spoken="spoken.act"><canvas width="72" height="72"></canvas><span></span></button>
+  <button id="btnDrop" class="off" data-spoken="spoken.drop"><canvas width="72" height="72"></canvas><span></span></button>
   <div id="overlay">
-    <h1 id="ovTitle">THE TUNNELS</h1>
+    <h1 id="ovTitle"></h1>
     <p id="ovSub"></p>
     <dl id="stats" hidden></dl>
-    <button id="btnShare" class="sec" hidden>Share</button>
-    <button id="btnContinue" hidden>Continue</button>
+    <button id="btnShare" class="sec" hidden data-t="share.button"></button>
+    <button id="btnContinue" hidden></button>
     <button id="btnPlay" disabled>Loading…</button>
-    <div id="difficulty"><div class="tabs" id="diffButtons" role="group" aria-label="Difficulty"></div><small id="diffBlurb"></small></div>
-    <button id="btnEndless" class="sec">Endless</button>
-    <button id="btnTitle" class="sec" hidden>Return to title</button>
-    <div id="more"><button id="btnHelp" class="sec">How to play</button><button id="btnLibrary" class="sec">Library</button><button id="btnSettings" class="sec">Settings</button></div>
+    <div id="difficulty"><div class="tabs" id="diffButtons" role="group" data-spoken="menu.difficulty"></div><small id="diffBlurb"></small></div>
+    <button id="btnEndless" class="sec" hidden></button>
+    <button id="btnTitle" class="sec" hidden data-t="menu.toTitle"></button>
+    <div id="more"><button id="btnHelp" class="sec" data-t="menu.help"></button><button id="btnLibrary" class="sec" data-t="menu.library"></button><button id="btnSettings" class="sec" data-t="menu.settings"></button></div>
     <a class="ddgd-quit" href="/">Quit game</a>
     <small id="audioCredit" style="opacity:.55"></small>
     <div id="library" hidden>
-      <div class="tabs"><button id="tabMon" class="sec on">Monsters</button><button id="tabEnv" class="sec">Environment</button></div>
+      <div class="tabs"><button id="tabMon" class="sec on" data-t="library.monsters"></button><button id="tabEnv" class="sec" data-t="library.environment"></button></div>
       <div id="libList"></div>
-      <button id="btnLibBack" class="sec">Back</button>
+      <button id="btnLibBack" class="sec" data-t="menu.back"></button>
     </div>
     <div id="settings" hidden>
-      <label>Master <input type="range" min="0" max="1" step="0.05" data-k="master"></label>
-      <label class="chk"><input type="checkbox" data-k="mute"> Mute all</label>
-      <h2>Sounds</h2>
+      <label><span data-t="settings.master"></span> <input type="range" min="0" max="1" step="0.05" data-k="master"></label>
+      <label class="chk"><input type="checkbox" data-k="mute"> <span data-t="settings.mute"></span></label>
+      <h2 data-t="settings.sounds"></h2>
       <div id="sounds"></div>
-      <h2>Ambience</h2>
+      <h2 data-t="settings.ambience"></h2>
       <div id="ambience"></div>
-      <h2>Screen</h2>
-      <label>Brightness <input type="range" min="0" max="1" step="0.1" data-o="brightness"></label>
-      <label>Text and meter size <input type="range" min="1" max="1.6" step="0.1" data-o="hud"></label>
-      <label class="chk"><input type="checkbox" data-o="shake"> Shake when hit</label>
-      <label class="chk"><input type="checkbox" data-o="calm"> Reduce flashing</label>
-      <label class="chk"><input type="checkbox" data-o="captions"> Caption the sounds of monsters</label>
-      <h2>Game</h2>
-      <label class="chk"><input type="checkbox" data-o="hints"> Show hints</label>
-      <h2>Controls</h2>
-      <label class="chk touchonly"><input type="checkbox" data-o="touchAim"> Right thumb aims the torch</label>
+      <h2 data-t="settings.screen"></h2>
+      <label><span data-t="settings.brightness"></span> <input type="range" min="0" max="1" step="0.1" data-o="brightness"></label>
+      <label><span data-t="settings.size"></span> <input type="range" min="1" max="1.6" step="0.1" data-o="hud"></label>
+      <label class="chk"><input type="checkbox" data-o="shake"> <span data-t="settings.shake"></span></label>
+      <label class="chk"><input type="checkbox" data-o="calm"> <span data-t="settings.calm"></span></label>
+      <label class="chk"><input type="checkbox" data-o="captions"> <span data-t="settings.captions"></span></label>
+      <h2 data-t="settings.game"></h2>
+      <label class="chk"><input type="checkbox" data-o="hints"> <span data-t="settings.hints"></span></label>
+      <h2 data-t="settings.controls"></h2>
+      <label class="chk touchonly"><input type="checkbox" data-o="touchAim"> <span data-t="settings.touchAim"></span></label>
       <div id="keys"></div>
-      <button id="btnResetKeys" class="sec">Reset controls</button>
-      <button id="btnBack" class="sec">Back</button>
+      <button id="btnResetKeys" class="sec" data-t="settings.resetKeys"></button>
+      <button id="btnBack" class="sec" data-t="menu.back"></button>
     </div>
     <div id="help" hidden>
-      <h2>How to play</h2>
+      <h2 data-t="menu.help"></h2>
       <div id="helpList"></div>
-      <button id="btnHelpBack" class="sec">Back</button>
+      <button id="btnHelpBack" class="sec" data-t="menu.back"></button>
     </div>
   </div>
   <script type="module" src="game.js"></script>

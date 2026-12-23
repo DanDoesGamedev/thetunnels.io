@@ -43,7 +43,8 @@ flowchart LR
 | File | One row is |
 |---|---|
 | `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `hints`, `solve` (for the bot) |
-| `creatures.json`, `traits.json` | a monster; which traits conflict |
+| `creatures.json`, `creature-defaults.json`, `traits.json` | a monster; stats it does not set itself; which traits conflict |
+| `text.json` | every word on screen that does not belong to a level, monster, item or page |
 | `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates |
 | `floors.json`, `hazards.json`, `props.json` | tile types |
 | `diary.json`, `help.json` | a page; a How to play card |

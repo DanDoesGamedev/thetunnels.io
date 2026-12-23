@@ -1,0 +1,78 @@
+{
+ "think": {
+  "patchedUp": "You patch yourself up.",
+  "dive": "Taking a deep breath...",
+  "surface": "Gasp! Air!",
+  "tooTired": "Too tired to push...",
+  "heavy": "It won't budge!",
+  "braced": "It's braced!",
+  "noThrow": "Can't throw down here.",
+  "tonic": "Slow breaths. I can do this.",
+  "notHurt": "I'm not hurt. Better keep it.",
+  "bandaged": "That stops the bleeding.",
+  "saveAir": "Better save it for the water.",
+  "air": "Air!",
+  "needsDoor": "This needs a door.",
+  "notNow": "Not now.",
+  "torchLow": "The torch is dying...",
+  "torchDead": "The torch is dead.",
+  "unknown": "Something's there...",
+  "calledOne": "Something answered it...",
+  "calledMany": "It called the others..."
+ },
+ "tell": {
+  "swapped": { "text": "{item}: {rule}", "secs": 5 },
+  "grabbed": { "text": "{Item}. {rule}", "secs": 5 },
+  "battery": { "text": "Battery +{n}", "secs": 2 },
+  "unlocked": { "text": "The lock gives way.", "secs": 3 },
+  "locked": { "text": "Locked. The key must be somewhere near.", "secs": 3 },
+  "snap": { "text": "*SNAP*", "secs": 1 }
+ },
+ "death": {
+  "drowned": "You drowned. Bubbles rise where there is air.",
+  "gaveUp": "You sat down in the dark and gave up."
+ },
+ "endless": {
+  "depth": "Depth {n}: {name}",
+  "place": "The {first} {second}",
+  "mixes": "Something is wrong here. {list}",
+  "mixName": "{b}-{a}",
+  "mixLore": "Part {a}, part {b}."
+ },
+ "hud": {
+  "torch": "Torch", "stamina": "Stamina", "tired": "Tired", "noise": "Noise", "loud": "Loud", "fear": "Fear", "afraid": "Afraid",
+  "swapKey": "‹{key}› swap for {item}", "swapTouch": "Swap for {item}"
+ },
+ "hand": { "shove": "Shove", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch", "run": "Run" },
+ "tags": { "battery": "Battery", "diary": "Diary page", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket" },
+ "screens": {
+  "title": { "head": "THE TUNNELS", "sub": "Your torch is dying. Every creature has a rule. Learn it.", "button": "Play" },
+  "pause": { "head": "Paused", "sub": "", "button": "Resume" },
+  "dead": { "head": "You were taken", "sub": "", "button": "Try again" },
+  "win": { "head": "You made it out", "sub": "Daylight. You had forgotten the colour of it.", "button": "Play again" },
+  "deep": { "head": "You reached depth {n}", "sub": "", "button": "New run" }
+ },
+ "menu": {
+  "newGame": "New game", "continue": "Continue: {n}. {name}", "onDifficulty": " ({name})",
+  "endless": "Endless", "endlessBest": "Endless (best: depth {n})", "endlessLocked": "Endless: finish the story first",
+  "toTitle": "Return to title", "back": "Back", "help": "How to play", "library": "Library", "settings": "Settings",
+  "pauseSettings": "Sound, screen and controls", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
+ },
+ "stats": { "time": "Time ({difficulty})", "bestDepth": "Best depth", "depth": "Depth", "pages": "Pages", "deaths": "Deaths", "hits": "Hits taken", "used": "Items used", "torch": "Torch left" },
+ "share": {
+  "button": "Share", "copied": "Copied to clipboard", "failed": "Could not share here", "title": "The Tunnels",
+  "win": "I made it out of The Tunnels in {time} on {difficulty}. Pages {pages}/{of}, deaths {deaths}, hits taken {hits}.",
+  "deep": "I reached depth {n} in The Tunnels (Endless, {difficulty}) before something found me."
+ },
+ "library": {
+  "monsters": "Monsters", "environment": "Environment", "progress": "Fully studied: {n}/{of}. Meet a monster, then find its diary page.",
+  "unstudied": "{name} (unstudied)", "unknown": "???", "needsPage": "You have seen it. Find the diary page that explains it.", "unseen": "Not yet encountered.", "unfound": "Not yet discovered."
+ },
+ "settings": {
+  "master": "Master", "mute": "Mute all", "sounds": "Sounds", "ambience": "Ambience", "volume": "{name} volume",
+  "screen": "Screen", "brightness": "Brightness", "size": "Text and meter size", "shake": "Shake when hit", "calm": "Reduce flashing", "captions": "Caption the sounds of monsters",
+  "game": "Game", "hints": "Show hints", "controls": "Controls", "touchAim": "Right thumb aims the torch", "resetKeys": "Reset controls", "pressKey": "Press a key…", "noKey": "Not set"
+ },
+ "controls": { "up": "Move up", "down": "Move down", "left": "Move left", "right": "Move right", "torch": "Torch", "sprint": "Sprint", "act": "Use item / shove", "drop": "Drop / swap", "pause": "Pause" },
+ "spoken": { "torch": "Toggle torch", "sprint": "Sprint (hold)", "act": "Use item, or shove with an empty hand", "drop": "Drop or swap item" }
+}

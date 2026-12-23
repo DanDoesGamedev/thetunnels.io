@@ -229,11 +229,11 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     }
     for (const [x, y] of scene.water) if (Math.random() < dt * .35 && Math.hypot(x - cam.x, y - cam.y) < 9) bubble(x + rnd(-.4, .4), y + rnd(-.4, .4), .02, { vz: .02, life: .7, grow: .1, need: .9 });
     for (const c of G.creatures) { // what clings to them
-      const D = c.def, d = Math.hypot(c.x - p.x, c.y - p.y); if (d > 9) continue; const S = sheets[spriteOf(D)], smoky = D.shape === 'gloom' ? 26 : D.shape === 'shade' ? 15 : 0, aura = D.aura && W3.hex(D.aura);
-      if (Math.random() < dt * smoky) spawn({ x: c.x + rnd(-.35, .35), y: c.y + rnd(-.35, .35), z: rnd(.05, 1.1), vx: rnd(-.12, .12), vy: rnd(-.12, .12), vz: rnd(.08, .4), size: .3, grow: .45, life: rnd(.8, 1.5), c: [.012, .008, .02], a: .4, need: 0 });
+      const D = c.def, d = Math.hypot(c.x - p.x, c.y - p.y); if (d > 9) continue; const S = sheets[spriteOf(D)], aura = D.aura && W3.hex(D.aura);
+      if (Math.random() < dt * D.smoke) spawn({ x: c.x + rnd(-.35, .35), y: c.y + rnd(-.35, .35), z: rnd(.05, 1.1), vx: rnd(-.12, .12), vy: rnd(-.12, .12), vz: rnd(.08, .4), size: .3, grow: .45, life: rnd(.8, 1.5), c: [.012, .008, .02], a: .4, need: 0 });
       if (aura && Math.random() < dt * 20) { const dark = aura[0] + aura[1] + aura[2] < 1.4; spawn({ x: c.x + rnd(-.3, .3), y: c.y + rnd(-.3, .3), z: rnd(.2, 1.3), vz: rnd(.1, .4), size: dark ? .3 : .05, grow: dark ? .4 : 0, life: 1.1, c: dark ? [.015, .01, .025] : aura, a: dark ? .4 : .6, need: 0, add: !dark }); }
       if (S?.flame && Math.random() < dt * 40) spawn({ x: c.x + rnd(-.03, .03), y: c.y + rnd(-.03, .03), z: S.flame[2] - .06, vz: rnd(.3, .7), size: rnd(.1, .18), grow: -.18, life: rnd(.25, .5), c: [.35, .72, 1], a: .5, need: 0, add: true });
-      if (D.drain && G.torchOn && G.battery > 0 && d < D.range && Math.random() < dt * 45) { const t = .7, z = S?.flame?.[2] ?? .8; spawn({ x: p.x + Math.cos(G.face) * .5, y: p.y + Math.sin(G.face) * .5, z: 1, vx: (c.x - p.x - Math.cos(G.face) * .5) / t, vy: (c.y - p.y - Math.sin(G.face) * .5) / t, vz: (z - 1) / t, size: .055, life: t, c: [1, .85, .5], a: .8, need: 0, add: true }); } // you can see it drink the torch
+      if (D.traits.includes('drainsTorch') && G.torchOn && G.battery > 0 && d < D.range && Math.random() < dt * 45) { const t = .7, z = S?.flame?.[2] ?? .8; spawn({ x: p.x + Math.cos(G.face) * .5, y: p.y + Math.sin(G.face) * .5, z: 1, vx: (c.x - p.x - Math.cos(G.face) * .5) / t, vy: (c.y - p.y - Math.sin(G.face) * .5) / t, vz: (z - 1) / t, size: .055, life: t, c: [1, .85, .5], a: .8, need: 0, add: true }); } // you can see it drink the torch
       if (c.stun > 0 && Math.random() < dt * 14) spawn({ x: c.x + rnd(-.2, .2), y: c.y + rnd(-.2, .2), z: rnd(1, 1.5), vz: .3, size: .05, life: .5, c: [1, .95, .8], a: .6, need: 0, add: true });
     }
     for (const L of scene.lights) if (L.fire && Math.random() < dt * 34) spawn({ x: L.x + rnd(-.04, .04), y: L.y + rnd(-.04, .04), z: L.z - .12, vz: rnd(.35, .8), size: rnd(.14, .24), grow: -.2, life: rnd(.25, .5), c: [1, .5, .14], a: .55, need: 0, add: true });
@@ -256,7 +256,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     else if (A.fly) { anim = 'fly'; f = Math.floor((now + s.seed) * A.fly.fps * (c.stun > 0 ? .3 : 1)) % A.fly.frames; }
     else if (c.feed && A.lunge) { anim = 'lunge'; f = Math.floor((now * 1.7 + s.seed) % 1 * A.lunge.frames); } // tearing at what it found
     else if (s.moving > .3) f = Math.floor(s.step / (A.walk.stride || 1.5) * A.walk.frames) % A.walk.frames;
-    else if (c.def.shape === 'weeper') { anim = 'freeze'; const tick = Math.floor(now * 9 + s.seed), h = hash(tick, 5); f = c.lit && h > .8 ? 1 + Math.floor(hash(tick, 9) * 5) : 0; } // held by the light, twitching
+    else if (A.freeze && c.def.traits.includes('freezeWhenLit')) { anim = 'freeze'; const tick = Math.floor(now * 9 + s.seed), h = hash(tick, 5); f = c.lit && h > .8 ? 1 + Math.floor(hash(tick, 9) * (A.freeze.frames - 1)) : 0; } // held by the light, twitching
     else { anim = still; f = Math.floor((now + s.seed) * A[still].fps) % A[still].frames; }
     return { c, s, sheet: S, anim, f };
   }
@@ -353,8 +353,8 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   function overlay(cast) { // labels, noise rings and eyes, on the 2D canvas
     const p = G.p, s = tilePx(), unit = base.hudUnit(view), dpr = devicePixelRatio || 1; ctx.clearRect(0, 0, base.W, base.H); ctx.textAlign = 'center';
     const tag = (x, y, text) => { if (Math.hypot(x - p.x, y - p.y) > 2.4) return; const [X, Y] = toScreen(x, y, .55); ctx.font = `${11 * unit}px system-ui`; ctx.lineJoin = 'round'; ctx.lineWidth = 3 * unit; ctx.strokeStyle = '#05070cd0'; ctx.strokeText(text, X, Y); ctx.fillStyle = '#f5e9c0'; ctx.fillText(text, X, Y); }, ring = (x, y, r, col, w) => { const [X, Y] = toScreen(x, y); ctx.strokeStyle = col; ctx.lineWidth = w * dpr; ctx.beginPath(); ctx.ellipse(X, Y, r * s, r * s * SE, 0, 0, TAU); ctx.stroke(); };
-    for (const it of G.items) if (it !== G.near) tag(it.x, it.y, it.kind === 'battery' ? 'Battery' : it.kind === 'diary' ? 'Diary page' : it.def.name[0].toUpperCase() + it.def.name.slice(1));
-    for (const L of scene.lights) { if (L.up) tag(L.x, L.y, 'Way up: swim here'); else if (L.air) tag(L.x, L.y, 'Air pocket'); else if (L.fire) tag(L.x, L.y, 'Wall torch');
+    for (const it of G.items) if (it !== G.near) tag(it.x, it.y, it.kind !== 'item' ? data.t('tags.' + it.kind) : it.def.name[0].toUpperCase() + it.def.name.slice(1));
+    for (const L of scene.lights) { if (L.up) tag(L.x, L.y, data.t('tags.wayUp')); else if (L.air) tag(L.x, L.y, data.t('tags.air')); else if (L.fire) tag(L.x, L.y, data.t('tags.wallTorch'));
       else if (L.day && G.state === 'play' && Math.hypot(L.x - p.x, L.y - p.y) < F.exitTagTiles && sim.hasLOS(p.x, p.y, L.x, L.y)) { const [X, Y] = toScreen(L.x, L.y, 2.1), k = calm() ? 0 : Math.sin(now * 3) * 4 * unit, w = 9 * unit; ctx.font = `bold ${14 * unit}px system-ui`; ctx.lineWidth = 4 * unit; ctx.strokeStyle = '#05070ccc'; ctx.strokeText(data.props.exit.tag, X, Y); ctx.fillStyle = '#eaf6ff'; ctx.fillText(data.props.exit.tag, X, Y); ctx.beginPath(); ctx.moveTo(X - w, Y + 10 * unit + k); ctx.lineTo(X + w, Y + 10 * unit + k); ctx.lineTo(X, Y + 21 * unit + k); ctx.closePath(); ctx.fill(); } }
     if (G.grab) { const o = G.grab, a = o.def.w / 2, b = o.def.h / 2; ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(...toScreen(o.x + a * i, o.y + b * j)); ctx.closePath(); ctx.stroke(); }
     for (const q of G.trail) ring(q.x, q.y, .16 * (1.6 - q.t / T.trailSecs * .6), `rgba(170,205,255,${.4 * Math.min(1, q.t / T.trailSecs)})`, 1.5);
