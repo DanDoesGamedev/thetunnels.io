@@ -6,27 +6,6 @@
   "version": "2.0",
   "order": 100,
   "shots": {
-    "steps": [
-      {
-        "click": "#btnPlay"
-      },
-      {
-        "wait": 1500
-      }
-    ],
-    "count": 3,
-    "every": 2000,
-    "between": [
-      {
-        "down": "KeyD"
-      },
-      {
-        "wait": 900
-      },
-      {
-        "up": "KeyD"
-      }
-    ],
-    "clip": "canvas"
+    "files": ["assets/shots/1.jpg", "assets/shots/2.jpg", "assets/shots/3.jpg"]
   }
 }
