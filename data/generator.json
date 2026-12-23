@@ -13,7 +13,8 @@
     "L": { "from": 5, "weight": 2, "room": "water", "water": true, "max": 1, "help": "a" },
     "T": { "from": 6, "weight": 2, "timed": true, "max": 1, "help": "t" }
   },
-  "mixes": { "from": 6, "chance": 0.6, "max": 2 },
+  "mixes": { "from": 6, "chance": 0.6, "max": 1 },
+  "kinds": { "base": 1.7, "perDepth": 0.3, "max": 5 },
   "rooms": { "base": 5, "perDepth": 0.6, "max": 14 },
   "count": { "base": 1.5, "perDepth": 0.8, "maxPerRoom": 1.1 },
   "loopChance": 0.35,

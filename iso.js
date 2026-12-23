@@ -2,6 +2,7 @@
 // The cave and everything in it come from iso-world.js and are lit in WebGL; people and monsters are sprite sheets rendered by
 // scripts/art/render-sprites.py, with normals so the torch can light them. HUD and labels are drawn by the 2D canvas on top.
 // Map x runs down-right on screen, map y runs down-left. z is up. One unit is one tile.
+import { ringAlpha } from './hud.js';
 import * as W3 from './iso-world.js';
 const { Q2, TAU, clamp, mod, smooth, hash } = W3;
 
@@ -357,7 +358,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
       else if (L.day && G.state === 'play' && Math.hypot(L.x - p.x, L.y - p.y) < F.exitTagTiles && sim.hasLOS(p.x, p.y, L.x, L.y)) { const [X, Y] = toScreen(L.x, L.y, 2.1), k = calm() ? 0 : Math.sin(now * 3) * 4 * unit, w = 9 * unit; ctx.font = `bold ${14 * unit}px system-ui`; ctx.lineWidth = 4 * unit; ctx.strokeStyle = '#05070ccc'; ctx.strokeText(data.props.exit.tag, X, Y); ctx.fillStyle = '#eaf6ff'; ctx.fillText(data.props.exit.tag, X, Y); ctx.beginPath(); ctx.moveTo(X - w, Y + 10 * unit + k); ctx.lineTo(X + w, Y + 10 * unit + k); ctx.lineTo(X, Y + 21 * unit + k); ctx.closePath(); ctx.fill(); } }
     if (G.grab) { const o = G.grab, a = o.def.w / 2, b = o.def.h / 2; ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(...toScreen(o.x + a * i, o.y + b * j)); ctx.closePath(); ctx.stroke(); }
     for (const q of G.trail) ring(q.x, q.y, .16 * (1.6 - q.t / T.trailSecs * .6), `rgba(170,205,255,${.4 * Math.min(1, q.t / T.trailSecs)})`, 1.5);
-    for (const q of G.rings) { const k = q.t / T.ringSecs; ring(q.x, q.y, q.r * Math.sqrt(k), q.call ? `rgba(255,70,60,${.5 * (1 - k)})` : `rgba(190,215,255,${.3 * (1 - k)})`, q.call ? 3 : 1.5); }
+    for (const q of G.rings) { const k = q.t / T.ringSecs; ring(q.x, q.y, q.r * Math.sqrt(k), `rgba(${q.call ? '255,70,60' : '190,215,255'},${ringAlpha(T, q)})`, (q.call ? 2 : 1) + clamp(q.loud, 0, 1)); }
     for (const { c, s: w, sheet } of cast) {
       const d = Math.hypot(c.x - p.x, c.y - p.y); if (c.woke > 0 && d < T.eyeRange * 1.6) { const [X, Y] = toScreen(c.x, c.y, 1.9); ctx.font = `bold ${s * .4}px system-ui`; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', X, Y); }
       if (c.lit || d > T.eyeRange || (now * .37 + c.def.speed * 7 + w.seed) % 1 > .96) continue; // eyes in the dark, and they blink

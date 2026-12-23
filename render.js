@@ -1,6 +1,6 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
-import { createHud, glyph } from './hud.js';
+import { createHud, glyph, ringAlpha } from './hud.js';
 export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates }, sim) {
 const G = sim.G, mainCtx = canvas.getContext('2d'), fog = document.createElement('canvas'), fctx = fog.getContext('2d');
 let ctx = mainCtx, W = 0, H = 0, scale = 1, dpr = 1, now = 0;
@@ -152,33 +152,27 @@ const OBJECTS = {
 };
 function drawPlayer(view, x, y, s) {
   const ph = view.breathPhase, inf = T.breath.inhaleFrac, br = ph < inf ? Math.sin(ph / inf * Math.PI / 2) : Math.cos((ph - inf) / (1 - inf) * Math.PI / 2);
-  const hurt = G.hp < T.healthMax, limp = hurt && G.lost === 'leg', walking = G.noise > .1, gait = Math.sin(now * (limp ? 6 : 10) * (G.sprinting ? 1.4 : 1)), swing = walking ? gait * s * .13 : 0, skin = '#d8d2c4', blood = '#9b1118';
+  const hurt = G.hp < T.healthMax, walking = G.noise > .1, gait = Math.sin(now * 10 * (G.sprinting ? 1.4 : 1)), swing = walking ? gait * s * .13 : 0, skin = '#d8d2c4', blood = '#9b1118';
   const blob = (bx, by, rx, ry, col, rot = 0) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, rot, 0, 7); ctx.fill(); };
-  ctx.save(); ctx.translate(x, y - (walking ? Math.abs(gait) * s * (limp ? .06 : .03) : 0)); ctx.rotate(G.face + (limp && walking ? gait * .16 : 0)); // a limp rolls the whole body
+  ctx.save(); ctx.translate(x, y - (walking ? Math.abs(gait) * s * .03 : 0)); ctx.rotate(G.face);
   if (G.graceT > 0 && (view.opts.calm || Math.floor(now * 14) % 2)) ctx.globalAlpha = .5;
   blob(swing, s * .11, s * .13, s * .07, '#6b675e');
-  if (limp) { blob(-s * .28, -s * .15, s * .15, s * .065, '#6b675e', .45); blob(-s * .19, -s * .1, s * .07, s * .06, blood); } // the ruined leg drags behind
-  else blob(-swing, -s * .11, s * .13, s * .07, '#6b675e');
+  blob(-swing, -s * .11, s * .13, s * .07, '#6b675e');
   blob(0, 0, s * (.2 + br * view.breathAmp * .8), s * (.26 + br * view.breathAmp), skin);
   if (hurt && G.lost === 'chunk') { // a bite out of the back
     blob(-s * .13, s * .1, s * .12, s * .1, '#3a0508'); ctx.strokeStyle = blood; ctx.lineWidth = s * .035; ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * 4.4 - .9, r = s * (i % 2 ? .1 : .15); ctx.lineTo(-s * .13 + Math.cos(a) * r, s * .1 + Math.sin(a) * r * .85); } ctx.stroke(); }
-  if (hurt && G.lost === 'arm') { blob(0, s * .23, s * .07, s * .06, blood); ctx.fillStyle = '#efe6d2'; ctx.fillRect(-s * .015, s * .2, s * .03, s * .08); }
   else blob(s * .05, s * .24, s * .1, s * .06, skin);
   blob(s * .05, -s * .24, s * .1, s * .06, skin);
   if (hurt && !G.lost) blob(-s * .04, -s * .02, s * .1, s * .08, blood);
-  if (G.bandaged && !hurt) { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = s * .06; ctx.beginPath(); const by = G.bandaged === 'arm' ? s * .2 : -s * .02; ctx.moveTo(-s * .14, by - s * .06); ctx.lineTo(s * .08, by + s * .04); ctx.moveTo(-s * .12, by + s * .05); ctx.lineTo(s * .08, by - s * .05); ctx.stroke(); }
+  if (G.bandaged && !hurt) { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = s * .06; ctx.beginPath(); const by = -s * .02; ctx.moveTo(-s * .14, by - s * .06); ctx.lineTo(s * .08, by + s * .04); ctx.moveTo(-s * .12, by + s * .05); ctx.lineTo(s * .08, by - s * .05); ctx.stroke(); }
   blob(s * .04, 0, s * .12, s * .12, '#e9c9a0'); blob(s * .0, 0, s * .1, s * .115, '#4a3a2c');
-  ctx.fillStyle = '#f5c542'; ctx.fillRect(s * .16, hurt && G.lost === 'arm' ? -s * .02 : s * .1, s * .22, s * .07); // torch in hand (held close when an arm is gone)
+  ctx.fillStyle = '#f5c542'; ctx.fillRect(s * .16, s * .1, s * .22, s * .07); // torch in hand
   if (G.shoveT > 0) { const k = Math.sin(G.shoveT / .25 * Math.PI); blob(s * (.2 + .25 * k), -s * .14, s * .1, s * .06, '#e9c9a0'); blob(s * (.2 + .25 * k), s * .02, s * .1, s * .06, '#e9c9a0'); }
   if (G.held) drawItem(ctx, itemDefs[G.held], s * .26, -s * .18, s * .14);
   ctx.restore();
 }
-function drawLimb(kind, s) {
-  ctx.fillStyle = '#d8c3a0';
-  if (kind === 'arm') { ctx.fillRect(-s * .18, -s * .04, s * .3, s * .08); ctx.beginPath(); ctx.arc(s * .15, 0, s * .06, 0, 7); ctx.fill(); }
-  else if (kind === 'leg') { ctx.fillRect(-s * .05, -s * .2, s * .1, s * .36); ctx.fillStyle = '#6b675e'; ctx.fillRect(-s * .05, s * .12, s * .18, s * .09); }
-  else { ctx.beginPath(); ctx.ellipse(0, 0, s * .12, s * .09, .4, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.arc(kind === 'arm' ? -s * .18 : 0, kind === 'leg' ? -s * .2 : 0, s * .06, 0, 7); ctx.fill();
+function drawChunk(s) { // what was torn out of you
+  ctx.fillStyle = '#d8c3a0'; ctx.beginPath(); ctx.ellipse(0, 0, s * .12, s * .09, .4, 0, 7); ctx.fill(); ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.arc(0, 0, s * .06, 0, 7); ctx.fill();
 }
 function draw(view) {
   now = view.now;
@@ -210,7 +204,7 @@ function draw(view) {
   }
   for (const q of G.remains) { ctx.save(); ctx.translate(sx(q.x), sy(q.y)); const k = Math.max(.25, q.left / T.devourSecs); ctx.scale(k, k);
     ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .18, .4, 0, 7); ctx.fill();
-    if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawLimb(q.kind, s);
+    if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawChunk(s);
     ctx.restore(); }
   for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || OBJECTS.crate)(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
   for (const f of G.flares) { const fl = 1 + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
@@ -219,7 +213,7 @@ function draw(view) {
   drawPlayer(view, sx(G.p.x), sy(G.p.y), s);
 
   for (const g of view.gibs) { // the lost part flies off, spinning, and lands where the eaters will find it
-    ctx.save(); ctx.translate(sx(g.x), sy(g.y) - s * 1.1 * Math.sin(g.t * Math.PI)); ctx.rotate(g.t * 9); if (g.kind) drawLimb(g.kind, s); else { ctx.fillStyle = '#a3131b'; ctx.beginPath(); ctx.arc(0, 0, s * g.r, 0, 7); ctx.fill(); } ctx.restore();
+    ctx.save(); ctx.translate(sx(g.x), sy(g.y) - s * 1.1 * Math.sin(g.t * Math.PI)); ctx.rotate(g.t * 9); if (g.kind) drawChunk(s); else { ctx.fillStyle = '#a3131b'; ctx.beginPath(); ctx.arc(0, 0, s * g.r, 0, 7); ctx.fill(); } ctx.restore();
   }
   // fog: darken everything, then cut out ambient glow + raycast torch cone
   fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
@@ -275,7 +269,7 @@ function draw(view) {
     tag(m.x, m.y, m.ch === 'x' ? 'Way up: swim here' : 'Air pocket');
   }
   for (const q of G.rings) { // noise you can see: pale for sounds, red for a monster calling others
-    const k = q.t / T.ringSecs; ctx.strokeStyle = q.call ? `rgba(255,70,60,${.75 * (1 - k)})` : `rgba(190,215,255,${.35 * (1 - k)})`; ctx.lineWidth = (q.call ? 3 : 1.5) * dpr;
+    const k = q.t / T.ringSecs; ctx.strokeStyle = `rgba(${q.call ? '255,70,60' : '190,215,255'},${ringAlpha(T, q)})`; ctx.lineWidth = ((q.call ? 2 : 1) + Math.min(1, q.loud)) * dpr;
     ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * s * Math.sqrt(k), 0, 7); ctx.stroke();
   }
   for (const c of G.creatures) if (c.woke > 0 && Math.hypot(c.x - G.p.x, c.y - G.p.y) < T.eyeRange * 1.6) { ctx.font = `bold ${s * .5}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', sx(c.x), sy(c.y) - s * .45); }
@@ -308,7 +302,7 @@ function helpIcon(c, id, n) { // simple pictures for the how-to-play cards
   c.fillStyle = '#14161c'; c.fillRect(0, 0, n, n); c.save(); c.translate(n / 2, n / 2); c.scale(n / 128, n / 128); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#e6ecff'; c.fillStyle = '#e6ecff';
   const P = (...pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); };
   if (id === 'exit') { const g = c.createLinearGradient(0, -56, 0, 40); g.addColorStop(0, '#cfeeff'); g.addColorStop(1, '#9fdcff00'); c.fillStyle = g; P([-14, -56], [30, -56], [46, 30], [-30, 30]); c.fill(); c.fillStyle = '#e8dfc4'; for (let i = 0; i < 5; i++) c.fillRect(-40 + i * 16, 30 - i * 13, 80 - i * 16, 11); }
-  else if (id === 'meters') { glyph(c, 'noise', -58, -26, 38, .5); glyph(c, 'fear', -19, -19, 38, .8, true); glyph(c, 'stamina', 21, -20, 38, .6); }
+  else if (id === 'meters') { glyph(c, 'stamina', -54, -40, 30); c.fillStyle = '#8fbf7a'; c.fillRect(-14, -32, 40, 14); c.strokeStyle = '#e8dfc4'; c.lineWidth = 3; c.strokeRect(-18, -36, 66, 22); glyph(c, 'noise', -50, 0, 44, .5); glyph(c, 'fear', 4, 0, 44, .8, true); }
   else if (id === 'torch') { const g = c.createRadialGradient(-30, 0, 4, -30, 0, 84); g.addColorStop(0, '#fff1b8'); g.addColorStop(1, '#f5c54200'); c.fillStyle = g; P([-26, -6], [54, -40], [54, 40], [-26, 6]); c.fill(); c.fillStyle = '#f5c542'; c.fillRect(-52, -8, 28, 16); }
   else if (id === 'move') { c.fillStyle = '#e6ecff'; for (const [x, y, r] of [[-20, 26, -.3], [16, 4, .3], [-16, -24, -.3]]) { c.save(); c.translate(x, y); c.rotate(r); c.beginPath(); c.ellipse(0, 0, 9, 16, 0, 0, 7); c.ellipse(0, 22, 7, 7, 0, 0, 7); c.fill(); c.restore(); } }
   else if (id === 'hand') { drawItem(c, { id: 'stone' }, 0, -14, 30); P([-34, 10], [-22, 34], [22, 34], [34, 10]); c.stroke(); }

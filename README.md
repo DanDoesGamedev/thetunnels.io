@@ -20,7 +20,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Lamplicker | Mothrit + Wick |
 | Mourner | Weeper + Gloom |
 
-**Modes:** nine story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+**Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
 
 | Action | Keys (remappable) | Touch |

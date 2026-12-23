@@ -141,7 +141,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   // ---- noise, light, damage ----
   function emitNoise(x, y, loud, extra) { // loud 0..~1 -> radius in tiles
     G.events.push({ x, y, r: loud * T.noiseRange, t: T.noiseEventSecs, ...extra });
-    if (loud >= T.ringMinLoud) G.rings.push({ x, y, r: loud * T.noiseRange, t: 0 });
+    if (loud >= T.ringMinLoud) G.rings.push({ x, y, r: loud * T.noiseRange, loud, t: 0 });
     if (x === G.p.x && y === G.p.y) G.noiseLevel = Math.min(1, Math.max(G.noiseLevel, loud));
   }
   const coneHalf = () => T.coneAngleDeg * Math.PI / 360;
@@ -160,10 +160,10 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (G.hp <= 0) return die(kind === 'env' ? src.h.death : `The ${src.def.name}. ${src.def.rule}`, kind === 'env' ? src.h.name : src.def.id);
     emitNoise(G.p.x, G.p.y, T.hazardNoise);
     if (kind === 'creature') {
-      G.bandaged = null; G.lost = ['arm', 'leg', 'chunk'][Math.floor(rng() * 3)];
+      G.bandaged = null; G.lost = 'chunk'; const where = ['arm', 'leg', 'side'][Math.floor(rng() * 3)]; // where is only for the words
       const at = { x: G.p.x, y: G.p.y }, back = Math.atan2(G.p.y - src.y, G.p.x - src.x) + (rng() - .5) * 2.4; move(at, Math.cos(back) * .3, Math.sin(back) * .3, .2); move(at, Math.cos(back) * .4, Math.sin(back) * .4, .2); move(at, Math.cos(back) * .4, Math.sin(back) * .4, .2);
       G.remains.push({ x: at.x, y: at.y, left: T.devourSecs, kind: G.lost, eaters: 0 });
-      emit('limb', G.lost); emit('chat', G.lost === 'arm' ? 'AAGH! My arm!' : G.lost === 'leg' ? 'My leg!! It took my leg!' : 'It tore a chunk out of me!');
+      emit('limb', G.lost); emit('chat', `AAGH! It tore a chunk out of my ${where}!`);
     } else {
       const a = Math.atan2(G.p.y - src.y, G.p.x - src.x); G.kb = { vx: Math.cos(a) * T.bounceSpeed, vy: Math.sin(a) * T.bounceSpeed, t: T.bounceSecs };
       emit('chat', src.h.quips[Math.floor(rng() * src.h.quips.length)]);
@@ -319,7 +319,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
   // A call: noise-hearers run to it (it is a noise), everything else near by wakes and searches there for a while.
   function callOthers(c) {
     const r = c.def.call; c.callCd = T.callCdSecs; let woken = 0;
-    G.events.push({ x: c.x, y: c.y, r, t: .5, from: c }); G.rings.push({ x: c.x, y: c.y, r, t: 0, call: true });
+    G.events.push({ x: c.x, y: c.y, r, t: .5, from: c }); G.rings.push({ x: c.x, y: c.y, r, loud: r / T.noiseRange, t: 0, call: true });
     for (const o of G.creatures) {
       if (o === c || o.go || o.stun > 0 || dist(o, c) > r) continue;
       if (o.def.traits.includes('hearsNoise')) { o.woke = 1.2; woken++; } else if (o.def.wakes !== false) { o.woke = 1.2; o.search = { t: T.searchSecs, x: c.x, y: c.y, f: flowField(c.x, c.y) }; woken++; }

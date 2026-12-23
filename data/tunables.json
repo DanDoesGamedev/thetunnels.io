@@ -101,6 +101,7 @@
   "callCdSecs": 8,
   "searchSecs": 7,
   "ringSecs": 0.9,
+  "ringAlpha": [0.04, 0.45],
   "ringMinLoud": 0.55,
   "trailMinLoud": 0.5,
   "trailSecs": 7,
@@ -124,6 +125,6 @@
     "width": 165, "height": 125, "widthTouch": 112, "heightTouch": 80, "topTouch": 78, "foot": 16, "alpha": 0.72, "seeTiles": 9, "nearTiles": 2.6,
     "wall": "#e8dfc4", "grid": "#e8dfc424", "door": "#f5c542", "exit": "#9fdcff", "monster": "#ff5a4d", "you": "#ffffff"
   },
-  "goalSecs": 6, "hudTeachSecs": 14, "exitSeenTiles": 9,
+  "goalSecs": 6, "hudTeachSecs": 14, "hudIdle": 0.55, "exitSeenTiles": 9,
   "ambience": { "level": 0.05, "dripSecs": [3, 11], "underMuffleHz": 520 }
 }

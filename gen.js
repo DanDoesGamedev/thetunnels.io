@@ -32,9 +32,10 @@ function attempt(data, depth, rng) {
     const ids = Object.keys(R.monsters).filter(k => !R.monsters[k].timed && !R.monsters[k].water), a = pick(ids), b = pick(ids), m = a !== b && combine(base[a], base[b], data.traits, { id: 'αβγ'[made.length] });
     if (m && !made.some(q => q.name === m.name)) { made.push(m); cast.push({ id: m.id, rule: { ...R.monsters[a], floors: R.monsters[a].floors || R.monsters[b].floors, lights: R.monsters[a].lights || R.monsters[b].lights } }); }
   }
+  const kinds = Math.min(R.kinds.max, Math.floor(R.kinds.base + depth * R.kinds.perDepth)), repeats = () => cast.length - new Set(cast.map(q => q.id)).size; // few kinds, so a level can be read; more of each as it gets deeper
   for (let i = 0; cast.length < total && i < 60; i++) {
-    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] || 0) < (r.max ?? 3)).map(([k, r]) => [k, r.weight]));
-    count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
+    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight]));
+    if (!id) break; count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
   }
   const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance);
 
