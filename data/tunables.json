@@ -28,6 +28,7 @@
   "fearFallPerSec": 0.25,
   "fearThreshold": 0.55,
   "sprintMult": 1.55,
+  "runTurnPerSec": 18,
   "sprintNoiseMult": 2.4,
   "staminaMax": 100,
   "staminaDrainPerSec": 28,

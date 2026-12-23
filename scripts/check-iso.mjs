@@ -16,6 +16,7 @@ const need = (name, list) => { const s = art.sprites[name]; if (!s) errors.push(
 need('survivor', ['idle', 'walk', 'run', 'shove', 'fall']); need('survivor-swim', ['swim']); need('survivor-chunk', ['idle', 'walk', 'run', 'shove', 'fall']);
 for (const c of data.creatures) { const n = art.creatures[c.shape]; if (!n) errors.push(`${c.name}: no sprite for shape "${c.shape}" in art.json creatures`); else need(n, art.sprites[n]?.anims.fly ? ['fly'] : c.segs || art.sprites[n]?.spine ? ['walk', 'body', 'end', 'lunge'] : ['walk', 'lunge']); }
 for (const n of new Set(Object.values(art.creatures))) if (!art.portraits.order.includes(n)) errors.push(`${n}: no portrait (run scripts/art/make-portraits.py)`); file('portraits', art.portraits.file);
+for (const k of [...Object.keys({ ...data.floors, ...data.hazards, ...data.gates, ...data.props }), ...Object.values({ ...data.items, ...data.objects }).map(d => d.id)]) if (!art.library.order.includes(k)) errors.push(`"${k}": no library picture (add it to scripts/art/make-pictures.mjs and run it)`); file('library', art.library.file);
 for (const i of Object.values(data.items)) if (!ITEM_IDS.includes(i.id)) errors.push(`iso-world.js has no model for the item "${i.id}"`);
 const sim = createSim(data), G = sim.G, EL = art.camera.elevation * Math.PI / 180, F = data.T.iso; let meshes = 0;
 const check = (name, layer) => {

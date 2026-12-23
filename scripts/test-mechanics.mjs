@@ -141,3 +141,10 @@ test('endless mode goes deeper after each exit and never runs out', () => {
   for (let i = 0; i < 12; i++) { sim.G.map[Math.floor(sim.G.p.y)][Math.floor(sim.G.p.x)] = 'E'; sim.step(1 / 30, {}); }
   assert.deepEqual(depths, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]); assert.equal(wins, 0); sim.setSource(null); sim.load(0); assert.equal(sim.G.L.name, d.levels[0].name);
 });
+test('running turns you the way you go; walking and throwing keep your aim', () => {
+  const { G, run } = scene(room('....S.....', '..........')), back = Math.PI;
+  run(.3, { ix: 1, aim: back }); assert.ok(Math.abs(Math.abs(G.face) - back) < .01, 'walking backwards keeps the aim');
+  run(.3, { ix: 1, aim: back, sprint: true }); assert.ok(Math.abs(G.face) < .01, `facing ${G.face} while running`);
+  G.held = 's'; run(.02, { ix: 1, aim: back, aimDist: 4, sprint: true, act: true }); assert.ok(G.shots[0].vx < 0, 'thrown behind you');
+  run(.3, { ix: 1, aim: back, sprint: true }); assert.ok(Math.abs(G.face) < .01); run(.1, { aim: back }); assert.ok(Math.abs(Math.abs(G.face) - back) < .01, 'back to your aim');
+});

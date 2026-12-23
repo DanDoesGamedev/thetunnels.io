@@ -82,6 +82,7 @@ If it covers something of yours:
 | `map.js` | The corner map. What it shows is `map` and `mapEntities` in `data/difficulty.json` |
 | `data/art.json` | Which sprite sheet each monster shape uses, and their animations. Feel: `iso` and `minimap` in `tunables.json` |
 | `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `make-portraits.py`, `make-textures.py`. Needs `pip install bpy numpy pillow` |
+| `scripts/art/make-pictures.mjs` | Photographs the running game: `library` makes the Library's Environment pictures, `shots` makes the hub carousel pictures in `assets/shots/`. Run both again after changing how the game looks |
 | `audio.js` | Recorded sounds from `data/audio.json`, synthesised when there is no file |
 | `content.js` | Prepares the data: creature mixes, difficulty presets |
 | `gen.js`, `route.js`, `mapkit.js` | Level generator, route finding, map building blocks |

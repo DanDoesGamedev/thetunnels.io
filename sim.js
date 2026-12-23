@@ -435,7 +435,9 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     G.noiseLevel = Math.max(0, G.noiseLevel - T.noiseDecayPerSec * dt);
 
     // torch
-    if (input.aim != null) G.face = input.aim; else if (m > .1) G.face = Math.atan2(iy, ix);
+    const way = Math.atan2(iy, ix); // running turns you, and your torch, the way you go; a shove or throw still goes where you aim
+    if (sprinting && !input.act && !(G.shoveT > 0)) { const off = wrap(way - G.face), most = T.runTurnPerSec * dt; G.face = wrap(G.face + Math.max(-most, Math.min(most, off))); }
+    else if (input.aim != null) G.face = input.aim; else if (m > .1) G.face = way;
     if (input.torch) { G.torchOn = !G.torchOn; emit('torch', G.torchOn); }
     if (beamOn()) G.battery = Math.max(0, G.battery - T.batteryDrainPerSec * dt);
 
