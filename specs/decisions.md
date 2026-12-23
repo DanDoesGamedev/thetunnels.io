@@ -85,3 +85,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-23 | Library Environment pictures are photographs of the game's own models (`assets/iso/library.webp`), not flat colours. The flat view keeps its simple ones | "Library environment graphics are still old" | |
 | 2026-12-23 | The hub carousel uses pictures shipped in `assets/shots/`, staged in real levels, instead of the hub playing the game | The hub's capture machine has no graphics card: about one frame a second, and its click on Play timed out, so the carousel kept v1 pictures | |
 | 2026-12-23 | A boulder's shadow shape now fits inside the rock, and the beam reaches past its square outline | Lit from a corner it stayed black | |
+| 2026-12-23 | Version 2.1 | Running plays differently, plus new library pictures | |
