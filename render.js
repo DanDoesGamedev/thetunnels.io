@@ -183,7 +183,7 @@ function draw(view) {
   now = view.now;
   ctx.fillStyle = T.background; ctx.fillRect(0, 0, W, H);
   if (!G.map) return;
-  const calm = view.opts.calm, u = Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / dpr / 330)) * dpr, shake = view.opts.shake ? view.shake * view.shake * T.shakePx * dpr : 0; // u: one HUD pixel
+  const calm = view.opts.calm, u = hudUnit(view), shake = view.opts.shake ? view.shake * view.shake * T.shakePx * dpr : 0; // u: one HUD pixel
   ctx.save(); if (shake) ctx.translate(Math.sin(now * 71) * shake, Math.cos(now * 57) * shake);
   const s = scale, ox = W / 2 - G.p.x * s, oy = H / 2 - G.p.y * s;
   const sx = x => x * s + ox, sy = y => y * s + oy;
@@ -295,6 +295,11 @@ function draw(view) {
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   }
   ctx.restore();
+  hud(view);
+}
+const hudUnit = view => Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / dpr / 330)) * dpr; // one HUD pixel
+function hud(view, cy = H / 2, s = scale) { // everything pinned to the screen; the isometric view (iso.js) draws it too
+  const u = hudUnit(view), cx = W / 2;
   if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
   for (const [st, col, dot] of [[view.stick, '#f5c542', 18], [view.aimStick, '#fff3c4', 12]]) if (st) { // touch sticks: ring where the thumb landed, knob follows. Left moves, right aims
     const x0 = st.ox * dpr, y0 = st.oy * dpr, r = 50 * dpr;
@@ -367,5 +372,5 @@ function helpIcon(c, id, n) { // simple pictures for the how-to-play cards
   else if (id === 'air') { c.strokeStyle = '#9adcf0'; for (const [x, y, r] of [[-8, 22, 18], [16, -8, 12], [-6, -32, 8]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } }
   c.restore();
 }
-return { resize, buildTexture, helpIcon, draw, portrait, drawItem, get W() { return W; }, get H() { return H; }, get scale() { return scale; } };
+return { resize, buildTexture, helpIcon, draw, hud, hudUnit, portrait, drawItem, get W() { return W; }, get H() { return H; }, get scale() { return scale; } };
 }

@@ -3,11 +3,12 @@
 import * as A from './audio.js';
 import { createSim } from './sim.js';
 import { createRenderer } from './render.js';
+import { createIsoRenderer } from './iso.js';
 import { generateLevel } from './gen.js';
 import { prepareData, applyDifficulty } from './content.js';
 
 const $ = id => document.getElementById(id);
-const Q = new URLSearchParams(location.search); // dev flags: ?nofog ?level=N
+const Q = new URLSearchParams(location.search); // dev flags: ?nofog ?level=N ?room=1 (the isometric prototype: one room, nothing saved)
 const store = { // localStorage can be missing or blocked (private mode, embedded frames)
   get(k, d) { try { return JSON.parse(localStorage.getItem('tunnels.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
@@ -15,7 +16,7 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
 };
 const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator'];
 const data = prepareData(Object.fromEntries(await Promise.all(names.map(async n => [n, await fetch(`data/${n}.json`).then(r => r.json())]))));
-const T = data.T;
+const T = data.T, ROOM = Q.has('room'); if (ROOM) data.levels = [await fetch('data/iso-room.json').then(r => r.json())];
 const { creatures: creatureDefs, floors, hazards, props, items: itemDefs, objects: objectDefs, gates } = data;
 
 // ---- what the player sees and hears beyond the rules ----
@@ -38,7 +39,7 @@ const on = {
   texture: () => R.buildTexture(),
   step: floor => A.footstep(floor),
   torch: on => A.click(on),
-  hurt: () => { A.hurt(); view.shake = 1; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
+  hurt: () => { A.hurt(); view.shake = 1; if (ROOM) view.stop = T.iso.hitStopSecs; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
   voice: ({ c, alert }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange, !!alert); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(woken > 1 ? 'It called the others...' : 'Something answered it...'); },
@@ -47,14 +48,14 @@ const on = {
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
   pickup: it => { A.pickup(); if (it.creature) { lib.read[it.creature] = 1; saveLib(); } },
-  dead: () => setState('dead'),
-  win: () => { store.del('save'); store.set('finished', true); setState('win'); },
+  dead: () => { if (!R.deathSecs) return setState('dead'); A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
+  win: () => { if (!ROOM) { store.del('save'); store.set('finished', true); } setState('win'); },
 };
 A.useManifest(data.audio); $('audioCredit').textContent = data.audio.credit;
 const bestDepth = (id = data.currentDifficulty.id) => store.get('best', {})[id] || 0;
 const hintsSeen = new Set();
-const sim = createSim(data, { emit: (type, v) => on[type]?.(v) }), G = sim.G;
-const canvas = $('game'), R = createRenderer(canvas, data, sim);
+const sim = createSim(data, { emit: (type, v) => { on[type]?.(v); R.event?.(type, v); } }), G = sim.G;
+const canvas = $('game'), R = (ROOM && await createIsoRenderer(canvas, data, sim)) || createRenderer(canvas, data, sim);
 addEventListener('resize', R.resize); R.resize();
 
 // ---- input: keys, mouse aim, touch stick ----
@@ -87,7 +88,7 @@ canvas.addEventListener('pointermove', e => {
   const s = [stick, aimStick].find(q => q?.id === e.pointerId); if (!s) return;
   const dx = e.clientX - s.ox, dy = e.clientY - s.oy, m = Math.hypot(dx, dy), r = 50;
   s.x = m > 6 ? dx / Math.max(m, r) : 0; s.y = m > 6 ? dy / Math.max(m, r) : 0;
-  if (s === aimStick && m > 6) { touchAim = Math.atan2(dy, dx); touchAimAt = view.now; }
+  if (s === aimStick && m > 6) { { const [x, y] = R.ground ? R.ground(dx, dy) : [dx, dy]; touchAim = Math.atan2(y, x); } touchAimAt = view.now; }
 });
 const endStick = e => { if (stick?.id === e.pointerId) stick = null; if (aimStick?.id === e.pointerId) aimStick = null; };
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') actHeld = false; });
@@ -103,10 +104,11 @@ const letGo = () => { sprintHeld = actHeld = actPressed = dropPressed = torchPre
 addEventListener('blur', letGo);
 function readInput() {
   let ix = (down('right') ? 1 : 0) - (down('left') ? 1 : 0), iy = (down('down') ? 1 : 0) - (down('up') ? 1 : 0);
-  if (stick) { ix += stick.x; iy += stick.y; }
-  const mouseLive = view.now - mouseAt < T.mouseAimTimeoutSecs && mouse, mx = mouse ? mouse[0] - R.W / 2 : 0, my = mouse ? mouse[1] - R.H / 2 : 0;
+  if (R.turn) [ix, iy] = R.turn(ix, iy); // isometric: keys follow the tunnels
+  if (stick) { const [x, y] = R.ground ? R.ground(stick.x, stick.y) : [stick.x, stick.y]; ix += x; iy += y; }
+  const mouseLive = view.now - mouseAt < T.mouseAimTimeoutSecs && mouse, [mx, my] = !mouse ? [0, 0] : R.aimAt ? R.aimAt(...mouse) : [(mouse[0] - R.W / 2) / R.scale, (mouse[1] - R.H / 2) / R.scale]; // tiles from the player
   const touchLive = aimStick?.x || aimStick?.y || view.now - touchAimAt < T.touchAimHoldSecs;
-  const input = { ix, iy, aim: touchLive ? touchAim : mouseLive ? Math.atan2(my, mx) : null, aimDist: mouseLive ? Math.hypot(mx, my) / R.scale : undefined, sprint: down('sprint') || sprintHeld, torch: torchPressed, act: actPressed, hold: down('act') || actHeld, drop: dropPressed };
+  const input = { ix, iy, aim: touchLive ? touchAim : mouseLive ? Math.atan2(my, mx) : null, aimDist: mouseLive ? Math.hypot(mx, my) : undefined, sprint: down('sprint') || sprintHeld, torch: torchPressed, act: actPressed, hold: down('act') || actHeld, drop: dropPressed };
   torchPressed = actPressed = dropPressed = false;
   return input;
 }
@@ -124,7 +126,7 @@ function setState(s) {
   $('ovSub').textContent = s === 'dead' ? G.deathNote : s === 'win' ? 'Daylight. You had forgotten the colour of it.' : sub;
   $('difficulty').hidden = s !== 'title'; $('btnTitle').hidden = s !== 'dead' && s !== 'win';
   const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = 'Share'; if (over) renderStats();
-  const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
+  const save = s === 'title' && !Q.has('level') && !ROOM ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
   $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = `Continue: ${save.level + 1}. ${data.levels[save.level].name}` + (save.difficulty && save.difficulty !== 'normal' ? ` (${data.difficulty.find(d => d.id === save.difficulty)?.name})` : '');
   const open = store.get('finished', false); $('btnEndless').hidden = s !== 'title'; $('btnEndless').disabled = !open; $('btnEndless').textContent = !open ? 'Endless: finish the story first' : 'Endless' + (bestDepth(difficulty.id) ? ` (best: depth ${bestDepth(difficulty.id)})` : '');
   $('btnPlay').textContent = ok ? 'New game' : deep ? 'New run' : b; $('btnPlay').classList.toggle('sec', !!ok);
@@ -315,7 +317,7 @@ function handUi() {
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t;
-  if (state === 'play') { view.now += dt; sim.step(dt, readInput()); present(dt); }
+  if (state === 'play') { const slow = view.stop > 0 ? .06 : 1; view.stop = Math.max(0, (view.stop || 0) - dt); view.now += dt * slow; sim.step(dt * slow, readInput()); present(dt * slow); }
   view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; handUi(); R.draw(view);
   requestAnimationFrame(frame);
 }

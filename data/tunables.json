@@ -114,5 +114,11 @@
   "shakeSecs": 0.35,
   "batteryWarnAt": 20,
   "captionSecs": 2.2,
+  "iso": {
+    "meshPerTile": 12, "wallHeight": 1.75, "lip": 0.24, "dayRange": 5,
+    "beamPower": 1.0, "darkness": 0.014, "haze": 0.12, "monsterLight": 0.17, "slowFrameMs": 26, "motes": 260, "grain": 0.05, "breathFog": 0.1,
+    "lookAhead": 1.1, "cameraEase": 3.5, "fearZoom": 0.16, "threatRange": 6, "shakeTiles": 0.12,
+    "hitStopSecs": 0.14, "deathSecs": 1.9
+  },
   "ambience": { "level": 0.05, "dripSecs": [3, 11], "underMuffleHz": 520 }
 }

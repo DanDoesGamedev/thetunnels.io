@@ -1,0 +1,20 @@
+{
+ "folder": "assets/iso/",
+ "camera": { "elevation": 35, "viewTiles": 9.5, "maxDpr": 1.5 },
+ "creatures": { "weeper": "weeper", "default": "weeper" },
+ "sprites": {
+  "survivor": { "file": "survivor.webp", "normals": "survivor-n.webp", "px": 160, "cols": 25, "rows": 16, "units": 2.1, "foot": 0.2, "lamp": [0.48, -0.165, 0.985],
+   "anims": {
+    "idle": {"at": 0, "frames": 4, "fps": 1.6, "dirs": 16},
+    "walk": {"at": 64, "frames": 10, "fps": 13, "dirs": 16, "stride": 1.9},
+    "run": {"at": 224, "frames": 8, "fps": 15, "dirs": 16, "stride": 2.7},
+    "fall": {"at": 352, "frames": 6, "fps": 9, "dirs": 8}
+   } },
+  "weeper": { "file": "weeper.webp", "normals": "weeper-n.webp", "px": 192, "cols": 21, "rows": 9, "units": 2.4, "foot": 0.2, "eyes": [0.61, 0.046, 1.33],
+   "anims": {
+    "freeze": {"at": 0, "frames": 6, "fps": 5, "dirs": 8},
+    "walk": {"at": 48, "frames": 10, "fps": 9, "dirs": 8, "stride": 1.6},
+    "lunge": {"at": 128, "frames": 6, "fps": 14, "dirs": 8}
+   } }
+ }
+}

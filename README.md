@@ -75,6 +75,9 @@ If it covers something of yours:
 | `game.js` | Entry point: input, menus, sound and presentation |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `render.js` | All canvas drawing |
+| `iso.js` | Isometric view, prototype: open `?room=1`. WebGL cave and torch light; reads the same rules |
+| `data/art.json`, `data/iso-room.json` | Sprite sheets and animations for `iso.js`; the prototype room. Feel: `iso` in `tunables.json` |
+| `scripts/art/` | Makes `assets/iso/`: `render-sprites.py` (Blender models and poses), `make-textures.py`. Needs `pip install bpy numpy pillow` |
 | `audio.js` | Recorded sounds from `data/audio.json`, synthesised when there is no file |
 | `content.js` | Prepares the data: creature mixes, difficulty presets |
 | `gen.js`, `route.js`, `mapkit.js` | Level generator, route finding, map building blocks |
