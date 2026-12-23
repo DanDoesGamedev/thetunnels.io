@@ -33,6 +33,7 @@ export const GLYPHS = {
 };
 export function glyph(c, name, x, y, size, ...a) { c.save(); c.translate(x, y); c.scale(size / 24, size / 24); GLYPHS[name](c, ...a); c.restore(); }
 
+export const drained = (T, view) => (view.drain ? clamp(1 - (view.now - view.drain.at) / T.drainFlashSecs) : 0); // 1 when something has just taken torch charge, then falls to 0
 export const ringAlpha = (T, q) => { const [a, b] = T.ringAlpha, k = clamp((q.loud - T.ringMinLoud) / (1 - T.ringMinLoud)); return (a + (b - a) * k) * (1 - q.t / T.ringSecs); }; // a quiet sound is a faint ring
 
 export function createHud({ T, itemDefs, G, drawItem }) {
@@ -71,8 +72,9 @@ export function createHud({ T, itemDefs, G, drawItem }) {
     ctx.strokeStyle = fade; ctx.lineWidth = (hurt ? 2.2 : 1.7) * u; ctx.lineJoin = 'round'; ctx.beginPath(); const from = 140 - view.ecg.length; view.ecg.forEach((v, i) => ctx.lineTo(ex + (from + i) / 140 * ew, ey - v * 16 * u)); ctx.stroke();
     if (G.layer === 'under') { const air = G.o2 / T.o2Max, low = air < .25; lit('air', true, low); bar('air', ex + 24 * u, ey + 14 * u, air, low ? RED : '#7fd0ee', low); }
 
-    const low = G.battery < T.batteryWarnAt, ty = pad, cw = (tw - gap * (cells + 1)) / cells, left = G.battery / T.batteryMax * cells; lit('torch', G.torchOn, low);
-    trough(tx, ty, 17 * u, low); ctx.fillStyle = low ? RED : BONE; ctx.fillRect(tx + tw, ty + 5 * u, 3 * u, 7 * u); ctx.fillStyle = low ? RED : GOLD; for (let i = 0; i < cells; i++) ctx.fillRect(tx + gap + i * (cw + gap), ty + gap, cw * clamp(left - i), 13 * u);
+    const low = G.battery < T.batteryWarnAt, ty = pad, cw = (tw - gap * (cells + 1)) / cells, left = G.battery / T.batteryMax * cells, robbed = drained(T, view), had = robbed ? view.drain.had / T.batteryMax * cells : 0; lit('torch', G.torchOn || robbed, low);
+    trough(tx, ty, 17 * u, low || robbed); ctx.fillStyle = low ? RED : BONE; ctx.fillRect(tx + tw, ty + 5 * u, 3 * u, 7 * u); ctx.fillStyle = low ? RED : GOLD; for (let i = 0; i < cells; i++) ctx.fillRect(tx + gap + i * (cw + gap), ty + gap, cw * clamp(left - i), 13 * u);
+    if (robbed) { ctx.save(); ctx.globalAlpha = Math.min(1, robbed * 1.6) * (still ? 1 : .6 + .4 * Math.sin(view.now * 28)); ctx.fillStyle = RED; for (let i = 0; i < cells; i++) { const a = clamp(left - i), b = clamp(had - i); if (b > a) ctx.fillRect(tx + gap + i * (cw + gap) + cw * a, ty + gap, cw * (b - a), 13 * u); } ctx.restore(); } // what was just taken
     glyph(ctx, 'torch', tx - 28 * u, ty - 3 * u, 23 * u, G.torchOn && G.battery > 0); if (teach) { ctx.font = small; ctx.textAlign = 'right'; say(ctx, 'Torch', tx - 32 * u, ty + 12 * u, BONE, u); }
     const st = G.stamina / T.staminaMax; lit('stamina', st < .98, G.tired); bar('stamina', tx, ty + 24 * u, st, G.tired ? '#e08a5a' : '#8fbf7a', G.tired, G.tired ? 'Tired' : teach && 'Stamina');
 

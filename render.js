@@ -1,6 +1,6 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
-import { createHud, glyph, ringAlpha } from './hud.js';
+import { createHud, glyph, ringAlpha, drained } from './hud.js';
 export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates }, sim) {
 const G = sim.G, mainCtx = canvas.getContext('2d'), fog = document.createElement('canvas'), fctx = fog.getContext('2d');
 let ctx = mainCtx, W = 0, H = 0, scale = 1, dpr = 1, now = 0;
@@ -240,7 +240,7 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   if (G.torchOn && G.battery > 0) {
-    const flicker = G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1;
+    const robbed = drained(T, view), flicker = (G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1) * (1 - robbed * (calm ? .5 : .35 + .6 * Math.random()));
     const reach = T.coneRange * (1 - G.torchDim) * (.55 + .45 * Math.min(1, G.battery / 30));
     g = fctx.createRadialGradient(cx, cy, 0, cx, cy, reach * s);
     g.addColorStop(0, `rgba(0,0,0,${flicker})`); g.addColorStop(.7, `rgba(0,0,0,${flicker*.85})`); g.addColorStop(1, 'rgba(0,0,0,0)');

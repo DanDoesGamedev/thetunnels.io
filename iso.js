@@ -2,7 +2,7 @@
 // The cave and everything in it come from iso-world.js and are lit in WebGL; people and monsters are sprite sheets rendered by
 // scripts/art/render-sprites.py, with normals so the torch can light them. HUD and labels are drawn by the 2D canvas on top.
 // Map x runs down-right on screen, map y runs down-left. z is up. One unit is one tile.
-import { ringAlpha } from './hud.js';
+import { ringAlpha, drained } from './hud.js';
 import * as W3 from './iso-world.js';
 const { Q2, TAU, clamp, mod, smooth, hash } = W3;
 
@@ -301,8 +301,8 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const cast = G.creatures.map(c => animate(c, dt)).filter(Boolean), me = animateYou(dt), dead = G.state === 'dead', fallen = smooth(0, .6, deadFor); props(dt);
 
     // torch
-    const face = G.face + fallen * 1.1, low = G.battery < T.batteryWarnAt ? (calm ? .7 : .62 + .38 * Math.sin(now * 40) * Math.random()) : 1, on = G.torchOn && G.battery > 0, half = sim.coneHalf(), reach = T.coneRange * (1 - G.torchDim) * (.55 + .45 * Math.min(1, G.battery / 30));
-    const power = on ? low * stutter * (dead ? .75 * (calm ? 1 : Math.random() < .12 ? .3 : 1) : 1) : 0, lamp = me.S.lamp || sheets.survivor.lamp, cf = Math.cos(face), sf = Math.sin(face), lx = p.x + cf * lamp[0] + sf * lamp[1], ly = p.y + sf * lamp[0] - cf * lamp[1], lz = lamp[2] * (1 - fallen * .84);
+    const face = G.face + fallen * 1.1, low = G.battery < T.batteryWarnAt ? (calm ? .7 : .62 + .38 * Math.sin(now * 40) * Math.random()) : 1, robbed = drained(T, view), sag = robbed ? (calm ? 1 - .5 * robbed : 1 - robbed * (.35 + .6 * Math.random())) : 1, on = G.torchOn && G.battery > 0, half = sim.coneHalf(), reach = T.coneRange * (1 - G.torchDim) * (.55 + .45 * Math.min(1, G.battery / 30));
+    const power = on ? low * sag * stutter * (dead ? .75 * (calm ? 1 : Math.random() < .12 ? .3 : 1) : 1) : 0, lamp = me.S.lamp || sheets.survivor.lamp, cf = Math.cos(face), sf = Math.sin(face), lx = p.x + cf * lamp[0] + sf * lamp[1], ly = p.y + sf * lamp[0] - cf * lamp[1], lz = lamp[2] * (1 - fallen * .84);
     if (on) { for (let i = 0; i < RAYS; i++) { const a = face + ((i / (RAYS - 1)) * 2 - 1) * (half + .12), ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < reach && !sim.opaque(p.x + ux * d, p.y + uy * d)) d += .08; if (d < reach) d += sim.tile(p.x + ux * d, p.y + uy * d) === '#' ? 0 : sim.tileSolid(sim.tile(p.x + ux * d, p.y + uy * d)) ? .5 : .3; rays[i] = d; } bind(7, rayTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RAYS, 1, gl.RED, gl.FLOAT, rays); }
     const fl = (k, s) => (calm ? 1 : 1 + Math.sin(now * 13 + k) * s + Math.sin(now * 29 + k * 2) * s * .6);
     const lamps = cast.flatMap(({ c, s, sheet: S }) => (S.flame ? [{ x: c.x, y: c.y, z: S.flame[2], r: 2.3, c: [.16, .42, .7].map(q => q * fl(s.seed, .12)) }] : c.def.aura && S.throat ? [{ x: c.x + Math.cos(s.ang) * S.throat[0], y: c.y + Math.sin(s.ang) * S.throat[0], z: S.throat[2], r: 1.9, c: W3.hex(c.def.aura).map(q => q * .7 * fl(s.seed, .15)) }] : []));

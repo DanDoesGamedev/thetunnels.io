@@ -15,8 +15,9 @@ permissions:
   pages: write
   id-token: write
 
+# Deploys queue together, so a newer one replaces an older one. Each PR has its own queue, so its checks never cancel a deploy.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
   cancel-in-progress: true
 
 jobs:
@@ -58,3 +59,21 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  tag:
+    # Every version gets a tag (v1.3) on the commit that set it in ddgd.json, so it can be found later. Also fills in any that are missing.
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.is_template
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          for c in $(git rev-list --reverse --first-parent HEAD -- ddgd.json); do
+            v=$(git show "$c:ddgd.json" | jq -r '.version // empty') || continue
+            [ -z "$v" ] || git rev-parse -q --verify "refs/tags/v$v" >/dev/null || git tag "v$v" "$c"
+          done
+          git push origin --tags

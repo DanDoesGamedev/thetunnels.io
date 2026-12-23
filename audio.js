@@ -81,6 +81,7 @@ export function tickAmbience(dt, cfg, under, muffled) {
 // ---- player sounds ----
 export function click(on) { burst('bandpass', on ? 2600 : 1700, on ? 2200 : 1300, 3, .35, .002, .03); }
 export function lowBattery() { for (const w of [0, .16]) tone('triangle', 330, 240, .1, .01, .1, w); }
+export function drained() { sample('voice.flutter', { vol: 1, rate: 1.25 }); tone('sawtooth', 460, 60, .13, .01, .55); tone('triangle', 920, 110, .12, .01, .45, .04); } // wings, then the torch sagging
 export function levelDone() { [196, 247, 294, 392].forEach((f, i) => tone('triangle', f, f, .11, .02, .5, i * .11)); }
 export function footstep(floor = 'stone') {
   if (!ac || sample('step.' + floor, { to: 'steps' })) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();

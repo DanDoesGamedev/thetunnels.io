@@ -381,7 +381,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     c.near = near;
     let hitD = d; for (const s of c.segs || []) hitD = Math.min(hitD, dist(s, p));
     if (hitD < T.creatureKillRadius) {
-      if (D.touch === 'drain') { if (!(c.cool > 0)) { G.battery = Math.max(0, G.battery - (D.steal ?? 40)); c.cool = T.mothritCooldown; c.hd = Math.atan2(c.y - p.y, c.x - p.x); emit('say', { t: `The ${D.name} drained your battery!`, s: 2 }); emit('drain'); } }
+      if (D.touch === 'drain') { if (!(c.cool > 0)) { const had = G.battery; G.battery = Math.max(0, had - (D.steal ?? 40)); c.cool = T.mothritCooldown; c.hd = Math.atan2(c.y - p.y, c.x - p.x); emit('say', { t: `The ${D.name} drained your battery!`, s: 2 }); emit('drain', { had }); } }
       else if (hurt('creature', c)) return true;
     }
     return false;
