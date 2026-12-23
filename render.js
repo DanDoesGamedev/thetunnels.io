@@ -1,5 +1,6 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
+import { createHud, glyph } from './hud.js';
 export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates }, sim) {
 const G = sim.G, mainCtx = canvas.getContext('2d'), fog = document.createElement('canvas'), fctx = fog.getContext('2d');
 let ctx = mainCtx, W = 0, H = 0, scale = 1, dpr = 1, now = 0;
@@ -298,66 +299,7 @@ function draw(view) {
   hud(view);
 }
 const hudUnit = view => Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / dpr / 330)) * dpr; // one HUD pixel
-function hud(view, cy = H / 2, s = scale) { // everything pinned to the screen; the isometric view (iso.js) draws it too
-  if (view.title) return; // nothing to read behind the title screen
-  const u = hudUnit(view), cx = W / 2;
-  if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
-  for (const [st, col, dot] of [[view.stick, '#f5c542', 18], [view.aimStick, '#fff3c4', 12]]) if (st) { // touch sticks: ring where the thumb landed, knob follows. Left moves, right aims
-    const x0 = st.ox * dpr, y0 = st.oy * dpr, r = 50 * dpr;
-    ctx.strokeStyle = col + '66'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(x0, y0, r, 0, 6.2832); ctx.stroke();
-    ctx.fillStyle = col + '99'; ctx.beginPath(); ctx.arc(x0 + st.x * r, y0 + st.y * r, dot * dpr, 0, 6.2832); ctx.fill();
-  }
-  view.map?.draw(ctx, W, H, u, view);
-  // HUD
-  const pad = 14 * dpr, bw = Math.min(160 * u, (W - 3 * pad) / 2), bh = 12 * u, frame = (x, y, w, hh) => { ctx.strokeStyle = '#ffffff2e'; ctx.lineWidth = dpr; ctx.strokeRect(x, y, w, hh); };
-  ctx.fillStyle = '#000a'; ctx.fillRect(W - bw - pad, pad, bw, bh);
-  ctx.fillStyle = G.battery < 20 ? '#e05252' : T.accent; ctx.fillRect(W - bw - pad, pad, bw * G.battery / T.batteryMax, bh); frame(W - bw - pad, pad, bw, bh);
-  ctx.fillStyle = '#e6e6e6'; ctx.font = `${12 * u}px system-ui`; ctx.textAlign = 'right';
-  ctx.fillText(G.torchOn ? 'TORCH ON' : 'TORCH OFF', W - pad, pad + bh + 14 * u);
-  const meter = (label, v, y, col) => { ctx.fillStyle = '#000a'; ctx.fillRect(W - bw - pad, y, bw, bh); ctx.fillStyle = col; ctx.fillRect(W - bw - pad, y, bw * v, bh); frame(W - bw - pad, y, bw, bh);
-    ctx.fillStyle = '#e6e6e6'; ctx.textAlign = 'right'; ctx.font = `${11 * u}px system-ui`; ctx.fillText(label, W - pad, y + bh + 12 * u); };
-  { // health bar + ECG (top-left under Quit)
-    const hx = pad, hy = pad + 46 * dpr, hw = bw, w2 = G.hp < T.healthMax;
-    ctx.fillStyle = '#000a'; ctx.fillRect(hx, hy, hw, bh); ctx.fillStyle = w2 ? '#c4232b' : '#3fbf5a'; ctx.fillRect(hx, hy, hw * G.hp / T.healthMax, bh); frame(hx, hy, hw, bh);
-    ctx.fillStyle = '#e6e6e6'; ctx.textAlign = 'left'; ctx.font = `${11 * u}px system-ui`; ctx.fillText(w2 ? 'WOUNDED' : 'HEALTH', hx, hy + bh + 12 * u);
-    const ey = hy + bh + 20 * u, eh = 30 * u; ctx.fillStyle = '#000a'; ctx.fillRect(hx, ey, hw, eh);
-    ctx.strokeStyle = w2 ? '#ff4d4d' : '#4dff88'; ctx.lineWidth = 1.5 * u; ctx.beginPath();
-    view.ecg.forEach((v, i) => { const X = hx + i / 140 * hw, Y = ey + eh * .75 - v * eh * .6; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke();
-    ctx.font = `${13 * u}px system-ui`; ctx.textAlign = 'left';
-    const tall = W < H, talk = tall ? view.chat.slice(-2) : view.chat; // an upright phone has no room beside the meters: last two lines, below them
-    talk.forEach((c, i) => { ctx.globalAlpha = Math.min(1, (T.chatSecs - c.age) / 1.5); ctx.fillStyle = '#000b'; const ty = (tall ? pad + 154 * u : ey + eh) + (22 + i * 20) * u, tw = ctx.measureText('You: ' + c.t).width + 12 * u; ctx.fillRect(hx, ty - 14 * u, tw, 18 * u); ctx.fillStyle = '#ffd7a8'; ctx.fillText('You: ' + c.t, hx + 6 * u, ty); });
-    ctx.globalAlpha = 1;
-  }
-  if (G.layer === 'under') meter('AIR', G.o2 / T.o2Max, pad + 170 * u, G.o2 < 25 ? '#ff6a6a' : '#6ad4ff');
-  meter('STAMINA', G.stamina / T.staminaMax, pad + 130 * u, G.tired ? '#c0623a' : '#6fd36f');
-  meter('NOISE', G.noiseLevel, pad + 50 * u, '#7ab8ff');
-  meter('FEAR', G.fear, pad + 90 * u, G.fear > T.fearThreshold ? '#ff5a5a' : '#c27aff');
-  { // the free hand: what it holds and what the action button does
-    const box = 44 * u, hx = pad, hy = pad + 46 * dpr + 174 * u, held = itemDefs[G.held];
-    ctx.fillStyle = '#000a'; ctx.fillRect(hx, hy, box, box); ctx.strokeStyle = held ? T.accent : '#ffffff40'; ctx.lineWidth = 1.5 * u; ctx.strokeRect(hx, hy, box, box);
-    if (held) drawItem(ctx, held, hx + box / 2, hy + box / 2, box * .34);
-    ctx.textAlign = 'left'; ctx.font = `${12 * u}px system-ui`; ctx.fillStyle = '#e6e6e6'; ctx.fillText(held ? held.name[0].toUpperCase() + held.name.slice(1) : 'Empty hand', hx + box + 8 * u, hy + 16 * u);
-    ctx.fillStyle = '#e6e6e6b0'; ctx.fillText(view.actHint, hx + box + 8 * u, hy + 34 * u);
-  }
-  if (G.near) { ctx.font = `${13 * u}px system-ui`; ctx.textAlign = 'center'; const tx = `${view.dropKey}: swap for ${G.near.def.name}`, tw = ctx.measureText(tx).width + 14 * u; ctx.fillStyle = '#000c'; ctx.fillRect(cx - tw / 2, cy - s * .95, tw, 20 * u); ctx.fillStyle = '#f5e9c0'; ctx.fillText(tx, cx, cy - s * .95 + 14 * u); }
-  if (view.hintT > 0) { // advice, above the player's head
-    const fs = 14 * u, maxW = Math.min(W - 2 * pad, 320 * u); ctx.font = `${fs}px system-ui`; ctx.textAlign = 'center';
-    const lines = []; let cur = ''; for (const w of view.hint.split(' ')) { if (cur && ctx.measureText(cur + ' ' + w).width > maxW - 24 * u) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } lines.push(cur);
-    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 24 * u, h = lines.length * 19 * u + 14 * u, y = cy - s * 1.15 - h;
-    ctx.globalAlpha = Math.min(1, view.hintT * 2, (T.hintSecs - view.hintT) * 4 + .05); ctx.fillStyle = '#0b0d14ee'; ctx.fillRect(cx - bw / 2, y, bw, h); ctx.strokeStyle = T.accent; ctx.lineWidth = 1.5 * u; ctx.strokeRect(cx - bw / 2, y, bw, h);
-    ctx.fillStyle = '#f5e9c0'; lines.forEach((l, i) => ctx.fillText(l, cx, y + (21 + i * 19) * u)); ctx.globalAlpha = 1;
-  }
-  // level name and messages: a card low on the screen, lifted clear of the touch buttons on a narrow phone
-  const lift = view.touch && W < H ? 196 * dpr : 14 * dpr; let foot = H - lift;
-  if (view.bannerT > 0) {
-    const fs = 16 * u, maxW = Math.min(W - 2 * pad, 460 * u); ctx.textAlign = 'center'; ctx.font = `${fs}px system-ui`; const lines = []; let cur = '';
-    for (const w of view.banner.split(' ')) { const next = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(next).width > maxW - 28 * u) { lines.push(cur); cur = w; } else cur = next; } lines.push(cur);
-    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 28 * u, hh = lines.length * 23 * u + 15 * u; foot -= hh;
-    ctx.globalAlpha = Math.min(1, view.bannerT * 2); ctx.fillStyle = '#05070ce6'; ctx.fillRect(cx - w / 2, foot, w, hh); frame(cx - w / 2, foot, w, hh); ctx.fillStyle = '#f5e9c0'; lines.forEach((l, i) => ctx.fillText(l, cx, foot + (23 + i * 23) * u)); ctx.globalAlpha = 1;
-  }
-  ctx.font = `italic ${14 * u}px system-ui`; ctx.textAlign = 'center';
-  view.caps.forEach((c, i) => { const y = foot - (12 + (view.caps.length - 1 - i) * 22) * u, tx = `[${c.text}]`, tw = ctx.measureText(tx).width + 14 * u; ctx.globalAlpha = Math.min(1, (T.captionSecs - c.age) * 2); ctx.fillStyle = '#000c'; ctx.fillRect(cx - tw / 2, y - 15 * u, tw, 20 * u); ctx.fillStyle = '#ffc9c9'; ctx.fillText(tx, cx, y); }); ctx.globalAlpha = 1;
-}
+const paint = createHud({ T, itemDefs, G, drawItem }), hud = (view, cx = W / 2, cy = H / 2, s = scale) => paint(ctx, W, H, hudUnit(view), view, cx, cy, s); // everything pinned to the screen (hud.js); iso.js draws it too
 // a creature portrait for the library
 function portrait(c2, def, size) {
   ctx = c2; try { drawCreature({ def, ang: 0, lit: true, x: 0, y: 0, segs: Array.from({ length: def.segments || 0 }, (_, i) => ({ x: -.3 * (i + 1), y: 0 })) }, size / 2, size / 2, size * .86); } finally { ctx = mainCtx; }
@@ -365,7 +307,8 @@ function portrait(c2, def, size) {
 function helpIcon(c, id, n) { // simple pictures for the how-to-play cards
   c.fillStyle = '#14161c'; c.fillRect(0, 0, n, n); c.save(); c.translate(n / 2, n / 2); c.scale(n / 128, n / 128); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#e6ecff'; c.fillStyle = '#e6ecff';
   const P = (...pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); };
-  if (id === 'exit') { c.fillStyle = '#3a8b54'; c.fillRect(-26, -40, 52, 80); c.strokeStyle = '#7be39a'; P([-10, 0], [12, 0]); c.stroke(); P([2, -12], [14, 0], [2, 12]); c.stroke(); }
+  if (id === 'exit') { const g = c.createLinearGradient(0, -56, 0, 40); g.addColorStop(0, '#cfeeff'); g.addColorStop(1, '#9fdcff00'); c.fillStyle = g; P([-14, -56], [30, -56], [46, 30], [-30, 30]); c.fill(); c.fillStyle = '#e8dfc4'; for (let i = 0; i < 5; i++) c.fillRect(-40 + i * 16, 30 - i * 13, 80 - i * 16, 11); }
+  else if (id === 'meters') { glyph(c, 'noise', -58, -26, 38, .5); glyph(c, 'fear', -19, -19, 38, .8, true); glyph(c, 'stamina', 21, -20, 38, .6); }
   else if (id === 'torch') { const g = c.createRadialGradient(-30, 0, 4, -30, 0, 84); g.addColorStop(0, '#fff1b8'); g.addColorStop(1, '#f5c54200'); c.fillStyle = g; P([-26, -6], [54, -40], [54, 40], [-26, 6]); c.fill(); c.fillStyle = '#f5c542'; c.fillRect(-52, -8, 28, 16); }
   else if (id === 'move') { c.fillStyle = '#e6ecff'; for (const [x, y, r] of [[-20, 26, -.3], [16, 4, .3], [-16, -24, -.3]]) { c.save(); c.translate(x, y); c.rotate(r); c.beginPath(); c.ellipse(0, 0, 9, 16, 0, 0, 7); c.ellipse(0, 22, 7, 7, 0, 0, 7); c.fill(); c.restore(); } }
   else if (id === 'hand') { drawItem(c, { id: 'stone' }, 0, -14, 30); P([-34, 10], [-22, 34], [22, 34], [34, 10]); c.stroke(); }

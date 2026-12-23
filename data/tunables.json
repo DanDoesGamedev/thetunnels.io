@@ -121,9 +121,9 @@
     "hitStopSecs": 0.14, "deathSecs": 1.9
   },
   "minimap": {
-    "width": 250, "height": 190, "widthTouch": 180, "heightTouch": 130, "heightTall": 120, "topTall": 232, "foot": 18, "seeTiles": 9, "nearTiles": 2.6,
-    "wall": "#e8dfc4", "grid": "#e8dfc42e", "door": "#f5c542", "exit": "#9fdcff", "monster": "#ff5a4d", "you": "#ffffff"
+    "width": 165, "height": 125, "widthTouch": 112, "heightTouch": 80, "topTouch": 78, "foot": 16, "alpha": 0.72, "seeTiles": 9, "nearTiles": 2.6,
+    "wall": "#e8dfc4", "grid": "#e8dfc424", "door": "#f5c542", "exit": "#9fdcff", "monster": "#ff5a4d", "you": "#ffffff"
   },
-  "goalSecs": 6, "exitSeenTiles": 9,
+  "goalSecs": 6, "hudTeachSecs": 14, "exitSeenTiles": 9,
   "ambience": { "level": 0.05, "dripSecs": [3, 11], "underMuffleHz": 520 }
 }

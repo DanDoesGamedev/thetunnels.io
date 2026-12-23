@@ -76,7 +76,8 @@ If it covers something of yours:
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
-| `render.js` | Meters and messages for both views, and the old flat view: used without WebGL 2, or with `?flat=1` |
+| `hud.js` | Everything pinned to the screen, in both views: body, meters, torch cells, hand, messages. Draws pictures, not labels |
+| `render.js` | The old flat view: used without WebGL 2, or with `?flat=1` |
 | `map.js` | The corner map. What it shows is `map` and `mapEntities` in `data/difficulty.json` |
 | `data/art.json` | Which sprite sheet each monster shape uses, and their animations. Feel: `iso` and `minimap` in `tunables.json` |
 | `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `make-portraits.py`, `make-textures.py`. Needs `pip install bpy numpy pillow` |

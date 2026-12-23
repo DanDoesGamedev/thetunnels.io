@@ -351,9 +351,9 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   const calm = () => view.opts.calm;
   function overlay(cast) { // labels, noise rings and eyes, on the 2D canvas
     const p = G.p, s = tilePx(), unit = base.hudUnit(view), dpr = devicePixelRatio || 1; ctx.clearRect(0, 0, base.W, base.H); ctx.textAlign = 'center';
-    const tag = (x, y, text) => { if (Math.hypot(x - p.x, y - p.y) > 3) return; const [X, Y] = toScreen(x, y, .55); ctx.font = `${11 * unit}px system-ui`; ctx.fillStyle = '#f5e9c0'; ctx.fillText(text, X, Y); }, ring = (x, y, r, col, w) => { const [X, Y] = toScreen(x, y); ctx.strokeStyle = col; ctx.lineWidth = w * dpr; ctx.beginPath(); ctx.ellipse(X, Y, r * s, r * s * SE, 0, 0, TAU); ctx.stroke(); };
-    for (const it of G.items) if (it !== G.near) tag(it.x, it.y, it.kind === 'battery' ? 'Battery (walk over it)' : it.kind === 'diary' ? 'Diary page (walk over it)' : it.def.name[0].toUpperCase() + it.def.name.slice(1));
-    for (const L of scene.lights) { if (L.up) tag(L.x, L.y, 'Way up: swim here'); else if (L.air) tag(L.x, L.y, 'Air pocket'); else if (L.fire) tag(L.x, L.y, data.props.torch.name + ' (not for taking)');
+    const tag = (x, y, text) => { if (Math.hypot(x - p.x, y - p.y) > 2.4) return; const [X, Y] = toScreen(x, y, .55); ctx.font = `${11 * unit}px system-ui`; ctx.lineJoin = 'round'; ctx.lineWidth = 3 * unit; ctx.strokeStyle = '#05070cd0'; ctx.strokeText(text, X, Y); ctx.fillStyle = '#f5e9c0'; ctx.fillText(text, X, Y); }, ring = (x, y, r, col, w) => { const [X, Y] = toScreen(x, y); ctx.strokeStyle = col; ctx.lineWidth = w * dpr; ctx.beginPath(); ctx.ellipse(X, Y, r * s, r * s * SE, 0, 0, TAU); ctx.stroke(); };
+    for (const it of G.items) if (it !== G.near) tag(it.x, it.y, it.kind === 'battery' ? 'Battery' : it.kind === 'diary' ? 'Diary page' : it.def.name[0].toUpperCase() + it.def.name.slice(1));
+    for (const L of scene.lights) { if (L.up) tag(L.x, L.y, 'Way up: swim here'); else if (L.air) tag(L.x, L.y, 'Air pocket'); else if (L.fire) tag(L.x, L.y, 'Wall torch');
       else if (L.day && G.state === 'play' && Math.hypot(L.x - p.x, L.y - p.y) < F.exitTagTiles && sim.hasLOS(p.x, p.y, L.x, L.y)) { const [X, Y] = toScreen(L.x, L.y, 2.1), k = calm() ? 0 : Math.sin(now * 3) * 4 * unit, w = 9 * unit; ctx.font = `bold ${14 * unit}px system-ui`; ctx.lineWidth = 4 * unit; ctx.strokeStyle = '#05070ccc'; ctx.strokeText(data.props.exit.tag, X, Y); ctx.fillStyle = '#eaf6ff'; ctx.fillText(data.props.exit.tag, X, Y); ctx.beginPath(); ctx.moveTo(X - w, Y + 10 * unit + k); ctx.lineTo(X + w, Y + 10 * unit + k); ctx.lineTo(X, Y + 21 * unit + k); ctx.closePath(); ctx.fill(); } }
     if (G.grab) { const o = G.grab, a = o.def.w / 2, b = o.def.h / 2; ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(...toScreen(o.x + a * i, o.y + b * j)); ctx.closePath(); ctx.stroke(); }
     for (const q of G.trail) ring(q.x, q.y, .16 * (1.6 - q.t / T.trailSecs * .6), `rgba(170,205,255,${.4 * Math.min(1, q.t / T.trailSecs)})`, 1.5);
@@ -366,7 +366,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     for (const c of G.creatures) if (!sheets[spriteOf(c.def)] && Math.hypot(c.x - p.x, c.y - p.y) < 7 && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange)) { // its picture is still loading: a shadow with eyes, never an invisible monster
       const [X, Y] = toScreen(c.x, c.y, .8), r = s * .7, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); ctx.fillStyle = c.def.color; for (const q of [-1, 1]) { ctx.beginPath(); ctx.arc(X + q * s * .1, Y - s * .3, s * .04, 0, TAU); ctx.fill(); }
     }
-    base.hud(view, toScreen(p.x, p.y)[1], s * 2.3);
+    base.hud(view, ...toScreen(p.x, p.y), s * 2.3);
   }
   function portrait(c2, def, size) { // library picture: a face from the strip of portraits, over its second half's glow if it is a mix
     const n = art.portraits.order.indexOf(spriteOf(def)), px = faces.height; if (def.aura) { const g = c2.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * .6); g.addColorStop(0, def.aura + 'cc'); g.addColorStop(1, def.aura + '00'); c2.fillStyle = g; c2.fillRect(0, 0, size, size); }

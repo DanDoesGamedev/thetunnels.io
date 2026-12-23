@@ -5,6 +5,7 @@ import { createSim } from './sim.js';
 import { createRenderer } from './render.js';
 import { createIsoRenderer } from './iso.js';
 import { createMap } from './map.js';
+import { glyph } from './hud.js';
 import { generateLevel } from './gen.js';
 import { prepareData, applyDifficulty } from './content.js';
 
@@ -25,7 +26,7 @@ const view = { hint: '', hintT: 0, now: 0, banner: '', bannerT: 0, chat: [], ecg
 const calmer = matchMedia('(prefers-reduced-motion: reduce)').matches; view.shake = 0; view.caps = [];
 view.opts = Object.assign({ touchAim: true, hints: true, brightness: 0, hud: 1, shake: !calmer, calm: calmer, captions: false }, store.get('options', {})); // settings that change how the game shows or controls
 let lastLevel = 0;
-const say = (t, s = T.bannerSecs) => { view.banner = t; view.bannerT = s; };
+const say = (t, s = T.bannerSecs, head = '') => { view.banner = t; view.bannerT = s; view.bannerHead = head; };
 const chatSay = t => { view.chat.push({ t, age: 0 }); if (view.chat.length > 5) view.chat.shift(); };
 function caption(name, dx, dist, range) { // sounds as text, with an arrow to where they came from
   const text = data.audio.captions[name]; if (!view.opts.captions || !text || dist > range) return;
@@ -44,7 +45,7 @@ const on = {
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
   voice: ({ c, alert }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), T.monsterVoiceRange, !!alert); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(woken > 1 ? 'It called the others...' : 'Something answered it...'); },
-  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(`${G.endless ? `Depth ${level + 1}: ` : ''}${L.name}. ${props.exit.goal}`, T.goalSecs); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, `${G.endless ? `Depth ${level + 1}: ` : ''}${L.name}`); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
@@ -117,7 +118,7 @@ function readInput() {
 
 // ---- screens ----
 function setState(s) {
-  state = s; document.body.classList.toggle('playing', s === 'play');
+  state = s; document.body.classList.toggle('playing', s === 'play'); document.body.classList.toggle('title', s === 'title');
   const titles = { title: ['THE TUNNELS', 'Your torch is dying. Every creature has a rule. Learn it.', 'Play'],
     pause: ['Paused', '', 'Resume'], dead: ['You were taken', '', 'Try again'], win: ['You made it out', '', 'Play again'] };
   $('overlay').hidden = s === 'play';
@@ -137,8 +138,14 @@ function setState(s) {
 // ---- difficulty (data/difficulty.json) ----
 let difficulty = data.difficulty.find(d => d.id === store.get('difficulty', null)) || data.difficulty.find(d => d.default);
 function pickDifficulty(d) { difficulty = d; store.set('difficulty', d.id); renderDifficulty(); setState('title'); }
+function mapPicture(c, d) { // the map you get, in miniature
+  const at = ([x, y]) => [44 + (x - y) * 9, 6 + (x + y) * 5], line = (pts, dash) => { c.setLineDash(dash ? [2, 6] : []); c.beginPath(); pts.forEach(p => c.lineTo(...at(p))); c.stroke(); }, room = [[0, 1], [3, 1], [3, 0], [5, 0], [5, 3], [3, 3], [3, 5], [1, 5], [1, 3], [0, 3], [0, 1]];
+  c.lineCap = c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = '#e8dfc4'; if (d.map === 'none') { c.globalAlpha = .28; line(room, true); return; }
+  if (d.map === 'explored') { line(room.slice(5)); c.globalAlpha = .3; line(room.slice(0, 6), true); return; } line(room);
+  if (d.mapEntities) { let [x, y] = at([4, 1.5]); c.strokeStyle = '#ff5a4d'; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.moveTo(x + 5, y - 5); c.lineTo(x - 5, y + 5); c.stroke(); [x, y] = at([1.6, 3]); c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, 5, 0, 7); c.stroke(); }
+}
 function renderDifficulty() {
-  $('diffButtons').replaceChildren(...data.difficulty.map(d => { const b = document.createElement('button'); b.className = 'sec' + (d === difficulty ? ' on' : ''); b.textContent = d.name; b.setAttribute('aria-pressed', d === difficulty); b.addEventListener('click', () => { pickDifficulty(d); A.ui(); }); return b; }));
+  $('diffButtons').replaceChildren(...data.difficulty.map(d => { const b = document.createElement('button'); b.className = 'sec' + (d === difficulty ? ' on' : ''); const pic = document.createElement('canvas'); pic.width = 96; pic.height = 60; mapPicture(pic.getContext('2d'), d); b.append(pic, d.name); b.setAttribute('aria-pressed', d === difficulty); b.addEventListener('click', () => { pickDifficulty(d); A.ui(); }); return b; }));
   $('diffBlurb').textContent = difficulty.blurb;
 }
 renderDifficulty();
@@ -262,7 +269,7 @@ $('btnPlay').addEventListener('click', () => {
 
 // ---- presentation that follows the simulation: heartbeat, breath, library sightings ----
 let ecgT = 0, beatT = 0, panic = 0, breathPeriod = 4, lastSight = -99;
-const fillKeys = t => t.replace(/\{(\w+)\}/g, (_, a) => keyName(BIND[a]?.[0] || '?'));
+const fillKeys = t => t.replace(/\{(\w+)\}/g, (_, a) => `‹${keyName(BIND[a]?.[0] || '?')}›`); // hud.js draws ‹E› as a key
 function showHints(dt) { // levels.json `hints`: a line of advice when you first come near a spot
   if (view.hintT > 0) view.hintT -= dt;
   if (!view.opts.hints || G.layer !== 'surf') { if (!view.opts.hints) view.hintT = 0; return; }
@@ -314,12 +321,14 @@ function present(dt) {
 
 const keyLabel = a => (isTouch() ? { act: 'Act', drop: 'Drop' }[a] : keyName(BIND[a][0] || '?'));
 function actionLabel() { const it = itemDefs[G.held]; if (it) return it.verb; return G.objects.some(o => sim.gapTo(o) < T.grabReach) ? 'Hold to drag' : 'Shove'; }
-let btnText = '';
-function handUi() {
-  const label = actionLabel(); view.dropKey = keyLabel('drop');
-  view.actHint = [label && `${keyLabel('act')}: ${label}`, G.held && `${keyLabel('drop')}: ${G.near ? 'swap' : 'drop'}`].filter(Boolean).join('   ');
-  const txt = (label === 'Hold to drag' ? 'Drag' : label || 'Use') + '|' + (G.near ? 'Swap' : 'Drop') + '|' + !!G.held;
-  if (txt !== btnText) { btnText = txt; const [a, d, h] = txt.split('|'); $('btnAct').textContent = a; $('btnDrop').textContent = d; $('btnDrop').classList.toggle('off', h !== 'true'); }
+let btnSig = '';
+const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 72, 72); c.save(); c.translate(36, 36); draw(c); c.restore(); b.lastElementChild.textContent = text; };
+function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen
+  const label = actionLabel(), held = itemDefs[G.held], drag = label === 'Hold to drag', lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
+  view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), G.near ? 'Swap' : 'Drop']].filter(Boolean);
+  const sig = [label, G.held, !!G.near, lit, G.tired].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => glyph(c, n, -30, -30, 60, ...a);
+  face('btnAct', drag ? 'Drag' : label || 'Use', held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', G.near ? 'Swap' : 'Drop', g(G.near ? 'swap' : 'drop')); face('btnTorch', 'Torch', g('torch', lit)); face('btnSprint', 'Run', g('run'));
+  $('btnDrop').classList.toggle('off', !held); $('btnTorch').classList.toggle('lit', lit); $('btnSprint').classList.toggle('dim', G.tired);
 }
 let last = performance.now();
 function frame(t) {
