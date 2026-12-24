@@ -210,6 +210,7 @@ function draw(view) {
   for (const f of G.flares) { const fl = 1 + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
   for (const c of G.creatures) drawCreature(c, sx(c.x), sy(c.y), s);
   for (const q of G.shots) { ctx.save(); ctx.translate(sx(q.x), sy(q.y) - s * .15 * Math.sin(Math.min(1, q.left / 3) * Math.PI)); ctx.rotate(now * 14); drawItem(ctx, q.def, 0, 0, s * .16); ctx.restore(); }
+  for (const P of G.players) if (P.i !== G.i && P.layer === G.layer) sim.as(P.i, () => drawPlayer(view, sx(P.p.x), sy(P.p.y), s));
   drawPlayer(view, sx(G.p.x), sy(G.p.y), s);
 
   for (const g of view.gibs) { // the lost part flies off, spinning, and lands where the eaters will find it
@@ -228,6 +229,11 @@ function draw(view) {
     if (lx < -lr || lx > W + lr || ly < -lr || ly > H + lr) continue;
     const lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr); lg.addColorStop(0, `rgba(0,0,0,${T.lightGlow})`); lg.addColorStop(1, 'rgba(0,0,0,0)');
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
+  }
+  for (const P of G.players) if (P.i !== G.i && P.layer === G.layer) { // your partner's torch
+    const px = sx(P.p.x), py = sy(P.p.y), on = P.torchOn && P.battery > 0, r = (on ? T.coneRange : T.ambientRadius) * s, lg = fctx.createRadialGradient(px, py, 0, px, py, r); lg.addColorStop(0, 'rgba(0,0,0,.9)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.moveTo(px, py);
+    if (on) for (let i = 0; i <= 32; i++) { const h = sim.coneHalf(), a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < T.coneRange && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
+    fctx.fill();
   }
   for (const f of G.flares) {
     const lx = sx(f.x), ly = sy(f.y), lr = f.r * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);

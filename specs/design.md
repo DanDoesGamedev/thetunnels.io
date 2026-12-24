@@ -4,7 +4,7 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 2.0 | weekend | solo | Vanilla JS, WebGL 2 + canvas | Darkwood |
+| live 2.1 | weekend | solo; 2 online (experimental) | Vanilla JS, WebGL 2 + canvas | Darkwood |
 
 **Kill if:** every creature is beaten by "keep the torch on it".
 
@@ -38,6 +38,12 @@ flowchart LR
 - Something wedged: Restart level in the menu (in Endless, End this run)
 - Monsters follow passages, never rock; surfacing never drops you inside a wall
 
+### Co-op (experimental, `data/coop.json`)
+- Two players, the same levels; each has their own torch, hand, wounds, fear and air
+- A monster goes for the nearest player it cares about; either torch counts as light on it
+- If one dies, both start the level again; both must stand at the exit to leave
+- **Kill if:** it is not more fun than solo after 3 or 4 levels with a friend
+
 ## 3. Content as data
 
 | File | One row is |
@@ -52,6 +58,7 @@ flowchart LR
 | `generator.json` | where each monster may appear in a generated level |
 | `audio.json` | a recorded sound or a caption |
 | `tunables.json` | feel constants |
+| `coop.json` | co-op: on or off, relay address, timings, its own overrides of tunables |
 
 ## 4. Screens
 

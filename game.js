@@ -8,6 +8,8 @@ import { createMap } from './map.js';
 import { glyph } from './hud.js';
 import { generateLevel } from './gen.js';
 import { prepareData, applyDifficulty, fill } from './content.js';
+import { createHost, createGuest, fingerprint, isWorld } from './coop.js';
+import { connect, newCode, cleanCode } from './link.js';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search); // dev flags: ?level=N, ?flat=1 (the flat view), ?nofog (flat view only)
@@ -16,7 +18,7 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
   del(k) { try { localStorage.removeItem('tunnels.' + k); } catch { /* nothing to clear */ } },
 };
-const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text'];
+const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop'];
 const row = async (file, key = file) => [key, await fetch(`data/${file}.json`).then(r => r.json())];
 const data = prepareData(Object.fromEntries(await Promise.all([...names.map(n => row(n)), row('creature-defaults', 'creatureDefaults')]))), words = data.t;
 const T = data.T;
@@ -50,18 +52,24 @@ const on = {
   drain: ({ had }) => { view.drain = { had, at: view.now }; A.drained(); },
   voice: ({ c, alert }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(words(woken > 1 ? 'think.calledMany' : 'think.calledOne')); },
-  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name }) : L.name); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name }) : L.name); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
   pickup: it => { A.pickup(); if (it.creature) { lib.read[it.creature] = 1; saveLib(); } },
   dead: () => { if (!R.deathSecs) return setState('dead'); A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
-  win: () => { store.del('save'); store.set('finished', true); setState('win'); },
+  win: () => { if (!party) { store.del('save'); store.set('finished', true); } setState('win'); },
 };
 A.useManifest(data.audio); $('audioCredit').textContent = data.audio.credit;
 const bestDepth = (id = data.currentDifficulty.id) => store.get('best', {})[id] || 0;
 const hintsSeen = new Set(); let exitSeen = false; // told about the stairs yet?
-const sim = createSim(data, { emit: (type, v) => { on[type]?.(v); R.event?.(type, v); } }), G = sim.G;
+let party = null; // the game you are playing with someone else, if you are: see "playing together"
+function show(type, v, who) { // who it happened to: yours, everyone's, or something you see your partner do
+  if (who < 0 || who === sim.viewer || isWorld(type)) return sim.as(sim.viewer, () => { on[type]?.(v); R.event?.(type, v); });
+  if (type === 'hurt') chatSay(words('think.partnerHurt'));
+  if (['hurt', 'splash', 'step', 'shove', 'throw'].includes(type) && G.players[who].layer === G.layer) sim.as(who, () => R.event?.(type, v));
+}
+const sim = createSim(data, { emit: (type, v, who) => { party?.host?.event(type, v, who); show(type, v, who); } }), G = sim.G;
 const canvas = $('game'), flat = createRenderer(canvas, data, sim), R = !Q.has('flat') && await createIsoRenderer(canvas, data, sim, flat).catch(e => { console.warn('Flat view:', e); return null; }) || flat;
 view.map = createMap(data, sim); view.squash = R.squash;
 addEventListener('resize', R.resize); R.resize();
@@ -107,7 +115,7 @@ $('btnTorch').addEventListener('pointerdown', e => { e.preventDefault(); torchPr
 $('btnAct').addEventListener('pointerdown', e => { e.preventDefault(); actPressed = actHeld = true; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('btnAct').addEventListener(ev, () => { actHeld = false; });
 $('btnDrop').addEventListener('pointerdown', e => { e.preventDefault(); dropPressed = true; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') window.DDGDMenu?.open(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !party) window.DDGDMenu?.open(); });
 const letGo = () => { sprintHeld = actHeld = actPressed = dropPressed = torchPressed = false; stick = aimStick = null; keys.clear(); };
 addEventListener('blur', letGo);
 function readInput() {
@@ -128,7 +136,7 @@ function setState(s) {
   if (s === 'play') { document.activeElement?.blur(); return; }
   const deep = s === 'dead' && G.endless, says = k => words(`screens.${deep ? 'deep' : s}.${k}`, { n: G.level + 1 });
   $('ovTitle').textContent = says('head');
-  $('ovSub').textContent = s === 'dead' ? G.deathNote : says('sub');
+  $('ovSub').textContent = s === 'dead' ? (party && G.fallen !== sim.viewer ? words('coop.partnerDied') : G.deathNote) : says('sub'); $('btnCoop').hidden = s !== 'title' || !relay;
   $('difficulty').hidden = s !== 'title'; $('btnTitle').hidden = s !== 'dead' && s !== 'win';
   const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = words('share.button'); if (over) renderStats();
   const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
@@ -189,13 +197,13 @@ function rebind(code) {
 $('btnResetKeys').addEventListener('click', () => { Object.assign(BIND, structuredClone(DEFAULT_BIND)); store.del('keys'); capturing = null; renderKeys(); });
 renderKeys();
 // panels that replace the card's main buttons: settings, library, how to play
-const panel = $('settings'), PANELS = { settings: () => {}, library: () => renderLibrary('mon'), help: renderHelp };
+const panel = $('settings'), PANELS = { settings: () => {}, library: () => renderLibrary('mon'), help: renderHelp, coop: () => renderCoop() };
 function showPanel(name) {
   for (const id in PANELS) $(id).hidden = id !== name;
   $('overlay').classList.toggle('panel', !!name); $('overlay').scrollTop = 0;
   if (name) { A.init(); PANELS[name](); }
 }
-for (const [btn, name] of [['btnSettings', 'settings'], ['btnLibrary', 'library'], ['btnHelp', 'help']]) $(btn).addEventListener('click', () => showPanel(name));
+for (const [btn, name] of [['btnSettings', 'settings'], ['btnLibrary', 'library'], ['btnHelp', 'help'], ['btnCoop', 'coop']]) $(btn).addEventListener('click', () => showPanel(name));
 for (const btn of ['btnBack', 'btnLibBack', 'btnHelpBack']) $(btn).addEventListener('click', () => { showPanel(null); A.ui(); });
 const isTouch = () => matchMedia('(pointer: coarse)').matches;
 function renderHelp() { // data/help.json; {act} becomes the key it is bound to
@@ -260,13 +268,70 @@ function startEndless() {
   sim.setSource(n => generateLevel(data, { depth: n + 1, seed })); sim.load(0);
 }
 $('btnEndless').addEventListener('click', () => { A.init(); A.ui(); startEndless(); });
-$('btnTitle').addEventListener('click', () => { A.ui(); setState('title'); });
+$('btnTitle').addEventListener('click', () => { A.ui(); if (party) return location.assign(location.pathname); setState('title'); });
 $('btnPlay').addEventListener('click', () => {
   A.init(); A.ui();
   if (state === 'pause') return setState('play');
+  if (party) return again();
   if (state === 'dead' && G.endless) return startEndless();
   const retry = state === 'dead'; setState('play'); sim.setSource(null);
   if (retry) sim.load(G.level, true); else { view.map.forget(); applyDifficulty(data, difficulty.id); sim.load(+Q.get('level') || 0); }
+});
+
+// ---- playing together (coop.js: what is sent, link.js: how, data/coop.json: on or off, and the relay's address) ----
+const dev = ['localhost', '127.0.0.1'].includes(location.hostname) && Q.get('relay'), relay = data.coop.enabled && (dev || data.coop.relay); // ?relay=ws://localhost:8787 to try it at home
+const status = id => { $('coopStatus').textContent = id ? words('coop.' + id) : ''; };
+function renderCoop() {
+  const room = party?.link.role === 'host'; $('coopDoor').hidden = !!party; $('coopRoom').hidden = !room; $('btnCoopStart').disabled = !party?.ready; if (!room) return; $('coopShown').textContent = party.link.code;
+  const far = store.get('finished', false) ? data.levels.length - 1 : Math.max(store.get('coopLevel', 0), store.get('save', null)?.level || 0), was = $('coopLevel').value;
+  $('coopLevel').replaceChildren(...data.levels.slice(0, far + 1).map((L, i) => new Option(`${i + 1}. ${L.name}`, i))); $('coopLevel').value = was || Math.min(far, store.get('coopLevel', 0));
+}
+function openRoom(role, code) {
+  A.init(); A.ui(); party?.link.close(); const me = party = { ready: false, running: false, wait: 0, quiet: 0, over: 0 }, mine = f => v => { if (party === me) f(v); };
+  me.link = connect({ relay, code, role, on: { peer: mine(onPeer), message: mine(onMessage), failed: mine(endParty) } }); status(role === 'host' ? 'waiting' : 'connecting'); renderCoop();
+}
+function onPeer(here) {
+  if (here && party.link.role === 'guest') party.link.send({ hello: fingerprint(data) });
+  if (!here) party.ready = false; if (!party.running) { if (!here) status('waiting'); renderCoop(); }
+}
+function onMessage(m) {
+  const { link, host, guest } = party;
+  if (link.role === 'host') {
+    if (m.hello) { if (m.hello !== fingerprint(data)) { link.send({ no: 'version' }); return status('version'); } party.ready = true; status('ready'); renderCoop(); link.send({ in: 1 }); if (host) { host.fresh(); link.send({ start: { level: G.level, difficulty: data.currentDifficulty.id } }); } } // they may be coming back to a game that is running
+    else if (m.press && host) host.receive(m.press); else if (m.again && host) again();
+  } else if (m.no) status('version'); else if (m.in) status('joined');
+  else if (m.start) begin(+m.start.level || 0, String(m.start.difficulty));
+  else if (m.world && guest) { party.quiet = 0; guest.receive(m.world); if (G.state === 'play') { party.over = 0; if (state === 'dead' || state === 'win') setState('play'); } }
+}
+function begin(level, id) { // both computers, each with its own seat
+  const host = party.link.role === 'host'; applyDifficulty(data, id, data.coop.tunables); sim.setSource(null); sim.setPlayers(2, host ? 0 : 1); view.map.forget(); setState('play'); party.host = party.guest = null; sim.load(Math.min(data.levels.length - 1, Math.max(0, level)));
+  if (host) party.host = createHost(sim, data); else party.guest = createGuest(sim, data, show); party.running = true; party.quiet = 0;
+}
+function again() { // either of you can ask; the host's computer does it
+  if (party.guest) return party.link.send({ again: 1 }); const won = G.state === 'win'; setState('play'); sim.load(won ? 0 : G.level, !won);
+}
+function endParty(why) {
+  const ran = party?.running; party?.link.close(); party = null; if (ran) { applyDifficulty(data, difficulty.id); sim.setPlayers(1); sim.load(0); setState('title'); showPanel('coop'); } status(why); renderCoop();
+}
+function stepParty(dt) {
+  const { link, host, guest } = party, live = state === 'play' || state === 'pause', input = state === 'play' && !window.DDGDMenu?.isOpen ? readInput() : {}, C = data.coop; view.now += dt; // your menu does not stop the other player
+  if (host) {
+    if (party.ready) sim.step(dt, [input, host.take(dt)]);
+    if (party.ready && (party.wait -= dt) <= 0 && link.clear) { party.wait = Math.max(0, party.wait + 1 / C.snapshotHz); link.send({ world: host.snapshot() }); }
+  } else {
+    if ((party.quiet += dt) < C.stalledSecs) { guest.smooth(dt); sim.guess(dt, input); } const press = guest.press(input, dt); if (press) link.send({ press });
+    if (G.state !== 'play' && state === 'play' && (party.over += dt) > (R.deathSecs || 0) + 2) setState(G.state); // the news of it was lost on the way
+  }
+  if (live && (host ? !party.ready : party.quiet > C.stalledSecs)) say(words('coop.away'), .5);
+  if (live) present(dt);
+}
+$('btnMake').addEventListener('click', () => openRoom('host', newCode()));
+$('coopForm').addEventListener('submit', e => { e.preventDefault(); const code = cleanCode($('coopCode').value); if (code.length < 5) return status('short'); openRoom('guest', code); });
+$('btnCoopStart').addEventListener('click', () => { A.ui(); const level = +$('coopLevel').value || 0; begin(level, difficulty.id); party.link.send({ start: { level, difficulty: difficulty.id } }); });
+$('btnCoopBack').addEventListener('click', () => { A.ui(); endParty(null); showPanel(null); });
+$('btnInvite').addEventListener('click', async () => {
+  const url = `${location.origin}${location.pathname}?room=${party.link.code}`, b = $('btnInvite');
+  try { if (navigator.share) await navigator.share({ title: words('share.title'), url }); else { await navigator.clipboard.writeText(url); b.textContent = words('share.copied'); } } catch (e) { if (e?.name !== 'AbortError') b.textContent = words('share.failed'); }
 });
 
 // ---- presentation that follows the simulation: heartbeat, breath, library sightings ----
@@ -334,17 +399,20 @@ function handUi() { // what your hand can do: key caps on a computer, the pictur
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t;
-  if (state === 'play') { const slow = view.stop > 0 ? .06 : 1; view.stop = Math.max(0, (view.stop || 0) - dt); view.now += dt * slow; sim.step(dt * slow, readInput()); present(dt * slow); }
+  if (party?.running) stepParty(dt);
+  else if (state === 'play') { const slow = view.stop > 0 ? .06 : 1; view.stop = Math.max(0, (view.stop || 0) - dt); view.now += dt * slow; sim.step(dt * slow, readInput()); present(dt * slow); }
   view.title = state === 'title'; view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; handUi(); R.draw(view);
   requestAnimationFrame(frame);
 }
 sim.load(0); view.chat = []; setState('title'); requestAnimationFrame(frame);
+if (relay && Q.has('room')) { showPanel('coop'); $('coopCode').value = cleanCode(Q.get('room')); } // came by a link: one tap to join
 window.__tunnels = { sim, G, data, view, get state() { return state; }, get panic() { return panic; }, R };
 
 // a wedged boulder or crate must never end a run: start the level again (Endless has one life, so there it ends the run)
-const restartLevel = () => { if (G.endless) { G.deathNote = words('death.gaveUp'); setState('dead'); } else sim.load(G.level, true); };
+const restartLevel = () => { if (party) again(); else if (G.endless) { G.deathNote = words('death.gaveUp'); setState('dead'); } else sim.load(G.level, true); };
 window.DDGDMenu?.setup({
   playing: () => state === 'play',
+  get pausable() { return !party; }, // the other player carries on
   onPause: letGo,
   // the game's own settings screen sits on its pause card
   settings: [['pauseSettings', 'settings'], ['help', 'help'], ['library', 'library']].map(([label, name]) => ({ label: () => words('menu.' + label), close: true, click: () => { setState('pause'); showPanel(name); } })).concat({ label: () => (words(G.endless ? 'menu.endRun' : 'menu.restart')), close: true, click: restartLevel }),

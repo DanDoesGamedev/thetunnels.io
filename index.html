@@ -41,7 +41,7 @@
     .touchonly { display: none !important; } @media (pointer: coarse) { .touchonly { display: flex !important; } }
     #sounds, #ambience { display: flex; flex-direction: column; gap: 4px; } #settings .mix { display: flex; justify-content: space-between; align-items: center; gap: 12px; } #settings .mix label { justify-content: flex-start; gap: 10px; min-height: 44px; flex: 1; } #settings input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: #f5c542; } #settings input[type=range] { accent-color: #f5c542; } #settings .mix.off input[type=range] { opacity: .35; }
     #settings .chk { justify-content: flex-start; }
-    #overlay.panel > :not(#ovTitle, #settings, #library, #help) { display: none; } #overlay.panel #ovTitle { font-size: 22px; opacity: .6; }
+    #overlay.panel > :not(#ovTitle, #settings, #library, #help, #coop) { display: none; } #overlay.panel #ovTitle { font-size: 22px; opacity: .6; }
     .lib .more { margin-top: 3px; opacity: .6; }
     #ovSub { max-width: 32em; opacity: .85; margin: 0; }
     #difficulty { display: flex; flex-direction: column; gap: 6px; } #difficulty[hidden] { display: none; } #difficulty small { opacity: .75; max-width: 26em; min-height: 2.6em; } #difficulty button { padding: 10px 16px; }
@@ -50,6 +50,10 @@
     #stats dt { font-size: 12px; opacity: .7; } #stats dd { margin: 0; font-size: 22px; font-weight: 600; color: #f5c542; font-variant-numeric: tabular-nums; }
     #help { width: min(460px, 94vw); display: flex; flex-direction: column; gap: 10px; } #help[hidden] { display: none; } #help h2 { margin: 0; color: #f5c542; font-size: 20px; }
     #helpList { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    #coop, #coopDoor, #coopRoom { display: flex; flex-direction: column; align-items: center; gap: 12px; } #coop { width: min(400px, 92vw); } #coop[hidden], #coopDoor[hidden], #coopRoom[hidden] { display: none; } #coop h2 { margin: 0; color: #f5c542; font-size: 20px; } #coop p { margin: 0; opacity: .85; line-height: 1.4; } #coop small { opacity: .75; }
+    #coopForm { display: flex; gap: 8px; } #coopCode { width: 6.2em; font: 600 22px ui-monospace, monospace; letter-spacing: .18em; text-align: center; text-transform: uppercase; padding: 8px; border: 1px solid #f5c54288; border-radius: 8px; background: #0b0d14; color: #e6ecff; -webkit-user-select: text; user-select: text; } #coopCode::placeholder { color: #e6ecff44; }
+    #coopShown { font: 700 40px ui-monospace, monospace; letter-spacing: .2em; padding-left: .2em; color: #f5c542; -webkit-user-select: text; user-select: text; } #coopRoom label { display: flex; align-items: center; gap: 10px; } #coopLevel { font: inherit; min-height: 44px; max-width: 240px; padding: 6px 10px; border: 1px solid #f5c54288; border-radius: 8px; background: #0b0d14; color: #e6ecff; }
+    #coopStatus { min-height: 1.4em; color: #f5e9c0; } #coopStatus:empty { min-height: 0; }
     .lib kbd { display: inline-block; min-width: 1.2em; margin: 0 2px; padding: 1px 5px; border: 1px solid #f5c54288; border-radius: 4px; background: #1a1608; color: #f5c542; font: inherit; font-size: .92em; text-align: center; }
     /* round touch buttons: a picture of what it does, its name under it, the cave showing through */
     :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) { background: #05070c73; border: 1.5px solid #e8dfc466; color: #e8dfc4; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px !important; line-height: 1; }
@@ -84,6 +88,7 @@
     <button id="btnPlay" disabled>Loading…</button>
     <div id="difficulty"><div class="tabs" id="diffButtons" role="group" data-spoken="menu.difficulty"></div><small id="diffBlurb"></small></div>
     <button id="btnEndless" class="sec" hidden></button>
+    <button id="btnCoop" class="sec" hidden data-t="menu.coop"></button>
     <button id="btnTitle" class="sec" hidden data-t="menu.toTitle"></button>
     <div id="more"><button id="btnHelp" class="sec" data-t="menu.help"></button><button id="btnLibrary" class="sec" data-t="menu.library"></button><button id="btnSettings" class="sec" data-t="menu.settings"></button></div>
     <a class="ddgd-quit" href="/">Quit game</a>
@@ -113,6 +118,24 @@
       <div id="keys"></div>
       <button id="btnResetKeys" class="sec" data-t="settings.resetKeys"></button>
       <button id="btnBack" class="sec" data-t="menu.back"></button>
+    </div>
+    <div id="coop" hidden>
+      <h2 data-t="menu.coop"></h2>
+      <p data-t="coop.about"></p>
+      <div id="coopDoor">
+        <button id="btnMake" data-t="coop.make"></button>
+        <small data-t="coop.or"></small>
+        <form id="coopForm"><input id="coopCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" data-spoken="coop.code"><button class="sec" data-t="coop.join"></button></form>
+      </div>
+      <div id="coopRoom" hidden>
+        <small data-t="coop.tell"></small>
+        <output id="coopShown"></output>
+        <button id="btnInvite" class="sec" data-t="coop.invite"></button>
+        <label><span data-t="coop.level"></span> <select id="coopLevel"></select></label>
+        <button id="btnCoopStart" disabled data-t="coop.start"></button>
+      </div>
+      <p id="coopStatus" role="status"></p>
+      <button id="btnCoopBack" class="sec" data-t="menu.back"></button>
     </div>
     <div id="help" hidden>
       <h2 data-t="menu.help"></h2>

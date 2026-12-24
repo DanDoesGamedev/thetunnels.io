@@ -153,9 +153,9 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   }
   const spriteOf = def => art.creatures[def.shape] || Object.values(art.creatures)[0];
   function gather() { // twice a second: load what is near you, drop what is far behind (all thirteen monsters of the last level would be 360 MB)
-    const near = (c, d) => Math.hypot(c.x - G.p.x, c.y - G.p.y) < d, want = new Set(['survivor']), keep = new Set(), under = G.layer === 'under', lost = lostSheet();
+    const near = (c, d) => Math.hypot(c.x - G.p.x, c.y - G.p.y) < d, want = new Set(['survivor']), keep = new Set(), under = G.layer === 'under', lost = G.players.filter(P => P.layer === G.layer).map(P => sim.as(P.i, lostSheet)).filter(Boolean);
     for (const c of G.creatures) { const n = spriteOf(c.def); if (near(c, 13)) want.add(n); else if (near(c, 18)) keep.add(n); }
-    if (under || scene.water.some(([x, y]) => near({ x, y }, 9))) want.add('survivor-swim'); if (lost) want.add(lost);
+    if (under || scene.water.some(([x, y]) => near({ x, y }, 9))) want.add('survivor-swim'); lost.forEach(n => want.add(n));
     for (const n of Object.keys(sheets)) if (want.has(n) || keep.has(n)) want.add(n); needed = want;
     for (const [n, s] of Object.entries(sheets)) if (!needed.has(n)) { gl.deleteTexture(s.col); gl.deleteTexture(s.nor); delete sheets[n]; coming.delete(n); } needed.forEach(sheet);
   }
@@ -198,12 +198,12 @@ export async function createIsoRenderer(canvas, data, sim, base) {
 
   // ---- small things in the air: haze motes, breath, falling grit, drips, blood, sparks ----
   const parts = [], drops = []; const spawn = (p) => { if (parts.length < 500) parts.push({ vx: 0, vy: 0, vz: 0, g: 0, t: 0, grow: 0, need: 1, soft: 1, drag: 0, ...p }); };
-  const rnd = (a, b) => a + Math.random() * (b - a); let threat = 0, tension = 0, lastPhase = 0, gritAt = 0, dripAt = 1, now = 0, stutter = 1, deadFor = 0, lungeBy = null, thrust = -1, gatherAt = 0;
+  const rnd = (a, b) => a + Math.random() * (b - a); let threat = 0, tension = 0, lastPhase = 0, gritAt = 0, dripAt = 1, now = 0, stutter = 1, deadFor = 0, lungeBy = null, gatherAt = 0;
   const burst = (n, make) => { for (let i = 0; i < n; i++) { const a = rnd(0, TAU); spawn(make(Math.cos(a), Math.sin(a), i)); } }, bubble = (x, y, z, q = {}) => spawn({ x, y, z, vx: rnd(-.12, .12), vy: rnd(-.12, .12), vz: rnd(.5, 1.1), size: rnd(.03, .07), grow: .02, life: rnd(1, 2.2), c: [.65, .9, 1], a: .55, soft: .35, need: .45, ...q });
   const splashAt = (x, y, n = 26) => burst(n, (a, b) => { const q = rnd(.3, 1.7); return { x: x + a * .15, y: y + b * .15, z: .06, vx: a * q, vy: b * q, vz: rnd(1.2, 3), g: 7, size: rnd(.03, .06), life: .9, c: [.7, .88, 1], a: .85, soft: 0, need: .7 }; });
   function event(type, v) {
     if (type === 'level') gatherAt = 0;
-    else if (type === 'shove' || type === 'throw') { thrust = 0; if (type === 'shove') { const f = G.face; for (let i = 0; i < (v ? 18 : 9); i++) { const a = f + rnd(-.5, .5), q = rnd(1, v ? 3.4 : 2.2); spawn({ x: G.p.x + Math.cos(f) * .4, y: G.p.y + Math.sin(f) * .4, z: rnd(.6, 1.2), vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(0, .5), drag: 4, size: .12, grow: .5, life: .55, c: [.75, .68, .58], a: v ? .3 : .16 }); } } }
+    else if (type === 'shove' || type === 'throw') { body().thrust = 0; if (type === 'shove') { const f = G.face; for (let i = 0; i < (v ? 18 : 9); i++) { const a = f + rnd(-.5, .5), q = rnd(1, v ? 3.4 : 2.2); spawn({ x: G.p.x + Math.cos(f) * .4, y: G.p.y + Math.sin(f) * .4, z: rnd(.6, 1.2), vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(0, .5), drag: 4, size: .12, grow: .5, life: .55, c: [.75, .68, .58], a: v ? .3 : .16 }); } } }
     else if (type === 'splash') { if (v === 'under') burst(34, (a, b) => ({ x: G.p.x + a * rnd(0, .4), y: G.p.y + b * rnd(0, .4), z: rnd(.3, 1.4), vz: rnd(.8, 1.8), size: rnd(.03, .09), life: 1.6, c: [.7, .92, 1], a: .6, soft: .3, need: .2 })); else splashAt(G.p.x, G.p.y, 40); }
     else if (type === 'land' && v.wet) splashAt(v.x, v.y);
     else if (type === 'crush') burst(20, (a, b) => ({ x: G.p.x + Math.cos(G.face) * 1.2 + a * .4, y: G.p.y + Math.sin(G.face) * 1.2 + b * .4, z: .2, vx: a, vy: b, vz: rnd(.4, 1.4), g: 5, size: .05, life: .7, c: [.6, .52, .44], a: .9, soft: 0 }));
@@ -260,14 +260,15 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     else { anim = still; f = Math.floor((now + s.seed) * A[still].fps) % A[still].frames; }
     return { c, s, sheet: S, anim, f };
   }
-  const you = { step: 0, x: 0, y: 0, moving: 0 };
+  const bodies = [], body = () => (bodies[G.i] ??= { step: 0, x: 0, y: 0, moving: 0, thrust: -1 }), fell = () => G.state === 'dead' && (G.fallen ?? G.i) === G.i; // one for each player. fell: it was this one who died
+  const partner = () => G.players.find(P => P.i !== G.i && P.layer === G.layer && Math.hypot(P.p.x - cam.x, P.p.y - cam.y) < 16);
   function animateYou(dt) {
-    const p = G.p, dx = p.x - you.x, dy = p.y - you.y, d = Math.hypot(dx, dy), under = G.layer === 'under', lost = lostSheet(); you.x = p.x; you.y = p.y; you.moving += ((d > .003 ? 1 : 0) - you.moving) * Math.min(1, dt * 14);
-    const S = under && G.state !== 'dead' && sheets['survivor-swim'] || lost && sheets[lost] || sheets.survivor; const A = S.anims, back = Math.cos(G.face) * dx + Math.sin(G.face) * dy < -.001 ? -1 : 1;
-    if (thrust >= 0 && (thrust += dt * sheets.survivor.anims.shove.fps) >= sheets.survivor.anims.shove.frames) thrust = -1;
-    if (G.state === 'dead') return { S, anim: 'fall', f: Math.floor(deadFor * A.fall.fps) };
+    const you = body(), p = G.p, dx = p.x - you.x, dy = p.y - you.y, d = Math.hypot(dx, dy), under = G.layer === 'under', lost = lostSheet(); you.x = p.x; you.y = p.y; you.moving += ((d > .003 ? 1 : 0) - you.moving) * Math.min(1, dt * 14);
+    const S = under && !fell() && sheets['survivor-swim'] || lost && sheets[lost] || sheets.survivor; const A = S.anims, back = Math.cos(G.face) * dx + Math.sin(G.face) * dy < -.001 ? -1 : 1;
+    if (you.thrust >= 0 && (you.thrust += dt * sheets.survivor.anims.shove.fps) >= sheets.survivor.anims.shove.frames) you.thrust = -1;
+    if (fell()) return { S, anim: 'fall', f: Math.floor(deadFor * A.fall.fps) };
     if (A.swim) { you.step += Math.max(dt * .35, d < 1 ? d / A.swim.stride : 0); return { S, anim: 'swim', f: Math.floor(mod(you.step, 1) * A.swim.frames) }; }
-    if (thrust >= 0) return { S, anim: 'shove', f: Math.floor(thrust) };
+    if (you.thrust >= 0) return { S, anim: 'shove', f: Math.floor(you.thrust) };
     if (you.moving < .35) { you.step = 0; return { S, anim: 'idle', f: Math.floor(view.breathPhase * A.idle.frames) % A.idle.frames }; }
     const a = G.sprinting ? 'run' : 'walk'; if (d < 1) you.step += d * back / A[a].stride; return { S, anim: a, f: Math.floor(mod(you.step, 1) * A[a].frames) };
   }
@@ -276,9 +277,9 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     return s.turn = [0, 1, 2].flatMap(i => [0, 1, 2].map(j => M[i * 3] * T0[j] + M[i * 3 + 1] * T0[3 + j] + M[i * 3 + 2] * T0[6 + j]));
   }
   function props(dt) { // rebuilds only the group in which something changed
-    const step = (q, to) => { const v = q + clamp(to - q, -dt * 1.6, dt * 1.6); return Math.abs(v - to) < .001 ? to : v; }, p = G.p, tile = (x, y) => G.map[y]?.[x];
+    const step = (q, to) => { const v = q + clamp(to - q, -dt * 1.6, dt * 1.6); return Math.abs(v - to) < .001 ? to : v; }, feet = G.players.filter(P => P.layer === G.layer).map(P => P.p), tile = (x, y) => G.map[y]?.[x];
     for (const d of doors) d.open = step(d.open, data.gates[tile(d.r.x, d.r.y)]?.opens === 'key' ? 0 : 1); for (const g of grates) g.open = step(g.open, G.gateOpen ? 1 : 0);
-    for (const q of plates) q.down = step(q.down, Math.hypot(q.x - p.x, q.y - p.y) < .6 || G.objects.some(o => Math.abs(o.x - q.x) < o.def.w / 2 + .2 && Math.abs(o.y - q.y) < o.def.h / 2 + .2) ? 1 : 0);
+    for (const q of plates) q.down = step(q.down, feet.some(p => Math.hypot(q.x - p.x, q.y - p.y) < .6) || G.objects.some(o => Math.abs(o.x - q.x) < o.def.w / 2 + .2 && Math.abs(o.y - q.y) < o.def.h / 2 + .2) ? 1 : 0);
     let sig = [...doors, ...grates].map(d => d.open).join() + plates.map(q => q.down).join() + G.gateOpen + G.objects.map(o => `${o.x.toFixed(3)},${o.y.toFixed(3)}`).join();
     if (sig !== gearSig) { gearSig = sig; const out = []; for (const d of doors) W3.door(out, d.r, d.axis, smooth(0, 1, d.open)); for (const g of grates) W3.grate(out, g.r, g.axis, smooth(0, 1, g.open)); for (const q of plates) W3.plate(out, q.x, q.y, q.down, G.gateOpen); for (const o of G.objects) W3.thing(out, o, roll(o)); gear.set(out); }
     const flying = view.gibs.filter(g => g.kind).map(g => g.home), meat = G.remains.filter(q => !flying.includes(q)); sig = G.items.map(i => `${i.kind}${i.ch}${i.x.toFixed(2)},${i.y.toFixed(2)}`).join() + meat.map(q => `${q.kind}${q.x.toFixed(2)}`).join();
@@ -296,19 +297,24 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     view = v; if (!G.map) return; const calm = v.opts.calm, dt = clamp(v.now - clock, 0, .05); clock = now = v.now; const p = G.p, under = G.layer === 'under';
     deadFor = G.state === 'dead' ? deadFor + dt : 0; const near = G.creatures.reduce((m, c) => Math.max(m, (c.go || c.lit ? 1 : .45) * clamp(1 - Math.hypot(c.x - p.x, c.y - p.y) / F.threatRange, 0, 1)), 0); threat = near; tension += (threat - tension) * Math.min(1, dt * 3);
     const lead = G.torchOn && G.state === 'play' ? F.lookAhead : 0, tx = p.x + Math.cos(G.face) * lead, ty = p.y + Math.sin(G.face) * lead; if (!cam.ready || Math.hypot(cam.x - p.x, cam.y - p.y) > 5) { cam.x = tx; cam.y = ty; cam.ready = true; } const e = 1 - Math.exp(-dt * F.cameraEase); cam.x += (tx - cam.x) * e; cam.y += (ty - cam.y) * e;
-    zoom += (1 + F.fearZoom * G.fear + (G.state === 'dead' ? .22 * smooth(0, 1.4, deadFor) : 0) - zoom) * Math.min(1, dt * 2.5); if (dt > 0) air(dt);
+    zoom += (1 + F.fearZoom * G.fear + (fell() ? .22 * smooth(0, 1.4, deadFor) : 0) - zoom) * Math.min(1, dt * 2.5); if (dt > 0) air(dt);
     if ((gatherAt -= dt) < 0) { gatherAt = .5; gather(); }
-    const cast = G.creatures.map(c => animate(c, dt)).filter(Boolean), me = animateYou(dt), dead = G.state === 'dead', fallen = smooth(0, .6, deadFor); props(dt);
+    const cast = G.creatures.map(c => animate(c, dt)).filter(Boolean), me = animateYou(dt), dead = fell(), fallen = dead ? smooth(0, .6, deadFor) : 0; props(dt);
+    const P2 = partner(), mate = P2 && sim.as(P2.i, () => ({ p: P2.p, face: G.face, down: fell(), blink: G.graceT > 0 && !calm && Math.floor(now * 14) % 2, lit: G.torchOn && G.battery > 0, ...animateYou(dt) })); // your partner, with a torch of their own
 
     // torch
     const face = G.face + fallen * 1.1, low = G.battery < T.batteryWarnAt ? (calm ? .7 : .62 + .38 * Math.sin(now * 40) * Math.random()) : 1, robbed = drained(T, view), sag = robbed ? (calm ? 1 - .5 * robbed : 1 - robbed * (.35 + .6 * Math.random())) : 1, on = G.torchOn && G.battery > 0, half = sim.coneHalf(), reach = T.coneRange * (1 - G.torchDim) * (.55 + .45 * Math.min(1, G.battery / 30));
+    const castRays = (p, face, to) => { const far = new Float32Array(RAYS); for (let i = 0; i < RAYS; i++) { const a = face + ((i / (RAYS - 1)) * 2 - 1) * (half + .12), ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < to && !sim.opaque(p.x + ux * d, p.y + uy * d)) d += .08; if (d < to) { const c = sim.tile(p.x + ux * d, p.y + uy * d); d += c === '#' ? 0 : sim.tileSolid(c) ? .5 : .8; } far[i] = d; } return far; };
     const power = on ? low * sag * stutter * (dead ? .75 * (calm ? 1 : Math.random() < .12 ? .3 : 1) : 1) : 0, lamp = me.S.lamp || sheets.survivor.lamp, cf = Math.cos(face), sf = Math.sin(face), lx = p.x + cf * lamp[0] + sf * lamp[1], ly = p.y + sf * lamp[0] - cf * lamp[1], lz = lamp[2] * (1 - fallen * .84);
-    if (on) { for (let i = 0; i < RAYS; i++) { const a = face + ((i / (RAYS - 1)) * 2 - 1) * (half + .12), ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < reach && !sim.opaque(p.x + ux * d, p.y + uy * d)) d += .08; if (d < reach) d += sim.tile(p.x + ux * d, p.y + uy * d) === '#' ? 0 : sim.tileSolid(sim.tile(p.x + ux * d, p.y + uy * d)) ? .5 : .8; rays[i] = d; } bind(7, rayTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RAYS, 1, gl.RED, gl.FLOAT, rays); }
+    const useRays = r => { bind(7, rayTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RAYS, 1, gl.RED, gl.FLOAT, r); };
+    if (on) { rays.set(castRays(p, face, reach)); useRays(rays); }
+    if (mate?.lit && !mate.down) mate.rays = castRays(mate.p, mate.face, T.coneRange);
     const fl = (k, s) => (calm ? 1 : 1 + Math.sin(now * 13 + k) * s + Math.sin(now * 29 + k * 2) * s * .6);
     const lamps = cast.flatMap(({ c, s, sheet: S }) => (S.flame ? [{ x: c.x, y: c.y, z: S.flame[2], r: 2.3, c: [.16, .42, .7].map(q => q * fl(s.seed, .12)) }] : c.def.aura && S.throat ? [{ x: c.x + Math.cos(s.ang) * S.throat[0], y: c.y + Math.sin(s.ang) * S.throat[0], z: S.throat[2], r: 1.9, c: W3.hex(c.def.aura).map(q => q * .7 * fl(s.seed, .15)) }] : []));
     // other lights, nearest first. The first is the spill round your own torch
     const glow = T.ambientRadius * (1 - G.torchDim * .5);
     const pts = [{ x: p.x + cf * .55, y: p.y + sf * .55, z: 1.15 * (1 - fallen * .7), r: glow * 1.45, c: on ? [.95 * power + .06, .72 * power + .08, .46 * power + .1] : [.1, .14, .19] }, { x: p.x + .5, y: p.y + .5, z: 2.1, r: 2.6, c: on ? [.20, .17, .13] : [.09, .12, .16] },
+      ...(mate ? [{ x: mate.p.x, y: mate.p.y, z: 1.2, r: 2.2, c: mate.lit ? [.5, .4, .28] : [.1, .13, .17] }, ...(mate.rays ? F.partnerBeam.map(([d, r, k]) => { const q = Math.min(d, mate.rays[RAYS >> 1] - .25); return { x: mate.p.x + Math.cos(mate.face) * q, y: mate.p.y + Math.sin(mate.face) * q, z: 1.1, r, c: [k, k * .8, k * .55] }; }) : [])] : []), // their beam, as a row of soft lights
       ...(G.hitFlash > 0 ? [{ x: p.x + .3, y: p.y + .3, z: 1.7, r: 3.4, c: [2.6, .9, .7].map(q => q * (calm ? .3 : G.hitFlash * G.hitFlash)) }] : []), // a hit lights up what hit you
       ...G.flares.map(f => ({ x: f.x, y: f.y, z: .5, r: f.r * 1.2, c: [2.2 * fl(3, .1), .5, .28].map(q => q * Math.min(1, f.t / 2 + .3)) })), ...[...scene.lights.map(L => (L.fire ? { ...L, c: L.c.map(q => q * fl(L.x, .09)) } : L.day ? { ...L, c: L.c.map(q => q * (1 + .06 * Math.sin(now * .9))) } : L)), ...lamps].map(L => [Math.hypot(L.x - cam.x, L.y - cam.y) - L.r, L]).filter(q => q[0] < 9).sort((a, b) => a[0] - b[0]).map(q => q[1])].slice(0, 8);
     const shadows = G.objects.map(o => (o.def.id === 'boulder' ? [o.x, o.y, o.def.w * .3, o.def.h * .3, .1, 1.4] : [o.x, o.y, o.def.w * .47, o.def.h * .47, 0, .85])); // boxes that throw a shadow. A round rock's box fits inside it, or it would shade its own sides
@@ -334,12 +340,14 @@ export async function createIsoRenderer(canvas, data, sim, base) {
       const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean] }; if (!q.c.segs) return [one];
       let from = q.c; return [one, ...q.c.segs.map((g, i) => { const a = Math.hypot(from.x - g.x, from.y - g.y) < .02 ? q.s.ang : Math.atan2(from.y - g.y, from.x - g.x); from = g; return { ...one, x: g.x, y: g.y, k: 1.04 - i * .045, f: pose(q.sheet, i === q.c.segs.length - 1 ? 'end' : 'body', 0, a) }; })];
     };
-    const who = [...cast.flatMap(body), { x: p.x, y: p.y, sheet: me.S, f: pose(me.S, me.anim, me.f, G.face), you: true, blink: G.graceT > 0 && !calm && !dead && Math.floor(now * 14) % 2 }].sort((a, b) => a.x + a.y - b.x - b.y);
-    u = use(spr); gl.depthMask(true); gl.bindVertexArray(quad.a); for (const q of who) { bind(8, q.sheet.col); bind(9, q.sheet.nor); gl.uniform3f(u.uFoot, q.x, q.y, 0); gl.uniform2f(u.uSize, q.sheet.units * (q.k || 1), q.sheet.foot); gl.uniform2f(u.uLean, ...(q.lean || [0, 0])); gl.uniform4fv(u.uFrame, q.f); gl.uniform2f(u.uKind, q.you ? 1 : 0, q.gloss || 0); gl.uniform4f(u.uTint, .5, 0, 0, q.blink ? 2 : q.you ? 1 : 0); gl.uniform1f(u.uGlow, power); gl.uniform1f(u.uPower, F.monsterLight * (art.gain[q.sheet.name] || 1)); gl.uniform1i(u.uSelf, q.self ?? -1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(false);
+    const who = [...cast.flatMap(body), { x: p.x, y: p.y, sheet: me.S, f: pose(me.S, me.anim, me.f, G.face), you: true, blink: G.graceT > 0 && !calm && !dead && Math.floor(now * 14) % 2 }, ...(mate ? [{ x: mate.p.x, y: mate.p.y, sheet: mate.S, f: pose(mate.S, mate.anim, mate.f, mate.face), mate: true, gloss: .2, blink: mate.blink }] : [])].sort((a, b) => a.x + a.y - b.x - b.y);
+    u = use(spr); gl.depthMask(true); gl.bindVertexArray(quad.a); for (const q of who) { bind(8, q.sheet.col); bind(9, q.sheet.nor); gl.uniform3f(u.uFoot, q.x, q.y, 0); gl.uniform2f(u.uSize, q.sheet.units * (q.k || 1), q.sheet.foot); gl.uniform2f(u.uLean, ...(q.lean || [0, 0])); gl.uniform4fv(u.uFrame, q.f); gl.uniform2f(u.uKind, q.you ? 1 : 0, q.gloss || 0); gl.uniform4f(u.uTint, .5, 0, 0, q.blink ? 2 : q.you || q.mate ? 1 : 0); gl.uniform1f(u.uGlow, power); gl.uniform1f(u.uPower, F.monsterLight * (art.gain[q.sheet.name] || 1)); gl.uniform1i(u.uSelf, q.self ?? -1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(false);
     if (scene.shafts.length) { const h = []; for (const q of scene.shafts) if (Math.hypot(q.x - cam.x, q.y - cam.y) < 14) { const C = q.c.map(k => k * (q.day ? F.shaft : F.shaft * .6)), at = (a, b) => { const r = q.r * (1 - .3 * b) * a; return [q.x + Q2 * r, q.y - Q2 * r, .02 + q.top * b, a, b, ...C]; }; h.push(...at(-1, 0), ...at(1, 0), ...at(1, 1), ...at(-1, 0), ...at(1, 1), ...at(-1, 1)); } if (h.length) { use(shaft); gl.blendFunc(gl.ONE, gl.ONE); sky.set(h); gl.bindVertexArray(sky.a); gl.drawArrays(gl.TRIANGLES, 0, sky.count); } }
     // haze in the beam, then everything drifting in the air
-    if (on) { const h = [], pt = (i, k) => { const a = face + ((i / 48) * 2 - 1) * (half + .02), d = Math.min(rays[Math.round(i / 48 * (RAYS - 1))] + .1, reach) * k; return [p.x + Math.cos(a) * d + (lx - p.x) * (1 - k) * .6, p.y + Math.sin(a) * d + (ly - p.y) * (1 - k) * .6, lz * (1 - .45 * k), d / reach]; };
-      for (let i = 0; i < 48; i++) for (let j = 0; j < 5; j++) { const a = pt(i, j / 5), b = pt(i + 1, j / 5), c = pt(i + 1, (j + 1) / 5), d = pt(i, (j + 1) / 5); h.push(...a, ...b, ...c, ...a, ...c, ...d); } u = use(fan); gl.uniform1f(u.uHaze, F.haze); gl.blendFunc(gl.ONE, gl.ONE); haze.set(h); gl.bindVertexArray(haze.a); gl.drawArrays(gl.TRIANGLES, 0, haze.count); }
+    const beamHaze = (p, face, rays, reach, lx, ly, lz, set) => { const h = [], pt = (i, k) => { const a = face + ((i / 48) * 2 - 1) * (half + .02), d = Math.min(rays[Math.round(i / 48 * (RAYS - 1))] + .1, reach) * k; return [p.x + Math.cos(a) * d + (lx - p.x) * (1 - k) * .6, p.y + Math.sin(a) * d + (ly - p.y) * (1 - k) * .6, lz * (1 - .45 * k), d / reach]; };
+      for (let i = 0; i < 48; i++) for (let j = 0; j < 5; j++) { const a = pt(i, j / 5), b = pt(i + 1, j / 5), c = pt(i + 1, (j + 1) / 5), d = pt(i, (j + 1) / 5); h.push(...a, ...b, ...c, ...a, ...c, ...d); } u = use(fan); gl.uniform1f(u.uHaze, F.haze); set?.(u); gl.blendFunc(gl.ONE, gl.ONE); haze.set(h); gl.bindVertexArray(haze.a); gl.drawArrays(gl.TRIANGLES, 0, haze.count); };
+    if (on) beamHaze(p, face, rays, reach, lx, ly, lz);
+    if (mate?.rays) { const q = mate.p, c = Math.cos(mate.face), n = Math.sin(mate.face), L = mate.S.lamp || sheets.survivor.lamp, x = q.x + c * L[0] + n * L[1], y = q.y + n * L[0] - c * L[1]; useRays(mate.rays); beamHaze(q, mate.face, mate.rays, T.coneRange, x, y, L[2], u => { gl.uniform3f(u.uL, x, y, L[2]); gl.uniform2f(u.uP, q.x, q.y); gl.uniform1f(u.uFace, mate.face); gl.uniform1f(u.uReach, T.coneRange); gl.uniform1f(u.uBeam, F.beamPower); gl.uniform1f(u.uHaze, F.haze * F.partnerHaze); gl.uniform1i(u.uNc, 0); }); useRays(rays); }
     const soft = [], glowing = []; for (const q of parts) { const k = q.t / q.life; (q.add ? glowing : soft).push(q.x, q.y, Math.max(.02, q.z), Math.max(.01, q.size + q.grow * q.t), ...q.c, q.a * (1 - k) * smooth(0, .12, k + .02), q.need, q.soft); }
     for (let i = 0; i < F.motes; i++) { const x = p.x + mod(hash(i, 1) * 12 + now * (.05 + .1 * hash(i, 2)) - p.x, 12) - 6, y = p.y + mod(hash(i, 3) * 12 + Math.sin(now * .3 + i) * .2 - p.y, 12) - 6, z = .25 + 1.1 * mod(hash(i, 4) + now * .02, 1); glowing.push(x, y, z, .018 + .03 * hash(i, 5), ...(under ? [.6, .9, 1] : [1, .85, .6]), .5, 1, .6); }
     u = use(dots); gl.uniform1f(u.uPx, s); gl.bindVertexArray(motes.a); for (const [list, a, b] of [[soft, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA], [glowing, gl.SRC_ALPHA, gl.ONE]]) if (list.length) { gl.blendFunc(a, b); motes.set(list); gl.drawArrays(gl.POINTS, 0, motes.count); }
@@ -356,6 +364,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     for (const it of G.items) if (it !== G.near) tag(it.x, it.y, it.kind !== 'item' ? data.t('tags.' + it.kind) : it.def.name[0].toUpperCase() + it.def.name.slice(1));
     for (const L of scene.lights) { if (L.up) tag(L.x, L.y, data.t('tags.wayUp')); else if (L.air) tag(L.x, L.y, data.t('tags.air')); else if (L.fire) tag(L.x, L.y, data.t('tags.wallTorch'));
       else if (L.day && G.state === 'play' && Math.hypot(L.x - p.x, L.y - p.y) < F.exitTagTiles && sim.hasLOS(p.x, p.y, L.x, L.y)) { const [X, Y] = toScreen(L.x, L.y, 2.1), k = calm() ? 0 : Math.sin(now * 3) * 4 * unit, w = 9 * unit; ctx.font = `bold ${14 * unit}px system-ui`; ctx.lineWidth = 4 * unit; ctx.strokeStyle = '#05070ccc'; ctx.strokeText(data.props.exit.tag, X, Y); ctx.fillStyle = '#eaf6ff'; ctx.fillText(data.props.exit.tag, X, Y); ctx.beginPath(); ctx.moveTo(X - w, Y + 10 * unit + k); ctx.lineTo(X + w, Y + 10 * unit + k); ctx.lineTo(X, Y + 21 * unit + k); ctx.closePath(); ctx.fill(); } }
+    { const q = partner(); if (q && !(G.state === 'dead') && sim.hasLOS(p.x, p.y, q.p.x, q.p.y)) { const [X, Y] = toScreen(q.p.x, q.p.y, 2); ctx.font = `${11 * unit}px system-ui`; ctx.lineWidth = 3 * unit; ctx.strokeStyle = '#05070cd0'; ctx.strokeText(data.t('tags.partner'), X, Y); ctx.fillStyle = T.minimap.partner; ctx.fillText(data.t('tags.partner'), X, Y); } }
     if (G.grab) { const o = G.grab, a = o.def.w / 2, b = o.def.h / 2; ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(...toScreen(o.x + a * i, o.y + b * j)); ctx.closePath(); ctx.stroke(); }
     for (const q of G.trail) ring(q.x, q.y, .16 * (1.6 - q.t / T.trailSecs * .6), `rgba(170,205,255,${.4 * Math.min(1, q.t / T.trailSecs)})`, 1.5);
     for (const q of G.rings) { const k = q.t / T.ringSecs; ring(q.x, q.y, q.r * Math.sqrt(k), `rgba(${q.call ? '255,70,60' : '190,215,255'},${ringAlpha(T, q)})`, (q.call ? 2 : 1) + clamp(q.loud, 0, 1)); }

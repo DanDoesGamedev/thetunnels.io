@@ -121,6 +121,26 @@ Without a `shots` block a live game falls back to a single `assets/games/<slug>.
 
 - Some sound effects in `assets/audio/` were made with ElevenLabs (elevenlabs.io) on a free plan: **non-commercial use only, credit required**. The list is in `data/audio.json`.
 
+## Co-op (experimental)
+
+Two players, online, on the normal levels. One makes a room, the other joins with a five-letter code or a link.
+
+- **Off switch:** `"enabled": false` in `data/coop.json`. With no `relay` address there, the button is hidden too.
+- **How it works:** the host's browser plays the real game for both. The guest sends what they press and gets the world back 15 times a second.
+
+| File | Job |
+|---|---|
+| `relay/` | The relay: passes messages between the two. Runs on Cloudflare, not on this site |
+| `link.js`, `coop.js` | The connection; what is sent |
+| `data/coop.json` | On or off, relay address, timings, and `tunables` that only co-op uses |
+
+**Set up the relay (once):**
+
+1. `cd relay && npx wrangler deploy` (it opens a browser to log in to Cloudflare; the free plan is enough)
+2. Put the address it prints in `data/coop.json` as `"relay": "wss://tunnels-relay.<your-name>.workers.dev"`
+
+**Try it at home:** run `npx wrangler dev --var ORIGINS:http://localhost:8080` in `relay/` and `python3 -m http.server 8080` in the repo, then open `http://localhost:8080/?relay=ws://localhost:8787` twice.
+
 ## Changing words and monsters
 
 No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos and missing words.

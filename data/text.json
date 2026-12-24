@@ -18,7 +18,8 @@
   "torchDead": "The torch is dead.",
   "unknown": "Something's there...",
   "calledOne": "Something answered it...",
-  "calledMany": "It called the others..."
+  "calledMany": "It called the others...",
+  "partnerHurt": "Something got your partner!"
  },
  "tell": {
   "swapped": { "text": "{item}: {rule}", "secs": 5 },
@@ -26,6 +27,7 @@
   "battery": { "text": "Battery +{n}", "secs": 2 },
   "unlocked": { "text": "The lock gives way.", "secs": 3 },
   "locked": { "text": "Locked. The key must be somewhere near.", "secs": 3 },
+  "waitAtExit": { "text": "You leave together. Wait here for your partner.", "secs": 4 },
   "snap": { "text": "*SNAP*", "secs": 1 }
  },
  "death": {
@@ -44,7 +46,7 @@
   "swapKey": "‹{key}› swap for {item}", "swapTouch": "Swap for {item}"
  },
  "hand": { "shove": "Shove", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch", "run": "Run" },
- "tags": { "battery": "Battery", "diary": "Diary page", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket" },
+ "tags": { "battery": "Battery", "diary": "Diary page", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner" },
  "screens": {
   "title": { "head": "THE TUNNELS", "sub": "Your torch is dying. Every creature has a rule. Learn it.", "button": "Play" },
   "pause": { "head": "Paused", "sub": "", "button": "Resume" },
@@ -55,8 +57,17 @@
  "menu": {
   "newGame": "New game", "continue": "Continue: {n}. {name}", "onDifficulty": " ({name})",
   "endless": "Endless", "endlessBest": "Endless (best: depth {n})", "endlessLocked": "Endless: finish the story first",
-  "toTitle": "Return to title", "back": "Back", "help": "How to play", "library": "Library", "settings": "Settings",
+  "coop": "Play together", "toTitle": "Return to title", "back": "Back", "help": "How to play", "library": "Library", "settings": "Settings",
   "pauseSettings": "Sound, screen and controls", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
+ },
+ "coop": {
+  "about": "Two players, two torches, the same tunnels. If one is taken, you both start the level again. You leave together.",
+  "make": "Make a room", "or": "or join one", "code": "Room code", "join": "Join",
+  "tell": "Your partner needs this code:", "invite": "Send the link", "level": "Start at", "start": "Start",
+  "connecting": "Connecting…", "waiting": "Waiting for your partner to join.", "ready": "Your partner is here.", "joined": "You are in. Your partner starts the game.",
+  "away": "Your partner has stopped or lost connection. Waiting for them…", "partnerDied": "Your partner was taken. You go together or not at all.",
+  "none": "No room with that code. Check it with your partner.", "full": "That room already has two players.", "taken": "That code is in use. Make another room.", "lost": "The connection was lost.",
+  "version": "One of you has an older copy of the game. Refresh the page on both devices.", "short": "A code has five letters."
  },
  "stats": { "time": "Time ({difficulty})", "bestDepth": "Best depth", "depth": "Depth", "pages": "Pages", "deaths": "Deaths", "hits": "Hits taken", "used": "Items used", "torch": "Torch left" },
  "share": {

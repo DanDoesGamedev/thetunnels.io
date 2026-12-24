@@ -1,0 +1,82 @@
+// Two players: the rules, and the line between two computers (without a network). Run: node --test scripts/test-coop.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSim, seededRng, dist } from '../sim.js';
+import { createHost, createGuest, isWorld } from '../coop.js';
+import { applyDifficulty } from '../content.js';
+import { loadData, play } from './lib/bot.mjs';
+const room = (...rows) => ['############', ...rows.map(r => '#' + r.padEnd(10, '.') + '#'), '############'], empty = '..........';
+function pair(map, extra = {}) {
+  const data = loadData(), log = []; if (map) data.levels = [{ name: 'test', map, music: {}, ...extra }, { name: 'next', map: ['####', '#S.#', '#..#', '####'], music: {} }];
+  const sim = createSim(data, { rng: seededRng(1), emit: (t, v, who) => log.push([t, v, who]) }), G = sim.G; sim.setPlayers(2); sim.load(0); const [a, b] = G.players;
+  const run = (secs, one = {}, two = {}) => { for (let t = 0; t < secs; t += 1 / 60) { sim.step(1 / 60, [one, two]); one = { ...one, act: false, drop: false, torch: false }; two = { ...two, act: false, drop: false, torch: false }; } };
+  return { data, sim, G, a, b, log, run };
+}
+
+test('each player has their own body, hand, torch and wounds', () => {
+  const { a, b, run } = pair(room('S...s.....', empty)); assert.ok(dist(a.p, b.p) > .4, 'side by side');
+  a.p.x = 2.5; b.p.x = 4.5; b.p.y = 1.5; run(.6, {}, { ix: 1 }); assert.equal(b.held, 's'); assert.equal(a.held, null);
+  run(.1, { torch: true }); assert.equal(a.torchOn, false); assert.equal(b.torchOn, true); const x = a.p.x; run(.5, {}, { ix: 1 }); assert.equal(a.p.x, x);
+});
+test('you can hand something over: drop it and your partner takes it', () => {
+  const { a, b, run } = pair(room('S.........', empty)); a.p = { x: 4.5, y: 1.5 }; b.p = { x: 8.5, y: 1.5 }; a.held = 's';
+  run(.3, { drop: true }); assert.equal(a.held, null, 'does not jump back into your hand'); b.p = { x: 4.7, y: 1.5 }; run(.05); assert.equal(b.held, 's');
+});
+test('either torch holds a Weeper, and it goes for the nearer player', () => {
+  const { a, b, G, run } = pair(room('S.....W...', empty, empty)); a.torchOn = false; a.p = { x: 5, y: 1.5 }; b.p = { x: 10, y: 1.5 }; const x = G.creatures[0].x;
+  run(.5, {}, { aim: Math.PI }); assert.equal(G.creatures[0].x, x, 'held by the second torch'); run(.3, {}, { aim: 0 }); assert.ok(G.creatures[0].x < x, 'comes for the first player');
+});
+test('a Leech or hunter follows the one who is bleeding; a bite is felt by the one bitten', () => {
+  const { a, b, G, log, run } = pair(room('SW........', empty)); a.torchOn = b.torchOn = false; a.p = { x: 9.5, y: 1.5 }; b.p = { x: 3.2, y: 1.5 }; run(.6);
+  assert.equal(b.hp, 1); assert.equal(a.hp, 2); assert.equal(log.find(q => q[0] === 'hurt')[2], 1); assert.equal(G.state, 'play');
+});
+test('one death ends it for both, and trying again starts both afresh', () => {
+  const { a, b, G, sim, run } = pair(room('SW........', empty)); a.torchOn = b.torchOn = false; a.p = { x: 9.5, y: 1.5 }; b.p = { x: 3.2, y: 1.5 }; b.hp = 1; b.battery = 40; run(.6);
+  assert.equal(G.state, 'dead'); assert.equal(G.fallen, 1); sim.load(0, true); assert.equal(G.state, 'play'); assert.deepEqual([a.hp, b.hp, b.battery], [2, 2, 100]);
+});
+test('you leave together', () => {
+  const { a, b, G, log, run } = pair(room('S.......EE', '........EE')); a.p = { x: 9.5, y: 1.5 }; run(.5); assert.equal(G.level, 0); assert.ok(log.some(q => q[0] === 'say' && q[2] === 0 && /partner/.test(q[1].t)));
+  b.p = { x: 10.5, y: 2.5 }; run(.1); assert.equal(G.level, 1);
+});
+test('a partner on the plate holds the grate; nothing heavy can be pushed into them', () => {
+  const g = pair(['############', '#S.p..#...E#', '#.....g...E#', '#.....g...E#', '#######....#', '############']); g.a.p = { x: 3.5, y: 1.5 }; g.b.p = { x: 5, y: 2.5 }; g.run(.1); assert.ok(g.G.gateOpen); g.run(1, {}, { ix: 1 }); assert.ok(g.b.p.x > 6.8); g.run(.5, { iy: 1 }); assert.ok(!g.G.gateOpen);
+  const c = pair(room('S..c......', empty)); c.a.p = { x: 3, y: 1.5 }; c.b.p = { x: 5.2, y: 1.5 }; c.run(2, { ix: 1 }); const o = c.G.objects[0]; assert.ok(o.x + o.def.w / 2 <= c.b.p.x + .01, `crate at ${o.x}, partner at ${c.b.p.x}`);
+});
+test('one can dive while the other stays up: both layers live', () => {
+  const data = loadData(), n = data.levels.findIndex(L => L.under), { sim, G, a, b, run } = pair(); sim.load(n); const L = data.levels[n], y = L.map.findIndex(r => [...r].some(c => data.floors[c]?.deep)), x = [...L.map[y]].findIndex(c => data.floors[c]?.deep);
+  for (const l of ['surf', 'under']) G.layers[l].creatures = []; b.p = { x: x + .5, y: y + .5 }; run(.1); assert.equal(b.layer, 'under'); assert.equal(a.layer, 'surf'); assert.equal(G.layer, 'surf'); assert.notEqual(sim.as(1, () => G.map), G.map);
+  const air = a.o2; run(1); assert.ok(b.o2 < 100 && a.o2 === air); a.p = { x: x + .5, y: y + .5 }; run(.1); assert.equal(a.layer, 'under'); assert.equal(G.map, sim.as(1, () => G.map));
+});
+
+// ---- two computers ----
+function line({ level = 0, delay = 4, seed = 3 } = {}) { // delay: frames each way
+  const data = loadData(), far = loadData(), post = [[], []], heard = []; for (const d of [data, far]) applyDifficulty(d, 'normal', d.coop.tunables);
+  let host; const sim = createSim(data, { rng: seededRng(seed), emit: (t, v, who) => host?.event(t, v, who) }), away = createSim(far, { rng: seededRng(99) });
+  sim.setPlayers(2, 0); away.setPlayers(2, 1); sim.load(level); host = createHost(sim, data); const guest = createGuest(away, far, (t, v, who) => heard.push([t, v, who])); let n = 0, most = 0, bytes = 0, sent = 0;
+  const frame = (one, two) => {
+    n++; const dt = 1 / 60; for (const [at, m] of post[0].splice(0, post[0].findLastIndex(q => q[0] <= n) + 1)) host.receive(m); sim.step(dt, [one, host.take(dt)]);
+    if (n % 4 === 0) { const s = JSON.stringify(host.snapshot()); most = Math.max(most, s.length); bytes += s.length; sent++; post[1].push([n + delay, JSON.parse(s)]); }
+    for (const [at, m] of post[1].splice(0, post[1].findLastIndex(q => q[0] <= n) + 1)) guest.receive(m);
+    guest.smooth(dt); away.guess(dt, two); const m = guest.press(two, dt); if (m) post[0].push([n + delay, JSON.parse(JSON.stringify(m))]);
+  };
+  return { sim, away, host, guest, frame, heard, H: sim.G, A: away.G, size: () => ({ most, mean: bytes / sent }) };
+}
+test('the guest sees the same world and moves at once in spite of the delay', () => {
+  const q = line(); for (let i = 0; i < 30; i++) q.frame({}, {}); const x0 = q.A.p.x, dir = [[1, 0], [0, 1], [-1, 0], [0, -1]].find(([x, y]) => !q.sim.solid(x0 + x, q.A.p.y + y) && !q.sim.solid(x0 + x * 2, q.A.p.y + y * 2)), go = { ix: dir[0], iy: dir[1] }, was = { ...q.A.p };
+  for (let i = 0; i < 6; i++) q.frame({}, go); assert.ok(dist(q.A.p, was) > .2, 'no waiting for the host'); let jump = 0, last = { ...q.A.p }; for (let i = 0; i < 60; i++) { q.frame({}, i < 24 ? go : {}); jump = Math.max(jump, dist(q.A.p, last)); last = { ...q.A.p }; } assert.ok(jump < .12, `jumped ${jump}`);
+  assert.ok(dist(q.A.p, q.H.players[1].p) < .05, `${dist(q.A.p, q.H.players[1].p)} tiles out`); assert.equal(q.A.creatures.length, q.H.creatures.length); q.A.creatures.forEach((c, i) => { assert.equal(c.def.id, q.H.creatures[i].def.id); assert.ok(dist(c, q.H.creatures[i]) < .5); });
+  assert.equal(q.A.map.map(r => r.join('')).join(), q.H.map.map(r => r.join('')).join()); assert.equal(q.A.items.length, q.H.items.length);
+});
+test('presses arrive once; levels, layers and deaths follow', () => {
+  const q = line(); for (let i = 0; i < 20; i++) q.frame({}, {}); q.frame({}, { torch: true }); for (let i = 0; i < 40; i++) q.frame({}, {}); assert.equal(q.H.players[1].torchOn, false); assert.equal(q.A.torchOn, false); assert.equal(q.heard.filter(e => e[0] === 'torch' && e[2] === 1).length, 1);
+  const deep = q.sim.G; const L = loadData().levels.findIndex(l => l.under); q.sim.load(L); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.level, L); deep.layers.surf.creatures = []; deep.layers.under.creatures = [];
+  const map = q.H.map, y = map.findIndex(r => r.some(c => loadData().floors[c]?.deep)), x = map[y].findIndex(c => loadData().floors[c]?.deep); q.H.players[1].p = { x: x + .5, y: y + .5 }; for (let i = 0; i < 30; i++) q.frame({}, {}); assert.equal(q.A.layer, 'under'); assert.equal(q.A.players[0].layer, 'surf');
+  q.H.players[1].o2 = .01; for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.state, 'dead'); assert.equal(q.A.fallen, 1); assert.ok(q.heard.some(e => e[0] === 'dead')); q.sim.load(L, true); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.state, 'play'); assert.equal(q.A.layer, 'surf');
+});
+test('every level fits down the line, and nonsense from it does no harm', () => {
+  loadData().levels.forEach((L, level) => { const q = line({ level }); for (let i = 0; i < 240; i++) q.frame({ ix: Math.sin(i / 20), iy: Math.cos(i / 31), sprint: true }, { ix: Math.cos(i / 25), iy: 1 }); assert.ok(q.size().most < 20000 && q.size().mean < 4000, `${L.name}: ${JSON.stringify(q.size())}`); });
+  const q = line(); q.host.receive({ n: 1, ix: 'x', iy: null, aim: {}, d: Infinity }); q.host.receive({ n: 2, ix: 1e9, iy: 0 }); const x = q.H.players[1].p.x; for (let i = 0; i < 6; i++) q.frame({}, {}); assert.ok(Math.abs(q.H.players[1].p.x - x) < 1); assert.ok(isWorld('gate') && !isWorld('step'));
+});
+test('two people can finish every level together', () => { // a bot leads, a second one walks in its footsteps. Neither can be hurt: this proves the map, not the balance
+  const data = loadData(); data.levels.forEach((L, level) => { const r = play(data, { level, ghost: true, mate: true }); assert.ok(r.won, `${L.name}: ${r.cause} at ${JSON.stringify(r.at)}`); });
+});

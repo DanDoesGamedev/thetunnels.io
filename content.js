@@ -28,10 +28,10 @@ export function combine(a, b, table, extra = {}) {
 }
 
 // Difficulty presets are rows of overrides for tunables.json (data/difficulty.json). T is changed in place, so everything reading it follows.
-export function applyDifficulty(data, id) {
+export function applyDifficulty(data, id, extra) { // extra: more overrides on top, e.g. co-op's
   const d = data.difficulty?.find(q => q.id === id) || data.difficulty?.find(q => q.default); if (!d) return null;
   for (const k in data.T) delete data.T[k];
-  Object.assign(data.T, data.tunables, d.tunables); data.currentDifficulty = d; return d;
+  Object.assign(data.T, data.tunables, d.tunables, extra); data.currentDifficulty = d; return d;
 }
 
 export function prepareData(raw, difficulty) {

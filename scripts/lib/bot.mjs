@@ -9,15 +9,15 @@ export { route };
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
 export function loadData(difficulty) {
-  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'difficulty', 'generator', 'text'].map(n => [n, J(n)]));
+  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'difficulty', 'generator', 'text', 'coop'].map(n => [n, J(n)]));
   d.creatureDefaults = J('creature-defaults'); return prepareData(d, difficulty);
 }
 
-export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420, dt = 1 / 30, battery = 100, trace, person, ghost } = {}) {
+export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420, dt = 1 / 30, battery = 100, trace, person, ghost, mate } = {}) { // mate: a second player who walks in the first one's footsteps
   const rng = seededRng(seed * 7919 + level * 101), T = data.T, log = [];
   let finished = false;
   const levels = data.levels, sim = createSim(data, { rng, emit: (t, v) => { if (trace) log.push([sim?.G.levelTime.toFixed(1), t, v?.t || v]); if (t === 'win') finished = true; } });
-  const { G } = sim; G.battery = battery; sim.load(level); if (level === 0) G.battery = battery;
+  const { G } = sim, steps = []; if (mate) sim.setPlayers(2); G.battery = battery; sim.load(level); if (level === 0) G.battery = battery;
   const human = policy === 'person', care = human || policy === 'careful', H = human && { react: .3, sight: 6.5, hear: 3.5, sway: .28, turn: 5, ...person }, seen = new Map(), res = { hits: 0 }; let solving = false; let path = null, planT = 0, stuckT = 0, actT = 0, lastPos = { x: 0, y: 0 }, aimT = 0, face = 0, minB = 100;
   const lightRule = c => c.def.traits.includes('freezeWhenLit') || c.def.traits.includes('fleeWhenLit');
   const sway = rng() * 6, detours = [];
@@ -81,12 +81,18 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       else if (use === 'drink' && G.fear > .5 && foe?.d < 6) act = true;
       else if (use === 'breathe' && G.layer === 'under' && G.o2 < 30) act = true;
     }
-    if (ghost) G.graceT = 9; // cannot be hurt: proves the map itself can be finished
-    sim.step(dt, { ix, iy, aim, sprint, torch: want !== G.torchOn, act, drop, hold: false });
+    if (ghost) for (const P of G.players) P.graceT = 9; // cannot be hurt: proves the map itself can be finished
+    const mine = { ix, iy, aim, sprint, torch: want !== G.torchOn, act, drop, hold: false };
+    sim.step(dt, mate ? [mine, G.map[Math.floor(p.y)][Math.floor(p.x)] === 'E' && G.layer === 'surf' ? follow(steps, G.players, 0) : follow(steps, G.players, 1.2)] : mine);
     if (G.hp < hp) res.hits++; if (G.level === level) { hp = G.hp; minB = Math.min(minB, G.battery); }
   }
   res.won = finished || G.level !== level; res.time = t; res.cause = res.won ? null : res.stuck || (G.state === 'dead' ? G.killer : 'time'); res.minBattery = minB; res.battery = G.battery; if (trace) res.log = log, res.at = [G.layer, G.p.x.toFixed(1), G.p.y.toFixed(1)];
   return res;
+}
+function follow(steps, [a, b], gap) { // what the second player presses to come after the first
+  const last = steps.at(-1); if (!last || last.layer !== a.layer || dist(last, a.p) > .15) steps.push({ x: a.p.x, y: a.p.y, layer: a.layer });
+  while (steps.length > 1 && (steps[0].layer !== b.layer ? steps[1].layer === b.layer : dist(steps[0], b.p) < .2)) steps.shift();
+  if (dist(a.p, b.p) < gap && a.layer === b.layer) return {}; const q = steps[0], d = dist(q, b.p) || 1; return { ix: (q.x - b.p.x) / d, iy: (q.y - b.p.y) / d, sprint: dist(a.p, b.p) > 3 };
 }
 function safeLine(sim, data, a, b) { // straight walk that also keeps clear of spikes and sharp rock
   const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 4);

@@ -36,6 +36,7 @@ export function createMap(data, sim) {
       const r = 2.2 * u; ctx.strokeStyle = M.monster; ctx.beginPath(); for (const c of G.creatures) { const [a, b] = at(c.x, c.y); ctx.moveTo(a - r, b - r); ctx.lineTo(a + r, b + r); ctx.moveTo(a + r, b - r); ctx.lineTo(a - r, b + r); } ctx.stroke();
       const [a, b] = at(G.p.x, G.p.y); ctx.strokeStyle = M.you; ctx.beginPath(); ctx.arc(a, b, 2.7 * u, 0, 6.2832); ctx.stroke();
     }
+    for (const P of G.players) if (P.i !== G.i && P.layer === G.layer) { const [a, b] = at(P.p.x, P.p.y); ctx.strokeStyle = M.partner; ctx.lineWidth = 1.6 * u; ctx.beginPath(); ctx.arc(a, b, 2.7 * u, 0, 6.2832); ctx.stroke(); } // on any map there is: you have to be able to find each other
     ctx.restore(); return { left, top, width: bw, height: bh };
   }
   return { look, draw, forget, stale, known: () => known().n };
