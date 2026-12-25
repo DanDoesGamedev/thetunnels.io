@@ -82,7 +82,7 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     const st = G.stamina / T.staminaMax; lit('stamina', st < .98, G.tired); bar('stamina', tx, ty + 24 * u, st, G.tired ? '#e08a5a' : '#8fbf7a', G.tired, G.tired ? words('tired') : teach && words('stamina'));
 
     const size = 24 * u, gy = ty + 39 * u, scared = G.fear > T.fearThreshold; ctx.textAlign = 'center'; ctx.font = small;
-    for (const [name, v, bad, x, warn, title] of [['noise', G.noiseLevel, G.noiseLevel > .7, tx + 2 * u, 'loud', 'noise'], ['fear', G.fear, scared, tx + tw - 26 * u, 'afraid', 'fear']]) { lit(name, v > .06, name === 'fear' && bad); glyph(ctx, name, x, gy, size, v, bad); if (bad || teach) say(ctx, words(bad ? warn : title), x + size / 2, gy + size + 9 * u, bad ? '#ffb0a6' : BONE, u); }
+    for (const [name, v, bad, x, warn, title] of [['noise', G.noiseLevel, G.noiseLevel > .7, tx + 2 * u, 'loud', 'noise'], ['fear', G.fear, scared, tx + tw - 26 * u, 'afraid', 'fear']]) { lit(name, v > .06, name === 'fear' && bad); if (name === 'fear') { ctx.globalAlpha *= teach ? 1 : .4 + .6 * v; ctx.shadowColor = RED; ctx.shadowBlur = 16 * u * v; } glyph(ctx, name, x, gy, size, v, bad); ctx.shadowBlur = 0; if (bad || teach) say(ctx, words(bad ? warn : title), x + size / 2, gy + size + 9 * u, bad ? '#ffb0a6' : BONE, u); }
     ctx.globalAlpha = 1;
 
     // your free hand. On a touch screen it is on the buttons themselves

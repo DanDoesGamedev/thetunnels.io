@@ -7,18 +7,18 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Creature | Rule |
 |---|---|
 | Weeper | Freezes when the torch is on it |
-| Hound | Blind; follows noise; smells blood |
-| Mothrit | Never stops; bounces off walls; drawn to torch light and wall fires; drains battery |
-| Shade | Hunts in the dark; backs away from light |
-| Wick | Drains your torch when close |
-| Clicker | Blind and fast; hears far |
-| Gloom | Dims your torch |
+| Hound | Charges any torch or flare it sees; half blind in the dark; howls for the others |
+| Mothrit | Drawn to light; the brighter it is, the faster and louder it flies; bumps you |
+| Shade | Walks through rock, blind and harmless inside it; backs away from light |
+| Wick | Drains your torch from a distance, and gulps it on touch |
+| Clicker | Blind; runs to the loudest noise, faster than you walk |
+| Gloom | Never leaves the wall; as fast as you walk; dims your torch a little |
 | Serpent | Many segments, roams randomly |
-| Dread | Only finds you when you are scared |
-| Patience | Arrives as time passes |
+| Dread | Follows and stands off; the longer it stands, the more it frightens you; attacks when you break |
+| Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
+| Siltclaw | Lives in deep water; blind; comes for fast swimming |
 | Lamplicker | Hound + Wick |
-| Mourner | Weeper + Gloom |
 
 **Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
@@ -157,16 +157,23 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 
 | Stat | Meaning (distances in tiles, times in seconds) |
 |---|---|
-| `speed`, `touch` | How fast; `kill` bites, `drain` takes torch charge |
+| `speed`, `touch` | How fast; `kill` bites, `drain` takes torch charge, `bump` knocks you away |
 | `damage`, `touchRange` | Wounds per bite (you have 2), how close counts as touching |
 | `heavy`, `stunMult`, `knockMult`, `braceSecs` | Cannot be shoved; how long and how far a shove works; how long until it can be shoved again |
-| `senseMult`, `hearMult`, `smellRange`, `trailReach`, `scaredAt` | How far it notices you, hears and smells blood; how far it reaches for the next footprint; the fear (0 to 1) that lets it find you, or `null` for `fearThreshold` |
+| `senseMult`, `hearMult`, `smellRange`, `trailReach` | How far it notices you, hears and smells blood; how far it reaches for the next footprint |
+| `darkSight`, `lightSight` | How far it sees you with your torch off, and with it on |
+| `scare`, `scareGrow`, `scareSecs`, `scareFade` | How frightening it is: more scare is felt sooner and from further off. How much that grows, over how many seconds of standing still, and how much faster it fades when it moves |
+| `scaredAt`, `calmAt`, `standOff` | For `knowsWhenScared`: the fear (0 to 1) that makes it attack, the fear that makes it stop, and how far off it stands |
+| `rageSpeed`, `rageSecs` | For `angeredByLight`: how fast it charges, and how long it goes on after losing the light |
+| `huntSecs`, `tireSecs`, `restSecs` | For `clingsToWalls`: how long it hunts after last noticing you, how long before it tires, how long it rests |
+| `strollMult` | How fast it wanders, as a share of `speed` |
 | `call`, `callEverySecs`, `wakes`, `searchSecs` | How far its call carries (0: never), how often; whether calls wake it, and how long it then looks |
 | `voiceRange`, `voiceEverySecs` | How far you hear it, and the shortest and longest gap |
 | `eats`, `feedRange`, `feedReach` | Whether, from how far, and how close it goes for flesh and bait |
 | `steal`, `stealEverySecs` | Charge taken by a `drain` touch, and the gap between two |
 | `range`, `drain`, `dim` | For `drainsTorch` and `dimsTorch`: how far it works, charge per second, how much it dims (0 to 1) |
 | `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
+| `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
 | `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
 | `smoke` | How much dark smoke it sheds |
 | `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |

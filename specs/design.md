@@ -28,16 +28,19 @@ flowchart LR
 
 ### Every frame
 - One free hand, one held item; the other hand has the torch
-- Sprinting and loud floors make noise; noise pulls hearers and leaves a trail
+- Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clickers
+- Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings
+- Sprinting and loud floors make noise; noise pulls hearers and leaves a trail. Hearers go to the loudest noise, so a stone beats a footstep
 - Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
-- Seeing a monster raises fear; fear is what the Dread follows
+- Fear: each monster has a `scare`. More of it is felt sooner and from further off. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
+- Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
 - First hit tears out a chunk and buys a bite of time (the pack eats); you bleed until bandaged or out
 - Exits are gated: key and door, crate on a plate, or something heavy in the way
 
 ### Edge cases
 - Mixed monsters take every trait of both parents; conflicting traits are refused by `data/traits.json`
 - Something wedged: Restart level in the menu (in Endless, End this run)
-- Monsters follow passages, never rock; surfacing never drops you inside a wall
+- Monsters follow passages, never rock, except the Shade, which crosses rock but never stops in it; surfacing never drops you inside a wall
 
 ### Co-op (experimental, `data/coop.json`)
 - Two players, the same levels; each has their own torch, hand, wounds, fear and air
