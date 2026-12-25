@@ -156,6 +156,7 @@
    "pitch": 260
   },
   "shape": "serpent",
+  "eats": false,
   "segments": 9
  },
  {
@@ -208,8 +209,8 @@
   ],
   "touch": "kill",
   "color": "#3d8f9a",
-  "rule": "Land or water. Only comes for the bleeding.",
-  "lore": "At home in both worlds. It follows blood.",
+  "rule": "Lives in deep water. Only comes for the bleeding.",
+  "lore": "It never leaves the water. It follows blood.",
   "sound": {
    "voice": "whine",
    "pitch": 380
