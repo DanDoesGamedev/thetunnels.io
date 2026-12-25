@@ -50,9 +50,10 @@ const on = {
   hurt: () => { A.hurt(); view.shake = 1; if (R.iso) view.stop = T.iso.hitStopSecs; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
   drain: ({ had }) => { view.drain = { had, at: view.now }; A.drained(); },
-  voice: ({ c, alert }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert); },
+  voice: ({ c, alert, loud }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert, loud); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(words(woken > 1 ? 'think.calledMany' : 'think.calledOne')); },
   level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name }) : L.name); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  bump: () => { A.thud(.6); view.shake = Math.max(view.shake, .5); if (Math.random() < .5) chatSay(words('think.bumped')); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
@@ -335,7 +336,7 @@ $('btnInvite').addEventListener('click', async () => {
 });
 
 // ---- presentation that follows the simulation: heartbeat, breath, library sightings ----
-let ecgT = 0, beatT = 0, panic = 0, breathPeriod = 4, lastSight = -99;
+let mutterT = .6, ecgT = 0, beatT = 0, panic = 0, breathPeriod = 4, lastSight = -99;
 const fillKeys = t => t.replace(/\{(\w+)\}/g, (_, a) => `‹${keyName(BIND[a]?.[0] || '?')}›`); // hud.js draws ‹E› as a key
 function showHints(dt) { // levels.json `hints`: a line of advice when you first come near a spot
   if (view.hintT > 0) view.hintT -= dt;
@@ -358,7 +359,7 @@ function present(dt) {
   ecgT += dt; const per = wounded ? T.ecgWoundedSecs : T.ecgNormalSecs;
   while (ecgT > 1 / 90) {
     ecgT -= 1 / 90; beatT += 1 / 90;
-    if (beatT > per * (wounded ? .75 + Math.random() * .5 : 1)) { beatT = 0; A.beep(wounded ? 620 : 880); view.beatPulse = 1; }
+    if (beatT > per * (wounded ? .75 + Math.random() * .5 : 1)) { beatT = 0; A.beep(wounded ? 620 : 880, 1 + G.fear * T.scaredHeart); view.beatPulse = 1; }
     const ph = beatT / per; let y = wounded ? (Math.random() - .5) * .25 : 0;
     if (ph < .06) y += ph / .06; else if (ph < .12) y += 1 - (ph - .06) / .06 * 1.6; else if (ph < .18) y += -.6 + (ph - .12) / .06 * .6; else if (ph > .3 && ph < .45) y += Math.sin((ph - .3) / .15 * Math.PI) * .25;
     view.ecg.push(y); if (view.ecg.length > 140) view.ecg.shift();
@@ -373,6 +374,7 @@ function present(dt) {
     view.breathAmp = .02 + .07 * panic;
     A.breath({ inhale: breathPeriod * B.inhaleFrac * (gasp ? .6 : 1), exhale: breathPeriod * (1 - B.inhaleFrac) * .9, vol: B.calmVol + (B.panicVol - B.calmVol) * panic, panic, gasp });
   }
+  if (G.fear > T.fearThreshold && G.state === 'play') { if ((mutterT -= dt) < 0) { const [a, b] = T.mutterSecs, bad = (G.fear - T.fearThreshold) / (1 - T.fearThreshold); mutterT = b - (b - a) * bad + Math.random(); const t = words('think.scared'); view.chat = view.chat.filter(c => !c.soft); view.chat.push({ t, age: T.chatSecs - 2.6, soft: true }); A.mutter(t, bad); } } else mutterT = Math.min(mutterT, .6); // frightened, under your breath
   A.tickMusic(dt);
   // library sightings
   const p = G.p; let dirty = false;

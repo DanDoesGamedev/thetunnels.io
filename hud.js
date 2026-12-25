@@ -90,7 +90,7 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     if (G.near) { ctx.font = `${12 * u}px ${FONT}`; const tx = words(view.touch ? 'swapTouch' : 'swapKey', { key: view.dropKey, item: G.near.def.name }); paragraph(ctx, tx, cx, cy + 24 * u, 12 * u, BONE, W, u); }
 
     // what you think, over your head
-    ctx.font = `italic ${13 * u}px ${FONT}`; ctx.textAlign = 'center'; view.chat.slice(-2).forEach((c, i, l) => { const w = ctx.measureText(c.t).width / 2 + pad; ctx.globalAlpha = clamp((T.chatSecs - c.age) / 1.5) * (i < l.length - 1 ? .5 : 1); say(ctx, c.t, clamp(cx, w, W - w), cy - s * .78 - (l.length - 1 - i) * 18 * u, '#ffd7a8', u); });
+    ctx.textAlign = 'center'; view.chat.slice(-2).forEach((c, i, l) => { ctx.font = `italic ${(c.soft ? 11 : 13) * u}px ${FONT}`; const w = ctx.measureText(c.t).width / 2 + pad; ctx.globalAlpha = clamp((T.chatSecs - c.age) / 1.5) * (i < l.length - 1 ? .5 : 1) * (c.soft ? .75 : 1); say(ctx, c.t, clamp(cx, w, W - w), cy - s * .78 - (l.length - 1 - i) * 18 * u, '#ffd7a8', u); });
 
     // everything the game tells you, in one place: low in the middle, clear of the touch buttons on an upright phone
     const maxW = Math.min(W - 2 * pad - (view.touch && W > H ? 300 * dpr : 0), 440 * u), narrow = !view.touch && W / 2 - maxW / 2 < 200 * u; // narrow window: stay above the keys

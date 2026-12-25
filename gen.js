@@ -85,7 +85,7 @@ function attempt(data, depth, rng) {
 
   for (const { id, rule } of cast) {
     if (rule.timed) { const A = R.patienceAfter; L.timed.push({ id, after: Math.max(A.min, A.base + depth * A.perDepth) }); continue; }
-    if (rule.water) { const [x, y] = wet.mid; under[y][x] = id; continue; }
+    if (rule.water) { const [x, y] = wet.mid; under[y][under[y][x] === '.' ? x : x + 1] = id; continue; }
     const pool = rooms.filter(q => q !== start && (rule.room !== 'leaf' || q.links.length === 1)), list = (pool.length ? pool : rooms.filter(q => q !== start)).sort((a, b) => a.n - b.n || (rule.room === 'big' ? b.w * b.h - a.w * a.h : 0) || a.dist - b.dist);
     const q = rule.room === 'big' ? list[Math.min(list.length - 1, int(0, 1))] : pick(list.filter(o => o.n === list[0].n));
     for (const f of rule.floors || []) { const s = spot(q); if (s) for (let y = s[1]; y < s[1] + 2; y++) for (let x = s[0]; x < s[0] + 3; x++) if (g[y]?.[x] === '.' && under?.[y][x] !== 'x') g[y][x] = f; }

@@ -1,7 +1,7 @@
 {
   "note": "Recorded sounds by name. Add a row and a file to replace a synthesised sound: step.<floor>, voice.<voice from creatures.json>, call, scrape, door, splash, cave (loops). No row means it is synthesised.",
   "credit": "Some sound effects made with ElevenLabs (elevenlabs.io)",
-  "captions": { "weep": "weeping", "growl": "growling", "flutter": "wings fluttering", "hiss": "hissing", "click": "clicking", "rattle": "rattling", "tick": "ticking", "drone": "a low drone", "whisper": "whispering", "whine": "a thin whine", "call": "a call to the others", "answer": "something answers" },
+  "captions": { "weep": "weeping", "growl": "growling", "flutter": "wings fluttering", "hiss": "hissing", "click": "clicking", "rattle": "rattling", "tick": "ticking", "drone": "a low drone", "whisper": "whispering", "whine": "a thin whine", "snap": "a claw snapping", "call": "a call to the others", "answer": "something answers" },
   "mix": {
     "sounds": [["steps", "Footsteps"], ["breath", "Breathing"], ["heart", "Heart monitor"], ["acts", "Your actions"], ["monsters", "Monsters"]],
     "ambience": [["air", "Cave air"], ["drips", "Water drips"], ["music", "Music"]]

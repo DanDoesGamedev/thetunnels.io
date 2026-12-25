@@ -114,10 +114,10 @@ export function breath({ inhale, exhale, vol, panic, gasp }) {
 }
 
 // ---- monster voices (data-driven by sound.voice) ----
-export function monsterVoice(snd, dx, dist, range, alert = false) {
+export function monsterVoice(snd, dx, dist, range, alert = false, loud = null) { // loud: 0..1 for those whose noise swells
   if (!ac) return;
-  const vol = Math.max(0, 1 - dist / range) * (alert ? 1 : 0.6); if (vol <= 0.02) return;
-  if (sample('voice.' + snd.voice, { to: 'monsters', vol, pan: dx / 6, rate: (snd.rate ?? 1) * (alert ? 1.12 : 1) })) return;
+  const vol = Math.max(0, 1 - dist / range) * (loud === null ? alert ? 1 : 0.6 : .15 + 1.05 * loud); if (vol <= 0.02) return;
+  if (sample('voice.' + snd.voice, { to: 'monsters', vol, pan: dx / 6, rate: (snd.rate ?? 1) * (alert ? 1.12 : 1) * (1 + .3 * (loud ?? 0)) })) return;
   const t = ac.currentTime, p = panner(dx / 6), g = ac.createGain(); g.connect(p); p.connect(busMon);
   const P = snd.pitch * (alert ? 1.25 : 1), peak = 0.3 * vol;
   if (snd.voice === 'growl') {
@@ -137,6 +137,8 @@ export function monsterVoice(snd, dx, dist, range, alert = false) {
     n.start(t); am.start(t); n.stop(t + .8); am.stop(t + .8);
   } else if (snd.voice === 'click') {
     for (let i = 0; i < 5; i++) { const tt = t + i * .09, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(); f.type = 'bandpass'; f.frequency.value = P; f.Q.value = 6; n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .002, peak * 1.2, .04); n.start(tt); n.stop(tt + .08); }
+  } else if (snd.voice === 'snap') { // a big claw closing under water
+    for (const w of [0, .16, .5]) { const tt = t + w, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(P * 2, tt); f.frequency.exponentialRampToValueAtTime(P * .6, tt + .07); f.Q.value = 3; n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .002, peak * 2.4, .08); n.start(tt); n.stop(tt + .12); }
   } else if (snd.voice === 'drone') {
     const o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.value = P; o2.frequency.value = P * 1.01; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; o.connect(f); o2.connect(f); f.connect(g); env(g, t, .6, peak * 1.2, 1.8); o.start(t); o2.start(t); o.stop(t + 2.6); o2.stop(t + 2.6);
   } else if (snd.voice === 'rattle') {
@@ -152,7 +154,11 @@ export function monsterVoice(snd, dx, dist, range, alert = false) {
     env(g, t, .2, peak * .7, alert ? 1 : .7); n.start(t); n.stop(t + 1.4);
   }
 }
-export function beep(pitch = 880) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = pitch; o.connect(g); g.connect(bus.heart); env(g, t, .005, .07, .09); o.start(t); o.stop(t + .12); }
+export function beep(pitch = 880, k = 1) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = pitch; o.connect(g); g.connect(bus.heart); env(g, t, .005, .07 * k, .09); o.start(t); o.stop(t + .12); }
+export function mutter(text, k) { // quick frightened words without the words: one soft voiced blip per syllable
+  if (!ac) return; const n = Math.min(12, (text.match(/[aeiouy]+/gi) || []).length); let t = ac.currentTime; const base = rnd(130, 160) * (1 + .15 * k);
+  for (let i = 0; i < n; i++) { const d = rnd(.07, .13), o = ac.createOscillator(), h = noise(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(base * rnd(.92, 1.15), t); o.frequency.linearRampToValueAtTime(base * rnd(.85, 1), t + d); f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(rnd(420, 900), t); f.frequency.linearRampToValueAtTime(rnd(500, 1500), t + d); const hg = ac.createGain(); hg.gain.value = .35; o.connect(f); h.connect(hg); hg.connect(f); f.connect(g); g.connect(bus.breath); env(g, t, .015, .1 + .1 * k, d); o.start(t); h.start(t); o.stop(t + d + .05); h.stop(t + d + .05); t += d + rnd(.02, .06); }
+}
 export function hurt() { if (!ac) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 1.2; n.connect(f); f.connect(g); g.connect(bus.acts); env(g, t, .01, .7, .35); n.start(t); n.stop(t + .5);
   const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(110, t + .35); o.connect(og); og.connect(bus.acts); env(og, t, .01, .3, .35); o.start(t); o.stop(t + .45); }
 export function ui() { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 220; o.connect(g); g.connect(bus.acts); env(g, t, .01, .15, .15); o.start(t); o.stop(t + .2); }

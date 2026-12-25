@@ -2,11 +2,9 @@
  {
   "id": "W",
   "name": "Weeper",
-  "call": 6,
+  "call": 0,
   "speed": 2.3,
-  "traits": [
-   "freezeWhenLit"
-  ],
+  "traits": ["freezeWhenLit"],
   "touch": "kill",
   "color": "#9fb4d6",
   "rule": "Freezes when the torch is on it.",
@@ -21,75 +19,78 @@
   "id": "H",
   "name": "Hound",
   "call": 8,
-  "speed": 2.0,
-  "traits": [
-   "hearsNoise",
-   "followsTrail",
-   "smellsBlood"
-  ],
+  "speed": 2.2,
+  "traits": ["angeredByLight"],
   "touch": "kill",
   "color": "#b0715a",
-  "rule": "Blind. Comes to noise and tracks loud footsteps. Walk softly or stand still. Smells blood.",
+  "rule": "Light enrages it: it charges any torch or flare it can see. In the dark it is half blind. Switch off and slip away.",
   "sound": {
    "voice": "growl",
    "pitch": 70
   },
   "shape": "hound",
-  "lore": "Blind, but it smells blood and hears every step."
+  "lore": "It howls at the light, and others come. In the dark it noses about like an old dog.",
+  "rageSpeed": 4.0,
+  "hearMult": 0.8,
+  "darkSight": 2.6,
+  "lightSight": 9,
+  "scare": 1.1
  },
  {
   "id": "M",
   "name": "Mothrit",
-  "call": 0, "wakes": false,
-  "speed": 2.9,
-  "traits": [
-   "drawnToLight",
-   "bounces"
-  ],
-  "touch": "drain",
+  "call": 0,
+  "wakes": false,
+  "speed": 2.7,
+  "traits": ["drawnToLight", "bounces"],
+  "touch": "bump",
   "color": "#d9d27a",
-  "rule": "Never stops. Flits toward your torch, or toward wall fires. Drains the battery.",
+  "rule": "Flits to the brightest light. The brighter it is, the faster and louder it beats its wings, and the noise brings others.",
   "sound": {
    "voice": "flutter",
    "pitch": 900
   },
   "shape": "moth",
   "eats": false,
-  "lore": "A restless pale thing that bounces off the walls and loves the light.",
+  "lore": "It takes nothing and it bites nothing. It only tells everything else where you are.",
   "lightRange": 14,
-  "orbit": 2.2
+  "orbit": 0.8,
+  "flapNoise": 0.9,
+  "scare": 0.3
  },
  {
   "id": "X",
   "name": "Shade",
-  "call": 5,
+  "call": 0,
   "speed": 2.2,
-  "traits": [
-   "fleeWhenLit"
-  ],
+  "traits": ["crossesWalls", "fleeWhenLit"],
   "touch": "kill",
   "color": "#7a4fa8",
-  "rule": "Hunts in the dark. Backs away from light.",
+  "rule": "Walks through rock. Inside it is blind and deaf; half out, it sees you. Light drives it off.",
   "sound": {
    "voice": "hiss",
    "pitch": 3000
   },
   "shape": "shade",
   "smoke": 15,
-  "lore": "Hates light. Hunts in the dark."
+  "lore": "It never stops in the wall. It only passes through.",
+  "wakes": false,
+  "hearMult": 0.8,
+  "darkSight": 6,
+  "lightSight": 8,
+  "scare": 1.2
  },
  {
   "id": "U",
   "name": "Wick",
-  "call": 0, "wakes": false,
+  "call": 0,
+  "wakes": false,
   "speed": 1.5,
-  "traits": [
-   "drainsTorch"
-  ],
+  "traits": ["drainsTorch"],
   "touch": "drain",
   "eats": false,
   "color": "#bfe3ff",
-  "rule": "Drains your torch when close. Slow.",
+  "rule": "Drinks your torch from a distance, and gulps it if it touches you. Slow. It forgets a torch that is off.",
   "lore": "A cold wisp that sips light.",
   "sound": {
    "voice": "whine",
@@ -97,56 +98,59 @@
   },
   "shape": "wick",
   "drain": 16,
-  "range": 3.6
+  "range": 3.6,
+  "scare": 0.3
  },
  {
   "id": "C",
   "name": "Clicker",
-  "call": 9,
-  "speed": 3.6,
-  "traits": [
-   "hearsNoise"
-  ],
-  "hearMult": 1.5,
+  "call": 0,
+  "speed": 4.1,
+  "traits": ["hearsNoise", "followsTrail"],
+  "hearMult": 2,
   "touch": "kill",
   "color": "#c98f5a",
-  "rule": "Blind and fast. Hunts by sound, hears far.",
+  "rule": "Blind, and it hears everything. Runs faster than you walk, to the loudest noise. Stand still, or make a louder noise somewhere else.",
   "lore": "Armoured and eyeless. Clicks as it listens.",
   "sound": {
    "voice": "click",
    "pitch": 1800
   },
-  "shape": "clicker"
+  "shape": "clicker",
+  "wakes": false,
+  "scare": 1.3
  },
  {
   "id": "G",
   "name": "Gloom",
   "call": 0,
-  "speed": 1.6,
-  "traits": [
-   "dimsTorch"
-  ],
+  "speed": 3.4,
+  "traits": ["clingsToWalls", "dimsTorch"],
   "touch": "kill",
   "color": "#4a3a63",
-  "rule": "Makes the dark thicker. Your torch weakens near it.",
-  "lore": "A knot of shadow with one pale eye.",
+  "rule": "Clings to the rock and races along it, as fast as you walk. It cannot leave the wall. Keep to the middle, or lure it off before you take a gap.",
+  "lore": "A knot of shadow with one pale eye. Your torch sags when it is near.",
   "sound": {
    "voice": "drone",
    "pitch": 48
   },
   "shape": "gloom",
   "smoke": 26,
-  "range": 6.5,
-  "dim": 0.75
+  "range": 4,
+  "dim": 0.5,
+  "wakes": false,
+  "hearMult": 1,
+  "darkSight": 3.5,
+  "lightSight": 8,
+  "scare": 1.1
  },
  {
   "id": "Z",
   "name": "Serpent",
-  "call": 0, "wakes": false,
+  "call": 0,
+  "wakes": false,
   "speed": 1.9,
-  "traits": [
-   "roamsRandomly"
-  ],
+  "traits": ["roamsRandomly"],
   "touch": "kill",
   "color": "#5e8f4a",
   "rule": "Long and aimless. Never touch any part of it.",
@@ -162,32 +166,34 @@
  {
   "id": "F",
   "name": "Dread",
-  "call": 10,
+  "call": 0,
   "speed": 3.5,
-  "traits": [
-   "knowsWhenScared"
-  ],
+  "traits": ["knowsWhenScared"],
   "touch": "kill",
   "color": "#d9d9e8",
-  "rule": "Only knows where you are when you are scared.",
-  "lore": "Tall and faceless. Fear is its compass.",
+  "rule": "Follows and stands off, watching. The longer it stands, the more it frightens you. When you break, it comes. Keep moving.",
+  "lore": "Tall and faceless. It is waiting for you to be afraid.",
   "sound": {
    "voice": "whisper",
    "pitch": 2600
   },
-  "shape": "dread"
+  "shape": "dread",
+  "wakes": false,
+  "scare": 0.6,
+  "scareGrow": 1.6,
+  "senseMult": 2.5,
+  "eats": false
  },
  {
   "id": "T",
   "name": "Patience",
-  "call": 0, "wakes": false,
-  "speed": 1.8,
-  "traits": [
-   "relentless"
-  ],
+  "call": 0,
+  "wakes": false,
+  "speed": 1.3,
+  "traits": ["relentless"],
   "touch": "kill",
   "color": "#a89c7a",
-  "rule": "Arrives as time passes. Never stops.",
+  "rule": "Arrives as time passes. Slow. Nothing stops it, and one touch is the end.",
   "lore": "It was always coming. Now it is here.",
   "sound": {
    "voice": "tick",
@@ -195,18 +201,22 @@
   },
   "shape": "hollow",
   "timed": true,
-  "text": { "arrive": "You hear a slow tick behind you.", "secs": 3 }
+  "text": {
+   "arrive": "You hear a slow tick behind you.",
+   "secs": 3
+  },
+  "eats": false,
+  "heavy": true,
+  "damage": 9,
+  "scare": 1.6
  },
  {
   "id": "L",
   "name": "Bloodgill",
-  "call": 6, "wakes": false,
+  "call": 6,
+  "wakes": false,
   "speed": 2.2,
-  "traits": [
-   "smellsBlood",
-   "amphibious",
-   "bloodOnly"
-  ],
+  "traits": ["smellsBlood", "amphibious", "bloodOnly"],
   "touch": "kill",
   "color": "#3d8f9a",
   "rule": "Lives in deep water. Only comes for the bleeding.",
@@ -218,16 +228,29 @@
   "shape": "gill"
  },
  {
+  "id": "R",
+  "name": "Siltclaw",
+  "call": 0,
+  "wakes": false,
+  "speed": 3.0,
+  "traits": ["feelsMotion"],
+  "hearMult": 1,
+  "eats": false,
+  "touch": "kill",
+  "color": "#a8937a",
+  "rule": "Lives in deep water. Blind: it feels you move. Fast strokes bring it from far off; still water hides you.",
+  "lore": "One great claw, and bristles where the eyes should be.",
+  "sound": {
+   "voice": "snap",
+   "pitch": 900
+  },
+  "shape": "crab",
+  "scare": 1.1
+ },
+ {
   "id": "1",
   "name": "Lamplicker",
   "mix": ["H", "U"],
-  "lore": "A Hound with a cold light in its throat. It hears you, then it puts you in the dark."
- },
- {
-  "id": "2",
-  "name": "Mourner",
-  "mix": ["W", "G"],
-  "smoke": 0,
-  "lore": "A Weeper wrapped in shadow. Light still holds it, if your light can reach."
+  "lore": "A Hound with a cold light in its throat. It charges your torch, then it drinks it."
  }
 ]

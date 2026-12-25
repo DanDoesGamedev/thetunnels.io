@@ -1,11 +1,15 @@
 {
  "damage": 1, "touchRange": 0.55, "heavy": false, "segments": 0, "segmentGap": 0.32,
- "senseMult": 1, "hearMult": 1, "smellRange": 9, "trailReach": 2.4, "scaredAt": null,
+ "senseMult": 1, "hearMult": 0, "darkSight": 3, "lightSight": 9, "smellRange": 9, "trailReach": 2.4,
+ "scare": 1, "scareGrow": 0, "scareSecs": 12, "scareFade": 2.5, "scaredAt": 0.9, "calmAt": 0.45, "standOff": 5,
+ "rageSpeed": 4, "rageSecs": 1.2, "huntSecs": 8, "tireSecs": 26, "restSecs": 8, "strollMult": 0.7,
  "call": 0, "callEverySecs": 8, "wakes": true, "searchSecs": 7, "voiceRange": 9, "voiceEverySecs": [4, 9],
  "eats": true, "feedRange": 8, "feedReach": 0.6,
  "stunMult": 1, "knockMult": 1, "braceSecs": 5,
  "steal": 40, "stealEverySecs": 1.4, "range": 5, "drain": 16, "dim": 0.75,
- "lightRange": 14, "torchPull": 1.4, "orbit": 2.2, "flitTurn": 3.5, "flitJitter": 0.9, "speedWobble": 0.45, "wanderTurn": 4,
+ "lightRange": 14, "torchPull": 1.4, "orbit": 2.2, "flitTurn": 3.5, "flitJitter": 0.9, "speedWobble": 0.45,
+ "torchBright": 0.8, "fireBright": 0.25, "buzzEase": 1.2, "buzzSpeed": 0.35, "flapSecs": 0.8, "flapNoise": 0, "stirSecs": 4, "bumpSpeed": 4, "bumpEverySecs": 1.6,
+ "wanderTurn": 4,
  "smoke": 0,
  "text": {
   "seen": "A {name}!",

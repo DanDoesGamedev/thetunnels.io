@@ -132,7 +132,7 @@
     "x": 14.5,
     "y": 8.5,
     "r": 2,
-    "text": "Puddles splash. Something in the hall is listening."
+    "text": "Something in the hall hates your light. Switch it off with {torch}, then slip by."
    },
    {
     "x": 4.5,
@@ -282,13 +282,13 @@
     "x": 5.5,
     "y": 13.5,
     "r": 2,
-    "text": "Wings. They love a torch, and they love the wall fires."
+    "text": "Wings. The brighter the light, the louder they beat, and noise wakes things."
    },
    {
     "x": 14.5,
     "y": 2.5,
     "r": 2.2,
-    "text": "A flare burns where it lands. Moths cannot resist it."
+    "text": "A flare burns where it lands. The wings will go and make their noise over there."
    },
    {
     "x": 24.5,
@@ -300,7 +300,7 @@
     "x": 14.5,
     "y": 19.5,
     "r": 2,
-    "text": "Crying again. It needs your light, and the wings want it."
+    "text": "Crying again. Your light holds it, and your light calls the wings."
    }
   ],
   "lights": [
@@ -368,13 +368,13 @@
     "x": 10.5,
     "y": 12.5,
     "r": 2,
-    "text": "This one is not afraid of you. It is afraid of the light."
+    "text": "This one walks through the rock. Light drives it off."
    },
    {
     "x": 19.5,
     "y": 6.5,
     "r": 2,
-    "text": "It waits where the torch is not. Turn round now and then."
+    "text": "Inside the wall it is blind. Move while it crosses, and it comes out where you were."
    },
    {
     "x": 26.5,
@@ -503,7 +503,7 @@
     "x": 12.5,
     "y": 4.5,
     "r": 2,
-    "text": "The dark is thicker here. Your light will shrink. Wait, or go round."
+    "text": "Something races along the walls here, and cannot leave them. Keep to the middle. Lure it off before you take a gap."
    },
    {
     "x": 24.5,
@@ -565,19 +565,19 @@
     "x": 6.5,
     "y": 4.5,
     "r": 2,
-    "text": "When one of them finds you it calls. A \"!\" means another one answered."
+    "text": "Something ahead runs faster than you walk. Make a noise where you are not. A stone is louder than your feet."
    },
    {
     "x": 21.5,
     "y": 5.5,
     "r": 2,
-    "text": "Gravel crunches. Clicking means it is listening."
+    "text": "Gravel crunches. Clicking means it is listening. Stand still, or throw."
    },
    {
     "x": 34.5,
     "y": 5.5,
     "r": 2,
-    "text": "A hound below, as well as the clicking. Both hear you. Walk."
+    "text": "A hound below, as well as the clicking. One hates light, the other noise."
    }
   ]
  },
@@ -645,7 +645,7 @@
     "x": 33.5,
     "y": 8.5,
     "r": 2,
-    "text": "A hound on the key. Throw it something, or go softly."
+    "text": "A hound on the key. Throw it something, or go in the dark."
    }
   ]
  },
@@ -779,7 +779,7 @@
    "####...####........#######....#########..###",
    "###.....###..t......#####.......#######....#",
    "#.......###.........###..........#####.....#",
-   "#.S..............................###...Fn..#",
+   "#.S..............................###....n..#",
    "#..............#...........................#",
    "#....B..###.....D...###..B..#..........b...#",
    "###....####.........###..........###.......#",
@@ -791,7 +791,7 @@
    "##########.........#####.......###........##",
    "##########...........d...X.....###.....E..##",
    "##########...B.......d.....s........W..E..##",
-   "##########......F...###...................##",
+   "##########..........###...................##",
    "###########........#####......######....####",
    "#############....###########################",
    "############################################"
@@ -801,13 +801,13 @@
     "x": 14.5,
     "y": 13.5,
     "r": 2,
-    "text": "A tonic for the nerves. It cannot find you while you are calm."
+    "text": "A tonic for the nerves. It only comes for you when you break."
    },
    {
     "x": 15.5,
     "y": 9.5,
     "r": 2,
-    "text": "Watch the eye. While you are calm, the tall one stands still."
+    "text": "It keeps its distance and it watches. The longer it stands there, the worse it gets. Make it walk."
    }
   ]
  },
@@ -873,13 +873,13 @@
     "x": 15.5,
     "y": 4.5,
     "r": 2,
-    "text": "Twigs. Step around, or the hound will hear you."
+    "text": "A hound. Torch off, and step around the twigs."
    },
    {
     "x": 36.5,
     "y": 10.5,
     "r": 2,
-    "text": "Slow for the hound, quick for the thing behind you. Never stop for long."
+    "text": "Dark for the hound, quick for the thing behind you. It is slow, and it only needs to touch you once."
    }
   ]
  },
@@ -944,7 +944,7 @@
     "x": 36.5,
     "y": 13.5,
     "r": 2,
-    "text": "A growl, and a cold light in its throat. A hound and a wick, in one skin."
+    "text": "A growl, and a cold light in its throat. It charges your torch, then it drinks it."
    },
    {
     "x": 24.5,
@@ -956,7 +956,7 @@
     "x": 13.5,
     "y": 12.5,
     "r": 2,
-    "text": "Quiet for one, bright for the other."
+    "text": "Dark for one, bright for the other."
    }
   ]
  },
@@ -988,7 +988,7 @@
    "##......####.........####.........####........##########",
    "#..S....###....##D...###..........###.....t...##########",
    "#.................................###.........##########",
-   "#............................2................##########",
+   "#............................W................##########",
    "#....B..###.............................D#....##########",
    "##.....####..........###.......B.######.....############",
    "###########........#####........#######....#############",
@@ -997,10 +997,10 @@
    "#############..########################..###############",
    "##...########..######.......########.....#######.....###",
    "#.....####........###.........#####.M....######........#",
-   "#..fH..###........###M...##....###.......######.X..b...#",
+   "#..fW..###........###M...##....###.......######.X..b...#",
    "#............B....###....##....###.....##....g.........#",
    "#........................X...................g.........#",
-   "#.......H........................X..........###...X....#",
+   "#................................X..........###...X....#",
    "#......###....v...###...:::..#####..m....B..###..n....##",
    "##....####........###.......s#####..........###......###",
    "###..#####......#######......#######.......######..#####",
@@ -1009,7 +1009,7 @@
    "###..######################..####################..#####",
    "##....######..........####.....###############.......###",
    "#.......####..........###........###########....F....###",
-   "#........###..p...c...###........2#########..........###",
+   "#........###..p...c...###........W#########..........###",
    "#...Z...........##............ww..#########.ww...k...###",
    "#.............................ww..#########.ww.......###",
    "#.....B..###......D...###..a......##########...B..X..###",
@@ -1033,7 +1033,7 @@
     "x": 22.5,
     "y": 5.5,
     "r": 2,
-    "text": "Crying, and the dark with it. Two rules at once."
+    "text": "Crying, and wings. Your light holds one and calls the other."
    },
    {
     "x": 16.5,
@@ -1086,7 +1086,7 @@
    "########################################################",
    "########################################################",
    "###########################.......########....##########",
-   "###########################...................##########",
+   "###########################........R..........##########",
    "###########################.x..............x..##########",
    "###########################.x........o.....x..##########",
    "###########################..........o........##########",

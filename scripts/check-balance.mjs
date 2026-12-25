@@ -10,8 +10,9 @@ for (const c of prepareData(raw).creatures) for (const k of traitConflicts(c.tra
 for (const { id } of raw.difficulty) {
   const { T, creatures: C } = prepareData(raw, id), k = T.monsterSpeedMult ?? 1, walk = T.playerSpeed, sprint = walk * T.sprintMult, swim = walk * T.swimMult, margin = 0.9;
   for (const c of C) {
-    const v = c.speed * k;
+    const v = Math.max(c.speed, c.traits.includes('angeredByLight') ? c.rageSpeed : 0) * k;
     if (v >= sprint * margin) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not clearly slower than sprint (${sprint.toFixed(2)})`);
+    if (c.traits.includes('feelsMotion') && v >= swim * T.kickMult * margin) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not clearly slower than fast swimming (${(swim * T.kickMult).toFixed(2)})`);
     if (c.traits.includes('amphibious') && v >= swim * 1.02) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not slower than swimming (${swim.toFixed(2)})`);
   }
   const faster = C.filter(c => c.speed * k > walk);
