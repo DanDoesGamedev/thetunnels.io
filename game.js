@@ -6,6 +6,7 @@ import { createRenderer } from './render.js';
 import { createIsoRenderer } from './iso.js';
 import { createMap } from './map.js';
 import { glyph } from './hud.js';
+import { gaitFor } from './stick.js';
 import { generateLevel } from './gen.js';
 import { prepareData, applyDifficulty, fill } from './content.js';
 import { createHost, createGuest, fingerprint, isWorld } from './coop.js';
@@ -45,7 +46,7 @@ const on = {
   say: ({ t, s }) => say(t, s),
   chat: chatSay,
   texture: () => { R.buildTexture(); view.map?.stale(); },
-  step: floor => A.footstep(floor),
+  step: floor => A.footstep(floor, G.sneaking && floor !== 'twig' ? T.sneakStepVol : 1),
   torch: on => A.click(on),
   hurt: () => { A.hurt(); view.shake = 1; if (R.iso) view.stop = T.iso.hitStopSecs; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
@@ -76,14 +77,15 @@ addEventListener('resize', R.resize); R.resize();
 
 // ---- input: keys, mouse aim, touch stick ----
 const keys = new Set();
-let torchPressed = false, actPressed = false, actHeld = false, dropPressed = false, sprintHeld = false, mouse = null, mouseAt = -99, stick = null, aimStick = null, touchAim = 0, touchAimAt = -99, state = 'title';
-const BIND = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], torch: ['Space', 'KeyF'], sprint: ['ShiftLeft', 'ShiftRight'], act: ['KeyE'], drop: ['KeyQ'], pause: ['KeyP', 'Escape'] };
+let torchPressed = false, actPressed = false, actHeld = false, dropPressed = false, mouse = null, mouseAt = -99, stick = null, aimStick = null, touchAim = 0, touchAimAt = -99, state = 'title';
+const BIND = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], torch: ['Space', 'KeyF'], sprint: ['ShiftLeft', 'ShiftRight'], sneak: ['ControlLeft', 'ControlRight', 'KeyC'], act: ['KeyE'], drop: ['KeyQ'], pause: ['KeyP', 'Escape'] };
 const DEFAULT_BIND = structuredClone(BIND);
-{ const saved = store.get('keys', {}); for (const k in BIND) if (Array.isArray(saved[k])) BIND[k] = saved[k]; }
+{ const saved = store.get('keys', {}); for (const k in BIND) if (Array.isArray(saved[k])) BIND[k] = saved[k]; else BIND[k] = BIND[k].filter(c => !Object.values(saved).flat().includes(c)); } // an action newer than your saved keys does not take one of them
 const down = a => BIND[a].some(k => keys.has(k));
 let capturing = null; // action being rebound
 addEventListener('keydown', e => {
   if (capturing) { e.preventDefault(); rebind(e.code); return; }
+  if (e.ctrlKey && state === 'play' && Object.values(BIND).flat().includes(e.code)) e.preventDefault(); // sneaking with Ctrl: no bookmarks or save dialogs
   if (BIND.torch.includes(e.code) && state === 'play') { if (!e.repeat) torchPressed = true; e.preventDefault(); }
   if (BIND.act.includes(e.code) && !e.repeat) actPressed = true;
   if (BIND.drop.includes(e.code) && !e.repeat) dropPressed = true;
@@ -91,6 +93,8 @@ addEventListener('keydown', e => {
   keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('beforeunload', e => { if (state === 'play' && [...keys].some(k => k.startsWith('Control'))) { letGo(); e.preventDefault(); } }); // no page may block Ctrl+W, so the browser asks before it closes the tab
+canvas.addEventListener('contextmenu', e => e.preventDefault()); // Ctrl+click on a Mac
 canvas.addEventListener('mousemove', e => { mouse = [e.offsetX * devicePixelRatio, e.offsetY * devicePixelRatio]; mouseAt = view.now; });
 const freshStick = e => ({ id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
 canvas.addEventListener('pointerdown', e => {
@@ -102,29 +106,28 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   const s = [stick, aimStick].find(q => q?.id === e.pointerId); if (!s) return;
-  const dx = e.clientX - s.ox, dy = e.clientY - s.oy, m = Math.hypot(dx, dy), r = 50;
-  s.x = m > 6 ? dx / Math.max(m, r) : 0; s.y = m > 6 ? dy / Math.max(m, r) : 0;
-  if (s === aimStick && m > 6) { { const [x, y] = R.ground ? R.ground(dx, dy) : [dx, dy]; touchAim = Math.atan2(y, x); } touchAimAt = view.now; }
+  const dx = e.clientX - s.ox, dy = e.clientY - s.oy, m = Math.hypot(dx, dy), S = T.stick, r = S.radius;
+  s.x = m > S.dead ? dx / Math.max(m, r) : 0; s.y = m > S.dead ? dy / Math.max(m, r) : 0;
+  if (s === stick) s.gait = gaitFor(S, s.gait, m, Math.min(e.clientX, e.clientY, innerWidth - e.clientX, innerHeight - e.clientY) < S.edge);
+  if (s === aimStick && m > S.dead) { { const [x, y] = R.ground ? R.ground(dx, dy) : [dx, dy]; touchAim = Math.atan2(y, x); } touchAimAt = view.now; }
 });
 const endStick = e => { if (stick?.id === e.pointerId) stick = null; if (aimStick?.id === e.pointerId) aimStick = null; };
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') actHeld = false; });
 canvas.addEventListener('pointerup', endStick); canvas.addEventListener('pointercancel', endStick);
-$('btnSprint').addEventListener('pointerdown', e => { e.preventDefault(); sprintHeld = true; });
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('btnSprint').addEventListener(ev, () => { sprintHeld = false; });
 $('btnTorch').addEventListener('pointerdown', e => { e.preventDefault(); torchPressed = true; });
 $('btnAct').addEventListener('pointerdown', e => { e.preventDefault(); actPressed = actHeld = true; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('btnAct').addEventListener(ev, () => { actHeld = false; });
 $('btnDrop').addEventListener('pointerdown', e => { e.preventDefault(); dropPressed = true; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !party) window.DDGDMenu?.open(); });
-const letGo = () => { sprintHeld = actHeld = actPressed = dropPressed = torchPressed = false; stick = aimStick = null; keys.clear(); };
+const letGo = () => { actHeld = actPressed = dropPressed = torchPressed = false; stick = aimStick = null; keys.clear(); };
 addEventListener('blur', letGo);
 function readInput() {
   let ix = (down('right') ? 1 : 0) - (down('left') ? 1 : 0), iy = (down('down') ? 1 : 0) - (down('up') ? 1 : 0);
   if (R.turn) [ix, iy] = R.turn(ix, iy); // isometric: keys follow the tunnels
-  if (stick) { const [x, y] = R.ground ? R.ground(stick.x, stick.y) : [stick.x, stick.y]; ix += x; iy += y; }
+  if (stick) { const [x, y] = R.ground ? R.ground(stick.x, stick.y) : [stick.x, stick.y], k = Math.hypot(x, y) || 1; ix += x / k; iy += y / k; } // the thumb's distance sets the gait, not the speed within it
   const mouseLive = view.now - mouseAt < T.mouseAimTimeoutSecs && mouse, [mx, my] = !mouse ? [0, 0] : R.aimAt ? R.aimAt(...mouse) : [(mouse[0] - R.W / 2) / R.scale, (mouse[1] - R.H / 2) / R.scale]; // tiles from the player
   const touchLive = aimStick?.x || aimStick?.y || view.now - touchAimAt < T.touchAimHoldSecs;
-  const input = { ix, iy, aim: touchLive ? touchAim : mouseLive ? Math.atan2(my, mx) : null, aimDist: mouseLive ? Math.hypot(mx, my) : undefined, sprint: down('sprint') || sprintHeld, torch: torchPressed, act: actPressed, hold: down('act') || actHeld, drop: dropPressed };
+  const input = { ix, iy, aim: touchLive ? touchAim : mouseLive ? Math.atan2(my, mx) : null, aimDist: mouseLive ? Math.hypot(mx, my) : undefined, sprint: down('sprint') || stick?.gait === 'run', sneak: down('sneak') || stick?.gait === 'sneak', torch: torchPressed, act: actPressed, hold: down('act') || actHeld, drop: dropPressed };
   torchPressed = actPressed = dropPressed = false;
   return input;
 }
@@ -175,7 +178,7 @@ $('btnShare').addEventListener('click', async () => {
   } catch (e) { if (e?.name !== 'AbortError') $('btnShare').textContent = words('share.failed'); }
 });
 const ACTIONS = Object.entries(data.text.controls);
-const keyName = c => c.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]);
+const keyName = c => c.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^Control(Left|Right)$/, 'Ctrl').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]);
 function renderKeys() {
   const box = $('keys'); box.innerHTML = '';
   for (const [a, label] of ACTIONS) {
@@ -392,9 +395,9 @@ const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas
 function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen
   const held = itemDefs[G.held], drag = !held && G.objects.some(o => sim.gapTo(o) < T.grabReach), label = held ? held.verb : words(drag ? 'hand.hold' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
   view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), dropLabel]].filter(Boolean);
-  const sig = [label, G.held, !!G.near, lit, G.tired].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => glyph(c, n, -30, -30, 60, ...a);
-  face('btnAct', drag ? words('hand.drag') : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit)); face('btnSprint', words('hand.run'), g('run'));
-  $('btnDrop').classList.toggle('off', !held); $('btnTorch').classList.toggle('lit', lit); $('btnSprint').classList.toggle('dim', G.tired);
+  const sig = [label, G.held, !!G.near, lit].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => glyph(c, n, -30, -30, 60, ...a);
+  face('btnAct', drag ? words('hand.drag') : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit));
+  $('btnDrop').classList.toggle('off', !held); $('btnTorch').classList.toggle('lit', lit);
 }
 let last = performance.now();
 function frame(t) {

@@ -67,6 +67,10 @@ test('the guest sees the same world and moves at once in spite of the delay', ()
   assert.ok(dist(q.A.p, q.H.players[1].p) < .05, `${dist(q.A.p, q.H.players[1].p)} tiles out`); assert.equal(q.A.creatures.length, q.H.creatures.length); q.A.creatures.forEach((c, i) => { assert.equal(c.def.id, q.H.creatures[i].def.id); assert.ok(dist(c, q.H.creatures[i]) < .5); });
   assert.equal(q.A.map.map(r => r.join('')).join(), q.H.map.map(r => r.join('')).join()); assert.equal(q.A.items.length, q.H.items.length);
 });
+test('a guest who sneaks is slow, quiet and dim on both computers', () => {
+  const q = line(); for (let i = 0; i < 30; i++) q.frame({}, {}); for (let i = 0; i < 40; i++) q.frame({}, { sneak: true }); const host = q.H.players[1], own = q.A.players[1]; assert.ok(host.sneaking && own.sneaking); assert.equal(host.lowered, 1); assert.equal(own.lowered, 1); assert.ok(!q.H.players[0].sneaking);
+  for (let i = 0; i < 40; i++) q.frame({ sneak: true }, {}); assert.ok(!host.sneaking && !own.sneaking && q.A.players[0].sneaking);
+});
 test('presses arrive once; levels, layers and deaths follow', () => {
   const q = line(); for (let i = 0; i < 20; i++) q.frame({}, {}); q.frame({}, { torch: true }); for (let i = 0; i < 40; i++) q.frame({}, {}); assert.equal(q.H.players[1].torchOn, false); assert.equal(q.A.torchOn, false); assert.equal(q.heard.filter(e => e[0] === 'torch' && e[2] === 1).length, 1);
   const deep = q.sim.G; const L = loadData().levels.findIndex(l => l.under); q.sim.load(L); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.level, L); deep.layers.surf.creatures = []; deep.layers.under.creatures = [];

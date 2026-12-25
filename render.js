@@ -231,8 +231,8 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   for (const P of G.players) if (P.i !== G.i && P.layer === G.layer) { // your partner's torch
-    const px = sx(P.p.x), py = sy(P.p.y), on = P.torchOn && P.battery > 0, r = (on ? T.coneRange : T.ambientRadius) * s, lg = fctx.createRadialGradient(px, py, 0, px, py, r); lg.addColorStop(0, 'rgba(0,0,0,.9)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.moveTo(px, py);
-    if (on) for (let i = 0; i <= 32; i++) { const h = sim.coneHalf(), a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < T.coneRange && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
+    const px = sx(P.p.x), py = sy(P.p.y), on = P.torchOn && P.battery > 0, [h, far] = sim.as(P.i, () => [sim.coneHalf(), T.coneRange * sim.dip('reach')]), r = (on ? far : T.ambientRadius) * s, lg = fctx.createRadialGradient(px, py, 0, px, py, r); lg.addColorStop(0, 'rgba(0,0,0,.9)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.moveTo(px, py);
+    if (on) for (let i = 0; i <= 32; i++) { const a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < far && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
     fctx.fill();
   }
   for (const f of G.flares) {
@@ -246,8 +246,8 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   if (G.torchOn && G.battery > 0) {
-    const robbed = drained(T, view), flicker = (G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1) * (1 - robbed * (calm ? .5 : .35 + .6 * Math.random()));
-    const reach = T.coneRange * (1 - G.torchDim) * (.55 + .45 * Math.min(1, G.battery / 30));
+    const robbed = drained(T, view), flicker = (G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1) * (1 - robbed * (calm ? .5 : .35 + .6 * Math.random())) * sim.dip('power');
+    const reach = sim.coneReach() * (.55 + .45 * Math.min(1, G.battery / 30));
     g = fctx.createRadialGradient(cx, cy, 0, cx, cy, reach * s);
     g.addColorStop(0, `rgba(0,0,0,${flicker})`); g.addColorStop(.7, `rgba(0,0,0,${flicker*.85})`); g.addColorStop(1, 'rgba(0,0,0,0)');
     fctx.fillStyle = g; const cone = beam = new Path2D(); beamR = reach * s; cone.moveTo(cx, cy);

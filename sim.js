@@ -1,7 +1,7 @@
 // The rules of The Tunnels, with no drawing, sound or DOM. The browser (game.js) and the headless
 // playtest bot (scripts/lib/bot.mjs) both drive this file, so tests play the real game.
 //   const sim = createSim({ T, levels, creatures, diary, floors, hazards }, { rng, emit });
-//   sim.load(0); sim.step(dt, { ix, iy, aim, sprint, torch }); read sim.G
+//   sim.load(0); sim.step(dt, { ix, iy, aim, sprint, sneak, torch }); read sim.G
 // Everything the outside world should show or play is sent through emit(type, payload, who): who is the player it happened to.
 // Two players: sim.setPlayers(2), then sim.step(dt, [input, input]). G.hp, G.p, G.map and so on always mean one player's own
 // and the layer that player is on. Outside a step that is the player at this screen; sim.as(i, fn) looks through another's eyes.
@@ -13,7 +13,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.slice(1), rule: d.rule });
 // What each player has of their own, and what each layer (surface, under water) has of its own
-const OWN = ['i', 'p', 'layer', 'battery', 'startBattery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'tired', 'sprinting', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
+const OWN = ['i', 'p', 'layer', 'battery', 'startBattery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
   'torchOn', 'torchDim', 'face', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'waitT'];
 const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events'];
 export function createSim(data, { rng = Math.random, emit: send = () => {} } = {}) {
@@ -139,7 +139,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const P of G.players) {
       Object.assign(P, {
         layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, waitT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
-        stamina: T.staminaMax, tired: false, sprinting: false, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0,
+        stamina: T.staminaMax, tired: false, sprinting: false, sneaking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0,
       });
       if (P.i) as(P.i, () => { for (const [dx, dy] of [[.6, 0], [0, .6], [-.6, 0], [0, -.6]]) if (!blockedAt(start[0] + dx, start[1] + dy, T.playerRadius)) { P.p = { x: start[0] + dx, y: start[1] + dy }; break; } }); // beside your partner, not inside them
       if (fresh) { P.battery = T.batteryMax; P.held = null; }
@@ -163,12 +163,13 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (loud >= T.ringMinLoud) G.rings.push({ x, y, r: loud * T.noiseRange, loud, t: 0 });
     if (x === G.p.x && y === G.p.y) G.noiseLevel = Math.min(1, Math.max(G.noiseLevel, loud));
   }
-  const coneHalf = () => T.coneAngleDeg * Math.PI / 360;
+  const dip = k => 1 - G.lowered * (1 - T.sneakTorch[k]); // sneaking points the torch at the ground: 1 held up, down to tunables `sneakTorch`
+  const coneHalf = () => T.coneAngleDeg * Math.PI / 360 * dip('angle'), coneReach = () => T.coneRange * (1 - G.torchDim) * dip('reach');
   const beamOn = () => G.torchOn && G.battery > 0;
   function inBeam(x, y) {
     if (!beamOn()) return false;
     const dx = x - G.p.x, dy = y - G.p.y, d = Math.hypot(dx, dy);
-    if (d > T.coneRange * (1 - G.torchDim)) return false;
+    if (d > coneReach()) return false;
     if (d > .4 && Math.abs(wrap(Math.atan2(dy, dx) - G.face)) > coneHalf()) return false;
     return hasLOS(G.p.x, G.p.y, x, y);
   }
@@ -426,10 +427,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const p = G.p, swimming = G.layer === 'under', fl = floors[tile(p.x, p.y)];
     if (G.tired && G.stamina >= T.staminaResumeAt) G.tired = false;
     const sprinting = G.sprinting = !swimming && !!input.sprint && m > 0 && !G.tired && G.stamina > 0;
+    const sneaking = G.sneaking = !!input.sneak && !input.sprint, to = sneaking ? 1 : 0, most = dt / T.sneakTorch.secs; G.lowered += Math.max(-most, Math.min(most, to - G.lowered));
     if (sprinting) { G.stamina = Math.max(0, G.stamina - T.staminaDrainPerSec * dt); if (G.stamina <= 0) G.tired = true; }
     else G.stamina = Math.min(T.staminaMax, G.stamina + T.staminaRegenPerSec * (m > .1 ? .6 : 1.6) * dt);
     G.graceT = Math.max(0, G.graceT - dt); G.slowT = Math.max(0, G.slowT - dt); G.hitFlash = Math.max(0, G.hitFlash - dt / T.damageFlashSecs);
-    const sp = T.playerSpeed * (fl?.speed ?? 1) * (sprinting ? T.sprintMult : 1) * (swimming ? T.swimMult : 1) * (G.slowT > 0 ? T.hitSlowMult : 1) * dt;
+    const sp = T.playerSpeed * (fl?.speed ?? 1) * (sprinting ? T.sprintMult : sneaking ? T.sneakMult : 1) * (swimming ? T.swimMult : 1) * (G.slowT > 0 ? T.hitSlowMult : 1) * dt;
     return { ix, iy, m, sp, fl, swimming, sprinting };
   }
   function turnTo(dt, input, { ix, iy, m, sprinting }) {
@@ -464,7 +466,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (G.stepAcc > T.stepDistance) {
       G.stepAcc = 0;
       if (!swimming) {
-        let loud = T.stepNoise * (fl?.noise ?? 1) * (sprinting ? T.sprintNoiseMult : 1);
+        let loud = T.stepNoise * (fl?.noise ?? 1) * (sprinting ? T.sprintNoiseMult : G.sneaking ? T.sneakNoiseMult : 1);
         if (fl?.snap) { loud = fl.snap * T.stepNoise; G.map[Math.floor(p.y)][Math.floor(p.x)] = '.'; emit('texture'); tell('snap'); emit('step', 'twig'); }
         else emit('step', fl?.sound || 'stone');
         if (loud >= T.trailMinLoud) { G.trail.push({ x: p.x, y: p.y, t: T.trailSecs, n: ++G.trailN }); emitNoise(p.x, p.y, loud, { n: G.trailN }); } // loud steps leave a trail to follow
@@ -540,7 +542,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const q of [...G.flares, ...G.trail]) q.t -= dt; for (const q of G.rings) q.t += dt;
   }
 
-  return { G, get viewer() { return viewer; }, load, step, guess, setPlayers, as, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, coneHalf, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
+  return { G, get viewer() { return viewer; }, load, step, guess, setPlayers, as, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, dip, coneHalf, coneReach, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
 }
 
 export function seededRng(seed) { // small repeatable random generator (mulberry32)

@@ -1,8 +1,8 @@
 // Two players, two computers, one game. The host's computer plays the real game for both (sim.js). The guest's sends what
 // it presses, and gets back many times a second what the world looks like from where the guest stands. No drawing or DOM here.
 
-const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade'];
-const LOCAL = new Set(['face', 'sprinting', 'noise']); // the guest's own screen knows these first
+const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade'];
+const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
 const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'scrape', 'crush']); // happens to the place, not to one player
 const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'scrape', 'crush']); // only for those on the same layer
 export const isWorld = type => WORLD.has(type);
@@ -27,7 +27,7 @@ export function createHost(sim, data) {
     event(type, v, who) { if (type !== 'texture' && type !== 'level' && !(NEARBY.has(type) && G.players[1].layer !== G.layer)) events.push([type, pack(type, v) ?? null, who]); },
     receive(m) { // what the guest pressed
       const n = q => (Number.isFinite(q) ? q : 0), opt = q => (Number.isFinite(q) ? q : undefined); if (!(m.n > seen)) return; seen = m.n; age = 0;
-      input = { ix: n(m.ix), iy: n(m.iy), aim: opt(m.aim) ?? null, aimDist: opt(m.d), sprint: !!m.s, hold: !!m.h }; for (const k of ['torch', 'act', 'drop']) if (m[k]) press[k] = true;
+      input = { ix: n(m.ix), iy: n(m.iy), aim: opt(m.aim) ?? null, aimDist: opt(m.d), sprint: !!m.s, sneak: !!m.k, hold: !!m.h }; for (const k of ['torch', 'act', 'drop']) if (m[k]) press[k] = true;
     },
     take(dt) { if ((age += dt) > C.staleSecs) input = {}; const q = { ...input, ...press }; press = {}; return q; }, // a press counts once, however late it arrives
     fresh() { sent = {}; seen = 0; events = []; }, // the guest starts from nothing
@@ -58,7 +58,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
   return {
     // Every press, and otherwise a few times a second. Returns what to send, or null
     press(input, dt) {
-      if (loads < 0) return null; wait -= dt; const m = { ix: num(input.ix || 0), iy: num(input.iy || 0), aim: num(input.aim ?? null), d: num(input.aimDist), s: input.sprint ? 1 : 0, h: input.hold ? 1 : 0 }, now = !!(input.torch || input.act || input.drop), turned = `${Math.sign(m.ix)}${Math.sign(m.iy)}${m.s}${m.h}`;
+      if (loads < 0) return null; wait -= dt; const m = { ix: num(input.ix || 0), iy: num(input.iy || 0), aim: num(input.aim ?? null), d: num(input.aimDist), s: input.sprint ? 1 : 0, k: input.sneak ? 1 : 0, h: input.hold ? 1 : 0 }, now = !!(input.torch || input.act || input.drop), turned = `${Math.sign(m.ix)}${Math.sign(m.iy)}${m.s}${m.k}${m.h}`;
       if (wait > 0 && !now && (turned === last || wait > 1 / C.inputHz - .02)) return null;
       wait = 1 / C.inputHz; last = turned; for (const k of ['torch', 'act', 'drop']) if (input[k]) m[k] = 1; m.n = ++n; marks.set(n, clock); marks.delete(n - 60); return m;
     },

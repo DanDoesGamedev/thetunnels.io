@@ -45,7 +45,7 @@
   "torch": "Torch", "stamina": "Stamina", "tired": "Tired", "noise": "Noise", "loud": "Loud", "fear": "Fear", "afraid": "Afraid",
   "swapKey": "‹{key}› swap for {item}", "swapTouch": "Swap for {item}"
  },
- "hand": { "shove": "Shove", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch", "run": "Run" },
+ "hand": { "shove": "Shove", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
  "tags": { "battery": "Battery", "diary": "Diary page", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner" },
  "screens": {
   "title": { "head": "THE TUNNELS", "sub": "Your torch is dying. Every creature has a rule. Learn it.", "button": "Play" },
@@ -84,6 +84,6 @@
   "screen": "Screen", "brightness": "Brightness", "size": "Text and meter size", "shake": "Shake when hit", "calm": "Reduce flashing", "captions": "Caption the sounds of monsters",
   "game": "Game", "hints": "Show hints", "controls": "Controls", "touchAim": "Right thumb aims the torch", "resetKeys": "Reset controls", "pressKey": "Press a key…", "noKey": "Not set"
  },
- "controls": { "up": "Move up", "down": "Move down", "left": "Move left", "right": "Move right", "torch": "Torch", "sprint": "Sprint", "act": "Use item / shove", "drop": "Drop / swap", "pause": "Pause" },
- "spoken": { "torch": "Toggle torch", "sprint": "Sprint (hold)", "act": "Use item, or shove with an empty hand", "drop": "Drop or swap item" }
+ "controls": { "up": "Move up", "down": "Move down", "left": "Move left", "right": "Move right", "torch": "Torch", "sprint": "Sprint", "sneak": "Sneak", "act": "Use item / shove", "drop": "Drop / swap", "pause": "Pause" },
+ "spoken": { "torch": "Toggle torch", "act": "Use item, or shove with an empty hand", "drop": "Drop or swap item" }
 }

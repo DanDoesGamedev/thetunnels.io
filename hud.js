@@ -27,7 +27,6 @@ export const GLYPHS = {
   hand(c) { // an open palm, pushing
     c.strokeStyle = BONE; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 2.8; c.beginPath(); for (const [x, y, z] of [[8, 5.5, 12], [11.4, 3.2, 12], [14.8, 3.8, 12], [18, 6.5, 13]]) { c.moveTo(x, y); c.lineTo(x, z); } c.moveTo(4, 12); c.lineTo(8, 16.5); c.stroke(); c.fillStyle = BONE; c.beginPath(); c.roundRect(6.6, 11, 12.8, 10.5, 4); c.fill();
   },
-  run(c) { c.fillStyle = BONE; c.fill(boot ??= BOOT()); c.strokeStyle = BONE; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath(); for (const [y, l] of [[7, 3.5], [11, 2.5], [15, 1.5]]) { c.moveTo(.8, y); c.lineTo(.8 + l, y); } c.stroke(); },
   drop(c) { c.strokeStyle = BONE; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(12, 3); c.lineTo(12, 14); c.moveTo(7, 9.5); c.lineTo(12, 14.5); c.lineTo(17, 9.5); c.moveTo(4, 20); c.lineTo(20, 20); c.stroke(); },
   swap(c) { c.strokeStyle = BONE; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(4, 8); c.lineTo(19, 8); c.lineTo(15, 4); c.moveTo(20, 16); c.lineTo(5, 16); c.lineTo(9, 20); c.stroke(); }
 };
@@ -49,14 +48,18 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     const L = lines(c, text, maxW, fs, u), lh = fs * 1.4, sp = c.measureText(' ').width; c.textAlign = 'left';
     L.forEach((l, i) => { let x = cx - l.w / 2; const y = foot - (L.length - 1 - i) * lh; for (const word of l.words) { for (const b of word) { if (isCap(b)) x += cap(c, b.slice(1, -1), x, y, fs, u) + 3 * u; else { say(c, b, x, y, col, u); x += c.measureText(b).width; } } x += sp; } }); return foot - L.length * lh;
   }
+  const ring = (c, x, y, r, col, alpha, w) => { c.save(); c.globalAlpha = alpha; c.strokeStyle = col; c.lineWidth = 1.5 * w; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.restore(); }, knob = (c, x, y, r, col) => { c.fillStyle = col + '88'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
   const ease = { noise: 0, fear: 0, stamina: 0, air: 0, torch: 0 }; let was = 0;
 
   return function hud(ctx, W, H, u, view, cx, cy, s) { // cx, cy: your feet on screen. s: about how tall you are
     if (view.title) return; // nothing to read behind the title screen
     const dpr = devicePixelRatio || 1, pad = 14 * dpr, still = view.opts.calm, blink = still ? 1 : .55 + .45 * Math.sin(view.now * 9);
     if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
-    for (const [st, col, dot] of [[view.stick, BONE, 16], [view.aimStick, GOLD, 12]]) if (st) { // touch sticks: ring where the thumb landed, knob follows. Left moves, right aims
-      const x0 = st.ox * dpr, y0 = st.oy * dpr, r = 50 * dpr; ctx.strokeStyle = col + '55'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.arc(x0, y0, r, 0, TAU); ctx.stroke(); ctx.fillStyle = col + '88'; ctx.beginPath(); ctx.arc(x0 + st.x * r, y0 + st.y * r, dot * dpr, 0, TAU); ctx.fill();
+    if (view.aimStick) { const st = view.aimStick, x = st.ox * dpr, y = st.oy * dpr, r = T.stick.radius * dpr; ring(ctx, x, y, r, GOLD, .33, dpr); knob(ctx, x + st.x * r, y + st.y * r, 12 * dpr, GOLD); } // right thumb: aims
+    if (view.stick) { // left thumb: inside the small circle you sneak, out to the ring you walk, past it you run. The part you are in is brighter
+      const st = view.stick, S = T.stick, x = st.ox * dpr, y = st.oy * dpr, r = S.radius * dpr, runs = st.gait === 'run', col = runs && G.tired ? '#e08a5a' : BONE;
+      ctx.fillStyle = BONE + (st.gait === 'sneak' ? '40' : '1c'); ctx.beginPath(); ctx.arc(x, y, r * S.sneak, 0, TAU); ctx.fill(); ring(ctx, x, y, r * S.sneak, BONE, st.gait === 'sneak' ? .8 : .35, dpr);
+      ring(ctx, x, y, r, col, runs ? .9 : st.gait === 'walk' ? .6 : .33, dpr * (runs ? 2 : 1)); const out = runs ? S.run : 1; knob(ctx, x + st.x * r * out, y + st.y * r * out, 16 * dpr, col);
     }
     view.map?.draw(ctx, W, H, u, view); ctx.save(); ctx.textBaseline = 'alphabetic';
 
