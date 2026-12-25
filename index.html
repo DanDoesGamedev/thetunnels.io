@@ -56,18 +56,17 @@
     #coopStatus { min-height: 1.4em; color: #f5e9c0; } #coopStatus:empty { min-height: 0; }
     .lib kbd { display: inline-block; min-width: 1.2em; margin: 0 2px; padding: 1px 5px; border: 1px solid #f5c54288; border-radius: 4px; background: #1a1608; color: #f5c542; font: inherit; font-size: .92em; text-align: center; }
     /* round touch buttons: a picture of what it does, its name under it, the cave showing through */
-    :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) { background: #05070c73; border: 1.5px solid #e8dfc466; color: #e8dfc4; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px !important; line-height: 1; }
-    :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) canvas { width: 32px; height: 32px; pointer-events: none; touch-action: none; } :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) span { pointer-events: none; text-shadow: 0 0 4px #000; }
-    :is(#btnTorch, #btnSprint, #btnAct, #btnDrop):active { background: #e8dfc433; border-color: #e8dfc4; } #btnTorch.lit { border-color: #f5c542; } #btnSprint.dim { opacity: .45; }
+    :is(#btnTorch, #btnAct, #btnDrop) { background: #05070c73; border: 1.5px solid #e8dfc466; color: #e8dfc4; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px !important; line-height: 1; }
+    :is(#btnTorch, #btnAct, #btnDrop) canvas { width: 32px; height: 32px; pointer-events: none; touch-action: none; } :is(#btnTorch, #btnAct, #btnDrop) span { pointer-events: none; text-shadow: 0 0 4px #000; }
+    :is(#btnTorch, #btnAct, #btnDrop):active { background: #e8dfc433; border-color: #e8dfc4; } #btnTorch.lit { border-color: #f5c542; }
     #more { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 20px; } #more button { border: 0; background: none; padding: 10px 6px; color: #e8dfc4; text-decoration: underline; text-decoration-color: #e8dfc455; text-underline-offset: 5px; } #more button:is(:hover, :focus-visible) { text-decoration-color: #f5c542; color: #f5c542; }
     #diffButtons button { display: flex; flex-direction: column; align-items: center; gap: 4px; border-width: 1px; border-color: transparent; background: none; color: #e8dfc4; } #diffButtons button.on { border-color: #f5c542; background: #1a160880; color: #f5c542; } #diffButtons canvas { width: 64px; height: 40px; background: none; }
     .title #overlay:not(.panel) { background: radial-gradient(ellipse at center, #05070ce0, #05070c66 75%); }
-    #btnSprint { position: fixed; right: calc(100px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; user-select: none; }
     #btnAct, #btnDrop { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; }
     #btnDrop { right: calc(100px + env(safe-area-inset-right)); } #btnDrop.off { visibility: hidden; }
     #btnTorch { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 72px; height: 72px; padding: 0; border-radius: 50%; font-size: 14px; display: none; touch-action: none; }
-    @media (pointer: coarse) { body.playing :is(#btnTorch, #btnSprint, #btnAct, #btnDrop) { display: flex; } }
-    @media (pointer: coarse) and (max-height: 500px) { #btnTorch, #btnSprint, #btnAct, #btnDrop { width: 64px; height: 64px; } #btnSprint, #btnDrop { right: calc(88px + env(safe-area-inset-right)); } #btnTorch, #btnSprint { bottom: calc(12px + env(safe-area-inset-bottom)); } #btnAct, #btnDrop { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+    @media (pointer: coarse) { body.playing :is(#btnTorch, #btnAct, #btnDrop) { display: flex; } }
+    @media (pointer: coarse) and (max-height: 500px) { #btnTorch, #btnAct, #btnDrop { width: 64px; height: 64px; } #btnDrop { right: calc(88px + env(safe-area-inset-right)); } #btnTorch { bottom: calc(12px + env(safe-area-inset-bottom)); } #btnAct, #btnDrop { bottom: calc(84px + env(safe-area-inset-bottom)); } }
     @media (max-height: 500px) { #overlay { gap: 8px; padding: 8px; } h1 { font-size: 28px; } button { padding: 8px 24px; min-height: 40px; font-size: 18px; } }
     @media (max-height: 500px) { #diffButtons button { flex-direction: row; padding: 4px 14px; } #diffButtons canvas { width: 48px; height: 30px; } #difficulty small { min-height: 0; max-width: none; } }
   </style>
@@ -76,7 +75,6 @@
 <body>
   <canvas id="game"></canvas>
   <button id="btnTorch" data-spoken="spoken.torch"><canvas width="72" height="72"></canvas><span></span></button>
-  <button id="btnSprint" data-spoken="spoken.sprint"><canvas width="72" height="72"></canvas><span></span></button>
   <button id="btnAct" data-spoken="spoken.act"><canvas width="72" height="72"></canvas><span></span></button>
   <button id="btnDrop" class="off" data-spoken="spoken.drop"><canvas width="72" height="72"></canvas><span></span></button>
   <div id="overlay">

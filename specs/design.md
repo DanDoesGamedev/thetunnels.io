@@ -29,6 +29,7 @@ flowchart LR
 ### Every frame
 - One free hand, one held item; the other hand has the torch
 - Sprinting and loud floors make noise; noise pulls hearers and leaves a trail
+- Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
 - Seeing a monster raises fear; fear is what the Dread follows
 - First hit tears out a chunk and buys a bite of time (the pack eats); you bleed until bandaged or out
 - Exits are gated: key and door, crate on a plate, or something heavy in the way

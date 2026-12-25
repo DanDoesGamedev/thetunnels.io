@@ -118,13 +118,16 @@ Object.assign(SHAPES, {
     ctx.moveTo(0, s * .12); ctx.lineTo(-s * .12, s * .4); ctx.moveTo(0, s * .12); ctx.lineTo(s * .12, s * .4); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -s * .44, s * .07, s * .11, 0, 0, 7); ctx.fill(); },
   hollow(c, s) { ctx.beginPath(); ctx.moveTo(-s * .2, -s * .32); ctx.lineTo(s * .2, -s * .32); ctx.lineTo(s * .03, 0); ctx.lineTo(s * .2, s * .32); ctx.lineTo(-s * .2, s * .32); ctx.lineTo(-s * .03, 0); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#000'; ctx.lineWidth = s * .02; ctx.beginPath(); ctx.arc(0, 0, s * .1, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(now * 2) * s * .08, Math.sin(now * 2) * s * .08); ctx.stroke(); },
+  crab(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .22, s * .28, 0, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .035;
+    for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .08 * k, sd * s * .22); ctx.lineTo(s * (.14 * k - .04), sd * s * (.42 + .03 * Math.sin(now * 14 + k * 2))); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(s * .36, s * .16, s * .16, s * .1, -.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(s * .3, -s * .18, s * .08, s * .05, .3, 0, 7); ctx.fill(); }, // one great claw, one small
   gill(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .34, s * .12, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-s * .3, 0); ctx.lineTo(-s * .5, -s * .14 + Math.sin(now * 8) * s * .05); ctx.lineTo(-s * .5, s * .14 + Math.sin(now * 8) * s * .05); ctx.fill();
     ctx.beginPath(); ctx.moveTo(0, -s * .1); ctx.lineTo(-s * .1, -s * .26); ctx.lineTo(s * .1, -s * .1); ctx.fill(); ctx.fillStyle = '#ff6a6a'; ctx.beginPath(); ctx.arc(s * .24, -s * .03, s * .03, 0, 7); ctx.fill(); }
 });
 function drawCreature(c, x, y, s) {
   c._sx = x; c._sy = y;
   if (c.feed) { x += (Math.random() - .5) * s * .12; y += (Math.random() - .5) * s * .12; }
-  ctx.save(); ctx.translate(x, y); ctx.fillStyle = c.def.color; ctx.globalAlpha = c.lit ? 1 : .85;
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = c.def.color; ctx.globalAlpha = c.within ? .3 : c.lit ? 1 : .85;
   if (c.def.aura) { // a mixed monster glows with its second half
     const g = ctx.createRadialGradient(0, 0, s * .1, 0, 0, s * .6); g.addColorStop(0, c.def.aura + 'aa'); g.addColorStop(1, c.def.aura + '00'); const f = ctx.fillStyle; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s * .6, 0, 7); ctx.fill(); ctx.fillStyle = f;
     for (let i = 0; i < 3; i++) { const a = now * 2 + i * 2.1; ctx.beginPath(); ctx.arc(Math.cos(a) * s * .42, Math.sin(a) * s * .42, s * .05, 0, 7); ctx.fill(); }
@@ -231,8 +234,8 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   for (const P of G.players) if (P.i !== G.i && P.layer === G.layer) { // your partner's torch
-    const px = sx(P.p.x), py = sy(P.p.y), on = P.torchOn && P.battery > 0, r = (on ? T.coneRange : T.ambientRadius) * s, lg = fctx.createRadialGradient(px, py, 0, px, py, r); lg.addColorStop(0, 'rgba(0,0,0,.9)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.moveTo(px, py);
-    if (on) for (let i = 0; i <= 32; i++) { const h = sim.coneHalf(), a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < T.coneRange && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
+    const px = sx(P.p.x), py = sy(P.p.y), on = P.torchOn && P.battery > 0, [h, far] = sim.as(P.i, () => [sim.coneHalf(), T.coneRange * sim.dip('reach')]), r = (on ? far : T.ambientRadius) * s, lg = fctx.createRadialGradient(px, py, 0, px, py, r); lg.addColorStop(0, 'rgba(0,0,0,.9)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.moveTo(px, py);
+    if (on) for (let i = 0; i <= 32; i++) { const a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < far && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
     fctx.fill();
   }
   for (const f of G.flares) {
@@ -246,8 +249,8 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   if (G.torchOn && G.battery > 0) {
-    const robbed = drained(T, view), flicker = (G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1) * (1 - robbed * (calm ? .5 : .35 + .6 * Math.random()));
-    const reach = T.coneRange * (1 - G.torchDim) * (.55 + .45 * Math.min(1, G.battery / 30));
+    const robbed = drained(T, view), flicker = (G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1) * (1 - robbed * (calm ? .5 : .35 + .6 * Math.random())) * sim.dip('power');
+    const reach = sim.coneReach() * (.55 + .45 * Math.min(1, G.battery / 30));
     g = fctx.createRadialGradient(cx, cy, 0, cx, cy, reach * s);
     g.addColorStop(0, `rgba(0,0,0,${flicker})`); g.addColorStop(.7, `rgba(0,0,0,${flicker*.85})`); g.addColorStop(1, 'rgba(0,0,0,0)');
     fctx.fillStyle = g; const cone = beam = new Path2D(); beamR = reach * s; cone.moveTo(cx, cy);

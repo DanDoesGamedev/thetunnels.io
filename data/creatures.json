@@ -30,7 +30,7 @@
   },
   "shape": "hound",
   "lore": "It howls at the light, and others come. In the dark it noses about like an old dog.",
-  "rageSpeed": 4.0,
+  "rageSpeed": 3.8,
   "hearMult": 0.8,
   "darkSight": 2.6,
   "lightSight": 9,

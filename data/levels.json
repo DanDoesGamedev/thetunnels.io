@@ -118,8 +118,8 @@
     "x": 6.5,
     "y": 4.5,
     "r": 2,
-    "text": "Hold {sprint} to sprint. It is loud, and loud steps leave a trail.",
-    "touch": "Hold Run to sprint. It is loud, and loud steps leave a trail."
+    "text": "Hold {sprint} to sprint. It is loud, and loud steps leave a trail. Hold {sneak} to sneak.",
+    "touch": "Drag past the ring to run. It is loud, and loud steps leave a trail. Stay in the small circle to sneak."
    },
    {
     "x": 15.5,

@@ -82,7 +82,8 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       else if (use === 'breathe' && G.layer === 'under' && G.o2 < 30) act = true;
     }
     if (ghost) for (const P of G.players) P.graceT = 9; // cannot be hurt: proves the map itself can be finished
-    const mine = { ix, iy, aim, sprint, torch: want !== G.torchOn, act, drop, hold: false };
+    const sneak = care && !sprint && near.some(n => n.d < 7 && !n.c.go && n.c.def.hearMult > 1); // on tiptoe past the ones that listen
+    const mine = { ix, iy, aim, sprint, sneak, torch: want !== G.torchOn, act, drop, hold: false };
     sim.step(dt, mate ? [mine, G.map[Math.floor(p.y)][Math.floor(p.x)] === 'E' && G.layer === 'surf' ? follow(steps, G.players, 0) : follow(steps, G.players, 1.2)] : mine);
     if (G.hp < hp) res.hits++; if (G.level === level) { hp = G.hp; minB = Math.min(minB, G.battery); }
   }
