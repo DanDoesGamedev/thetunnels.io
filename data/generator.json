@@ -8,7 +8,7 @@
     "U": { "from": 3, "weight": 2, "room": "leaf" },
     "G": { "from": 3, "weight": 2, "room": "leaf" },
     "C": { "from": 4, "weight": 3, "room": "big", "floors": [":", ":"], "help": "s" },
-    "Z": { "from": 4, "weight": 2, "room": "big", "max": 1, "help": "m" },
+    "Z": { "from": 4, "weight": 2, "room": "big", "max": 1 },
     "F": { "from": 5, "weight": 2, "room": "leaf", "help": "t" },
     "L": { "from": 5, "weight": 2, "room": "water", "water": true, "max": 1, "help": "a" },
     "T": { "from": 6, "weight": 2, "timed": true, "max": 1, "help": "t" }

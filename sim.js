@@ -315,7 +315,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (!bx) c.x = nx; if (!by) c.y = ny; c.ang = c.hd;
   }
   function roam(c, dt) { // aimless: random-walk heading, ignores the player
-    const sp = c.def.speed * dt; c.ang += (rng() - .5) * dt * c.def.wanderTurn; const cx = Math.cos(c.ang), cy = Math.sin(c.ang);
+    const sp = c.def.speed * (T.monsterSpeedMult ?? 1) * dt; c.ang += (rng() - .5) * dt * c.def.wanderTurn; const cx = Math.cos(c.ang), cy = Math.sin(c.ang);
     if (solid(c.x + cx * (sp + .4), c.y + cy * (sp + .4))) c.ang += 1.6 + rng() * 1.5; else { c.x += cx * sp; c.y += cy * sp; }
     let px = c.x, py = c.y;
     for (const s of c.segs || []) { const dx = s.x - px, dy = s.y - py, sd = Math.hypot(dx, dy) || 1; const gap = c.def.segmentGap; if (sd > gap) { s.x = px + dx / sd * gap; s.y = py + dy / sd * gap; } px = s.x; py = s.y; }
@@ -338,14 +338,14 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     }
   }
   function thinkCreature(c, dt) {
-    const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), speed = D.speed * (T.monsterSpeedMult ?? 1) * dt;
+    const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), speed = D.speed * (T.monsterSpeedMult ?? 1) * dt, held = () => c.lit && tr.includes('freezeWhenLit'); // light beats everything else it wants
     c.lit = inBeam(c.x, c.y) || G.flares.some(f => dist(f, c) < f.r * .8 && hasLOS(f.x, f.y, c.x, c.y));
     c.shoveCd = Math.max(0, (c.shoveCd || 0) - dt);
     if (c.kb) { move(c, c.kb.vx * dt, c.kb.vy * dt, .28); if ((c.kb.t -= dt) <= 0) c.kb = null; }
     if (c.stun > 0) { c.stun -= dt; c.go = false; return false; }
     // feeding: eaters go to the nearest remains and devour them, ignoring the player
     c.feed = null;
-    if (D.eats && G.remains.length) {
+    if (D.eats && G.remains.length && !held()) {
       let r = null, rd = D.feedRange; for (const q of G.remains) { const qd = dist(q, c); if (qd < rd) { rd = qd; r = q; } }
       if (r) {
         if (rd > D.feedReach) { r.field ??= flowField(r.x, r.y); if (walkTowards(c, r.x, r.y, r.field, speed)) return false; } else { r.eaters++; c.feed = r; return false; }
@@ -353,7 +353,6 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     }
     let go = path < T.creatureSense * D.senseMult, tx = p.x, ty = p.y, tf = field;
     if (tr.includes('smellsBlood') && G.hp < T.healthMax && path < D.smellRange) go = true;
-    if (tr.includes('freezeWhenLit') && c.lit) go = false;
     if (tr.includes('hearsNoise')) { // goes to the nearest audible noise, else stays put
       let best = null;
       for (const e of G.events) { if (e.from === c) continue; const ed = dist(e, c); if (ed < e.r * D.hearMult && (!best || ed < best.d)) best = { e, d: ed }; }
@@ -370,6 +369,7 @@ export function createSim(data, { rng = Math.random, emit = () => {} } = {}) {
     if (tr.includes('relentless')) go = true;
     if (tr.includes('bloodOnly') && G.hp >= T.healthMax) go = false;
     if (tr.includes('drainsTorch') && d < D.range && beamOn()) G.battery = Math.max(0, G.battery - D.drain * dt);
+    if (held()) go = false;
     if (tr.includes('bounces')) { flit(c, dt, d); go = false; }
     if (tr.includes('roamsRandomly')) { roam(c, dt); go = false; }
     if (go) {

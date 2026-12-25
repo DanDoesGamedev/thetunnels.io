@@ -16,8 +16,8 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Serpent | Many segments, roams randomly |
 | Dread | Only finds you when you are scared |
 | Patience | Arrives as time passes |
-| Bloodgill | Amphibious; hunts the bleeding |
-| Lamplicker | Mothrit + Wick |
+| Bloodgill | Lives in deep water; hunts the bleeding |
+| Lamplicker | Hound + Wick |
 | Mourner | Weeper + Gloom |
 
 **Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).

@@ -38,6 +38,26 @@ test('bait distracts eaters', () => {
   const { G, run } = scene(room('S........X', '..........', '..........')); G.torchOn = false; G.held = 'm';
   run(.05, { act: true, aim: 0, aimDist: 5 }); run(3); assert.ok(G.creatures[0].feed); assert.equal(G.hp, 2);
 });
+test('a lit Weeper stays frozen, whatever it smells or hears', () => {
+  const lit = (id, setup) => { const s = scene(room('S......' + id + '..', '..........')), c = s.G.creatures[0], x = c.x; setup(s.G, c); s.run(1); return Math.abs(c.x - x); };
+  const bait = G => G.remains.push({ x: 5.5, y: 1.5, left: 9, full: 9, kind: 'bait', eaters: 0 }), noise = G => G.events.push({ x: 2.5, y: 1.5, r: 9, t: 1 });
+  assert.ok(lit('W', bait) < .01, 'bait'); assert.ok(lit('W', G => { G.torchOn = false; bait(G); }) > .5, 'bait still works in the dark');
+  const d = loadData(), by = id => d.creatures.find(c => c.id === id), mix = combine(by('W'), by('C'), d.traits, { id: 'Q', name: 'test' });
+  const hears = on => { const { G, run } = scene(room('S......Q..', '..........'), { creatures: [mix] }), c = G.creatures[0], x = c.x; G.torchOn = on; noise(G); run(1); return Math.abs(c.x - x); };
+  assert.ok(hears(true) < .01, 'a Weeper that hears'); assert.ok(hears(false) > .5, 'it hears in the dark');
+});
+test('a Serpent ignores bait and keeps its head on, also when mixed', () => {
+  const d = loadData(), by = id => d.creatures.find(c => c.id === id), mix = combine(by('G'), by('Z'), d.traits, { id: 'Q', name: 'test' });
+  for (const id of ['Z', 'Q']) {
+    const { G, run } = scene(room('S.........', '..........', '......' + id + '...', '..........'), { creatures: [mix] }), c = G.creatures[0]; G.graceT = 99;
+    G.remains.push({ x: 2.5, y: 3.5, left: 9, full: 9, kind: 'bait', eaters: 0 }); let gap = 0;
+    for (let i = 0; i < 50; i++) { run(.1); assert.ok(!c.feed); gap = Math.max(gap, dist(c, c.segs[0])); } assert.ok(gap < .4, `${id}: head ${gap} from its body`);
+  }
+});
+test('the Serpent follows the difficulty speed', () => {
+  const far = mult => { const { G, run, T } = scene(room('S.........', '..........', '....Z.....', '..........')); T.monsterSpeedMult = mult; const c = G.creatures[0]; let sum = 0, x = c.x, y = c.y; for (let i = 0; i < 60; i++) { G.graceT = 9; run(1 / 60); sum += Math.hypot(c.x - x, c.y - y); x = c.x; y = c.y; } return sum; };
+  assert.ok(far(.78) < far(1) && far(1) < far(1.12));
+});
 test('a boulder pushes along a tunnel, flattens spikes and blocks monsters', () => {
   const { G, run } = scene(['############', '#S..O...^..#', '#.......^..#', '############']);
   run(6, { ix: 1 }); const b = G.objects[0]; assert.ok(b.x > 8, `boulder at ${b.x}`); assert.equal(G.map[1][8], '.'); assert.equal(G.hp, 2);
