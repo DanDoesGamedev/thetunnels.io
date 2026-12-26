@@ -49,7 +49,8 @@ export function createCinema({ C, words, tame = t => t, sound, options }) {
     root.hidden = false; root.style.opacity = 1; root.classList.toggle('calm', me.calm); subs.textContent = card.textContent = ''; veil.style.cssText = 'opacity:1;background:#000'; paper.replaceChildren();
     root.style.setProperty('--size', options().size); go.textContent = words('cinema.' + button); root.setAttribute('aria-label', words('cinema.' + name)); go.focus();
     const lines = C.scenes[name].panels.flatMap(p => p.lines).filter(l => l.voice && inStory(players)(l));
-    await Promise.all([soon(Promise.all(cast(name, players, bodies).map(picture)), 6), soon(Promise.all(lines.map(async l => { const v = await sound.loadVoice(l.voice[bodies[l.who]]); if (v) me.voices.set(l.id, v); })), 6)]);
+    // a partner with the same body as you speaks in that body's second voice, so the two can be told apart
+    await Promise.all([soon(Promise.all(cast(name, players, bodies).map(picture)), 6), soon(Promise.all(lines.map(async l => { const b = bodies[l.who], twin = l.who === 'partner' && bodies.you === b && l.voice[b + '2']; const v = await sound.loadVoice(twin || l.voice[b]); if (v) me.voices.set(l.id, v); })), 6)]);
     if (on !== me) return; me.time = timeline(C, C.scenes[name], players, l => me.voices.get(l.id)?.duration ?? l.secs); build(name, players, bodies); me.wait = false;
   }
   function stop() { if (!on) return; const was = on; on = null; was.hush?.(); sound.rain(0); root.hidden = true; paper.replaceChildren(); }
