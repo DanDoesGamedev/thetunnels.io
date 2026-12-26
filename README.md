@@ -12,7 +12,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Shade | Walks through rock, blind and harmless inside it; backs away from light |
 | Wick | Drains your torch from a distance, and gulps it on touch |
 | Clicker | Blind; runs to the loudest noise, faster than you walk |
-| Gloom | Never leaves the wall; as fast as you walk; dims your torch a little |
+| Gloom | Never leaves the wall; as fast as you walk |
 | Serpent | Many segments, roams randomly |
 | Dread | Follows and stands off; the longer it stands, the more it frightens you; attacks when you break |
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
@@ -166,7 +166,8 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `scaredAt`, `calmAt`, `standOff` | For `knowsWhenScared`: the fear (0 to 1) that makes it attack, the fear that makes it stop, and how far off it stands |
 | `rageSpeed`, `rageSecs` | For `angeredByLight`: how fast it charges, and how long it goes on after losing the light |
 | `huntSecs`, `tireSecs`, `restSecs` | For `clingsToWalls`: how long it hunts after last noticing you, how long before it tires, how long it rests |
-| `strollMult` | How fast it wanders, as a share of `speed` |
+| `strollMult` | How fast a `crossesWalls` monster crosses the level when it is not hunting, as a share of `speed` |
+| `wanders`, `zone`, `prowlMult`, `idleSecs` | Whether it ambles about when nothing disturbs it, how far from its home (tiles), how fast (share of `speed`), and the shortest and longest rest between walks |
 | `call`, `callEverySecs`, `wakes`, `searchSecs` | How far its call carries (0: never), how often; whether calls wake it, and how long it then looks |
 | `voiceRange`, `voiceEverySecs` | How far you hear it, and the shortest and longest gap |
 | `eats`, `feedRange`, `feedReach` | Whether, from how far, and how close it goes for flesh and bait |
