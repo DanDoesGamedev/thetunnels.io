@@ -7,7 +7,7 @@
   "traits": ["freezeWhenLit"],
   "touch": "kill",
   "color": "#9fb4d6",
-  "rule": "Freezes when the torch is on it.",
+  "rule": "Freezes when the torch is on it.", "two": "Either torch holds it, so one can stand and look while the other walks past.",
   "sound": {
    "voice": "weep",
    "pitch": 420
@@ -23,7 +23,7 @@
   "traits": ["angeredByLight"],
   "touch": "kill",
   "color": "#b0715a",
-  "rule": "Light enrages it: it charges any torch or flare it can see. In the dark it is half blind. Switch off and slip away.",
+  "rule": "Light enrages it: it charges any torch or flare it can see. In the dark it is half blind. Switch off and slip away.", "two": "It charges whichever light is nearer. One lights up to draw it off while the other goes by in the dark.",
   "sound": {
    "voice": "growl",
    "pitch": 70
@@ -46,7 +46,7 @@
   "traits": ["drawnToLight", "bounces"],
   "touch": "bump",
   "color": "#d9d27a",
-  "rule": "Flits to the brightest light. The brighter it is, the faster and louder it beats its wings, and the noise brings others.",
+  "rule": "Flits to the brightest light. The brighter it is, the faster and louder it beats its wings, and the noise brings others.", "two": "It goes to the brighter torch. Switch one off and it leaves that player alone.",
   "sound": {
    "voice": "flutter",
    "pitch": 900
@@ -68,7 +68,7 @@
   "traits": ["crossesWalls", "fleeWhenLit"],
   "touch": "kill",
   "color": "#7a4fa8",
-  "rule": "Walks through rock. Inside it is blind and deaf; half out, it sees you. Light drives it off.",
+  "rule": "Walks through rock. Inside it is blind and deaf; half out, it sees you. Light drives it off.", "two": "Either torch drives it off, but it comes for the nearer of you. Watch each other's backs.",
   "sound": {
    "voice": "hiss",
    "pitch": 3000
@@ -93,7 +93,7 @@
   "touch": "drain",
   "eats": false,
   "color": "#bfe3ff",
-  "rule": "Drinks your torch from a distance, and gulps it if it touches you. Slow. It forgets a torch that is off.",
+  "rule": "Drinks your torch from a distance, and gulps it if it touches you. Slow. It forgets a torch that is off.", "two": "It drinks every lit torch in range, and you find no batteries. Keep one torch off.",
   "lore": "A cold wisp that sips light.",
   "sound": {
    "voice": "whine",
@@ -113,7 +113,7 @@
   "hearMult": 2,
   "touch": "kill",
   "color": "#c98f5a",
-  "rule": "Blind, and it hears everything. Runs faster than you walk, to the loudest noise. Stand still, or make a louder noise somewhere else.",
+  "rule": "Blind, and it hears everything. Runs faster than you walk, to the loudest noise. Stand still, or make a louder noise somewhere else.", "two": "It runs to the louder of you. One makes noise so the other can move.",
   "lore": "Armoured and eyeless. Clicks as it listens.",
   "sound": {
    "voice": "click",
@@ -132,7 +132,7 @@
   "traits": ["clingsToWalls"],
   "touch": "kill",
   "color": "#4a3a63",
-  "rule": "Clings to the rock and races along it, as fast as you walk. It cannot leave the wall. Keep to the middle, or lure it off before you take a gap.",
+  "rule": "Clings to the rock and races along it, as fast as you walk. It cannot leave the wall. Keep to the middle, or lure it off before you take a gap.", "two": "It races for the nearer of you. One can keep it busy on its wall while the other takes the gap.",
   "lore": "A knot of shadow with one pale eye. It never lets go of the rock.",
   "sound": {
    "voice": "drone",
@@ -155,7 +155,7 @@
   "traits": ["roamsRandomly"],
   "touch": "kill",
   "color": "#5e8f4a",
-  "rule": "Long and aimless. Never touch any part of it.",
+  "rule": "Long and aimless. Never touch any part of it.", "two": "It cares for neither of you. Agree which way to step before it turns.",
   "lore": "Many segments, no plan. It goes where it goes.",
   "sound": {
    "voice": "rattle",
@@ -173,7 +173,7 @@
   "traits": ["knowsWhenScared"],
   "touch": "kill",
   "color": "#d9d9e8",
-  "rule": "Follows and stands off, watching. The longer it stands, the more it frightens you. When you break, it comes. Keep moving.",
+  "rule": "Follows and stands off, watching. The longer it stands, the more it frightens you. When you break, it comes. Keep moving.", "two": "It watches one of you at a time. Stay close: fear climbs slower side by side, and faster apart.",
   "lore": "Tall and faceless. It is waiting for you to be afraid.",
   "sound": {
    "voice": "whisper",
@@ -195,7 +195,7 @@
   "traits": ["relentless"],
   "touch": "kill",
   "color": "#a89c7a",
-  "rule": "Arrives as time passes. Slow. Nothing stops it, and one touch is the end.",
+  "rule": "Arrives as time passes. Slow. Nothing stops it, and one touch is the end.", "two": "It follows the nearer of you. Whoever it reaches ends the level for both.",
   "lore": "It was always coming. Now it is here.",
   "sound": {
    "voice": "tick",
@@ -221,7 +221,7 @@
   "traits": ["smellsBlood", "amphibious", "bloodOnly"],
   "touch": "kill",
   "color": "#3d8f9a",
-  "rule": "Lives in deep water, and rarely crawls out. Only comes for the bleeding.",
+  "rule": "Lives in deep water, and rarely crawls out. Only comes for the bleeding.", "two": "It only comes for the one who is bleeding. The other can keep it off.",
   "lore": "It never leaves the water. It follows blood.",
   "sound": {
    "voice": "whine",
@@ -240,7 +240,7 @@
   "eats": false,
   "touch": "kill",
   "color": "#a8937a",
-  "rule": "Lives in deep water, and almost never leaves it. Blind: it feels fast swimming, and running feet. Move slowly.",
+  "rule": "Lives in deep water, and almost never leaves it. Blind: it feels fast swimming, and running feet. Move slowly.", "two": "It feels the faster swimmer first. One can draw it while the other glides by.",
   "lore": "One great claw, and bristles where the eyes should be.",
   "sound": {
    "voice": "snap",
@@ -265,7 +265,7 @@
   "searchSecs": 3,
   "scare": 1.5,
   "color": "#8d7466",
-  "rule": "Blind and deaf. It feels every step on the web it stands on, and spits more web to slow you. Keep to bare floor, turn when it rears up, and run to tear free.",
+  "rule": "Blind and deaf. It feels every step on the web it stands on, and spits more web to slow you. Keep to bare floor, turn when it rears up, and run to tear free.", "two": "It feels both of you, and goes for the nearer one on its web. One can draw it away while the other crosses.",
   "lore": "A spider as wide as the tunnel. It covers the floor and waits to be told where you are.",
   "sound": {
    "voice": "skitter",

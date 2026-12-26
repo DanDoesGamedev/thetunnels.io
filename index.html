@@ -29,10 +29,11 @@
     #library[hidden] { display: none; }
     .tabs { display: flex; gap: 8px; justify-content: center; } .tabs .on { background: #3a2f0a; }
     #libList { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .tabs button { padding-inline: clamp(10px, 4.5vw, 24px); }
     .lib { display: flex; gap: 12px; align-items: center; padding: 8px; border: 1px solid #f5c54255; border-radius: 8px; background: #0b0d14; }
     .lib canvas { width: 64px; height: 64px; flex: none; background: #14161c; border-radius: 6px; }
     .lib b { color: #f5c542; display: block; } .lib small { opacity: .8; display: block; line-height: 1.35; }
-    .lib.locked { opacity: .45; }
+    .lib.locked { opacity: .45; } .lib .two { margin-top: 3px; opacity: .8; color: #9fd8c0; }
     #settings h2 { margin: 8px 0 0; font-size: 16px; color: #f5c542; text-align: left; }
     #keys { display: flex; flex-direction: column; gap: 8px; }
     #keys label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -92,7 +93,7 @@
     <a class="ddgd-quit" href="/">Quit game</a>
     <small id="audioCredit" style="opacity:.55"></small>
     <div id="library" hidden>
-      <div class="tabs"><button id="tabMon" class="sec on" data-t="library.monsters"></button><button id="tabEnv" class="sec" data-t="library.environment"></button></div>
+      <div class="tabs"><button id="tabMon" class="sec on" data-t="library.monsters"></button><button id="tabEnv" class="sec" data-t="library.environment"></button><button id="tabLev" class="sec" data-t="library.places"></button></div>
       <div id="libList"></div>
       <button id="btnLibBack" class="sec" data-t="menu.back"></button>
     </div>

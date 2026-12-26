@@ -131,3 +131,5 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Four biomes. They change colour, damp, crystals, timber, drips, and how likely each monster is, never which are possible. Water monsters appear in dry levels at 4% (Bloodgill) and 1.5% (Siltclaw, Endless only) | Dan: preferred, not exclusive; aquatic ones rarely elsewhere | |
 | 2026-12-26 | Crank lamp: 2 s to wind, 6 s of light, 9 tiles, heard from 8.8 tiles. You stand still while you turn it | Environment idea 2, which Dan approved | |
 | 2026-12-26 | Version 2.2 | Dan: "version increment yes" | |
+| 2026-12-26 | The Library says what a second player changes, in one line per entry (`two` on the row), and has a Places tab for the levels you have been to | Dan: entries should show how things change with player count | |
+| 2026-12-26 | The difficulty check plays each level 32 times instead of 16 | With 16, "Normal hurts 1.2x more than Easy" came out at 1.2 by luck of the draw; over 80 runs it is 1.36. The limit itself is unchanged | 16 runs |

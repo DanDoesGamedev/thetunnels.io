@@ -1,5 +1,5 @@
 {
-  "runs": 16,
+  "runs": 32,
   "minWin": { "easy": 60, "normal": 40, "hard": 15 },
   "hitsStep": 1.2,
   "careless": { "mustLose": 5 },

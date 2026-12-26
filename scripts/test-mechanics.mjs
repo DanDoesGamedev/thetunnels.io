@@ -297,7 +297,7 @@ test('Arachnophobia: a beetle and its glue, in every picture and every word the 
   const data = loadData(), spider = data.creatures.find(c => c.id === 'V'), bad = /spider|\bweb|cobweb|weaver|silk|arachn/i; assert.equal(tameShape(data, spider), 'spider'); assert.equal(tameWords(data, 'A Web.'), 'A Web.'); data.tame = true;
   assert.equal(tameShape(data, spider), 'beetle'); assert.ok(data.art === undefined || data.art.creatures.beetle); assert.equal(tameWords(data, 'A Web.'), 'A Glue.');
   const said = v => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(said) : []);
-  const shown = [...data.creatures.flatMap(c => [c.name, c.desc, ...said(c.text), ...said(c.tells), ...said(c.hint)]), ...said(data.diary), ...data.levels.flatMap(L => [L.name, ...said(L.hints)]), ...said({ ...data.text, settings: {} })].filter(Boolean);
+  const shown = [...data.creatures.flatMap(c => [c.name, c.rule, c.two, c.lore, c.desc, ...said(c.text), ...said(c.tells), ...said(c.hint)]), ...said(data.diary), ...data.levels.flatMap(L => [L.name, ...said(L.hints)]), ...said({ ...data.text, settings: {} })].filter(Boolean);
   assert.ok(shown.some(t => bad.test(t)), 'there is something to change'); for (const t of shown) assert.ok(!bad.test(tameWords(data, t)), tameWords(data, t));
 });
 
