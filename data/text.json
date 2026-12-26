@@ -73,21 +73,21 @@
  "hand": { "shove": "Shove", "break": "Break", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
  "tags": { "battery": "Battery", "diary": "Diary page", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner" },
  "screens": {
-  "title": { "head": "THE TUNNELS", "sub": "Your torch is dying. Every creature has a rule. Learn it.", "button": "Play" },
+  "title": { "head": "THE TUNNELS", "button": "Play" },
   "pause": { "head": "Paused", "sub": "", "button": "Resume" },
   "dead": { "head": "You were taken", "sub": "", "button": "Try again" },
   "win": { "head": "The tunnels go on", "sub": "That was not the way out. The story continues in Endless, which is now open.", "button": "Play the story again" },
   "deep": { "head": "You reached depth {n}", "sub": "", "button": "New run" }
  },
  "title": {
-  "story": "Story", "storyAt": "{n}. {name}", "storyNew": "Find the way out", "endless": "Endless", "endlessLocked": "Beat the game to unlock", "endlessNew": "How deep can you go?", "endlessBest": "Best: depth {n}",
+  "story": "Story", "storyAt": "{n}. {name}", "endless": "Endless", "endlessLocked": "Beat the game to unlock", "endlessBest": "Best: depth {n}",
   "solo": "Singleplayer", "coop": "Co-op", "coopOff": "Online play is not switched on yet", "pages": "Title menu"
  },
  "look": {
   "head": "Who goes in?", "name": "Your name", "nameless": "Survivor", "body": "Body", "skin": "Skin", "hair": "Hair", "hairColor": "Hair colour", "beard": "Beard", "hat": "Hat", "turn": "Turn around", "random": "Surprise me", "picture": "Your character"
  },
  "levels": {
-  "head": "Where do you start?", "start": "Start", "startAt": "Start: {n}. {name}", "continue": "Continue: {n}. {name}", "locked": "???", "lockedSpoken": "Level {n}, not reached yet", "best": "Best {time}", "here": "You are here", "endless": "Every tunnel is new. You have one life."
+  "head": "Where do you start?", "start": "Start", "startAt": "Start: {n}. {name}", "continue": "Continue: {n}. {name}", "locked": "???", "lockedSpoken": "Level {n}, not reached yet", "parts": "Parts of the story", "part": "Part {n}", "partLocked": "Part {n}, not reached yet", "best": "Best {time}", "here": "You are here", "endless": "Every tunnel is new. You have one life."
  },
  "dev": {
   "about": "For testing. Anything used here marks the run, so it sets no best depth.", "unlock": "Unlock every level and Endless", "god": "Nothing can hurt you", "torch": "The torch never runs down", "freeze": "Monsters stand still", "map": "Full map, with monsters", "fps": "Show frames per second", "speed": "Game speed",

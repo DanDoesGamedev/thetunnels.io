@@ -246,3 +246,5 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Levels open as they are reached, for any difficulty | Going back to practise should not need a second run | per difficulty |
 | 2026-12-26 | A level started from the grid becomes the run that Continue goes on with. The furthest level reached is kept apart, so the grid never loses one | Continue should mean the last thing you played | two saved runs |
 | 2026-12-26 | Developer tools are a switch in Settings, and mark the run so that it sets no record | As in The Snowmen, Dan's current standard | an address flag only |
+| 2026-12-26 | No tagline on the title screen, and no slogans under Story and Endless. The small line there only says where you are or your best depth | Dan: no AI-style subtitles | |
+| 2026-12-26 | The level grid has a tab for each part. A part is a biome | Dan: shorter scroll, each part a different biome | one long grid |
