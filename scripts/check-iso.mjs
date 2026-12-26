@@ -9,7 +9,7 @@ import { buildCave, buildStill, ITEM_IDS } from '../iso-world.js';
 const art = JSON.parse(readFileSync('data/art.json', 'utf8')), data = loadData(), errors = [], file = (who, f) => { if (!existsSync(art.folder + f)) errors.push(`${who}: ${art.folder}${f} is missing`); else return statSync(art.folder + f).size; };
 let bytes = 0;
 for (const [name, s] of Object.entries(art.sprites)) {
-  if (s.as) { for (const a of Object.values(s.anims)) if (!art.sprites[s.as]?.anims[a]) errors.push(`${name}: borrows "${a}" from ${s.as}, which has none`); continue; } // it wears a player's body
+  if (s.as) { if (s.sneak) for (const a of Object.values(s.sneak)) if (!art.sprites[s.as + '-sneak']?.anims[a]) errors.push(`${name}: borrows "${a}" from ${s.as}-sneak, which has none`); for (const a of Object.values(s.anims)) if (!art.sprites[s.as]?.anims[a]) errors.push(`${name}: borrows "${a}" from ${s.as}, which has none`); continue; } // it wears a player's body
   for (const f of [s.file, s.normals]) bytes += file(name, f) || 0;
   for (const [a, r] of Object.entries(s.anims)) if (r.at + r.frames * r.dirs > s.cols * s.rows) errors.push(`${name}: "${a}" runs off the end of the sheet`);
 }
