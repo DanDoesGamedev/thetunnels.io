@@ -1,0 +1,26 @@
+/* The Library's own layout. Colours are the theme's variables where there is a theme. */
+#library { width: min(980px, 100%); }
+#library .tabs { flex-wrap: wrap; }
+@media (max-width: 480px) { #library .tabs { flex-wrap: nowrap; gap: 4px; } #library .tabs button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; font-size: 13px; } }
+#libList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; align-items: start; text-align: left; }
+#libList > h3, #libList > .note { grid-column: 1 / -1; margin: 0; }
+#libList > h3 { margin-top: 10px; font-size: 16px; color: var(--rust, #f5c542); }
+#libList > .note { opacity: .8; }
+#libList .lib { align-items: flex-start; }
+#libList .lib > div:last-child { flex: 1; min-width: 0; }
+#libList .lib.locked { opacity: 1; border-style: dashed; }
+#libList .lib.locked > div:last-child { opacity: .75; }
+#libList .plate { flex: none; width: 72px; height: 72px; overflow: hidden; border-radius: 6px; background: #14161c; }
+#libList .plate canvas { display: block; width: 100%; height: 100%; background: none; }
+#libList .shape .plate { background: #4a4d57; }
+#libList .shape canvas { filter: brightness(0); }
+#libList .dim canvas { filter: grayscale(1) brightness(.35); }
+#libList .page { margin-top: 4px; font-style: italic; }
+#libList .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin: 8px 0 0; width: auto; font-size: 13px; }
+#libList .stats div { display: flex; flex-direction: row; justify-content: space-between; gap: 6px; padding: 0; border: 0; background: none; }
+#libList .stats dt { font-size: inherit; opacity: .75; }
+#libList .stats dd { margin: 0; font-size: inherit; font-weight: 600; color: inherit; }
+#libList .stats .high dd { color: var(--rust, #ff8a6b); }
+#libList .stats .hidden dd { opacity: .5; }
+#libList .tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; }
+#libList .tags span { padding: 2px 8px; border: 1px solid var(--line, #f5c54255); border-radius: 99px; font-size: 12px; }
