@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scene } from './lib/scene.mjs';
+import { loadData } from './lib/bot.mjs';
 import { dist } from '../sim.js';
 import { packLook, unpackLook } from '../hunters.js';
 const W = 24, hall = (n, ...rows) => ['#'.repeat(W), ...Array.from({ length: n }, (_, i) => '#' + (rows[i] || '').padEnd(W - 2, '.') + '#'), '#'.repeat(W)];
@@ -105,4 +106,9 @@ test('a blast burns back rot', () => {
 });
 test('dying in a blast ends the step: nothing else happens to a body', () => {
   const s = scene(spread('S', '...$$$W')); s.G.hp = 1; Object.assign(s.G.p, { x: 5.5, y: 2.5 }); s.G.flares.push({ x: 5.5, y: 2.5, r: 3, t: 2 }); s.run(1); assert.equal(s.G.state, 'dead'); assert.equal(s.G.run.deaths, 1);
+});
+test('a mix never joins two monsters that each move in their own way: only one of the two minds would run', async () => {
+  const { combine } = await import('../content.js'), { creatures, traits } = loadData();
+  const own = ['stalksUnseen', 'chargesWhenSeen', 'hangsFromCeiling', 'screams', 'guardsGround', 'hoards', 'leadsOthers', 'bounces', 'roamsRandomly', 'clingsToWalls', 'crossesWalls', 'knowsWhenScared', 'engulfs', 'weaves', 'fearsTwoLights'];
+  for (const a of creatures) for (const b of creatures) { const m = a !== b && combine(a, b, traits); if (m) assert.ok(m.traits.filter(t => own.includes(t)).length < 2, m.traits.join(' + ')); }
 });
