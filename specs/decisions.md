@@ -219,3 +219,5 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Hound: hearing 1.6, sight in the dark 1.2 tiles. In the dark it walks to sounds and does not chase | Dan's rule: light is what makes it charge |  |
 | 2026-12-26 | Patience has no head and holds its arms out. The Gloom's arms lie on the wall except the front two | Dan's request, in both views |  |
 | 2026-12-26 | The test bot sees the whole of a long monster, waits for it to pass, and does not sprint in water with something that feels it | It only looked at the Serpent's head and swam into its side. A person sees the body | Coils won 34% on Easy with the old bot |
+| 2026-12-26 | Coils has one Hound on the key, not two. The second half of The Loom has a Clicker Hunter where a Hound was | Hounds hear better now, so two on one key had no quiet way past. The Loom would have had four main kinds of monster, one more than the limit | the longer levels' first version |
+| 2026-12-26 | A charge ends when it bites, and the Warden's own pause after a bite (`gloatSecs`) is gone | The bite rule covers it: it stops and eats | `gloatSecs` |
