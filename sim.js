@@ -116,11 +116,17 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const rotFloor = (map, x, y) => { const c = map[y]?.[x]; return !tileSolid(c) && !gates[c] && !floors[c]?.deep && !hazards[c] && c !== 'E'; }; // where rot can grow
   // Ground that belongs to a monster: the patch of its own floor (`marks`) it starts on. A level draws that floor; where none is drawn, it lays some.
   const tileKey = e => Math.floor(e.y) * 1000 + Math.floor(e.x);
-  function claim(map, c) {
+  const nests = c => +c.def.traits.includes('hoards'); // a Hoarder makes its lair inside a bigger monster's, where nobody will look for it: that one is laid first
+  function claim(map, c, host) {
+    if (host) { // a step or two from where the big one starts, with room on every side
+      const own = (x, y) => (host.ground ? host.ground.has(y * 1000 + x) : map[y]?.[x] === '.'), [hx, hy] = [Math.floor(host.x), Math.floor(host.y)]; let best = null, most = Infinity;
+      for (let y = hy - 5; y <= hy + 5; y++) for (let x = hx - 5; x <= hx + 5; x++) { const v = Math.abs(Math.hypot(x - hx, y - hy) - 3); if (v < most && own(x, y) && SIDES.every(([a, b]) => own(x + a, y + b))) { most = v; best = [x + .5, y + .5]; } }
+      if (best) { [c.x, c.y] = best; c.home = best; }
+    }
     const { marks } = c.def, x0 = Math.floor(c.x), y0 = Math.floor(c.y), next = ([x, y, d]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b, d + 1]);
     map[y0][x0] = marks; const drawn = next([x0, y0, 0]).some(([x, y]) => map[y]?.[x] === marks); c.ground = new Set([y0 * 1000 + x0]);
     const todo = [[x0, y0, 0]]; for (const q of todo) for (const [x, y, d] of next(q)) { // breadth first: the list grows as it is walked
-      const ch = map[y]?.[x], k = y * 1000 + x; if (c.ground.has(k) || !(ch === marks || !drawn && ch === '.' && d <= c.def.marksTiles)) continue;
+      const ch = map[y]?.[x], k = y * 1000 + x; if (c.ground.has(k) || !(ch === marks || !drawn && (ch === '.' || host?.ground?.has(k)) && d <= c.def.marksTiles)) continue;
       map[y][x] = marks; c.ground.add(k); todo.push([x, y, d]);
     }
   }
@@ -148,7 +154,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const floods = (x, y) => floors[rows[y]?.[x]]?.floods; // something standing in a flood room stands on the same ground as what is round it
     for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] === '.' && rows[y][x] !== '.') { const [dx, dy] = SIDES.find(([a, b]) => floods(x + a, y + b)) || []; if (dx !== undefined && SIDES.filter(([a, b]) => floods(x + a, y + b)).length > 2) map[y][x] = rows[y + dy][x + dx]; }
     const rot = newRot(); for (const [x, y] of seeds) plant(rot, x, y, (a, b) => rotFloor(map, a, b));
-    for (const c of creatures) if (c.def.marks) claim(map, c);
+    for (const c of [...creatures].sort((a, b) => nests(a) - nests(b))) if (c.def.marks) claim(map, c, nests(c) && creatures.find(o => o !== c && o.def.traits.some(k => k === 'guardsGround' || k === 'weaves')));
     return { map, creatures, items, objects, caps, walls, lamps, rot, bridges, airs: pockets(map, k => floors[k]?.foul), start, halls: findHalls(rows), crystals: findCrystals(rows.map(r => [...r]), c => gates[c]?.mirror, tileSolid) };
   }
   // Floor that echoes, when it touches, is one hall. It answers from its two ends, the middle of each short side
@@ -601,11 +607,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   function covers(x, y, f) { for (let j = Math.floor(y - T.webSize); j <= y + T.webSize; j++) for (let i = Math.floor(x - T.webSize); i <= x + T.webSize; i++) { const c = G.map[j]?.[i]; if (Math.hypot(i + .5 - x, j + .5 - y) <= T.webSize && !tileSolid(c) && !floors[c]?.deep) f(i, j); } }
   const webAt = (x, y) => (here().webs.length ? webbing()[Math.floor(y) * G.map[0].length + Math.floor(x)] || 0 : 0);
-  function tremble(x, y, who = null, vx = 0, vy = 0) { // something moves here: a player, or a thing thrown or pushed
+  function tremble(x, y, who = null, vx = 0, vy = 0) { // something moves here: a player, another monster, or a thing thrown or pushed
     const n = webAt(x, y); if (!n) return;
     for (const c of G.creatures) {
       if (!c.def.traits.includes('weaves') || webAt(c.x, c.y) !== n) continue; const q = c.felt, busy = q?.who && G.now - q.at < .2;
-      if (busy && q.who !== who && (!who || dist(c, q) < Math.hypot(x - c.x, y - c.y))) continue; // the nearer player first, and either before a stone
+      if (busy && q.who !== who && (!who || dist(c, q) < Math.hypot(x - c.x, y - c.y))) continue; // the nearest thing that walks first, and any of them before a stone
       c.felt = { x, y, who, vx, vy, at: G.now };
     }
   }
@@ -613,11 +619,13 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const D = c.def, d = Math.hypot(x - c.x, y - c.y) || 1; c.webCd = D.webEverySecs; c.ang = Math.atan2(y - c.y, x - c.x);
     G.blobs.push({ x: c.x, y: c.y, vx: (x - c.x) / d * D.webSpeed, vy: (y - c.y) / d * D.webSpeed, left: d }); emit('spit', { x: c.x, y: c.y });
   }
+  const webbable = o => fairGame(null, o) && !o.def.traits.includes('weaves') && !(o.silk > 0); // what a web holds, besides you
   function stepBlobs(dt) {
     G.blobs = G.blobs.filter(b => {
       for (let i = 0; i < 4; i++) {
         const nx = b.x + b.vx * dt / 4, ny = b.y + b.vy * dt / 4, stop = solid(nx, ny); b.left -= Math.hypot(b.vx, b.vy) * dt / 4; if (!stop) { b.x = nx; b.y = ny; }
         const P = G.players.find(P => P.layer === me.layer && dist(P.p, b) < T.webHit); if (P) { as(P.i, () => { G.webT = T.webSecs; G.webRun = 0; emit('webbed'); tell('webbed'); }); return false; }
+        const o = G.creatures.find(o => webbable(o) && dist(o, b) < T.webHit); if (o) { o.webT = T.webSecs; return false; }
         if (stop || b.left <= 0) { if (!floors[tile(b.x, b.y)]?.deep) G.webs.push({ x: b.x, y: b.y }); emit('splat', { x: b.x, y: b.y }); return false; }
       }
       return true;
@@ -793,16 +801,19 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function weave(c, dt) {
     const D = c.def, k = pace_() * dt; c.webCd = Math.max(0, (c.webCd || 0) - dt);
     if (!c.spun) { c.spun = true; G.webs.push({ x: c.x, y: c.y }); for (let i = 1; i < D.webStart; i++) { const s = bareFloor(c); if (s) G.webs.push(s); } }
-    if (c.aimT > 0) { if ((c.aimT -= dt) <= 0) spit(c, c.shot.x, c.shot.y); return true; } // it rears up first: your chance to turn
+    if (c.aimT > 0) { if ((c.aimT -= dt) <= 0) spit(c, c.shot.x, c.shot.y); return !c.felt?.who?.def; } // it rears up first: your chance to turn
+    if (c.busy > 0) return false; // wrapping
     const q = c.felt;
     if (q) {
-      const live = q.who && G.now - q.at < .2, stuck = q.who?.webT > 0, d = dist(c, q); c.spot = null; if (q.who) c.prey = q.who;
+      const you = !!q.who && !q.who.def; if (q.who?.def && (q.who.dead || q.who.silk > 0)) { c.felt = null; return false; }
+      if (q.who?.def && dist(c, q.who) < D.touchRange) { q.who.silk = q.who.stun = D.wrapSecs; q.who.go = false; c.busy = D.wrapBusySecs; c.felt = null; emit('splat', { x: q.who.x, y: q.who.y }); return false; } // another monster it only wraps up. That holds for a while
+      const live = q.who && G.now - q.at < .2, stuck = q.who?.webT > 0, d = dist(c, q); c.spot = null; if (you) c.prey = q.who;
       if (live && !stuck && !c.webCd && d > 1 && d < D.webRange && hasLOS(c.x, c.y, q.x, q.y)) { // at where your steps are taking you
-        let to = q; for (let i = 0; i < 6; i++) { const t = D.webAimSecs + Math.min(1.2, dist(c, to) / D.webSpeed); to = { x: q.x + q.vx * t, y: q.y + q.vy * t }; } c.shot = to; c.aimT = D.webAimSecs; c.ang = Math.atan2(c.shot.y - c.y, c.shot.x - c.x); emit('voice', { c, alert: true }); return true;
+        let to = q; for (let i = 0; i < 6; i++) { const t = D.webAimSecs + Math.min(1.2, dist(c, to) / D.webSpeed); to = { x: q.x + q.vx * t, y: q.y + q.vy * t }; } c.shot = to; c.aimT = D.webAimSecs; c.ang = Math.atan2(c.shot.y - c.y, c.shot.x - c.x); emit('voice', { c, alert: true }); return you;
       }
       const run = live && d < (stuck ? D.webRunRange : D.runRange); if (!q.f || Math.hypot(q.f.x - q.x, q.f.y - q.y) > .5) q.f = { x: q.x, y: q.y, f: flowField(q.x, q.y) };
-      if (d > .3 && walkTowards(c, q.x, q.y, q.f.f, (run ? D.rageSpeed : D.speed) * k)) return !!q.who;
-      if (!live) { c.felt = null; c.waitT = D.searchSecs; } return !!q.who; // nothing here any more: it holds still and feels for you
+      if (d > .3 && walkTowards(c, q.x, q.y, q.f.f, (run ? D.rageSpeed : D.speed) * k)) return you;
+      if (!live) { c.felt = null; c.waitT = D.searchSecs; } return you; // nothing here any more: it holds still and feels for you
     }
     if ((c.waitT = (c.waitT || 0) - dt) > 0) return false;
     if (!c.spot) { const s = bareFloor(c) || floorNear(c, 1, 6, webAt); if (!s) return false; c.spot = { ...s, f: flowField(s.x, s.y) }; }
@@ -910,19 +921,33 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); G.rings.push({ x: c.x, y: c.y, r, loud: Math.max(loud, T.ringMinLoud), t: 0 });
     emit('rustle', { x: c.x, y: c.y, floor: f.sound, r }); if (f.snap) { G.map[Math.floor(c.y)][Math.floor(c.x)] = '.'; emitAll('texture'); }
   }
-  // The Warden: its ground is marked with bones. It goes for whatever is on them, you or another monster, and for nothing else.
+  // The Warden: its ground is marked with bones. It goes for whatever is on them, other monsters before you, and for nothing else.
   const owns = (c, e) => c.ground.has(tileKey(e)), ownSpot = c => { const k = [...c.ground][Math.floor(rng() * c.ground.size)]; return { x: k % 1000 + .5, y: Math.floor(k / 1000) + .5 }; };
+  const byGround = (c, q) => [0, 1, 2, 3, 4, 5, 6, 7, 8].some(i => owns(c, i < 8 ? { x: q.x + Math.cos(i * Math.PI / 4) * c.def.strayTiles, y: q.y + Math.sin(i * Math.PI / 4) * c.def.strayTiles } : q)); // meat just past the edge still counts
+  const fairGame = (c, o) => o !== c && !o.within && !o.dead && !o.def.heavy && !untouchable(o) && !o.def.traits.includes('hoards'); // what one monster hunts of the others. Nobody minds a Hoarder
   function guard(c, dt, { here }) {
-    const D = c.def; if (c.busy > 0) return false;
+    const D = c.def; if (c.busy > 0) { c.rush = null; c.aimT = 0; return false; }
+    if (c.rush) return rush(c, dt);
     let foe = null, near = Infinity; // the nearest trespasser, but it does not let go of one easily
-    for (const e of [...here.map(P => P.p), ...G.creatures]) { if (e === c || e.within || e.def?.heavy || e.def && untouchable(e) || !owns(c, e)) continue; const d = dist(e, c) - (e === c.foe ? D.grudge : 0); if (d < near) { near = d; foe = e; } }
+    for (const e of [...here.map(P => P.p), ...G.creatures.filter(o => fairGame(c, o))]) { if (!owns(c, e)) continue; const d = dist(e, c) - (e === c.foe ? D.grudge : 0) - (e.def ? D.preyBias : 0); if (d < near) { near = d; foe = e; } }
     c.foe = foe;
     if (!foe) { c.target = null; amble(c, dt, ownSpot); return false; }
-    c.stroll = null; goTo(c, foe.x, foe.y); walkTowards(c, foe.x, foe.y, c.target.f, D.speed * pace_() * dt);
-    if (foe.def && dist(foe, c) < D.touchRange) { // a fight is loud, and it is busy with it for a moment
-      wound(foe, c, { noise: D.maulNoise }); c.busy = D.maulSecs; c.foe = c.target = null;
-    }
+    c.stroll = null; const d = dist(foe, c);
+    if (d > D.chargeFrom && !(c.cool > 0) && clearWalk(c.x, c.y, foe.x, foe.y)) { c.rush = { wind: D.windSecs, left: D.chargeTiles, noise: 0, you: !foe.def }; c.aimT = 1; c.ang = Math.atan2(foe.y - c.y, foe.x - c.x); emit('voice', { c, alert: true }); return !foe.def; }
+    goTo(c, foe.x, foe.y); walkTowards(c, foe.x, foe.y, c.target.f, D.speed * pace_() * dt);
+    if (foe.def && d < D.touchRange) maul(c, foe);
     return !foe.def;
+  }
+  function maul(c, foe) { wound(foe, c, { noise: c.def.maulNoise }); c.busy = c.def.maulSecs; c.foe = c.target = c.rush = null; } // a fight is loud. What it tears off, it then eats
+  function rush(c, dt) { // it rears up, picks a line and keeps to it, faster than anybody runs. It ends at a wall, at the edge of the bones, or at whoever is in the way
+    const D = c.def, R = c.rush, end = () => { c.rush = null; c.cool = D.chargeRestSecs; }; c.target = null;
+    if (R.wind > 0) { if ((R.wind -= dt) <= 0) c.aimT = 0; return R.you; }
+    const step = D.chargeSpeed * pace_() * dt, ux = Math.cos(c.ang), uy = Math.sin(c.ang), x = c.x + ux * step, y = c.y + uy * step;
+    if ((R.noise -= dt) <= 0) { R.noise = .3; emitNoise(c.x, c.y, D.chargeNoise, { from: c }); }
+    if (blockedAt(x, y, .28)) { strikeWall(c.x + ux * .8, c.y + uy * .8, 99); emitNoise(c.x, c.y, D.crashNoise, { from: c }); emit('crash', { c }); c.stun = D.crashSecs; end(); return false; }
+    if (!owns(c, { x, y }) || (R.left -= step) <= 0) { end(); return R.you; }
+    c.x = x; c.y = y; const o = G.creatures.find(o => fairGame(c, o) && dist(o, c) < D.touchRange); if (o) { maul(c, o); return false; }
+    return R.you;
   }
   function amble(c, dt, pick) { // stroll from one spot of its area to the next, stopping now and then
     const D = c.def, [least, most] = D.idleSecs; if ((c.idle ??= rng() * most) > 0) { c.idle -= dt; return; }
@@ -930,25 +955,32 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const s = c.stroll; if (Math.hypot(s.x - c.x, s.y - c.y) < .3 || !walkTowards(c, s.x, s.y, s.f, D.speed * D.strollMult * pace_() * dt)) { c.stroll = null; c.idle = least + rng() * (most - least); }
   }
   // The Hoarder: harmless. Whatever lies on the floor, it carries home, burning flares and bait too. It screams if it sees you in its lair.
+  // When nothing has come near it for a while it sets out for the nearest thing left, and brings that home.
   function putDown(c) { // let go of what it carries, where it stands
     const { q, loose } = c.carry; c.carry = null; q.x = c.x; q.y = c.y; q.field = null; if (loose) q.held = null; else G.items.push(q);
   }
+  const wanted = (c, q) => q.kind !== 'diary' && q.def?.use !== 'key' && !q.held && !owns(c, q); // a key it leaves alone: nobody should be locked in by it
   function hoard(c, dt, { here }) {
     const D = c.def, speed = D.speed * pace_() * dt, thief = here.find(P => owns(c, P.p) && sees(c, P.p, D.lightSight));
     if (c.carry) {
       const { q, loose } = c.carry; if (loose && !((q.left ?? q.t) > 0)) { c.carry = null; return false; } // burnt out, or eaten off its back
       if (!c.spot) { c.spot = ownSpot(c); c.spot.f = flowField(c.spot.x, c.spot.y); }
-      if (Math.hypot(c.spot.x - c.x, c.spot.y - c.y) < .3 || !walkTowards(c, c.spot.x, c.spot.y, c.spot.f, speed)) { putDown(c); c.spot = null; c.idle = D.idleSecs[0]; return false; }
+      if (Math.hypot(c.spot.x - c.x, c.spot.y - c.y) < .3 || !walkTowards(c, c.spot.x, c.spot.y, c.spot.f, speed)) { putDown(c); c.spot = null; c.since = 0; c.idle = D.idleSecs[0]; return false; }
       q.x = c.x; q.y = c.y; if (q.field && dist(q, q.was) > .5) q.field = null; if (!q.field) q.was = { x: q.x, y: q.y }; // whatever follows it finds its way again
       return false;
     }
+    c.since = (c.since || 0) + dt; // how long since it last had something new
     if (thief && !(c.cool > 0)) { c.cool = D.shriekSecs; emitNoise(c.x, c.y, D.shriek, { from: c }); emit('voice', { c, alert: true }); }
     if (thief) { c.ang = Math.atan2(thief.p.y - c.y, thief.p.x - c.x); return false; }
-    let best = null, bd = D.findRange; for (const [list, loose] of [[G.items, false], [G.flares, true], [G.remains, true]]) for (const q of list) { const d = dist(q, c); if (d < bd && q.kind !== 'diary' && !q.held && !owns(c, q) && hasLOS(c.x, c.y, q.x, q.y)) { bd = d; best = { q, loose }; } }
+    let best = null, bd = D.findRange; for (const [list, loose] of [[G.items, false], [G.flares, true], [G.remains, true]]) for (const q of list) { const d = dist(q, c); if (d < bd && wanted(c, q) && hasLOS(c.x, c.y, q.x, q.y)) { bd = d; best = { q, loose }; } }
     if (best) {
       goTo(c, best.q.x, best.q.y); if (bd > D.feedReach) { if (walkTowards(c, best.q.x, best.q.y, c.target.f, speed)) return false; }
-      else { c.carry = best; best.q.field = null; best.q.was = { x: best.q.x, y: best.q.y }; c.target = c.stroll = null; if (best.loose) best.q.held = c; else G.items = G.items.filter(i => i !== best.q); return false; }
+      else { c.carry = best; best.q.field = null; best.q.was = { x: best.q.x, y: best.q.y }; c.target = c.stroll = c.quest = null; if (best.loose) best.q.held = c; else G.items = G.items.filter(i => i !== best.q); return false; }
     }
+    if (c.since > D.restlessSecs && !c.quest) { // too long without anything new: the nearest thing there is, wherever it lies
+      const f = flowField(c.x, c.y); let far = Infinity; c.since = 0; for (const q of [...G.items, ...G.flares, ...G.remains]) { const v = fieldAt(f, q.x, q.y); if (v < far && wanted(c, q)) { far = v; c.quest = { x: q.x, y: q.y, f: flowField(q.x, q.y) }; } }
+    }
+    if (c.quest) { const q = c.quest; if (Math.hypot(q.x - c.x, q.y - c.y) > .4 && walkTowards(c, q.x, q.y, q.f, speed)) return false; c.quest = null; } // on its way, or somebody else had it first
     const noise = hears(c); if (noise && !(c.target?.k > noise.k)) { goTo(c, noise.e.x, noise.e.y, noise.k); c.heardAt = noise.e.at; } // it comes to see what fell
     if (c.target && !best) { if (Math.hypot(c.target.x - c.x, c.target.y - c.y) > .4 && walkTowards(c, c.target.x, c.target.y, c.target.f, speed)) return false; c.target = null; }
     amble(c, dt, q => zoneSpot(q, (x, y) => !floors[tile(x, y)]?.shun)); return false;
@@ -981,7 +1013,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function moveCreature(c, dt, here) { // rot takes hold of whatever treads on it, not only you
     if (c.dead) return false; drip(c, dt);
     const on = c.def.treads && rotAt(G.rot, c.x, c.y), x = c.x, y = c.y, k = gripped(c.rotT = Math.max(0, (c.rotT || 0) + (on ? dt : -dt * T.rot.shake)), T.rot.leastMonster);
-    const over = thinkCreature(c, dt, here); if (k < 1) { c.x = x + (c.x - x) * k; c.y = y + (c.y - y) * k; } return over;
+    c.webT = Math.max(0, (c.webT || 0) - dt); c.silk = Math.max(0, (c.silk || 0) - dt); const over = thinkCreature(c, dt, here), m = k * (c.webT > 0 ? T.webSlow : 1); if (m < 1) { c.x = x + (c.x - x) * m; c.y = y + (c.y - y) * m; }
+    if (G.webs.length && dt > 0 && Math.hypot(c.x - x, c.y - y) > .2 * dt && !(c.stun > 0) && webbable(c)) tremble(c.x, c.y, c, (c.x - x) / dt, (c.y - y) / dt); return over;
   }
   function thinkCreature(c, dt, here) { // here: the players on its layer
     me = choose(c, here); const prey = me, away = here.map(P => dist(c, P.p));
@@ -999,8 +1032,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const scourge = !held() && terrorOf(c); if (scourge) { if (c.carry) putDown(c); flee(c, scourge, dt); c.go = c.near = false; c.feed = null; rustle(c); return false; } c.bolt = null; // it has been bitten by that one before
     // feeding: eaters go to the nearest remains and devour them, ignoring the player
     c.feed = null;
-    if (D.eats && G.remains.length && !held() && !c.within && !c.intent && !c.broken && c.gape == null) {
-      let r = null, rd = D.feedRange; for (const q of G.remains) { const qd = dist(q, c); if (qd < rd) { rd = qd; r = q; } }
+    if (D.eats && G.remains.length && !c.rush && !held() && !c.within && !c.intent && !c.broken && c.gape == null) {
+      let r = null, rd = D.feedRange; for (const q of G.remains) { const qd = dist(q, c); if (qd < rd && !(c.ground && !byGround(c, q))) { rd = qd; r = q; } }
       if (r) {
         if (rd > D.feedReach) { r.field ??= flowField(r.x, r.y); if (walkTowards(c, r.x, r.y, r.field, speed)) return false; } else { r.eaters++; c.feed = r; return false; }
       }
