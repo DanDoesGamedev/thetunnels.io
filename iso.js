@@ -197,7 +197,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   const spriteOf = def => art.creatures[tameShape(data, def)] || Object.values(art.creatures)[0];
   function gather() { // twice a second: load what is near you, drop what is far behind (all thirteen monsters of the last level would be 360 MB)
     const near = (c, d) => Math.hypot(c.x - G.p.x, c.y - G.p.y) < d, want = new Set(), keep = new Set(), under = G.layer === 'under', dive = under || scene.water.some(([x, y]) => near({ x, y }, 9)), person = (n, look, blank) => { want.add(bodyFor(n, look)); for (const [part] of layersOf(data, look, blank)) want.add(headFor(part, n)); };
-    for (const P of G.players) if (P.i === G.i || P.layer === G.layer) { const lost = sim.as(P.i, lostSheet); for (const n of ['survivor', lost, dive && 'survivor-swim']) if (n) person(n, lookOf(P.i)); }
+    for (const P of G.players) if (P.i === G.i || P.layer === G.layer) { const lost = sim.as(P.i, lostSheet); for (const n of ['survivor', 'survivor-sneak', lost, lost && lost + '-sneak', dive && 'survivor-swim']) if (n) person(n, lookOf(P.i)); }
     for (const c of G.creatures) { const n = spriteOf(c.def), as = art.sprites[n]?.as; if (near(c, 13)) { if (as) person(as, copied(), true); else want.add(n); } else if (near(c, 18)) keep.add(as ? bodyFor(as, copied()) : n); }
     if (!sheets[bodyFor('survivor', lookOf(G.i))]) keep.add(sheets.survivor ? 'survivor' : 'survivor-f'); // never without a body
     for (const n of Object.keys(sheets)) if (want.has(n) || keep.has(n)) want.add(n); needed = want;
@@ -356,11 +356,12 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   const partner = () => G.players.find(P => P.i !== G.i && P.layer === G.layer && Math.hypot(P.p.x - cam.x, P.p.y - cam.y) < 16);
   function animateYou(dt) {
     const you = body(), p = G.p, dx = p.x - you.x, dy = p.y - you.y, d = Math.hypot(dx, dy), under = G.layer === 'under', lost = lostSheet(); you.x = p.x; you.y = p.y; you.moving += ((d > .003 ? 1 : 0) - you.moving) * Math.min(1, dt * 14);
-    const S = under && !fell() && own('survivor-swim') || lost && own(lost) || plain(); const A = S.anims, back = Math.cos(G.face) * dx + Math.sin(G.face) * dy < -.001 ? -1 : 1;
-    if (you.thrust >= 0 && (you.thrust += dt * plain().anims.shove.fps) >= plain().anims.shove.frames) you.thrust = -1;
+    const up = lost && own(lost) || plain(), crouched = G.sneaking && !under && !fell() && !(you.thrust >= 0) && own((lost || 'survivor') + '-sneak'), S = under && !fell() && own('survivor-swim') || crouched || up; const A = S.anims, back = Math.cos(G.face) * dx + Math.sin(G.face) * dy < -.001 ? -1 : 1;
+    if (you.thrust >= 0 && (you.thrust += dt * plain().anims.shove.fps) >= plain().anims.shove.frames) you.thrust = -1; // a shove stands you up
     if (fell()) return { S, anim: 'fall', f: Math.floor(deadFor * A.fall.fps) };
     if (A.swim) { you.step += Math.max(dt * .35, d < 1 ? d / A.swim.stride : 0); return { S, anim: 'swim', f: Math.floor(mod(you.step, 1) * A.swim.frames) }; }
     if (you.thrust >= 0) return { S, anim: 'shove', f: Math.floor(you.thrust) };
+    if (crouched) { if (you.moving < .35) { you.step = 0; return { S, anim: 'crouch', f: Math.floor(view.breathPhase * A.crouch.frames) % A.crouch.frames }; } if (d < 1) you.step += d * back / A.sneak.stride; return { S, anim: 'sneak', f: Math.floor(mod(you.step, 1) * A.sneak.frames) }; }
     if (you.moving < .35) { you.step = 0; return { S, anim: 'idle', f: Math.floor(view.breathPhase * A.idle.frames) % A.idle.frames }; }
     const a = G.sprinting ? 'run' : 'walk'; if (d < 1) you.step += d * back / A[a].stride; return { S, anim: a, f: Math.floor(mod(you.step, 1) * A[a].frames) };
   }

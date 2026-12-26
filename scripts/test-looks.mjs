@@ -21,5 +21,5 @@ test('every choice has its pictures, in the game and in the editor', () => {
   const sheets = ['face', ...Object.values(groups).flat().map(r => r.sheet).filter(Boolean)], missing = [];
   for (const s of sheets) { if (!existsSync(`assets/iso/look-${s}.webp`)) missing.push(`look-${s}`); for (const [n, H] of Object.entries(art.heads || {})) if (!existsSync(`assets/iso/head-${s}${n.slice(8)}.webp`)) missing.push(`${n}: ${s}`); }
   for (const b of groups.body) for (const k of ['body', 'skin']) if (!existsSync(`assets/iso/look-${k}-${b.id}.webp`)) missing.push(`look-${k}-${b.id}`);
-  assert.deepEqual(missing, []); assert.deepEqual(Object.keys(art.heads || {}).sort(), ['survivor', 'survivor-chunk', 'survivor-swim']);
+  assert.deepEqual(missing, []); assert.deepEqual(Object.keys(art.heads || {}).sort(), ['survivor', 'survivor-chunk', 'survivor-chunk-sneak', 'survivor-sneak', 'survivor-swim']);
 });

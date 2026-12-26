@@ -14,7 +14,7 @@ for (const [name, s] of Object.entries(art.sprites)) {
   for (const [a, r] of Object.entries(s.anims)) if (r.at + r.frames * r.dirs > s.cols * s.rows) errors.push(`${name}: "${a}" runs off the end of the sheet`);
 }
 const need = (name, list) => { const s = art.sprites[name]; if (!s) errors.push(`no sprite called "${name}"`); else for (const a of list) if (!s.anims[a]) errors.push(`${name}: no "${a}" animation`); };
-need('survivor', ['idle', 'walk', 'run', 'shove', 'fall']); need('survivor-swim', ['swim']); need('survivor-chunk', ['idle', 'walk', 'run', 'shove', 'fall']);
+need('survivor', ['idle', 'walk', 'run', 'shove', 'fall']); need('survivor-swim', ['swim']); need('survivor-chunk', ['idle', 'walk', 'run', 'shove', 'fall']); need('survivor-sneak', ['crouch', 'sneak']); need('survivor-chunk-sneak', ['crouch', 'sneak']);
 for (const c of data.creatures) { const n = art.creatures[c.shape]; if (!n) errors.push(`${c.name}: no sprite for shape "${c.shape}" in art.json creatures`); else if (!c.cloud) need(n, art.sprites[n]?.anims.fly ? ['fly'] : c.segs || art.sprites[n]?.spine ? ['walk', 'body', 'end', 'lunge'] : ['walk', 'lunge']); }
 for (const n of new Set(Object.values(art.creatures))) if (!art.portraits.order.includes(n)) errors.push(`${n}: no portrait (run scripts/art/make-portraits.py)`); file('portraits', art.portraits.file);
 for (const k of [...Object.entries({ ...data.floors, ...data.hazards, ...data.gates, ...data.props }).filter(([, d]) => !d.state).map(([k]) => k), ...Object.values({ ...data.items, ...data.objects }).map(d => d.id)]) if (!art.library.order.includes(k)) errors.push(`"${k}": no library picture (add it to scripts/art/make-pictures.mjs and run it)`); file('library', art.library.file);
