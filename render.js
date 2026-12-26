@@ -24,7 +24,7 @@ function buildTexture() {
     const px = x * TS, py = y * TS;
     if (wall(x, y)) { t.fillStyle = G.layer === 'under' ? '#0b1820' : '#17151a'; t.fillRect(px, py, TS, TS); continue; }
     const exit = G.map[y][x] === 'E', v = hash(x, y), U = G.layer === 'under';
-    t.fillStyle = exit ? '#3a6b44' : `hsl(28 ${10 + v * 8}% ${22 + v * 7}%)`; t.fillRect(px, py, TS, TS);
+    t.fillStyle = exit ? '#3a6b44' : `hsl(${G.L.biome?.hue ?? 28} ${10 + v * 8}% ${22 + v * 7}%)`; t.fillRect(px, py, TS, TS);
     for (let i = 0; i < 9; i++) { // pebbles, cracks, stains
       const a = hash(x, y, i + 1), b = hash(x, y, i + 20), r = 1 + hash(x, y, i + 40) * 3;
       t.fillStyle = U ? (i % 2 ? 'rgba(150,210,255,.12)' : 'rgba(0,0,0,.25)') : i % 3 === 0 ? 'rgba(0,0,0,.25)' : i % 3 === 1 ? 'rgba(160,140,110,.28)' : 'rgba(70,55,40,.4)';
@@ -212,6 +212,7 @@ function draw(view) {
     ctx.restore(); }
   for (const w of G.walls) if (w.hits > 0) for (const q of w.tiles) { ctx.strokeStyle = '#15110e'; ctx.lineWidth = s * .05; ctx.beginPath(); for (let i = 0; i < 1 + (1 - w.hits / w.of) * 6; i++) { const a = hash(q.x, q.y, i) * 6.28; ctx.moveTo(sx(q.x + .5), sy(q.y + .5)); ctx.lineTo(sx(q.x + .5 + Math.cos(a) * .25), sy(q.y + .5 + Math.sin(a) * .3)); ctx.lineTo(sx(q.x + .5 + Math.cos(a + .5) * .48), sy(q.y + .5 + Math.sin(a + .5) * .48)); } ctx.stroke(); } // cracks
   for (const q of G.caps) if (q.t > 0) { ctx.fillStyle = T.iso.glowcap; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(sx(q.x + (hash(q.x, q.y, i) - .5) * .6), sy(q.y + (hash(q.x, q.y, i + 9) - .5) * .6), s * .09, 0, 7); ctx.fill(); } }
+  for (const q of G.lamps) { const X = sx(q.x), Y = sy(q.y); ctx.fillStyle = '#4b4238'; ctx.beginPath(); ctx.arc(X, Y, s * .36, 0, 7); ctx.fill(); ctx.fillStyle = q.t > 0 ? '#ffe2a0' : '#8a7a58'; ctx.beginPath(); ctx.arc(X, Y, s * .2, 0, 7); ctx.fill(); const a = q.t * 5; ctx.strokeStyle = '#d6a748'; ctx.lineWidth = s * .07; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * s * .42, Y + Math.sin(a) * s * .42); ctx.stroke(); }
   for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || OBJECTS.crate)(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
   for (const f of G.flares) { const fl = 1 + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
   for (const c of G.creatures) drawCreature(c, sx(c.x), sy(c.y), s);
@@ -241,7 +242,7 @@ function draw(view) {
     if (on) for (let i = 0; i <= 32; i++) { const a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < far && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
     fctx.fill();
   }
-  for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 }))]) {
+  for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 })), ...G.lamps.filter(q => q.t > 0).map(q => ({ ...q, r: T.crank.range * .9 }))]) {
     const lx = sx(f.x), ly = sy(f.y), lr = f.r * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
     lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(.6, 'rgba(0,0,0,.7)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }

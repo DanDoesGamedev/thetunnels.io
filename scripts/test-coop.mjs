@@ -94,6 +94,6 @@ test('nerve: fear climbs slower beside your partner, faster on your own', () => 
   const close = fear(4), far = fear(10.5); assert.ok(close > 0 && far > close * 1.6, `${close} beside, ${far} apart`);
 });
 test('the guest sees walls crack and fall, and glowcaps glow', () => {
-  const data = loadData(); const q = line({ map: room('S....r.u..', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8);
+  const data = loadData(); const q = line({ map: room('S....r.u.*', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.H.lamps[0].t = 5; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8); assert.ok(q.A.lamps[0].t > 4);
   q.sim.strikeWall(6.5, 1.5, 99); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.map[1][6], '.'); assert.equal(q.A.map[2][6], '.'); assert.ok(q.heard.some(e => e[0] === 'wall' && e[1].fell));
 });
