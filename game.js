@@ -152,7 +152,7 @@ const reads = { torch: () => G.battery / T.batteryMax, stamina: () => G.stamina 
 const readouts = createReadouts({ canvas, view, T, words, speak, value: name => reads[name](), waits: () => !party, live: () => state === 'play' && !film.on && !window.DDGDMenu?.isOpen, swiped: (e, from) => startStick(from) });
 canvas.addEventListener('pointermove', e => {
   const s = [stick, aimStick].find(q => q?.id === e.pointerId); if (!s) return;
-  const dx = e.clientX - s.ox, dy = e.clientY - s.oy, m = Math.hypot(dx, dy), S = T.stick, r = S.radius;
+  const dx = e.clientX - s.ox, dy = e.clientY - s.oy, m = Math.hypot(dx, dy), S = T.stick, r = s === stick ? S.radius : S.aimRadius;
   s.x = m > S.dead ? dx / Math.max(m, r) : 0; s.y = m > S.dead ? dy / Math.max(m, r) : 0;
   if (s === stick) s.gait = gaitFor(S, s.gait, m, Math.min(e.clientX, e.clientY, innerWidth - e.clientX, innerHeight - e.clientY) < S.edge);
   if (s === aimStick && m > S.dead) { { const [x, y] = R.ground ? R.ground(dx, dy) : [dx, dy]; touchAim = Math.atan2(y, x); } touchAimAt = view.now; }

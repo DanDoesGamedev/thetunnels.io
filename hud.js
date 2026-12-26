@@ -59,7 +59,7 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     const FONT = hudFont(view); bold = view.opts.contrast;
     const dpr = devicePixelRatio || 1, pad = 14 * dpr, still = view.opts.calm, blink = still ? 1 : .55 + .45 * Math.sin(view.now * 9);
     if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
-    if (view.aimStick) { const st = view.aimStick, x = st.ox * dpr, y = st.oy * dpr, r = T.stick.radius * dpr; ring(ctx, x, y, r, GOLD, .33, dpr); knob(ctx, x + st.x * r, y + st.y * r, 12 * dpr, GOLD); } // right thumb: aims
+    if (view.aimStick) { const st = view.aimStick, x = st.ox * dpr, y = st.oy * dpr, r = T.stick.aimRadius * dpr; ring(ctx, x, y, r, GOLD, .33, dpr); knob(ctx, x + st.x * r, y + st.y * r, 12 * dpr, GOLD); } // right thumb: aims
     if (view.stick) { // left thumb: inside the small circle you sneak, out to the ring you walk, past it you run. The part you are in is brighter
       const st = view.stick, S = T.stick, x = st.ox * dpr, y = st.oy * dpr, r = S.radius * dpr, runs = st.gait === 'run', col = runs && G.tired ? '#e08a5a' : BONE;
       ctx.fillStyle = BONE + (st.gait === 'sneak' ? '40' : '1c'); ctx.beginPath(); ctx.arc(x, y, r * S.sneak, 0, TAU); ctx.fill(); ring(ctx, x, y, r * S.sneak, BONE, st.gait === 'sneak' ? .8 : .35, dpr);
