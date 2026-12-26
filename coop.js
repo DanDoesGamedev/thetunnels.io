@@ -7,8 +7,8 @@ import { packLook, unpackLook } from './hunters.js';
 
 const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'choke', 'rotT', 'webT', 'shock', 'cranking'];
 const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
-const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch']); // happens to the place, not to one player
-const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'lever', 'tick', 'scream', 'crash', 'snatch']); // only for those on the same layer
+const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch']); // happens to the place, not to one player
+const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'lever', 'tick', 'scream', 'crash', 'snatch']); // only for those on the same layer
 export const isWorld = type => WORLD.has(type);
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
@@ -46,7 +46,7 @@ export function createHost(sim, data) {
           P: G.players.map(P => [num(P.p.x), num(P.p.y), P.near ? idOf(P.near) : 0, P.grab ? G.layers[P.layer].objects.indexOf(P.grab) : -1, ...FIELDS.map(k => num(P[k]))]),
           c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0) + (c.aimT > 0 ? 8 : 0) + (c.down ? 64 : 0) + (c.busy > 0 ? 128 : 0) + (c.gape != null ? 16 : 0) + (c.broken ? 32 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0, num(c.size || 0), num(c.settle || 0), c.carry && !c.carry.loose ? c.carry.q.ch || c.carry.q.kind : 0, packLook(c) && packLook(c).map(num)]),
           o: G.objects.map(o => [num(o.x), num(o.y)]), W: G.walls.map(w => w.hits), C: G.caps.map(q => [num(q.warm), num(q.t)]), M: G.lamps.map(q => num(q.t)), V: G.wires.map(q => [num(q.open), q.done ? 1 : 0, ...q.devs.map(d => num(d.t))]), i: list(G.items, q => [q.kind, q.ch ?? 0, q.x, q.y]), h: list(G.shots, q => [q.ch, q.x, q.y, q.left]), F: list(G.flares, q => [q.x, q.y, q.r, q.t, q.held ? 1 : 0]),
-          T: list(G.trail, q => [q.x, q.y, q.t]), R: list(G.rings, q => [q.x, q.y, q.r, q.loud, q.t, q.call ? 1 : 0]), q: list(G.remains, q => [q.x, q.y, q.left, q.kind]), e: events,
+          T: list(G.trail, q => [q.x, q.y, q.t]), R: list(G.rings, q => [q.x, q.y, q.r, q.loud, q.t, q.call ? 1 : q.echo ? 2 : 0]), q: list(G.remains, q => [q.x, q.y, q.left, q.kind]), e: events,
         };
       });
       events = []; return out;
@@ -77,7 +77,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
       G.remains = list(now, m.q, at, (o, [, x, y, left, kind]) => Object.assign(o, { x, y, left, kind }));
       G.items = list(now, m.i, () => ({}), (o, [, kind, ch, x, y]) => Object.assign(o, { kind, ch, x, y, def: data.items[ch] }));
       G.shots = list(now, m.h, r => ({ x: r[2], y: r[3] }), (o, [, ch, x, y, left], old) => { Object.assign(o, { ch, def: data.items[ch], left }); if (old) glide(o, x, y); });
-      G.blobs = list(now, m.B, at, (o, [, x, y], old) => { if (old) glide(o, x, y); }); if (m.webs) G.webs = Array.from({ length: m.webs.length / 2 }, (_, i) => ({ x: m.webs[i * 2], y: m.webs[i * 2 + 1] })); G.flares = list(now, m.F, at, (o, [, x, y, r, t, held]) => Object.assign(o, { x, y, r, t, held: !!held })); G.trail = list(now, m.T, at, (o, [, , , t]) => { o.t = t; }); G.rings = list(now, m.R, at, (o, [, , , r, loud, t, call]) => Object.assign(o, { r, loud, t, call: !!call })); known = now;
+      G.blobs = list(now, m.B, at, (o, [, x, y], old) => { if (old) glide(o, x, y); }); if (m.webs) G.webs = Array.from({ length: m.webs.length / 2 }, (_, i) => ({ x: m.webs[i * 2], y: m.webs[i * 2 + 1] })); G.flares = list(now, m.F, at, (o, [, x, y, r, t, held]) => Object.assign(o, { x, y, r, t, held: !!held })); G.trail = list(now, m.T, at, (o, [, , , t]) => { o.t = t; }); G.rings = list(now, m.R, at, (o, [, , , r, loud, t, call]) => Object.assign(o, { r, loud, t, call: call === 1, echo: call === 2 })); known = now;
       G.creatures.length = Math.min(G.creatures.length, m.c.length);
       m.c.forEach(([id, x, y, ang, bits, stun, woke, feed, segs, size, settle, carry, look], i) => {
         let c = G.creatures[i]; if (c?.def.id !== id) c = G.creatures[i] = { def: sim.defById[id], x, y }; if (fresh || moved) { c.x = x; c.y = y; }

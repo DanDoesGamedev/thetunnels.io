@@ -33,7 +33,7 @@ export function carveTunnel(g, a, b, width, at = .5) {
 }
 
 // Everything must be at least two tiles wide: fill any floor that is not part of a clear 2x2 block.
-export const ROCK = new Set(['#', 'v', '^', '*', '(', ')', '{', '?']);
+export const ROCK = new Set(['#', 'v', '^', '*', '@', '(', ')', '{', '?']);
 export function narrowTiles(g) {
   const ok = (x, y) => g[y]?.[x] !== undefined && !ROCK.has(g[y][x]), out = [];
   for (let y = 0; y < g.length; y++) for (let x = 0; x < g[y].length; x++) if (ok(x, y) && g[y][x] !== '|' && ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => ok(x + a, y + b) && ok(x + a + 1, y + b) && ok(x + a, y + b + 1) && ok(x + a + 1, y + b + 1))) out.push([x, y]);

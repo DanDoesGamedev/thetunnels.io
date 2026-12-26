@@ -1,5 +1,6 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
+import { RAYS, rayOf } from './mirror.js';
 import { createHud, glyph, ringAlpha, drained, sputter } from './hud.js';
 import { tameShape } from './content.js';
 export function createGoop(T) { // what a slimy monster leaves on the floor: only to look at, and soon gone. Both views draw it
@@ -49,12 +50,14 @@ function buildTexture() {
     }
     const gt = gates[G.map[y][x]];
     if (gt?.opens === 'shove') { t.fillStyle = '#2a2521'; t.fillRect(px, py, TS, TS); for (let i = 0; i < 9; i++) { t.fillStyle = i % 2 ? gt.color : '#7d7166'; t.beginPath(); t.ellipse(px + (i % 3 + .5) * TS / 3, py + (Math.floor(i / 3) + .5) * TS / 3, TS * .18, TS * .15, hash(x, y, i) * 3, 0, 7); t.fill(); } }
+    if (gt?.mirror) { const q = G.crystals.find(q => q.x === x + .5 && q.y === y + .5), pts = [[0, 0], [1, 0], [1, 1], [0, 1]].filter(([a, b]) => !q?.cut || (a - .5) * q.cut[0] + (b - .5) * q.cut[1] < .9); const shape = () => { t.beginPath(); for (const [a, b] of pts) t.lineTo(px + a * TS, py + b * TS); t.closePath(); }; shape(); t.fillStyle = gt.color; t.fill(); t.strokeStyle = '#e6dcff'; t.lineWidth = 2; t.stroke(); t.save(); shape(); t.clip(); t.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 3; i++) { t.beginPath(); t.moveTo(px + i * 12, py); t.lineTo(px + i * 12 + 6, py); t.lineTo(px + i * 12 - 10, py + TS); t.lineTo(px + i * 12 - 14, py + TS); t.fill(); } t.restore(); }
     if (gt?.opens === 'key') { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.fillStyle = '#3c2814'; for (let i = 0; i < 4; i++) t.fillRect(px + i * 8 + 6, py, 2, TS); t.fillStyle = '#8d8f96'; t.fillRect(px, py + 5, TS, 4); t.fillRect(px, py + 23, TS, 4); t.fillStyle = '#d6a748'; t.beginPath(); t.arc(px + 16, py + 16, 4, 0, 7); t.fill(); }
     else if (gt?.opens === 'plate') { t.fillStyle = 'rgba(0,0,0,.45)'; t.fillRect(px, py, TS, TS); t.fillStyle = gt.color; for (let i = 0; i < 4; i++) G.gateOpen ? t.fillRect(px + i * 8 + 2, py + 13, 5, 5) : t.fillRect(px + i * 8 + 2, py, 4, TS); if (!G.gateOpen) { t.fillStyle = '#525a64'; t.fillRect(px, py + 14, TS, 4); } }
     else if (gt?.opens === 'wire' || gt?.state) { t.fillStyle = 'rgba(0,0,0,.45)'; t.fillRect(px, py, TS, TS); t.fillStyle = gt.color; for (let i = 0; i < 3; i++) gt.state ? t.fillRect(px + i * 11 + 3, py + 13, 6, 6) : t.fillRect(px + i * 11 + 2, py, 6, TS); }
     else if (gt?.plate) { t.fillStyle = '#3b3626'; t.fillRect(px + 2, py + 2, TS - 4, TS - 4); t.fillStyle = G.gateOpen ? '#5d8a5c' : gt.color; t.fillRect(px + 5, py + 5, TS - 10, TS - 10); t.strokeStyle = 'rgba(0,0,0,.4)'; t.strokeRect(px + 9, py + 9, TS - 18, TS - 18); }
     const fl = floors[G.map[y][x]];
-    if (fl) { t.fillStyle = fl.color + 'cc'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .46, TS * .4, hash(x, y, 70) * 3, 0, 7); t.fill();
+    if (fl?.echoes) { const long = G.halls.find(h => x >= h.x && y >= h.y && x < h.x + h.w && y < h.y + h.h)?.long; t.fillStyle = fl.color; long ? t.fillRect(px, py + 15, TS, 2) : t.fillRect(px + 15, py, 2, TS); }
+    else if (fl) { t.fillStyle = fl.color + 'cc'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .46, TS * .4, hash(x, y, 70) * 3, 0, 7); t.fill();
       t.strokeStyle = 'rgba(255,255,255,.15)'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .3, TS * .22, 0, 0, 7); t.stroke(); }
     t.strokeStyle = 'rgba(0,0,0,.3)'; t.lineWidth = 1; t.beginPath();
     const cx = px + hash(x, y, 60) * TS, cy = py + hash(x, y, 61) * TS; t.moveTo(cx, cy); t.lineTo(cx + (hash(x, y, 62) - .5) * 18, cy + (hash(x, y, 63) - .5) * 18); t.stroke();
@@ -310,6 +313,10 @@ function draw(view) {
     }
     cone.closePath(); fctx.fill(cone);
   }
+  for (const { beam: b, P } of sim.allThrown()) { // light off crystal: each run of neighbouring rays is one patch
+    const at = (i, d) => { const a = rayOf(b, i); return [sx(b.x + Math.cos(a) * d), sy(b.y + Math.sin(a) * d)]; }; fctx.fillStyle = `rgba(0,0,0,${.8 * (P ? sim.as(P.i, () => sim.dip('power')) : 1)})`;
+    for (let i = 0; i < RAYS;) { let j = i; while (j + 1 < RAYS && b.far[j] && b.far[j + 1] && Math.abs(b.near[j] - b.near[j + 1]) < 1) j++; if (b.far[i] && j > i) { fctx.beginPath(); for (let k = i; k <= j; k++) fctx.lineTo(...at(k, b.near[k])); for (let k = j; k >= i; k--) fctx.lineTo(...at(k, b.far[k] - .15)); fctx.closePath(); fctx.fill(); } i = j + 1; }
+  }
   if (!view.nofog) ctx.drawImage(fog, 0, 0);
   if (beam) { // warm light and drifting dust inside the beam
     const under = G.layer === 'under', tint = under ? '120,200,255' : '255,196,110', w = ctx.createRadialGradient(cx, cy, 0, cx, cy, beamR); w.addColorStop(0, `rgba(${tint},${T.beamWarmth})`); w.addColorStop(1, `rgba(${tint},0)`);
@@ -326,7 +333,7 @@ function draw(view) {
     tag(m.x, m.y, words(m.ch === 'x' ? 'tags.wayUp' : 'tags.air'));
   }
   for (const q of G.rings) { // noise you can see: pale for sounds, red for a monster calling others
-    const k = q.t / T.ringSecs; ctx.strokeStyle = `rgba(${q.call ? '255,70,60' : '190,215,255'},${ringAlpha(T, q)})`; ctx.lineWidth = ((q.call ? 2 : 1) + Math.min(1, q.loud)) * dpr;
+    const k = q.t / T.ringSecs; ctx.strokeStyle = `rgba(${q.call ? '255,70,60' : q.echo ? '200,160,255' : '190,215,255'},${ringAlpha(T, q)})`; ctx.lineWidth = ((q.call ? 2 : 1) + Math.min(1, q.loud)) * dpr;
     ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * s * Math.sqrt(k), 0, 7); ctx.stroke();
   }
   for (const c of G.creatures) if (c.woke > 0 && Math.hypot(c.x - G.p.x, c.y - G.p.y) < T.eyeRange * 1.6) { ctx.font = `bold ${s * .5}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', sx(c.x), sy(c.y) - s * .45); }

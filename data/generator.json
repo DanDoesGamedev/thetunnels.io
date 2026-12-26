@@ -35,6 +35,8 @@
   "sharpRock": { "from": 2, "perDepth": 1.8, "max": 18 },
   "stonesPerRoom": 0.25,
   "crank": { "from": 3, "chance": 0.3 },
+  "crystal": { "from": 3, "max": 5, "chance": { "crystal": 1 }, "other": 0.12 },
+  "echo": { "from": 4, "chance": { "crystal": 0.6 }, "other": 0.07, "least": 8 },
   "patienceAfter": { "base": 100, "perDepth": -4, "min": 45 },
   "names": { "first": ["Broken", "Silent", "Weeping", "Sunken", "Blind", "Hungry", "Crooked", "Patient", "Cold", "Forgotten"], "second": ["Gallery", "Hall", "Shaft", "Passage", "Warren", "Hollow", "Seam", "Vault", "Throat", "Drift"] }
 }

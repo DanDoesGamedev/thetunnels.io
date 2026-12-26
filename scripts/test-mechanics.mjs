@@ -426,6 +426,36 @@ test('every biome prefers some monsters and shuts none out; names are real', () 
   assert.equal(d.levels.find(L => L.name === 'The Split Dive').biome.id, 'flooded'); assert.equal(d.levels[0].biome.id, 'tunnels');
 });
 
+// ---- mirror crystal and echo halls ----
+const bend = extra => ['###############', '#S.........@###', '#...........###', ...Array(5).fill('#########...###').map((r, i) => (i === 2 ? extra || r : r)), '###############'];
+test('crystal in a bend turns the torch round the corner, and holds a Weeper there', () => {
+  const { G, sim, run } = scene(bend('#########..W###')), w = G.creatures[0]; assert.deepEqual(G.crystals[0].cut, [-1, 1]); G.p.x = 6.5; const y = w.y;
+  run(.5, { aim: 0 }); assert.ok(!sim.hasLOS(G.p.x, G.p.y, w.x, w.y)); assert.ok(w.lit); assert.ok(Math.abs(w.y - y) < .01);
+  G.torchOn = false; run(.1, { aim: 0 }); assert.ok(!w.lit); assert.equal(sim.allThrown().length, 0);
+});
+test('a flat crystal throws light back like a mirror, charges glowcaps, and rock beside it does not', () => {
+  const map = ['##################', '#S...............#', '#................#', '#................#', '#..........u.....#', '######@@@#########'], { G, sim, run, T } = scene(map); G.p.x = 3; G.p.y = 2; const aim = Math.atan2(3, 4);
+  run(.1, { aim }); assert.ok(sim.inBeam(11.5, 1.5)); assert.ok(!sim.hasLOS(0, 0, 11.5, 1.5) || Math.hypot(11.5 - 3, 1.5 - 2) > T.coneRange, 'out of the reach of the torch itself');
+  const bare = scene(map.map(r => r.replace('@@@', '###'))); bare.G.p.x = 3; bare.G.p.y = 2; bare.run(.1, { aim }); assert.ok(!bare.sim.inBeam(11.5, 1.5));
+});
+test('a beam meets one crystal after another, and never loops for ever', () => {
+  const { G, sim, run, T } = scene(['##########', '#S......@#', '#.......@#', '@.......@#', '@........#', '##########']); G.p.x = 4.5; run(.1, { aim: .2 }); const all = sim.allThrown(); assert.ok(all.length > 1); for (const { beam } of all) for (let i = 0; i < beam.far.length; i++) assert.ok(beam.far[i] - beam.near[i] <= T.crystal.carry + .1);
+});
+test('a Hound goes for the lit crystal, not for whoever holds the torch', () => {
+  const { G, run } = scene(['####################', '#S.................#', '#..................#', '#..................#', '#.............H....#', '#..................#', '#######@@@##########']), h = G.creatures[0]; G.p.x = 3; G.p.y = 2.5; const d = Math.hypot(h.x - 8.5, h.y - 5.5);
+  run(1.2, { aim: Math.atan2(3.5, 5.5) }); assert.ok(h.go); assert.ok(h.target.y > 5 && h.target.x > 6 && h.target.x < 10.5); assert.ok(Math.hypot(h.x - 8.5, h.y - 5.5) < d - 2);
+});
+test("a monster's own beam is turned by crystal too", () => {
+  const { G, sim, run } = scene(bend('#########..W###')), w = G.creatures[0]; G.torchOn = false; G.p.x = 1.5; G.p.y = 2.5; G.creatures.push({ ...w, x: 6.5, y: 1.5, stun: 99, beams: [{ x: 6.5, y: 1.5, r: 9, ang: 0, half: .3 }] }); run(.1); assert.ok(w.lit);
+});
+const HALL = ['######################', '#S...................#', '#hhhhhhhhhhhhhhhhhhhh#', '#hhhhhhhhhhhhhhhhhhhh#', '#hhhhhhhhhhhhhhhhhhhh#', '######################'];
+test('an echo hall answers a loud sound a second later from the far end, louder; quiet ones and echoes themselves do not come back', () => {
+  const { G, run, log, T } = scene(HALL), echoes = () => log.filter(([t]) => t === 'echo'); assert.equal(G.halls.length, 1); assert.deepEqual(G.halls[0].ends.map(e => e.x), [1.5, 20.5]);
+  G.events.push({ x: 3.5, y: 3.5, r: 3, t: .9, at: G.now }, { x: 4.5, y: 3.5, r: 8, t: .9, at: G.now }); run(.9); assert.equal(echoes().length, 0); run(.3); assert.equal(echoes().length, 1); assert.equal(echoes()[0][1].x, 20.5); assert.ok(Math.abs(echoes()[0][1].r - 8 * T.echo.gain) < .01); run(4); assert.equal(echoes().length, 1);
+});
+test('a Clicker beside the noise leaves it for the echo', () => {
+  const { G, run } = scene(HALL.map((r, y) => (y === 3 ? r.slice(0, 9) + 'C' + r.slice(10) : r))), c = G.creatures[0]; G.torchOn = false; G.events.push({ x: 5.5, y: 3.5, r: 8.8, t: .9, at: G.now }); run(.4); assert.ok(c.x < 9.5); run(2.6); assert.ok(c.x > 11, String(c.x));
+});
 // ---- wires: what a lever, lock, winch, valve or plate works ----
 const wired = (map, wires, more) => scene(map, { wires, ...more });
 test('a lever opens its gate for a few seconds, and it does not close on you', () => {

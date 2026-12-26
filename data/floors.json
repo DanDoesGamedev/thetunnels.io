@@ -69,5 +69,15 @@
   "slim": true,
   "color": "#4a423a",
   "rule": "Too tight to run in. Look behind you before you go in.", "two": "You cannot pass each other in here. Decide who goes first."
+ },
+ "h": {
+  "name": "echo hall",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "echoes": true,
+  "color": "#575070",
+  "rule": "Every loud sound comes back a second later, louder, from the pipes at the far end. Whatever hunts by ear goes there.",
+  "two": "Noise from both of you comes back from both ends. Agree on who is loud, and when."
  }
 }
