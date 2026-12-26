@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readData } from './lib/bot.mjs';
 import { titled } from '../content.js';
 import { eachWord, wordsIn } from '../lang.js';
-const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'mine', 'coop', 'link', 'rot', 'hunters', 'mirror', 'lang', 'library'], errors = [];
+const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'mine', 'coop', 'link', 'rot', 'hunters', 'mirror', 'lang', 'library', 'cinema'], errors = [];
 const code = Object.fromEntries(files.map(f => [f, readFileSync(f + '.js', 'utf8').replace(/^\s*\/\/.*$/gm, '')])), all = Object.values(code).join('\n') + readFileSync('index.html', 'utf8'), text = J('text');
 
 const has = id => id.split('.').reduce((o, k) => o?.[k], text) !== undefined, need = (id, where) => { if (!has(id)) errors.push(`${where} asks for "${id}", which is not in text.json`); };

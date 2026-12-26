@@ -72,6 +72,7 @@
     @media (max-height: 500px) { #diffButtons button { flex-direction: row; padding: 4px 14px; } #diffButtons canvas { width: 48px; height: 30px; } #difficulty small { min-height: 0; max-width: none; } }
   </style>
   <link rel="stylesheet" href="library.css">
+  <link rel="stylesheet" href="cinema.css">
   <script src="/ddgd-menu.js"></script>
 </head>
 <body>
@@ -83,6 +84,7 @@
     <h1 id="ovTitle"></h1>
     <p id="ovSub"></p>
     <dl id="stats" hidden></dl>
+    <section id="scores" hidden></section>
     <button id="btnShare" class="sec" hidden data-t="share.button"></button>
     <button id="btnContinue" hidden></button>
     <button id="btnPlay" disabled>Loading…</button>
@@ -118,7 +120,15 @@
       <label class="chk touchonly"><input type="checkbox" data-o="touchAim"> <span data-t="settings.touchAim"></span></label>
       <div id="keys"></div>
       <button id="btnResetKeys" class="sec" data-t="settings.resetKeys"></button>
+      <section id="set-extras" data-title="settings.extras" hidden>
+        <h2 data-t="settings.extras"></h2>
+        <div class="replay" id="replay"></div>
+      </section>
       <button id="btnBack" class="sec" data-t="menu.back"></button>
+    </div>
+    <div id="credits" hidden>
+      <div id="creditList"></div>
+      <button id="btnCreditsBack" class="sec" data-t="menu.back"></button>
     </div>
     <div id="coop" hidden>
       <h2 data-t="menu.coop"></h2>

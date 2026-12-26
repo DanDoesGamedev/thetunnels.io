@@ -1250,7 +1250,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const P of up) { me = P; pickUp(); }
 
     const out = up.filter(P => { me = P; return tile(P.p.x, P.p.y) === 'E'; });
-    if (out.length === G.players.length) { me = G.players[viewer]; if (source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
+    if (out.length === G.players.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
     else for (const P of out) if (!(P.waitT > G.now)) { me = P; P.waitT = G.now + 6; tell('waitAtExit'); }
   }
   // The screen of a player who joined someone else's game (coop.js). It moves you at once and lets what fades fade;

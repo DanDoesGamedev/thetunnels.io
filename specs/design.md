@@ -22,7 +22,8 @@ flowchart LR
 
 - **Hook:** the torch helps against some monsters and draws others, and it is running out
 - **Fail state:** a second hit
-- **Win state:** out of the last level; then Endless, where the score is depth
+- **Win state:** out of the last level. The outro shows it was not the way out: a crystal cave, then every level's time, then Endless, where the score is depth
+- **Story:** two hikers lost in a storm fall into the ground. Alone, you wake without your partner; with two players you wake together. Told as comic pages (`cinema.js`)
 
 ## 2. Rules
 

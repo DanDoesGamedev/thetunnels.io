@@ -20,6 +20,7 @@
   "generator": ["names.first.*", "names.second.*"],
   "audio": ["credit", "captions.*", "mix.sounds.*.1", "mix.ambience.*.1"],
   "phobia": ["words.*"],
+  "credits": ["*.head", "*.lines.*.text"],
   "library": ["stats.*.name", "bands.*", "tags.*.name", "sections.*.name", "hints.*.*"]
  }
 }

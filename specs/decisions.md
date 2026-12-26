@@ -227,3 +227,12 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Snatcher and monsters: the shared `wound` rule. First time hurt and back in its own zone, second time gone. Heavy ones are never picked. They do not learn to fear it | Dan. It hangs where they cannot see it | A 3 second stun |
 | 2026-12-26 | Ghoulcub: loud noise within 6 tiles, one scream for each flare, or a stone that hits it. It leaps only if you are within 4 tiles | Dan: set it off from a distance | Loud noise within 2.6 tiles |
 | 2026-12-26 | Angler: its lights are more than twice as strong, with a thicker beam and a glow round each bulb | Dan: visibly brighter | |
+| 2026-12-26 | Intro and outro: backgrounds without people, and flat black figures placed on them by the game | Dan suggested cut-outs. One set of pictures then serves one and two players and both body types. Hoods stay up, so nothing clashes with the character editor | a set of pictures for each combination |
+| 2026-12-26 | One-player story: the partner has the other body type (`partnerBody` in `data/cinematics.json`) | Two outlines that can be told apart. Claude's choice, not confirmed by Dan | a chosen partner |
+| 2026-12-26 | The intro plays on every new story from level 1, never on a retry or Continue. The corner button has the focus, so Enter starts the game; a click or the right arrow goes to the next picture | Dan asked for the button. The rest is Claude's | |
+| 2026-12-26 | Two players: the level waits until both have finished the intro. Each player is "You" on their own screen | Nobody should be attacked while they watch | |
+| 2026-12-26 | A level's time is from its start to its stairs on the try that worked. Best times are kept by difficulty, apart for one and two players | Level times as high scores (Dan). Story time still counts every retry | adding up the failed tries |
+| 2026-12-26 | Finishing with a partner also opens Endless and the ending in Extras | You have seen the ending | only alone |
+| 2026-12-26 | Reduce flashing also stops the camera, the rain and the white flash in the intro and outro | Accessibility | |
+| 2026-12-26 | Licence: CC BY-NC 4.0 | The licence of The Snowmen, Dan's current standard. The ElevenLabs sounds are non-commercial too | |
+| 2026-12-26 | The 13 intro and outro backgrounds are Dan's pictures. The figures are still stand-ins. The rain the game draws on top is lighter now | The pictures already have rain in them | |

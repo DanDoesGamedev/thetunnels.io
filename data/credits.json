@@ -1,0 +1,19 @@
+[
+ { "head": "Game", "lines": [
+   {"text": "Design, story and direction: Daniel Newby"},
+   {"text": "Code: Claude, and Daniel Newby when Claude did it wrong"} ] },
+ { "head": "Art", "lines": [
+   {"text": "Monsters and survivors: modelled in code and rendered with Blender"},
+   {"text": "blender.org", "url": "https://www.blender.org"},
+   {"text": "Intro and ending: pictures by Daniel Newby; stand-in figures drawn in code"} ] },
+ { "head": "Sound", "lines": [
+   {"text": "Some sound effects made with ElevenLabs"},
+   {"text": "elevenlabs.io", "url": "https://elevenlabs.io"},
+   {"text": "Everything else is made by the game as you play"} ] },
+ { "head": "Inspiration", "lines": [
+   {"text": "Darkwood, by Acid Wizard Studio"} ] },
+ { "head": "Licence", "lines": [
+   {"text": "Copyright (c) 2026 Daniel Newby"},
+   {"text": "Creative Commons BY-NC 4.0: share it and change it, name the author, do not sell it", "url": "https://creativecommons.org/licenses/by-nc/4.0/"},
+   {"text": "The ElevenLabs sounds are for non-commercial use only"} ] }
+]

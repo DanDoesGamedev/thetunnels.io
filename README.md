@@ -98,6 +98,8 @@ If it covers something of yours:
 | `data/art.json` | Which sprite sheet each monster shape uses, and their animations. Feel: `iso` and `minimap` in `tunables.json` |
 | `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `find-bulbs.py angler` (run it after rendering the Angler: its beams hang from the drawn lights), `make-portraits.py`, `make-textures.py`. Needs `pip install bpy numpy pillow` |
 | `scripts/art/make-pictures.mjs` | Photographs the running game: `library` makes the Library's Environment pictures, `shots` makes the hub carousel pictures in `assets/shots/`. Run both again after changing how the game looks |
+| `cinema.js`, `cinema.css` | The intro and the outro: a comic page the camera moves over, with subtitles and voices |
+| `scripts/art/cinema-stand-ins.mjs` | Draws the stand-in figures (`figure-*`) in `assets/cinema/`. Do not run it once real figures are in: it writes over them |
 | `audio.js` | Recorded sounds from `data/audio.json`, synthesised when there is no file |
 | `content.js` | Prepares the data: creature mixes, difficulty presets |
 | `gen.js`, `route.js`, `mapkit.js` | Level generator, route finding, map building blocks |
@@ -132,7 +134,22 @@ The hub carousel shows 2-3 gameplay frames per live game, crossfading while its 
 
 Without a `shots` block a live game falls back to a single `assets/games/<slug>.jpg` on the hub, or a plain colour.
 
-## Credits
+## Intro and outro
+
+`data/cinematics.json` holds the panels, camera, figures and timing; its `note` explains each field. The words are in `data/text.json` under `cinema.lines`.
+
+| To change | Do |
+|---|---|
+| A picture | Replace the file in `assets/cinema/`, same name and shape. No people in it |
+| A figure | Replace `figure-<pose>-<m or f>.webp`: flat black, clear background, square, feet 5% above the bottom edge |
+| A voice | Give the line `"voice": { "m": "assets/audio/voice/i1a-m.mp3", "f": "…" }`. The scene waits for the voice, so `secs` no longer counts |
+
+Check with `node scripts/check-cinema.mjs`. In the browser console, `__tunnels.playFilm('outro')` plays one.
+
+## Credits and licence
+
+[CREDITS.md](CREDITS.md). [CC BY-NC 4.0](LICENSE), copyright (c) 2026 Daniel Newby. In the game: Settings > Extras, from `data/credits.json`.
+
 
 - Some sound effects in `assets/audio/` were made with ElevenLabs (elevenlabs.io) on a free plan: **non-commercial use only, credit required**. The list is in `data/audio.json`.
 
