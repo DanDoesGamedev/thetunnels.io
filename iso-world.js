@@ -41,7 +41,7 @@ export function blob(out, x, y, z, r, mat, { flat = 1, seed = 1, rough = .2, n =
 }
 
 // ---- barnacle rot: one tile of it. `reach` says which neighbours it holds on to, `k` how far it has grown (0..1) ----
-const CRUST = [[.36, .35, .27], [.42, .37, .29], [.31, .32, .25]], SHELL = [.62, .59, .5], VINE = paint([.4, .22, .2], .5), PIT = [.03, .03, .025];
+const CRUST = [[.36, .35, .27], [.42, .37, .29], [.31, .32, .25]], SHELL = [.62, .59, .5], VINE = paint([.35, .24, .2], .5), PIT = [.03, .03, .025];
 function vine(out, a, b, bend, r0, r1, lift) { const at = t => { const u = 1 - t, w = 4 * u * t; return [a[0] * u + b[0] * t - (b[1] - a[1]) * bend * w, a[1] * u + b[1] * t + (b[0] - a[0]) * bend * w, a[2] * u + b[2] * t + lift * w]; }; for (let i = 0; i < 4; i++) tube(out, at(i / 4), at((i + 1) / 4), r0 + (r1 - r0) * i / 4, r0 + (r1 - r0) * (i + 1) / 4, VINE, { n: 5, cap: false }); }
 export function rotTile(x, y, reach, k) {
   const out = [], h = n => hash(x, y, n), cx = x + .5 + (h(1) - .5) * .2, cy = y + .5 + (h(2) - .5) * .2, mat = paint(CRUST[Math.floor(h(3) * 3)], .5), z = .09 + h(4) * .02;

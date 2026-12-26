@@ -97,3 +97,8 @@ test('the guest sees walls crack and fall, and glowcaps glow', () => {
   const data = loadData(); const q = line({ map: room('S....r.u..', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8);
   q.sim.strikeWall(6.5, 1.5, 99); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.map[1][6], '.'); assert.equal(q.A.map[2][6], '.'); assert.ok(q.heard.some(e => e[0] === 'wall' && e[1].fell));
 });
+test('the guest sees the same rot and the same Nightsmog, and both slow the one who is in them', () => {
+  const map = ['####################', '#S.....%.........P.#', '#..................#', '#..................#', '####################'], q = line({ map }); for (let i = 0; i < 60 * 12; i++) q.frame({}, {}); for (const P of q.H.players) P.torchOn = false; for (let i = 0; i < 20; i++) q.frame({}, {});
+  const tiles = G => [...G.rot.cells.keys()].sort().join(); assert.ok(q.H.rot.cells.size > 5); assert.equal(tiles(q.A), tiles(q.H)); const smog = G => G.creatures.find(c => c.def.cloud); assert.ok(smog(q.H).size > smog(q.H).def.cloud && Math.abs(smog(q.A).size - smog(q.H).size) < .02);
+  Object.assign(smog(q.H), { x: 12.5, y: 2.5, size: 3 }); Object.assign(q.H.players[1].p, { x: 12.5, y: 2.5 }); Object.assign(q.H.players[0].p, { x: 7.5, y: 1.5 }); for (let i = 0; i < 90; i++) q.frame({}, {}); assert.ok(q.H.players[1].choke === 1 && q.A.players[1].choke > .9 && !q.H.players[0].choke); assert.ok(q.H.players[0].rotT > 1 && q.A.players[0].rotT > .9);
+});
