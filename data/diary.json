@@ -8,7 +8,7 @@
  {"level": "The Moth Hall", "creature": "M", "text": "Day 10. Mothrit. Big as a dog, soft as dust. They do not bite. They throw themselves at my torch and beat their wings, louder the brighter it is, and then other things come to see what the noise is. Torch off, and they forget me."},
  {"level": "The Black Gallery", "text": "Day 13. A wall at my back is no help here. I moved while it was in the rock, and it came out where I had been."},
  {"level": "The Black Gallery", "creature": "X", "text": "Day 12. The dark one came out of solid rock. My light sent it back in. It never waits in there, it only passes through."},
- {"level": "Cold Lights", "text": "Day 14. I switched off and it lost its way, bumping about like a drunk. It never looked at the fire on the wall. Only my torch will do."},
+ {"level": "Cold Lights", "text": "Day 14. I switched off and it lost its way, bumping about like a drunk. It never looked at the flare I had lit. Only my torch will do."},
  {"level": "Cold Lights", "creature": "U", "text": "Day 14. Sparks drifting out of my torch, all one way. I followed them with my eyes and there it was, a cold little flame, drinking. The nearer it came, the faster they went."},
  {"level": "The Hollow Dark", "creature": "G", "text": "Day 15. It never let go of the rock. I kept to the middle of the floor and it raced me along the wall, just out of reach. It got tired before I did."},
  {"level": "The Hollow Dark", "text": "Day 16. Every corridor looks the same. I scratched marks in the wall. Something rubbed them out."},
@@ -23,7 +23,6 @@
  {"level": "The Held Breath", "creature": "F", "text": "Day 27. The tall one follows and stands and stares. The longer it stands, the more I shake. It is waiting for that. Keep walking and it has to walk too."},
  {"level": "The Long Wait", "text": "Day 30. I can hear it ticking. It does not run. It does not need to."},
  {"level": "The Long Wait", "creature": "T", "text": "Day 29. I stayed too long and it came. Nothing above the shoulders, and both arms held out in front, feeling for me. Meat will not stop it, and I cannot push it. One touch, and that is all."},
- {"level": "The Cold Throat", "creature": "P", "text": "Day 31. The black smoke came to my torch. It did not hurt me, but I could not see or stop coughing, and the crying ones heard. A flare made it shrink. In the dark it lost me."},
  {"level": "The Vigil", "creature": "2", "text": "Day 31. An eye, rolling about on its own, and it opens like a jaw. My torch did nothing. My torch and a flare together, and it screamed and hid in a corner, and it never came out."},
  {"level": "The Vigil", "text": "Day 31. It stops before it bites. I stepped to the side, and it went past me with its teeth shut on nothing."},
  {"level": "The Loom", "creature": "V", "text": "Day 32. The big spider has no use for eyes or ears. It stands on its web and the web tells it. I threw a stone and it went to the stone. When it reared up I turned, and the web missed."},
@@ -55,5 +54,6 @@
  {"level": "The Winding Gear", "text": "Day 26. The gear screams when it turns. We wound it anyway. Something at the far end stopped walking and listened."},
  {"level": "Borrowed Air", "creature": "R", "text": "Day 28. The miners ran air pipes down for the divers. Swim slowly in the last stretch. There are three big clawed things down there. They feel every kick, and while one comes after you the others are already in front."},
  {"level": "The Black Damp", "text": "Day 31. Three clouds of it, and nothing else alive. I walked into the spikes because I could not see my own feet. With the torch off it left me alone, and I could not see my feet then either."},
+ {"level": "The Black Damp", "creature": "P", "text": "Day 31. The black smoke came to my torch. It did not hurt me, but I could not see or stop coughing, and the crying ones heard. A flare made it shrink. In the dark it lost me."},
  {"level": "The Black Damp", "text": "Day 31. I burned the smoke with a flare. The floor was yellow. I will not do that again."}
 ]
