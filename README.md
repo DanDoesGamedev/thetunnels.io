@@ -181,6 +181,7 @@ Everything a designer or a translator changes is a row in `data/*.json`. Words s
 | `content.js` | `FILES` lists every data file the game reads. A new file goes there, and nowhere else |
 | `data/lang.json` | Says where the words are in each file, and which languages exist. A new kind of text gets a line there |
 | `data/library.json` | What the Library rates, its sections, and the hint on each greyed-out entry |
+| `library.js`, `library.css` | The Library: its tabs, and what an entry shows at each stage |
 | `lang.js` | Puts a translation over the English |
 
 - **Add a language:** add it to `languages` in `data/lang.json`, run `node scripts/make-lang.mjs fr`, and fill in each empty `to` in `data/lang/fr.json`. Run the script again after the English changes: it keeps what still fits, and shows the old translation of what does not.
@@ -195,6 +196,8 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 
 | To change | Edit |
 |---|---|
+| What a greyed-out Library entry hints at | `hint` on the row of the monster, item or tile, or `hints` in `data/library.json` |
+| When a stat counts as low, medium or high | `bands` in `data/library.json`. The rating follows the real numbers |
 | Any message, button, label or menu line | `data/text.json`. `{name}` and the like are filled in by the game. A list of lines means one is picked at random |
 | Hints in a level | `hints` in `data/levels.json` |
 | The order of the levels | `data/level-order.json`, by name |

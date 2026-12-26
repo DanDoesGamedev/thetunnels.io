@@ -1,11 +1,11 @@
 {
- "note": "The Library. `stats`: what a monster's page rates, always in words, worked out from its real numbers so it cannot go out of date. `from`: the stats in creatures.json that count (the largest wins); `with`: only for monsters with one of these traits. `bands`: below the first number is low, below the second medium, the rest high; 0 is none. `fixed`: a trait or a kind of touch that decides it. `sight`: true if seeing the monster tells you, otherwise its diary page does. `tags`: facts shown as labels, `if` a stat is true or it has a `trait`. `hints`: what a greyed-out entry says before you have met it; a `hint` on the row itself wins.",
+ "_about": "The Library. `stats`: what a monster's page rates, always in words, worked out from its real numbers so it cannot go out of date. `from`: the stats in creatures.json that count (the largest wins); `with`: only for monsters with one of these traits. `bands`: below the first number is low, below the second medium, the rest high; 0 is none. `fixed`: a trait or a kind of touch that decides it. `sight`: true if seeing the monster tells you, otherwise its diary page does. `tags`: facts shown as labels, `if` a stat is true or it has a `trait`. `hints`: what a greyed-out entry says before you have met it; a `hint` on the row itself wins.",
  "stats": [
   { "id": "speed", "name": "Speed", "sight": true, "from": ["speed", { "stat": "rageSpeed", "with": ["angeredByLight", "weaves"] }, { "stat": "chargeSpeed", "with": ["chargesWhenSeen"] }], "bands": [2.5, 3.5] },
   { "id": "fright", "name": "Fright", "sight": true, "from": ["scare"], "bands": [0.8, 1.2] },
   { "id": "harm", "name": "Harm", "from": ["damage"], "bands": [1, 2], "fixed": { "none": "none", "bump": "low", "drain": "low" } },
   { "id": "hearing", "name": "Hearing", "from": ["hearMult"], "bands": [1, 1.6], "fixed": { "stalksUnseen": "low", "screams": "low" } },
-  { "id": "sight", "name": "Sight in the dark", "from": ["darkSight"], "bands": [3, 4.5], "fixed": { "hearsNoise": "none", "weaves": "none", "feelsMotion": "none", "bloodOnly": "none", "roamsRandomly": "none", "engulfs": "none", "bounces": "none", "drainsTorch": "none", "relentless": "none", "hangsFromCeiling": "none" } }
+  { "id": "sight", "name": "Night sight", "from": ["darkSight"], "bands": [3, 4.5], "fixed": { "hearsNoise": "none", "weaves": "none", "feelsMotion": "none", "bloodOnly": "none", "roamsRandomly": "none", "engulfs": "none", "bounces": "none", "drainsTorch": "none", "relentless": "none", "hangsFromCeiling": "none" } }
  ],
  "bands": { "none": "None", "low": "Low", "medium": "Medium", "high": "High" },
  "tags": [

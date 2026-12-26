@@ -71,6 +71,7 @@
     @media (max-height: 500px) { #overlay { gap: 8px; padding: 8px; } h1 { font-size: 28px; } button { padding: 8px 24px; min-height: 40px; font-size: 18px; } }
     @media (max-height: 500px) { #diffButtons button { flex-direction: row; padding: 4px 14px; } #diffButtons canvas { width: 48px; height: 30px; } #difficulty small { min-height: 0; max-width: none; } }
   </style>
+  <link rel="stylesheet" href="library.css">
   <link rel="stylesheet" href="cinema.css">
   <script src="/ddgd-menu.js"></script>
 </head>
@@ -95,7 +96,7 @@
     <a class="ddgd-quit" href="/">Quit game</a>
     <small id="audioCredit" style="opacity:.55"></small>
     <div id="library" hidden>
-      <div class="tabs"><button id="tabMon" class="sec on" data-t="library.monsters"></button><button id="tabEnv" class="sec" data-t="library.environment"></button><button id="tabLev" class="sec" data-t="library.places"></button><button id="tabTimes" class="sec" data-t="scores.tab"></button></div>
+      <div class="tabs" id="libTabs"></div>
       <div id="libList"></div>
       <button id="btnLibBack" class="sec" data-t="menu.back"></button>
     </div>
