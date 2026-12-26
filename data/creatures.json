@@ -249,7 +249,7 @@
   "id": "2",
   "name": "Vigil",
   "wakes": false,
-  "speed": 2.5,
+  "speed": 3.0,
   "traits": ["fearsTwoLights"],
   "touch": "kill",
   "touchRange": 0.65,

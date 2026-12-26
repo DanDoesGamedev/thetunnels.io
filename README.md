@@ -21,7 +21,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
 | Lamplicker | Hound + Wick |
 
-**Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+**Modes:** story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
 
 | Action | Keys (remappable) | Touch |
@@ -180,6 +180,9 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
 | `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
+| `biteRange`, `gapeSecs`, `lungeSecs`, `lungeSpeed`, `gulpSecs` | For `fearsTwoLights`: how close it stops to open up, how long it shows its teeth, then how long and how fast it lunges, and how long it stays shut after |
+| `dazeSecs`, `fleeSpeed`, `wailNoise`, `wailEverySecs` | For `fearsTwoLights`: how long two bright lights hold it before it runs, how fast it runs, and how loud and how often it wails in its corner |
+| `goop` | Whether it leaves a wet trail (looks only) |
 | `smoke` | How much dark smoke it sheds |
 | `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |
 

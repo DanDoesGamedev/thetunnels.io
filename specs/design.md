@@ -52,6 +52,8 @@ flowchart LR
 - Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
 - Fear: each monster has a `scare`. More of it is felt sooner and from further off. A monster that is hunting you, up close, is by far the worst; one that is not after you frightens about half as much. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
 - Every level starts on a full torch, for one player and for two
+- A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
+- The Vigil does not care about one light. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clickers. It stops and opens up before it bites, so step aside
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
@@ -70,6 +72,7 @@ flowchart LR
 - No batteries for two: the second player is the one who leaves them behind for the first
 - One map, two versions: a level's `with` changes single tiles for one or for two. Change light, monsters or hands, never the shape. Two get glowcaps where one gets batteries. An extra monster for two is one that clashes with what is there, never more of the same
 - Grate and crate: with the crate beyond the grate, one holds the plate, alone, while the other goes through and pushes the crate back
+- Split dive: one stays on the plate while the other dives for a key. Stepping off shuts the diver in
 - If one dies, both start the level again; both must stand at the exit to leave
 - **Kill if:** it is not more fun than solo after 3 or 4 levels with a friend
 

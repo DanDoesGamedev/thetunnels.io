@@ -263,3 +263,33 @@ test('a Hound goes for a glowcap as it does for any light', () => {
 test("a monster's own beam is a light: it holds a Weeper in front of it, not behind", () => {
   const { G, run } = scene(room('S...W.H.W.', '..........')); G.torchOn = false; const h = G.creatures.find(c => c.def.id === 'H'), [a, b] = G.creatures.filter(c => c.def.id === 'W'); h.stun = 9; h.beams = [{ x: h.x, y: h.y, r: 6, ang: 0, half: .4 }]; run(.1); assert.ok(b.lit && !a.lit && !h.lit);
 });
+
+const lamp = (G, battery) => { G.torchOn = true; G.battery = battery; };
+test('on its last pip a torch shrinks and a Weeper creeps on through its light', () => {
+  const at = battery => { const { G, sim, run } = scene(room('S...W.....', '..........')), c = G.creatures[0], x = c.x; lamp(G, battery); run(.8, { aim: 0 }); return { gone: x - c.x, reach: sim.coneReach(), lit: c.lit, dim: c.dim }; };
+  const full = at(100), low = at(15); { const { G, run } = scene(room('S...W.....', '..........')), c = G.creatures[0], x = c.x; G.torchOn = false; run(.8); low.dark = x - c.x; }
+  assert.equal(full.gone, 0); assert.ok(low.lit && low.dim); assert.ok(low.gone > .1 && low.gone < low.dark * .5, `crept ${low.gone}, in the dark ${low.dark}`); assert.ok(low.reach < full.reach * .7);
+});
+test('a weak torch only slows a Shade; a flare still holds a Weeper beside a weak torch', () => {
+  const at = battery => { const { G, run } = scene(room('S...X.....', '..........', '..........')), c = G.creatures[0]; lamp(G, battery); run(.7, { aim: 0 }); return dist(c, G.p); }; assert.ok(at(100) > at(15) + .5);
+  const { G, run } = scene(room('S...W.....', '..........')), c = G.creatures[0], x = c.x; lamp(G, 15); G.flares.push({ x: 6.5, y: 2.5, r: 4, t: 9 }); run(1, { aim: 0 }); assert.equal(c.x, x);
+});
+const eye = (...rows) => { const s = scene(room(...rows)), c = s.G.creatures[0]; return { ...s, c }; };
+test('one light is nothing to a Vigil, nor is a flare alone or a flare with a glowcap', () => {
+  const a = eye('S.....2...', '..........'); lamp(a.G, 100); const x = a.c.x; a.run(1, { aim: 0 }); assert.ok(!a.c.broken); assert.ok(a.c.x < x - 1, 'it comes on through the beam');
+  const b = eye('S....u2...', '..........'); b.G.torchOn = false; b.c.stun = 9; b.G.caps[0].t = 9; b.G.flares.push({ x: 8.5, y: 2.5, r: 4, t: 9 }); b.c.stun = 0; b.run(.6); assert.ok(!b.c.broken);
+});
+test('a flare and a torch, even a weak one, break a Vigil for good: it wails, hides in a corner and is harmless', () => {
+  for (const battery of [100, 15]) {
+    const { G, c, run, log } = eye('S..2......', '..........', '..........', '..........'); lamp(G, battery); G.flares.push({ x: 5.5, y: 2.5, r: 4, t: 3 }); let wails = 0; for (let i = 0; i < 6; i++) { run(.1, { aim: Math.atan2(c.y - G.p.y, c.x - G.p.x) }); wails = Math.max(wails, G.events.filter(e => e.from === c).length); }
+    assert.ok(c.broken, `at ${battery}`); assert.ok(wails, 'others can hear it'); assert.ok(log.some(([t, v]) => t === 'voice' && v.wail)); run(6); const at = { x: c.x, y: c.y };
+    assert.ok([1.5, 10.5].some(x => Math.abs(c.x - x) < .4) && [1.5, 4.5].some(y => Math.abs(c.y - y) < .4), `corner, at ${c.x}, ${c.y}`); G.p.x = c.x; G.p.y = c.y; G.hp = 2; G.fear = 0; run(4); assert.equal(G.hp, 2); assert.equal(G.fear, 0); assert.ok(Math.hypot(c.x - at.x, c.y - at.y) < .1);
+  }
+});
+test('a Vigil opens before it bites: stand still and it has you, step aside and it misses', () => {
+  const go = input => { const { G, c, run } = eye('S..2......', '..........', '..........', '..........'); G.torchOn = false; let open = 0; for (let i = 0; i < 90 && !(open && c.gape == null); i++) { if (c.gape != null) open++; run(1 / 60, c.gape > .4 ? input : {}); } assert.ok(open > 20, 'you can see it coming'); return G.hp; };
+  assert.equal(go({}), 1); assert.equal(go({ iy: 1 }), 2);
+});
+test('a wailing Vigil brings a Clicker', () => {
+  const { G, c, run } = eye('S..2......', '..........', '.........C', '..........'), k = G.creatures[1], x = k.x; lamp(G, 100); G.flares.push({ x: 5.5, y: 2.5, r: 4, t: 3 }); for (let i = 0; i < 8; i++) run(.1, { aim: Math.atan2(c.y - G.p.y, c.x - G.p.x) }); assert.ok(c.broken); assert.ok(k.target || Math.abs(k.x - x) > .5);
+});
