@@ -1,5 +1,5 @@
 {
- "note": "Which data holds words, so the game can be translated. `words`: per file, where its words are; * is any row or key, ** is everything below. A new kind of text gets a line here; scripts/check-data.mjs says so if you forget. `languages`: add one here, run `node scripts/make-lang.mjs <id>`, then fill in data/lang/<id>.json.",
+ "_about": "Which data holds words, so the game can be translated. `words`: per file, where its words are; * is any row or key, ** is everything below. A new kind of text gets a line here; scripts/check-data.mjs says so if you forget. `languages`: add one here, run `node scripts/make-lang.mjs <id>`, then fill in data/lang/<id>.json.",
  "languages": [{ "id": "en", "name": "English" }],
  "words": {
   "text": ["**"],

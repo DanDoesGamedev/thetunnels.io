@@ -105,7 +105,8 @@
  },
  "library": {
   "monsters": "Monsters", "environment": "Environment", "places": "Places", "two": "Two players: {text}", "samePlace": "The same tunnels, without the batteries.", "place": "{biome}. Level {n}.", "progress": "Fully studied: {n}/{of}. Meet a monster, then find its diary page.",
-  "unstudied": "{name} (unstudied)", "unknown": "???", "needsPage": "You have seen it. Find the diary page that explains it.", "unseen": "Not yet encountered.", "unfound": "Not yet discovered."
+  "diary": "Diary", "pages": "Pages found: {n}/{of}.", "missedOne": "There is a page you missed in {level}.", "missedMany": "There are {n} pages you missed in {level}.",
+  "unknown": "????", "needsPage": "You have seen it. Find the diary page that explains it.", "unseen": "Not yet encountered.", "unfound": "Not yet discovered."
  },
  "settings": {
   "master": "Master", "mute": "Mute all", "sounds": "Sounds", "ambience": "Ambience", "volume": "{name} volume",
