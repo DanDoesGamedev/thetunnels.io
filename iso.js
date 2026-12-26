@@ -296,7 +296,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   function animate(c, dt) { // null while its sheet is still loading
     const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheets[spriteOf(c.def)]; s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
     const toYou = Math.atan2(G.p.y - c.y, G.p.x - c.x), want = c.gape != null || c.broken && s.moving < .3 ? c.ang : c.stun > 0 || c.lit && s.moving < .3 ? toYou : c.feed ? Math.atan2(c.feed.y - c.y, c.feed.x - c.x) : d > .002 ? Math.atan2(dy, dx) : c.def.traits.includes('hearsNoise') && !c.go || c.def.traits.includes('weaves') ? c.ang : toYou; s.ang += wrap(want - s.ang) * Math.min(1, dt * (c.lit ? 3 : 9));
-    s.lean += ((c.down ? .85 : c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
+    s.lean += ((c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
     s.solid += ((c.lit ? 1 : 0) - s.solid) * Math.min(1, dt * 7); if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
     s.open = c.gape != null ? (s.open || 0) + dt * A.lunge.fps : 0;
     if (c.wind > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.wind * A.wind.frames); }
@@ -475,7 +475,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     for (const { c, s: w, sheet, fade } of cast) {
       const d = Math.hypot(c.x - p.x, c.y - p.y); if (c.woke > 0 && d < T.eyeRange * 1.6) { const [X, Y] = toScreen(c.x, c.y, 1.9); ctx.font = `bold ${s * .4}px system-ui`; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', X, Y); }
       if (c.def.disguiseTiles && G.players.length > 1 && d > c.def.disguiseTiles && !(G.state === 'dead') && sim.hasLOS(p.x, p.y, c.x, c.y)) mateTag(c.x, c.y); // it wears your partner's name, until you are close
-      if (c.lit || c.down || d > T.eyeRange || (now * .37 + c.def.speed * 7 + w.seed) % 1 > .96) continue; // eyes in the dark, and they blink
+      if (c.lit || d > T.eyeRange || (now * .37 + c.def.speed * 7 + w.seed) % 1 > .96) continue; // eyes in the dark, and they blink
       if (!sheet.eyes) continue; const [fx, side, z] = sheet.eyes, co = Math.cos(w.ang), si = Math.sin(w.ang); for (const q of [-1, 1]) { const [X, Y] = toScreen(c.x + co * fx - si * side * q * 1.3, c.y + si * fx + co * side * q * 1.3, z), r = s * .075, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#fff'); g.addColorStop(.25, c.def.color); g.addColorStop(1, c.def.color + '00'); ctx.globalAlpha = .95 * (1 - d / T.eyeRange) * (fade ?? 1); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); } ctx.globalAlpha = 1;
     }
     for (const c of G.creatures) if (!c.def.cloud && !sheets[spriteOf(c.def)] && Math.hypot(c.x - p.x, c.y - p.y) < 7 && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange)) { // its picture is still loading: a shadow with eyes, never an invisible monster

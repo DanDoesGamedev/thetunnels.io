@@ -183,6 +183,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 |---|---|
 | `speed`, `touch` | How fast; `kill` bites, `drain` takes torch charge, `bump` knocks you away |
 | `size` | How big it is drawn (1: as modelled). Set `touchRange` to match |
+| `health` | How many wounds it survives (2, like you). Only another monster can wound it: code calls `wound(c, by)`, and the wounded one runs from `by` for the rest of the level |
 | `damage`, `touchRange` | Wounds per bite (you have 2), how close counts as touching |
 | `heavy`, `stunMult`, `knockMult`, `braceSecs` | Cannot be shoved; how long and how far a shove works; how long until it can be shoved again |
 | `senseMult`, `hearMult`, `smellRange`, `trailReach` | How far it notices you, hears and smells blood; how far it reaches for the next footprint |
@@ -203,7 +204,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). How wide a patch is: `webSize` (tiles each way) in `tunables.json`. What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
 | `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
 | `marks`, `marksTiles` | The floor that is its own ground (`+` bones, `=` lair), and how far around it that floor is laid where a map draws none |
-| `grudge`, `maulSecs`, `maulNoise`, `downSecs`, `gloatSecs` | For `guardsGround`: how much nearer another trespasser must be before it switches, how long it is busy with a monster and how loud that is, how long that monster stays down, how long it stops after biting you |
+| `grudge`, `maulSecs`, `maulNoise`, `gloatSecs` | For `guardsGround`: how much nearer another trespasser must be before it switches, how long it is busy with a monster and how loud that is, how long it stops after biting you |
 | `findRange`, `shriek`, `shriekSecs` | For `hoards`: how far it spots things to take, how loud it screams, and the gap between two screams |
 | `fetchTiles`, `fetchEverySecs`, `beckon`, `giveUpSecs`, `tapSecs`, `tapNoise`, `disguiseTiles` | For `leadsOthers`: how far it goes for a monster, how long between two, how close it leads it, when it gives up, how often and how loud it taps for the ones that listen, and how close you must be before it stops wearing your partner's name |
 | `biteRange`, `gapeSecs`, `lungeSecs`, `lungeSpeed`, `gulpSecs` | For `fearsTwoLights`: how close it stops to open up, how long it shows its teeth, then how long and how fast it lunges, and how long it stays shut after |

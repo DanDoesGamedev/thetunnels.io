@@ -97,7 +97,7 @@ const spread = (...rows) => { const w = Math.max(...rows.map(r => r.length)) + 2
 test('nothing on the floor gets hold of smoke, or of what hangs from the ceiling', () => {
   for (const id of ['P', 'K']) {
     const a = scene(spread('S', '', '', '.........+++++', '.........++N++', '.........+++++')); a.G.torchOn = false; const c = Object.assign(scene(spread('S' + id)).G.creatures[0], { x: 12.5, y: 4.5, home: [12.5, 4.5] }); a.G.creatures.push(c);
-    for (let i = 0; i < 120; i++) { Object.assign(c, { x: 12.5, y: 4.5 }); a.run(1 / 60); } assert.ok(!c.down, `the Warden floors ${id}`);
+    for (let i = 0; i < 120; i++) { Object.assign(c, { x: 12.5, y: 4.5 }); a.run(1 / 60); } assert.ok(!(c.hp < 2) && !c.dead, `the Warden hurts ${id}`);
   }
   const s = scene(spread('S', '', '', '......K', '.........P')); s.G.torchOn = false; const smoke = only(s.G, 'P'); smoke.settle = 99; s.run(8); assert.ok(!smoke.snatched, 'the hand grabs smoke');
 });
