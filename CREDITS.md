@@ -6,10 +6,10 @@
 
 ## Art
 - Monsters and survivors: modelled in code and rendered with **Blender** (https://www.blender.org)
-- Intro and ending: pictures and silhouettes by Daniel Newby
+- Intro and ending: pictures and silhouettes by Daniel Newby, made with ChatGPT, Microsoft Copilot and Google Gemini (Nano Banana)
 
 ## Sound
-- Some sound effects in `assets/audio/`: **ElevenLabs** (https://elevenlabs.io), free plan: **non-commercial use only, credit required**. The list is in `data/audio.json`
+- Some sound effects in `assets/audio/`: **ElevenLabs** (https://elevenlabs.io), free plan: **non-commercial use only, credit required**. The sound effects are listed in `data/audio.json`
 - Everything else is synthesised by the game
 
 ## Inspiration
