@@ -6,7 +6,7 @@
 
 ## Art
 - Monsters and survivors: modelled in code and rendered with **Blender** (https://www.blender.org)
-- Intro and ending: pictures by Daniel Newby; stand-in figures drawn in code
+- Intro and ending: pictures and silhouettes by Daniel Newby
 
 ## Sound
 - Some sound effects in `assets/audio/`: **ElevenLabs** (https://elevenlabs.io), free plan: **non-commercial use only, credit required**. The list is in `data/audio.json`
