@@ -1,6 +1,6 @@
 {
-  "O": { "id": "boulder", "name": "boulder", "w": 1.8, "h": 1.8, "push": 0.42, "noise": 0.9, "crush": true, "opaque": true, "color": "#6e675e", "rule": "Walk into it to push. Slow and loud. Flattens spikes, and nothing gets past it in a tunnel." },
-  "c": { "id": "crate", "name": "crate", "w": 0.9, "h": 0.9, "push": 0.62, "noise": 0.55, "color": "#7d5c34", "rule": "Push it, or hold the action button to drag it. Heavy enough for a pressure plate." },
-  "l": { "id": "log", "name": "fallen log", "w": 1.8, "h": 0.8, "push": 0.5, "noise": 0.7, "color": "#6b4a2b", "rule": "Blocks the way until you push it aside." },
-  "i": { "id": "log", "name": "fallen log", "w": 0.8, "h": 1.8, "push": 0.5, "noise": 0.7, "color": "#6b4a2b", "rule": "Blocks the way until you push it aside." }
+  "O": { "id": "boulder", "name": "boulder", "w": 1.8, "h": 1.8, "push": 0.42, "noise": 0.9, "crush": true, "opaque": true, "color": "#6e675e", "rule": "Walk into it to push. Slow and loud. Flattens spikes, and nothing gets past it in a tunnel.", "two": "It will not roll over your partner." },
+  "c": { "id": "crate", "name": "crate", "w": 0.9, "h": 0.9, "push": 0.62, "noise": 0.55, "color": "#7d5c34", "rule": "Push it, or hold the action button to drag it. Heavy enough for a pressure plate.", "two": "In some levels the crate waits beyond the grate, so one must hold the plate while the other fetches it." },
+  "l": { "id": "log", "name": "fallen log", "w": 1.8, "h": 0.8, "push": 0.5, "noise": 0.7, "color": "#6b4a2b", "rule": "Blocks the way until you push it aside.", "two": "One can push while the other keeps watch." },
+  "i": { "id": "log", "name": "fallen log", "w": 0.8, "h": 1.8, "push": 0.5, "noise": 0.7, "color": "#6b4a2b", "rule": "Blocks the way until you push it aside.", "two": "One can push while the other keeps watch." }
 }

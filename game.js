@@ -19,7 +19,7 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
   del(k) { try { localStorage.removeItem('tunnels.' + k); } catch { /* nothing to clear */ } },
 };
-const names = ['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop'];
+const names = ['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop'];
 const row = async (file, key = file) => [key, await fetch(`data/${file}.json`).then(r => r.json())];
 const data = prepareData(Object.fromEntries(await Promise.all([...names.map(n => row(n)), row('creature-defaults', 'creatureDefaults')]))), words = data.t;
 const T = data.T;
@@ -39,7 +39,7 @@ function caption(name, dx, dist, range) { // sounds as text, with an arrow to wh
   const text = data.audio.captions[name]; if (!view.opts.captions || !text || dist > range) return;
   view.caps = view.caps.filter(c => c.text !== text).slice(-2); view.caps.push({ text: dx < -1 ? `◀ ${text}` : dx > 1 ? `${text} ▶` : text, age: 0 });
 }
-const lib = Object.assign({ seen: {}, read: {}, env: {} }, store.get('library', {}));
+const lib = Object.assign({ seen: {}, read: {}, env: {}, places: {} }, store.get('library', {}));
 const saveLib = () => store.set('library', lib);
 
 const on = {
@@ -54,8 +54,9 @@ const on = {
   maul: ({ c, x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); if (d > T.noiseRange * 1.5) return; caption('maul', x - G.p.x, d, T.noiseRange * 1.5); A.monsterVoice(c.def.sound, x - G.p.x, d, T.noiseRange * 1.5, true); A.thud(1 - d / T.noiseRange / 1.5); },
   voice: ({ c, alert, loud }) => { caption(alert && c.def.touch === 'none' ? 'scream' : c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert, loud); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(words(woken > 1 ? 'think.calledMany' : 'think.calledOne')); },
-  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= savedAt()) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name }) : L.name); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
-  wall: ({ x, y, fell }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 12); A.thud((fell ? 1.4 : .9) * near); A.scrape((fell ? 1 : .5) * near); if (fell) view.shake = Math.max(view.shake, .7 * near); }, glow: () => A.glow(),
+  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= savedAt()) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; const place = L.biome ? ` · ${L.biome.name}` : ''; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name })  + place : L.name + place); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  wall: ({ x, y, fell }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 12); A.thud((fell ? 1.4 : .9) * near); A.scrape((fell ? 1 : .5) * near); if (fell) view.shake = Math.max(view.shake, .7 * near); }, glow: () => A.glow(), crank: ({ x, y }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); A.scrape(near); A.thud(.35 * near); },
+  rustle: ({ x, y, floor, r }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), range = r + T.rustleHear; caption('rustle', x - G.p.x, d, range); if (d < range) A.footstep(floor, 1 - d / range, (x - G.p.x) / 6); },
   bump: () => { A.thud(.6); view.shake = Math.max(view.shake, .5); if (Math.random() < .5) chatSay(words('think.bumped')); },
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
@@ -238,12 +239,13 @@ panel.querySelectorAll('[data-o]').forEach(el => { // options: checkboxes and ra
   el.addEventListener('input', () => { view.opts[k] = chk ? el.checked : +el.value; store.set('options', view.opts); });
 });
 function renderLibrary(tab) {
-  $('tabMon').classList.toggle('on', tab === 'mon'); $('tabEnv').classList.toggle('on', tab === 'env');
+  $('tabMon').classList.toggle('on', tab === 'mon'); $('tabEnv').classList.toggle('on', tab === 'env'); $('tabLev').classList.toggle('on', tab === 'lev');
   const list = $('libList'); list.innerHTML = '';
-  const row = (draw, title, text, locked) => {
+  const row = (draw, title, text, locked, two) => { // two: what is different with a second player
     const d = document.createElement('div'); d.className = 'lib' + (locked ? ' locked' : '');
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; draw(cv.getContext('2d'));
     const t = document.createElement('div'); t.innerHTML = '<b></b><small></small>'; t.querySelector('b').textContent = title; t.querySelector('small').textContent = text;
+    if (two && !locked) { const q = document.createElement('small'); q.className = 'two'; q.textContent = words('library.two', { text: two }); t.append(q); }
     d.append(cv, t); list.append(d);
   };
   const plate = (c2, col) => { c2.fillStyle = col; c2.fillRect(0, 0, 128, 128); };
@@ -254,20 +256,28 @@ function renderLibrary(tab) {
       const seen = lib.seen[def.id], full = seen && lib.read[def.id];
       row(c2 => { plate(c2, seen ? '#14161c' : '#2a2d36'); if (seen) R.portrait(c2, def, 128); },
         full ? def.name : seen ? words('library.unstudied', def) : words('library.unknown'),
-        full ? `${def.rule} ${def.lore}` : seen ? words('library.needsPage') : words('library.unseen'), !seen);
+        full ? `${def.rule} ${def.lore}` : seen ? words('library.needsPage') : words('library.unseen'), !seen, full && def.two);
     }
+  } else if (tab === 'lev') {
+    const been = Math.max(savedAt(), store.get('coopLevel', 0), store.get('finished', false) ? data.levels.length : 0);
+    data.levels.forEach((L, i) => {
+      const got = i <= been || lib.places[L.name], w = L.map[0].length, k = 116 / Math.max(w, L.map.length);
+      row(c2 => { plate(c2, got ? '#14161c' : '#2a2d36'); if (got) { c2.fillStyle = `rgb(${L.biome.tint.map(q => Math.min(255, Math.round(150 * q)))})`; L.map.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '#' && c !== 'v') c2.fillRect(64 + (x - w / 2) * k, 64 + (y - L.map.length / 2) * k, k + .5, k + .5); })); } },
+        got ? L.name : words('library.unknown'), got ? words('library.place', { biome: L.biome.name, n: i + 1 }) : words('library.unfound'), !got, L.two || words('library.samePlace'));
+    });
   } else {
     const seenOnce = new Map(); // logs come in two directions but are one entry
     for (const [ch, e] of [...Object.entries(floors), ...Object.entries(hazards), ...Object.entries(gates), ...Object.entries(props), ...Object.values(itemDefs).map(d => [d.id, d]), ...Object.values(objectDefs).map(d => [d.id, d])]) {
       if (seenOnce.has(ch)) continue; seenOnce.set(ch, 1);
       const got = lib.env[ch];
       row(c2 => { if (got && R.picture) { plate(c2, '#14161c'); R.picture(c2, ch, 128); return; } if (got && e.use) { plate(c2, '#14161c'); R.drawItem(c2, e, 64, 64, 44); return; } plate(c2, got ? e.color : '#2a2d36'); if (got && e.kind) { c2.fillStyle = '#c9c9d2'; for (let i = 0; i < 4; i++) { c2.beginPath(); c2.moveTo(16 + i * 28, 100); c2.lineTo(30 + i * 28, 30); c2.lineTo(44 + i * 28, 100); c2.fill(); } } },
-        got ? e.name[0].toUpperCase() + e.name.slice(1) : words('library.unknown'), got ? e.rule : words('library.unfound'), !got);
+        got ? e.name[0].toUpperCase() + e.name.slice(1) : words('library.unknown'), got ? e.rule : words('library.unfound'), !got, e.two);
     }
   }
 }
 $('tabMon').addEventListener('click', () => renderLibrary('mon'));
 $('tabEnv').addEventListener('click', () => renderLibrary('env'));
+$('tabLev').addEventListener('click', () => renderLibrary('lev'));
 $('btnContinue').addEventListener('click', () => { const s = store.get('save', null); A.init(); A.ui(); if (!s) return setState('title'); setState('play'); view.map.forget(); applyDifficulty(data, s.difficulty); sim.setSource(null); sim.restore(s); });
 // Endless: generated levels, deeper each time. One life. Every level is checked to be solvable before you enter it.
 function startEndless() {
@@ -354,7 +364,7 @@ function showHints(dt) { // levels.json `hints`: a line of advice when you first
 function present(dt) {
   showHints(dt);
   view.shake = Math.max(0, view.shake - dt / T.shakeSecs); view.caps = view.caps.filter(c => (c.age += dt) < T.captionSecs);
-  A.tickAmbience(dt, T.ambience, G.layer === 'under');
+  A.tickAmbience(dt, { ...T.ambience, ...G.L.biome?.ambience }, G.layer === 'under');
   const low = G.battery < T.batteryWarnAt; if (low && !view.lowT) { A.lowBattery(); chatSay(words(G.battery > 0 ? 'think.torchLow' : 'think.torchDead')); } view.lowT = low;
   const wounded = G.hp < T.healthMax;
   view.beatPulse = Math.max(0, view.beatPulse - dt * 2.2); if (view.bannerT > 0) view.bannerT -= dt;
@@ -398,10 +408,10 @@ const keyLabel = a => (isTouch() ? words('hand.' + a) : keyName(BIND[a][0] || '?
 let btnSig = '';
 const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 72, 72); c.save(); c.translate(36, 36); draw(c); c.restore(); b.lastElementChild.textContent = text; };
 function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen
-  const held = itemDefs[G.held], wall = !held && G.p && !!sim.wallAhead(), drag = !held && G.objects.some(o => sim.gapTo(o) < T.grabReach), label = held ? held.verb : words(drag ? 'hand.hold' : wall ? 'hand.break' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
+  const held = itemDefs[G.held], can = !held && G.p && sim.handAt()?.do, label = held ? held.verb : words(can === 'crank' ? 'hand.crank' : can === 'drag' ? 'hand.hold' : can === 'break' ? 'hand.break' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
   view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), dropLabel]].filter(Boolean);
   const sig = [label, G.held, !!G.near, lit].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => glyph(c, n, -30, -30, 60, ...a);
-  face('btnAct', drag ? words('hand.drag') : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit));
+  face('btnAct', can === 'drag' ? words('hand.drag') : can === 'crank' ? words('hand.turn') : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit));
   $('btnDrop').classList.toggle('off', !held); $('btnTorch').classList.toggle('lit', lit);
 }
 let last = performance.now();

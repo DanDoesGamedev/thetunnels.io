@@ -290,3 +290,26 @@ test('a Hound goes for a glowcap as it does for any light', () => {
 test("a monster's own beam is a light: it holds a Weeper in front of it, not behind", () => {
   const { G, run } = scene(room('S...W.H.W.', '..........')); G.torchOn = false; const h = G.creatures.find(c => c.def.id === 'H'), [a, b] = G.creatures.filter(c => c.def.id === 'W'); h.stun = 9; h.beams = [{ x: h.x, y: h.y, r: 6, ang: 0, half: .4 }]; run(.1); assert.ok(b.lit && !a.lit && !h.lit);
 });
+
+// ---- the place itself ----
+test('the empty hand works what is near, but a monster in reach always comes first', () => {
+  const { G, sim, run } = scene(room('S.*....W..', '..........')), w = G.creatures[0]; G.p.x = 2.6; w.stun = 99; assert.equal(sim.handAt().do, 'crank');
+  w.x = 1.5; w.y = 1.5; assert.equal(sim.handAt(), null); G.p.x = 5.5; assert.equal(sim.handAt(), null);
+  const c = scene(room('S.c.......', '..........')); c.G.p.x = 2.7; assert.equal(c.sim.handAt().do, 'drag');
+});
+test('a crank lamp: hold to turn it, it holds a Weeper from afar, is loud, and runs on', () => {
+  const { G, sim, run, T } = scene(room('S.*....W..', '..........')), w = G.creatures[0]; G.torchOn = false; G.p.x = 2.6; w.stun = .5;
+  run(.02, { act: true, hold: true }); run(1.5, { hold: true, ix: -1 }); assert.ok(G.cranking); assert.ok(Math.abs(G.p.x - 2.6) < .02, 'you stand still'); assert.ok(G.lamps[0].t > 3); assert.equal(sim.lights().length, 1); assert.ok(G.events.some(e => e.r >= T.crank.noise * T.noiseRange - .01));
+  const x = w.x; run(2); assert.ok(!G.cranking); assert.ok(Math.abs(w.x - x) < .05, 'held'); run(T.crank.glowSecs); assert.equal(G.lamps[0].t, 0);
+});
+test('loose stones and twigs sound under a monster too; sneaking keeps a twig whole', () => {
+  const { G, run } = scene(room('S....::::H', '.....::::.')), h = G.creatures[0]; G.p.x = 4; let heard = false; for (let i = 0; i < 40; i++) { run(.05, { aim: 0 }); heard ||= G.events.some(e => e.from === h); } assert.ok(heard);
+  const a = scene(room('S,,,,.....', '..........')); a.G.torchOn = false; a.run(2, { ix: 1, sneak: true }); assert.equal(a.G.map[1][2], ','); a.run(1.2, { ix: 1 }); assert.ok(a.G.map[1].slice(2, 6).includes('.'));
+});
+test('no running in a slim passage', () => {
+  const { G, run } = scene(['############', '#S||||||...#', '############', '#..........#', '############']); G.p.x = 3.5; run(.3, { ix: 1, sprint: true }); assert.ok(!G.sprinting); G.p.x = 9.2; run(.1, { ix: 1, sprint: true }); assert.ok(G.sprinting);
+});
+test('every biome prefers some monsters and shuts none out; names are real', () => {
+  const d = loadData(), ids = Object.keys(d.generator.monsters), order = d['level-order']; for (const b of d.biomes.rows) { for (const k of Object.keys(b.prefers)) assert.ok(ids.includes(k) && b.prefers[k] > 0, k); for (const n of b.levels) assert.ok(order.includes(n), n); }
+  assert.equal(d.levels.find(L => L.name === 'The Split Dive').biome.id, 'flooded'); assert.equal(d.levels[0].biome.id, 'tunnels');
+});
