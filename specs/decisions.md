@@ -261,6 +261,8 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The figure lying by the torch is drawn at the torch's size: about nine torches long | Dan: the torch was out of scale with the silhouette | redrawing the torch |
 | 2026-12-26 | Pools drift slowly, and swimmers ripple them. Nothing else does: floating, flying, wall-climbing and see-through monsters leave the water alone, so the Shade is no longer drawn sunk | Dan, after seeing swimmers lie flat in still water | the Shade sunk to the waist |
 | 2026-12-26 | Version 2.3: all of the day's work ships as one build | Dan | |
+| 2026-12-26 | Voices to be George for the broad build and Lily for the slim one, on the free ElevenLabs plan. The pictures were made with free ChatGPT, Copilot and Gemini | Dan: remake them on paid plans before any commercial release | paying now |
+| 2026-12-26 | Intro and ending are voiced: George (broad build), Lily (slim build), one file per line in `assets/audio/voice/`. A partner with the same build as you will use Liam or Alice (not recorded yet) | Dan: two players should be told apart | one voice per build only |
 | 2026-12-26 | The story is grouped by biome, one biome per part | Dan: "Group by biome definitely" | levels of mixed biomes through the story |
 | 2026-12-26 | A fifth biome, the Blackstone caves: wider caves joined by narrow passages, holding the hard levels that were in Tunnels | Dan | the four biomes |
 | 2026-12-26 | Darker ambient light and no wall torches, so the torch matters more. Crystal caverns lighter. More barnacle rot and Nightsmogs | Dan | wall torches and the earlier light levels |
@@ -268,3 +270,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Blackstone floors and walls are black and darker than other stone | Dan asked for blackened, darker stone; applying it to Blackstone only is Claude's reading | the slate tint |
 | 2026-12-26 | The Tunnels biome has more ambient light than the other dark biomes | Dan: slightly brighter away from the torch. Reading "tunnels" as the biome is Claude's | |
 | 2026-12-26 | On phones every row stays on one line, and action buttons are always on screen with a gap from what scrolls above them. Part tabs show the number, with the chosen part's name below. "Your name" and "Hair colour" are now "Name" and "Colour" | Dan | wrapping rows and buttons that sat over the page |
+| 2026-12-26 | Version 2.5: voiced intro and ending, without the second voice pair | Dan | wait for Liam and Alice |
