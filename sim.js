@@ -233,9 +233,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const k = [s.x, s.y, s.ang, s.half, s.reach].join(); if (!glass.seen.has(k)) glass.seen.set(k, bounce(s, { opaque, crystalAt }, T.crystal)); return glass.seen.get(k);
   }
   const thrown = () => (beamOn() ? mirrored({ x: G.p.x, y: G.p.y, ang: G.face, half: coneHalf(), reach: coneReach() }) : []);
-  function die(note, by) { G.run.deaths++; G.state = 'dead'; G.deathNote = note; G.killer = by; G.fallen = me.i; emit('dead', note); return true; }
+  const spared = () => !!G.cheat?.god; // developer tools
+  function die(note, by) { if (spared()) return false; G.run.deaths++; G.state = 'dead'; G.deathNote = note; G.killer = by; G.fallen = me.i; emit('dead', note); return true; }
   function hurt(kind, src) { // kind: 'creature' | 'env'. Returns true if it killed you
-    if (G.graceT > 0) return false;
+    if (G.graceT > 0 || spared()) return false;
     G.hp = Math.max(0, G.hp - (kind === 'env' ? 1 : src.def.damage)); G.run.hits++; G.cranking = false; G.hitFlash = 1; G.graceT = T.hitGraceSecs; G.slowT = T.hitSlowSecs; emit('hurt', { kind });
     if (G.hp <= 0) return die(kind === 'env' ? src.h.death : says(src.def, 'death'), kind === 'env' ? src.h.name : src.def.id);
     emitNoise(G.p.x, G.p.y, T.hazardNoise);
@@ -1137,7 +1138,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       emitAll('chat', says(D, 'arriveThought')); emitAll('say', { t: says(D, 'arrive'), s: D.text.secs });
     }
     for (const P of up) { me = P; G.torchDim = 0; for (const c of G.creatures) if (c.def.traits.includes('dimsTorch')) G.torchDim = Math.max(G.torchDim, Math.min(1, Math.max(0, 1 - (dist(c, P.p) - (c.size || 0)) / c.def.range)) * c.def.dim); }
-    for (const group of places) for (const c of (G.layers[group[0].layer] || G.layers.surf).creatures) { afoot = walks(c); const over = moveCreature(c, dt, group); afoot = false; if (over) return; }
+    if (!G.cheat?.freeze) for (const group of places) for (const c of (G.layers[group[0].layer] || G.layers.surf).creatures) { afoot = walks(c); const over = moveCreature(c, dt, group); afoot = false; if (over) return; }
     for (const [first] of places) if (first.layer === 'surf') { me = first; stepBridges(dt); stepFalls(dt); }
     if (!places.some(([P]) => P.layer === 'surf')) { me = up[0]; me.layer = 'surf'; stepBridges(dt, true); me.layer = 'under'; } // planks go on falling over your head
     for (const q of G.remains) { if (q.eaters > 0) q.left -= dt; q.eaters = 0; }
@@ -1167,7 +1168,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const q of [...G.flares, ...G.trail, ...G.caps, ...G.lamps]) q.t -= dt; for (const q of G.rings) q.t += dt; if (G.flood) G.flood.t += dt;
   }
 
-  return { G, get viewer() { return viewer; }, load, step, guess, setPlayers, as, strikeWall, dropPlanks, tideHeight, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, allThrown, dip, coneHalf, coneReach, weak, flowField, fieldAt, hasLOS, clearWalk, defById, tile, inCloud, rotAt: (x, y) => rotAt(G.rot, x, y), webAt };
+  const spawn = (id, x, y) => { G.creatures.push(mkCreature(defById[id], x, y)); }; // developer tools
+  return { G, spawn, get viewer() { return viewer; }, load, step, guess, setPlayers, as, strikeWall, dropPlanks, tideHeight, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, allThrown, dip, coneHalf, coneReach, weak, flowField, fieldAt, hasLOS, clearWalk, defById, tile, inCloud, rotAt: (x, y) => rotAt(G.rot, x, y), webAt };
 }
 
 // Where a saved game goes on. Levels are found by name: new ones may have been put in before it since.

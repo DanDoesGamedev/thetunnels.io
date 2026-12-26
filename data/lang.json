@@ -3,6 +3,7 @@
  "languages": [{ "id": "en", "name": "English" }],
  "words": {
   "text": ["**"],
+  "looks": ["groups.*.*.name"],
   "creatures": ["*.name", "*.rule", "*.two", "*.lore", "*.hint", "*.text.**"],
   "creatureDefaults": ["text.**"],
   "traits": ["*.text"],

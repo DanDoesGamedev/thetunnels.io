@@ -68,8 +68,22 @@
   "win": { "head": "You made it out", "sub": "Daylight. You had forgotten the colour of it.", "button": "Play again" },
   "deep": { "head": "You reached depth {n}", "sub": "", "button": "New run" }
  },
+ "title": {
+  "story": "Story", "storyAt": "{n}. {name}", "storyNew": "Find the way out", "endless": "Endless", "endlessLocked": "Beat the game to unlock", "endlessNew": "How deep can you go?", "endlessBest": "Best: depth {n}",
+  "solo": "Singleplayer", "coop": "Co-op", "coopOff": "Online play is not switched on yet", "pages": "Title menu"
+ },
+ "look": {
+  "head": "Who goes in?", "name": "Your name", "nameless": "Survivor", "body": "Body", "skin": "Skin", "hair": "Hair", "hairColor": "Hair colour", "beard": "Beard", "hat": "Hat", "turn": "Turn around", "random": "Surprise me", "picture": "Your character"
+ },
+ "levels": {
+  "head": "Where do you start?", "start": "Start", "startAt": "Start: {n}. {name}", "continue": "Continue: {n}. {name}", "locked": "???", "lockedSpoken": "Level {n}, not reached yet", "best": "Best {time}", "here": "You are here", "endless": "Every tunnel is new. You have one life."
+ },
+ "dev": {
+  "about": "For testing. Anything used here marks the run, so it sets no best depth.", "unlock": "Unlock every level and Endless", "god": "Nothing can hurt you", "torch": "The torch never runs down", "freeze": "Monsters stand still", "map": "Full map, with monsters", "fps": "Show frames per second", "speed": "Game speed",
+  "monster": "Monster", "item": "Item", "put": "Put it here", "give": "Take it", "win": "Finish this level", "tunable": "Tunable", "value": "Value", "copy": "Copy the changes", "copied": "Copied", "wipe": "Delete all progress", "wipeSure": "Tap again to delete it", "needsGame": "Start a level first, then open this from its menu.", "stats": "{fps} fps, {ms} ms"
+ },
  "menu": {
-  "newGame": "New game", "continue": "Continue: {n}. {name}", "onDifficulty": " ({name})",
+  "quit": "Quit game",   "newGame": "New game", "continue": "Continue: {n}. {name}", "onDifficulty": " ({name})",
   "endless": "Endless", "endlessBest": "Endless (best: depth {n})", "endlessLocked": "Endless: finish the story first",
   "coop": "Play together", "toTitle": "Return to title", "back": "Back", "help": "How to play", "library": "Library", "settings": "Settings",
   "pauseSettings": "Sound, screen and controls", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
@@ -78,7 +92,7 @@
   "about": "Two players, two torches, the same tunnels. If one is taken, you both start the level again. You leave together.",
   "make": "Make a room", "or": "or join one", "code": "Room code", "join": "Join",
   "tell": "Your partner needs this code:", "invite": "Send the link", "level": "Start at", "start": "Start",
-  "connecting": "Connecting…", "waiting": "Waiting for your partner to join.", "ready": "Your partner is here.", "joined": "You are in. Your partner starts the game.",
+  "connecting": "Connecting…", "waiting": "Waiting for your partner to join.", "ready": "{name} is here.", "joined": "You are in. Your partner starts the game.",
   "away": "Your partner has stopped or lost connection. Waiting for them…", "partnerDied": "Your partner was taken. You go together or not at all.",
   "none": "No room with that code. Check it with your partner.", "full": "That room already has two players.", "taken": "That code is in use. Make another room.", "lost": "The connection was lost.",
   "version": "One of you has an older copy of the game. Refresh the page on both devices.", "short": "A code has five letters."
@@ -95,6 +109,8 @@
  },
  "settings": {
   "master": "Master", "mute": "Mute all", "sounds": "Sounds", "ambience": "Ambience", "volume": "{name} volume",
+  "sections": "Settings sections", "sound": "Sound", "access": "Accessibility", "dev": "Developer", "language": "Language", "resetSection": "Reset these",
+  "plainFont": "Plain, easy to read letters", "contrast": "Bolder meters and text", "speed": "Game speed (singleplayer)", "toggleSprint": "Press once to sprint, again to stop", "toggleSneak": "Press once to sneak, again to stop", "vibrate": "Vibrate when hit", "detail": "Picture detail", "lefty": "Swap sides: move with the right thumb", "buttons": "Size of touch buttons", "devMode": "Developer tools", "mouse": "{n} mouse button", "mouseLeft": "Left", "mouseMiddle": "Middle", "mouseRight": "Right", "mouseOther": "Side", "keysAbout": "Choose an action, then press a key or a mouse button. Escape cancels.",
   "screen": "Screen", "brightness": "Brightness", "size": "Text and meter size", "shake": "Shake when hit", "calm": "Reduce flashing", "captions": "Caption the sounds of monsters", "noSpiders": "Arachnophobia: a beetle that spits glue replaces the spider",
   "game": "Game", "hints": "Show hints", "controls": "Controls", "touchAim": "Right thumb aims the torch", "resetKeys": "Reset controls", "pressKey": "Press a key…", "noKey": "Not set"
  },

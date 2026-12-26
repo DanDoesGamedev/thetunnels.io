@@ -38,32 +38,49 @@ def weeper():
             'armU+': (1.5 * e, .35 * (1 - e), 0), 'armL+': (.55 * e + .5 * b, 0, 0), 'hand+': (.7 * b, 0, 0), 'armU-': (1.35 * e, -.35 * (1 - e), 0), 'armL-': (.6 * e + .4 * b, 0, 0), 'hand-': (.7 * b, 0, 0)}
     return r, dict(px=192, units=2.4, anims={'freeze': (6, 5, freeze, 8), 'walk': (10, 9, walk, 8, 1.6), 'lunge': (6, 14, lunge, 8)}), {'eyes': [.61, .046, 1.33]}
 
-def survivor(kind=None):  # kind: chunk (after a monster has bitten), swim, or blank (the Likeness: no hair, no face, a dead torch)
-    coat = mat('coat', (.10, .105, .08), (.27, .25, .17), 13, .5); trousers = mat('trousers', (.05, .055, .065), (.13, .14, .16), 16, .5); boots = mat('boots', (.035, .025, .02), (.11, .075, .05), 14, .5); face = mat('face', *(((.44, .4, .36), (.66, .6, .55)) if kind == 'blank' else ((.5, .33, .25), (.68, .47, .37))), 9, .15)
-    pack = mat('pack', (.13, .07, .035), (.3, .17, .09), 15, .6); strap = mat('strap', (.03, .022, .016), (.08, .055, .035), 20, .4); metal = mat('metal', (.05, .05, .055), (.14, .14, .15), 20, .2); lamp = mat('lamp', (.02, .02, .02), (.05, .05, .05), 1) if kind == 'blank' else mat('lamp', (1, .9, .7), (1, .95, .8), 1, 0, 0, (1, .85, .55)); hair = mat('hair', (.03, .02, .015), (.09, .06, .04), 40, .8)
+def survivor(kind=None, build='m', parts=False):
+    """kind: chunk (after a monster has bitten) or swim. build: 'm' or 'f', two builds on one skeleton, so hair and hats fit both.
+    The head is smooth and bare: eyes, hair, beard and hats are separate sheets (render-heads.py) laid over it, so the player
+    can choose them and the Likeness can go without a face. parts: return those as well."""
+    f = build == 'f'
+    coat = mat('coat', (.10, .105, .08), (.27, .25, .17), 13, .5); trousers = mat('trousers', (.05, .055, .065), (.13, .14, .16), 16, .5); boots = mat('boots', (.035, .025, .02), (.11, .075, .05), 14, .5); face = mat('face', (.52, .36, .28), (.66, .46, .36), 9, .12, tone=True)
+    pack = mat('pack', (.13, .07, .035), (.3, .17, .09), 15, .6); strap = mat('strap', (.03, .022, .016), (.08, .055, .035), 20, .4); metal = mat('metal', (.05, .05, .055), (.14, .14, .15), 20, .2); lamp = mat('lamp', (1, .9, .7), (1, .95, .8), 1, 0, 0, (1, .85, .55))
     r = Rig(sided({'root': (None, (0, 0, .78), (0, 0, .84)), 'spine': ('root', (0, 0, .85), (.01, 0, 1.08)), 'chest': ('spine', (.01, 0, 1.08), (.02, 0, 1.28)), 'head': ('chest', (.02, 0, 1.34), (.04, 0, 1.55)),
         'legU+': ('root', (0, .085, .76), (.02, .095, .43)), 'legL+': ('legU+', (.02, .095, .43), (-.02, .1, .1)), 'foot+': ('legL+', (-.02, .1, .09), (.13, .11, .04)),
         'armU+': ('chest', (.01, .19, 1.25), (-.01, .25, .98)), 'armL+': ('armU+', (-.01, .25, .98), (.1, .24, .76)),
         'armU-': ('chest', (.01, -.19, 1.25), (.02, -.25, 1.0)), 'armL-': ('armU-', (.02, -.25, 1.0), (.3, -.17, .98))}))
-    r.j['armU-'] = ('chest', (.01, -.19, 1.25), (.02, -.25, 1.0)); r.j['armL-'] = ('armU-', (.02, -.25, 1.0), (.3, -.17, .98)); r.j['armU+'] = ('chest', (.01, .19, 1.25), (-.01, .25, .98)); r.j['armL+'] = ('armU+', (-.01, .25, .98), (.1, .24, .76))
-    C = [(chain([((0, 0, .8), (.17, .21)), ((0, 0, .95), (.15, .19)), ((.01, 0, 1.12), (.17, .22)), ((.01, 0, 1.25), (.13, .19)), ((.02, 0, 1.33), .09)]), ['root', 'spine', 'chest'])]
+    S, Wa, Hi, A = (.86, .72, 1.04, .8) if f else (1, 1, 1, 1)  # shoulders, waist, hips and thickness of the arms
+    C = [(chain([((0, 0, .8), (.17 * Hi, .21 * Hi)), ((0, 0, .95), (.15 * Wa, .19 * Wa)), ((.01, 0, 1.12), (.17 * (S + .06 * f), .22 * S)), ((.01, 0, 1.25), (.13, .19 * S)), ((.02, 0, 1.33), .09)]), ['root', 'spine', 'chest'])]
     for i in range(16):  # skirt of the coat, in folds
-        a = i / 16 * 2 * pi; x, y = .15 * cos(a), .19 * sin(a); f = 1.12 + .1 * (i % 2); C.append((chain([((x * .9, y * .9, .9), .06), ((x * f, y * f, .7), .058), ((x * f * 1.12, y * f * 1.08, .53), .045)]), ['root', 'legU+' if y > 0 else 'legU-']))
-    C += [(chain([((.0, .15, 1.26), .095), ((.0, .22, 1.18), .082), ((-.01, .26, .98), .07), ((.05, .255, .86), .062), ((.09, .245, .79), .06)]), ['armU+', 'armL+']), (chain([((.0, -.15, 1.26), .095), ((.01, -.22, 1.18), .082), ((.03, -.255, 1.0), .072), ((.16, -.215, .985), .064), ((.25, -.185, .98), .06)]), ['armU-', 'armL-'])]
-    C += [(chain([((.11 * cos(a), .125 * sin(a), 1.31 + .02 * cos(a)), .05) for a in [i / 10 * 2 * pi for i in range(11)]]), ['chest'])]  # hood, down, round the neck
-    C += [(ball((-.12, 0, 1.3), .1, (.8, 1.25, .75)), ['chest'])]
+        a = i / 16 * 2 * pi; x, y = .15 * cos(a), .19 * sin(a); k = 1.12 + .1 * (i % 2); w = .82 if f else .9; C.append((chain([((x * w, y * w, .9), .06), ((x * k * Hi, y * k * Hi, .7), .058), ((x * k * 1.12 * Hi, y * k * 1.08 * Hi, .53), .045)]), ['root', 'legU+' if y > 0 else 'legU-']))
+    C += [(chain([((.0, .15 * S, 1.26), .095 * A), ((.0, .22 * (S + .06 * f), 1.18), .082 * A), ((-.01, .25 if f else .26, .98), .07 * A), ((.05, .25, .86), .062 * A), ((.09, .243, .79), .06 * A)]), ['armU+', 'armL+']), (chain([((.0, -.15 * S, 1.26), .095 * A), ((.01, -.22 * (S + .06 * f), 1.18), .082 * A), ((.03, -.25, 1.0), .072 * A), ((.16, -.21, .985), .064 * A), ((.25, -.185, .98), .06 * A)]), ['armU-', 'armL-'])]
+    C += [(chain([((.11 * cos(a), .125 * sin(a) * S, 1.31 + .02 * cos(a)), .05) for a in [i / 10 * 2 * pi for i in range(11)]]), ['chest'])]  # hood, down, round the neck
+    C += [(ball((-.12, 0, 1.3), .1, (.8, 1.25 * S, .75)), ['chest'])]
     r.add(C, coat, .013, .008, .06, 3)
     r.add([(chain([((0, q * .085, .78), .1), ((.02, q * .095, .5), .075)] + [((.02, q * .095, .4), .07), ((0, q * .1, .22), .062)]), ['legU' + k, 'legL' + k]) for q, k in ((1, '+'), (-1, '-'))], trousers, .013, .006)
     r.add([(chain([((0, q * .1, .26), .068), ((-.02, q * .1, .12), .062), ((.0, q * .1, .06), .062), ((.1, q * .11, .045), .055), ((.15, q * .112, .035), .035)]), ['legL' + k, 'foot' + k]) for q, k in ((1, '+'), (-1, '-'))], boots, .011, .004)
-    r.add([(ball((.045, 0, 1.47), .098, (1, .86, 1.2)), ['head']), (ball((.075, 0, 1.395), .055, (1, .95, .9)), ['head']), *([(ball((.03, 0, 1.5), .112, (.98, .88, 1.12)), ['head'])] if kind == 'blank' else [(ball((.142, 0, 1.455), .02, (1, .8, 1.4)), ['head'])]), (chain([((.02, 0, 1.3), .055), ((.03, 0, 1.42), .055)]), ['head']), *([] if kind == 'arm' else [(ball((.12, .235, .74), .045, (1.2, .8, 1)), ['armL+'])]), (ball((.31, -.165, .98), .048, (1.2, .9, 1)), ['armL-'])], face, .009, .002)
-    if kind != 'blank': r.add([(ball((.015, 0, 1.525), .112, (1.05, .95, .78)), ['head']), (ball((-.035, 0, 1.46), .098, (.85, .95, 1.1)), ['head'])] + [(ball((.03 * i, .05 * sin(i * 2.4), 1.6), .035), ['head']) for i in range(-3, 4)], hair, .009, .008, .03, 2)
-    r.add([(ball((-.235, 0, 1.08), .16, (.68, 1.05, 1.25)), ['chest']), (ball((-.3, 0, .99), .1, (.7, 1.2, .8)), ['chest']), (chain([((-.23, -.17, 1.3), .05), ((-.23, .17, 1.3), .05)]), ['chest'])], pack, .013, .006, .05)
-    r.add([(chain([((-.14, q * .11, 1.31), .022), ((.03, q * .13, 1.36), .022), ((.16, q * .125, 1.22), .022), ((.15, q * .15, 1.05), .022), ((-.05, q * .2, .95), .022)]), ['chest']) for q in (1, -1)] + [(chain([((.18 * cos(a), .215 * sin(a), .84), .024) for a in [i / 12 * 2 * pi for i in range(13)]]), ['root'])], strap, .009, .002)
+    jaw = .88 if f else 1
+    r.add([(ball((.045, 0, 1.47), .098, (1, .86, 1.2)), ['head']), (ball((.075, 0, 1.395), .055 * jaw, (1, .95, .9)), ['head']), (ball((.015, 0, 1.5), .1, (.98, .9, 1.06)), ['head']), (chain([((.02, 0, 1.3), .055 * jaw), ((.03, 0, 1.42), .055 * jaw)]), ['head']), (ball((.12, .235, .74), .045, (1.2, .8, 1)), ['armL+']), (ball((.31, -.165, .98), .048, (1.2, .9, 1)), ['armL-'])], face, .009, .002)
+    r.add([(ball((-.235, 0, 1.08), .16, (.68, 1.05 * (S + .05 * f), 1.25)), ['chest']), (ball((-.3, 0, .99), .1, (.7, 1.2 * (S + .05 * f), .8)), ['chest']), (chain([((-.23, -.17 * S, 1.3), .05), ((-.23, .17 * S, 1.3), .05)]), ['chest'])], pack, .013, .006, .05)
+    r.add([(chain([((-.14, q * .11, 1.31), .022), ((.03, q * .13 * S, 1.36), .022), ((.16, q * .125 * S, 1.22), .022), ((.15, q * .15 * S, 1.05), .022), ((-.05, q * .2 * (Wa + .1 * f), .95), .022)]), ['chest']) for q in (1, -1)] + [(chain([((.18 * cos(a) * (.9 if f else 1), .215 * sin(a) * (.9 if f else 1), .84 if not f else .88), .024) for a in [i / 12 * 2 * pi for i in range(13)]]), ['root'])], strap, .009, .002)
     r.add([(tube((.27, -.165, .985), (.44, -.165, .985), .027), ['armL-']), (tube((.43, -.165, .985), (.48, -.165, .985), .04), ['armL-'])], metal, 0)
     r.add([(tube((.479, -.165, .985), (.486, -.165, .985), .034), ['armL-'])], lamp, 0)
     if kind == 'chunk':  # what the monster left
-        gore = mat('gore', (.09, .004, .005), (.36, .03, .028), 16, .7); bone = mat('bone', (.55, .46, .36), (.8, .72, .6), 14, .2)
-        r.add([(ball((-.03, .17, 1.24), .1, (1.1, .8, 1.1)), ['chest']), (ball((-.06, .19, 1.1), .075, (1, .7, 1.5)), ['chest', 'spine'])] + [(chain([((-.05 + .03 * i, .21, 1.12), .022), ((-.05 + .035 * i, .215, .93 - .05 * (i % 2)), .006)]), ['spine']) for i in range(4)], gore, .009, .012, .03, 2); r.add([(chain([((-.12, .2, 1.24 - .06 * i), .011), ((-.03, .262, 1.23 - .06 * i), .012), ((.05, .235, 1.21 - .06 * i), .01)]), ['chest']) for i in range(3)], bone, 0)
+        gore = mat('gore', (.09, .004, .005), (.36, .03, .028), 16, .7); bone = mat('bone', (.55, .46, .36), (.8, .72, .6), 14, .2); o = -.025 * f
+        r.add([(ball((-.03, .17 + o, 1.24), .1, (1.1, .8, 1.1)), ['chest']), (ball((-.06, .19 + o, 1.1), .075, (1, .7, 1.5)), ['chest', 'spine'])] + [(chain([((-.05 + .03 * i, .21 + o, 1.12), .022), ((-.05 + .035 * i, .215 + o, .93 - .05 * (i % 2)), .006)]), ['spine']) for i in range(4)], gore, .009, .012, .03, 2); r.add([(chain([((-.12, .2 + o, 1.24 - .06 * i), .011), ((-.03, .262 + o, 1.23 - .06 * i), .012), ((.05, .235 + o, 1.21 - .06 * i), .01)]), ['chest']) for i in range(3)], bone, 0)
+    own = len(r.parts); r.heads = {}
+    if parts:  # one sheet each. Hair, beard and hats are pale, so any colour can be laid on them
+        pale = mat('pale', (.34, .34, .34), (.74, .74, .74), 40, .8, tone=True); wool = mat('wool', (.36, .36, .36), (.72, .72, .72), 46, .9, tone=True); cloth = mat('cloth', (.45, .45, .45), (.66, .66, .66), 18, .35, tone=True); dark = mat('dark', (.02, .014, .012), (.035, .022, .02), 9, .1)
+        scalp = lambda: [(ball((.012, 0, 1.522), .108, (1.06, .96, .82)), ['head']), (ball((-.035, 0, 1.46), .1, (.86, .96, 1.1)), ['head'])]
+        def part(name, shapes, m, *a): r.add(shapes, m, *a); r.heads.setdefault(name, []).append(r.parts[-1][0])
+        part('face', [(ball((.139, q * .034, 1.482), .0108, (.7, 1, 1.15)), ['head']) for q in (1, -1)] + [(chain([((.139, q * .016, 1.512), .006), ((.13, q * .054, 1.514), .005)]), ['head']) for q in (1, -1)], dark, 0)
+        part('short', scalp() + [(ball((.03 * i, .05 * sin(i * 2.4), 1.582), .032), ['head']) for i in range(-3, 4)], pale, .009, .008, .03, 2)
+        part('long', scalp() + [(chain([((.075 - .02 * abs(i), q * (.05 + .012 * i), 1.585), .035), ((.05 - .035 * i, q * .1, 1.47), .033), ((.035 - .045 * i, q * (.115 - .006 * i), 1.33), .032), ((.06 - .05 * i, q * (.118 - .012 * i), 1.2 + .02 * (i % 2)), .016)]), ['head']) for q in (1, -1) for i in range(5)], pale, .009, .007, .03, 2)
+        part('tied', scalp() + [(ball((-.135, 0, 1.535), .05, (1, 1, 1)), ['head']), (chain([((-.13, 0, 1.53), .032), ((-.185, .008, 1.45), .036), ((-.2, -.006, 1.34), .028), ((-.19, .004, 1.25), .01)]), ['head'])], pale, .009, .006, .03, 2)
+        part('beard', [(ball((.088, 0, 1.385), .062, (1, 1.02, 1.02)), ['head']), (ball((.095, 0, 1.345), .046, (.95, 1.05, 1.15)), ['head'])] + [(chain([((.02, q * .083, 1.475), .02), ((.055, q * .078, 1.415), .028), ((.1, q * .045, 1.38), .034)]), ['head']) for q in (1, -1)] + [(chain([((.132, q * .006, 1.436), .012), ((.118, q * .04, 1.418), .014)]), ['head']) for q in (1, -1)], pale, .008, .006, .025, 2)
+        part('beanie', [(ball((.008, 0, 1.55), .125, (1.04, .96, .86)), ['head']), (chain([((.012 + .118 * cos(a), .108 * sin(a), 1.528 + .012 * cos(a)), .027) for a in [i / 14 * 2 * pi for i in range(15)]]), ['head']), (ball((-.02, 0, 1.668), .032), ['head'])], wool, .008, .004, .02, 2)
+        part('cap', [(ball((.005, 0, 1.548), .122, (1.04, .97, .74)), ['head']), (chain([((.1, 0, 1.545), (.075, .02)), ((.165, 0, 1.54), (.07, .012)), ((.2, 0, 1.53), (.045, .008))]), ['head']), (ball((.0, 0, 1.64), .014), ['head'])], cloth, .007, .002, .05, 3)
+    r.own = own
     def gait(t, k, lean):
         p = t * 2 * pi; g = sin(p); c = cos(p)
         limp = {'spine': (-lean * .5 - .14, -.1, 0), 'armU+': (.3, -.1, 0), 'armL+': (1.1, 0, 0)} if kind == 'chunk' else {}
@@ -78,7 +95,6 @@ def survivor(kind=None):  # kind: chunk (after a monster has bitten), swim, or b
         e = t * t * (3 - 2 * t); k = min(1, t * 2.2)
         return {'root': (-1.35 * e, .25 * e, .3 * e), 'spine': (-.3 * k * (1 - e), 0, 0), 'chest': (-.2 * k * (1 - e), .1, 0), 'head': (-.4 * k + .7 * e, .3 * e, 0), 'legU+': (.9 * k * (1 - e) + .15 * e, 0, 0), 'legL+': (-1.5 * k * (1 - e) - .5 * e, 0, 0), 'legU-': (.6 * k * (1 - e) - .1 * e, 0, 0), 'legL-': (-1.4 * k * (1 - e) - .1 * e, 0, 0), 'armU+': (1.6 * e, .6 * e, 0), 'armL+': (.5 * k, 0, 0), 'armU-': (1.2 * e, -.5 * e, 0), 'armL-': (-.5 * k, 0, 0)}
     if kind == 'swim': return r, dict(px=160, units=2.1, anims={'swim': (8, 8, swim, 16, 1.6)}), {'lamp': [.78, -.17, .72]}
-    if kind == 'blank': return r, dict(px=160, units=2.1, anims={'freeze': (4, 1.6, lambda t: idle(t * 1.5), 8), 'walk': (8, 13, lambda t: gait(t, .5, .1), 8, 1.9), 'lunge': (5, 17, shove, 8)}), {}
     n = 2 if kind else 4
     return r, dict(px=160, units=2.1, anims={'idle': (n, 1.6, idle, 16), 'walk': (8 if kind else 10, 13, lambda t: gait(t, .5, .1), 16, 1.9), 'run': (8, 15, lambda t: gait(t, .85, .4), 16, 2.7), 'shove': (5, 17, shove, 8), 'fall': (6, 9, fall, 8)}), {'lamp': [.48, -.165, .985]}
 
@@ -334,7 +350,6 @@ def beetle():  # stands in for the spider when Arachnophobia is on: a round, shi
     def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.14 * e, 0, 0), 'head': (.35 * b, 0, 0), 'feel+': (.5 * e, 0, 0), 'feel-': (.5 * e, 0, 0)}
     return r, dict(px=276, units=3.2, anims={'freeze': (4, 3, still, 8), 'walk': (8, 12, walk, 8, 1.3), 'lunge': (5, 13, lunge, 8)}), {}
 
-def likeness(): return survivor('blank')
 
 def warden():  # a grave ape: all shoulder and forearm, plated in the bones of what it has killed, under a horned skull
     hide = mat('whide', (.03, .026, .026), (.16, .13, .115), 11, .8); bone = mat('wbone', (.34, .29, .2), (.74, .67, .52), 13, .6); dark = mat('wdark', (.004, .003, .003), (.02, .012, .01), 9, .1); gore = mat('wgore', (.08, .006, .006), (.26, .03, .025), 14, .5)
@@ -421,7 +436,8 @@ def vigil():  # one great eyeball that rolls. Across the middle of the eye it is
     def cower(t): i = round(t * 3); return {'root': (-.75 + (.05, -.06, .03, -.04)[i], (.07, -.05, -.08, .06)[i], (.1, -.08, .06, -.11)[i]), 'up': (.1 * (i % 2), 0, 0)}  # its eye pressed to the floor, shaking
     return r, dict(px=160, units=1.75, anims={'freeze': (4, 1.4, idle, 8), 'walk': (12, 10, roll, 8, 2.6), 'lunge': (5, 15, bite, 8), 'cower': (4, 15, cower, 8)}), {}
 
-CAST = {'survivor': survivor, 'survivor-chunk': lambda: survivor('chunk'), 'survivor-swim': lambda: survivor('swim'), 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw, 'spider': spider, 'beetle': beetle, 'warden': warden, 'hoarder': hoarder, 'likeness': likeness}
+PEOPLE = {'survivor' + ('-' + k if k else '') + ('-f' if b == 'f' else ''): (k, b) for b in 'mf' for k in (None, 'chunk', 'swim')}  # survivor, survivor-chunk-f and so on
+CAST = {**{n: (lambda k=k, b=b: survivor(k, b)) for n, (k, b) in PEOPLE.items()}, 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw, 'spider': spider, 'beetle': beetle, 'warden': warden, 'hoarder': hoarder}
 
 # ---- the Phanthom, the Angler, the Snatcher and the Ghoulcub ----
 def phanthom():  # a gaunt cat that is coming apart: high shoulders, tall tufted ears, and a coat that frays into trailing rags of shadow
