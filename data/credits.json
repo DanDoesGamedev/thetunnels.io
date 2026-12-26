@@ -5,7 +5,7 @@
  { "head": "Art", "lines": [
    {"text": "Monsters and survivors: modelled in code and rendered with Blender"},
    {"text": "blender.org", "url": "https://www.blender.org"},
-   {"text": "Intro and ending: stand-in pictures, drawn in code"} ] },
+   {"text": "Intro and ending: pictures by Daniel Newby; stand-in figures drawn in code"} ] },
  { "head": "Sound", "lines": [
    {"text": "Some sound effects made with ElevenLabs"},
    {"text": "elevenlabs.io", "url": "https://elevenlabs.io"},
