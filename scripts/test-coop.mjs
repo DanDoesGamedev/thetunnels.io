@@ -81,8 +81,8 @@ test('every level fits down the line, and nonsense from it does no harm', () => 
   loadData().levels.forEach((L, level) => { const q = line({ level }); for (let i = 0; i < 240; i++) q.frame({ ix: Math.sin(i / 20), iy: Math.cos(i / 31), sprint: true }, { ix: Math.cos(i / 25), iy: 1 }); assert.ok(q.size().most < 20000 && q.size().mean < 4000, `${L.name}: ${JSON.stringify(q.size())}`); });
   const q = line(); q.host.receive({ n: 1, ix: 'x', iy: null, aim: {}, d: Infinity }); q.host.receive({ n: 2, ix: 1e9, iy: 0 }); const x = q.H.players[1].p.x; for (let i = 0; i < 6; i++) q.frame({}, {}); assert.ok(Math.abs(q.H.players[1].p.x - x) < 1); assert.ok(isWorld('gate') && !isWorld('step'));
 });
-test('two people can finish every level together', () => { // a bot leads, a second one walks in its footsteps. Neither can be hurt: this proves the map, not the balance. Three tries, since a monster that cannot kill them can pin one at a winch for good
-  const data = loadData(); data.levels.forEach((L, level) => { let r; for (let seed = 1; seed <= 3 && !r?.won; seed++) r = play(data, { level, seed, ghost: true, mate: true }); assert.ok(r.won, `${L.name}: ${r.cause} at ${JSON.stringify(r.at)}`); });
+test('two people can finish every level together', () => { // a bot leads, a second one walks in its footsteps. Neither can be hurt: this proves the map, not the balance
+  const data = loadData(); data.levels.forEach((L, level) => { const r = play(data, { level, ghost: true, mate: true }); assert.ok(r.won, `${L.name}: ${r.cause} at ${JSON.stringify(r.at)}`); });
 });
 test('one map, two versions: `with` changes tiles for one or for two, and two find no batteries', () => {
   const L = { with: { 1: [[4, 1, 'f']], 2: [[4, 1, 's'], [6, 1, '.'], [8, 2, 'u']] } }, two = pair(room('S....W.B..', empty), L), one = pair(room('S....W.B..', empty), L); one.sim.setPlayers(1); one.sim.load(0);
