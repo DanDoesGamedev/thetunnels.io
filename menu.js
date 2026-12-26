@@ -65,8 +65,8 @@ export function createTitle({ data, words, art, folder, on }) {
     const P = on.progress(seat === 'pgCoop'), few = mode === 'endless' || P.far < 1; $('title').classList.toggle('few', few); $('pgSolo').classList.toggle('few', few); $('levels').hidden = $('parts').hidden = few; $('soloHead').textContent = words(few ? 'menu.difficulty' : 'levels.head'); chosen = few ? 0 : Math.min(chosen, P.far);
     if (few) return mark(); const parts = [...new Set(data.levels.map(L => L.biome))]; part ??= data.levels[chosen].biome; // a part is a kind of place, in the order the story reaches them
     $('parts').replaceChildren(...parts.map((q, i) => {
-      const mine = data.levels.map((L, n) => (L.biome === q ? n : -1)).filter(n => n >= 0), open = mine[0] <= P.far, b = make('button', { type: 'button', disabled: !open }, make('small', { textContent: words('levels.part', { n: i + 1 }) }), open ? q.name : words('levels.locked'));
-      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', q === part); if (!open) b.setAttribute('aria-label', words('levels.partLocked', { n: i + 1 }));
+      const mine = data.levels.map((L, n) => (L.biome === q ? n : -1)).filter(n => n >= 0), open = mine[0] <= P.far, b = make('button', { type: 'button', disabled: !open }, make('small', { textContent: words('levels.part', { n: i + 1 }) }), make('span', { textContent: open ? q.name : words('levels.locked') }));
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', q === part); b.setAttribute('aria-label', open ? `${words('levels.part', { n: i + 1 })}: ${q.name}` : words('levels.partLocked', { n: i + 1 })); if (q === part) $('parts').dataset.name = q.name;
       b.addEventListener('click', () => { if (q === part) return; on.sound(); part = q; chosen = mine.includes(P.at) ? P.at : mine.filter(n => n <= P.far).at(-1); levels(); $('parts').children[i].focus({ preventScroll: true }); }); return b;
     }));
     $('levels').replaceChildren(...data.levels.flatMap((L, i) => {
