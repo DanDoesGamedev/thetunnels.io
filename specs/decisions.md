@@ -265,3 +265,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | A fifth biome, the Blackstone caves: wider caves joined by narrow passages, holding the hard levels that were in Tunnels | Dan | the four biomes |
 | 2026-12-26 | Darker ambient light and no wall torches, so the torch matters more. Crystal caverns lighter. More barnacle rot and Nightsmogs | Dan | wall torches and the earlier light levels |
 | 2026-12-26 | Version 2.4 | Claude (coordinator's pick), then Dan: "Yes" | |
+| 2026-12-26 | Blackstone floors and walls are black and darker than other stone | Dan asked for blackened, darker stone; applying it to Blackstone only is Claude's reading | the slate tint |
