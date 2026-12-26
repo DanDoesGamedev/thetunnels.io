@@ -40,8 +40,8 @@
           ] },
         { "id": "i3", "image": "intro-3", "size": [1024,1536], "box": [60,1138,687,1030], "cut": [0,0,100,0,96,100,0,100], "from": [0.35,0.36,1.7], "to": [0.45,0.55,1.1], "rain": 0.3, "sound": "scrape",
           "figures": [
-            {"who": "partner", "pose": "comfort", "at": [0.2,0.455], "h": 0.24},
-            {"who": "you", "pose": "slip", "at": [0.41,0.45], "h": 0.26, "move": [0.012,0.018,5]}
+            {"who": "partner", "pose": "comfort", "at": [0.17,0.455], "h": 0.24},
+            {"who": "you", "pose": "slip", "at": [0.455,0.448], "h": 0.26, "move": [0.012,0.018,5]}
           ],
           "lines": [
             {"id": "i3a", "who": "you", "secs": 2, "voice": null},

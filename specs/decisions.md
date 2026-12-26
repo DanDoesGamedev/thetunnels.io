@@ -248,3 +248,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Developer tools are a switch in Settings, and mark the run so that it sets no record | As in The Snowmen, Dan's current standard | an address flag only |
 | 2026-12-26 | No tagline on the title screen, and no slogans under Story and Endless. The small line there only says where you are or your best depth | Dan: no AI-style subtitles | |
 | 2026-12-26 | The level grid has a tab for each part. A part is a biome | Dan: shorter scroll, each part a different biome | one long grid |
+| 2026-12-26 | The intro and outro figures are Dan's silhouettes, cut from two sheets. The thin white finger lines on the crying figure are filled in | The other figures are flat black with no lines inside | keeping the lines |
