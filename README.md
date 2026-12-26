@@ -155,6 +155,23 @@ Two players, online, on the normal levels. One makes a room, the other joins wit
 
 **Try it at home:** run `npx wrangler dev --var ORIGINS:http://localhost:8080` in `relay/` and `python3 -m http.server 8080` in the repo, then open `http://localhost:8080/?relay=ws://localhost:8787` twice.
 
+## Data format and translations
+
+Everything a designer or a translator changes is a row in `data/*.json`. Words stay in English on the row they describe.
+
+| File | What it does |
+|---|---|
+| `content.js` | `FILES` lists every data file the game reads. A new file goes there, and nowhere else |
+| `data/lang.json` | Says where the words are in each file, and which languages exist. A new kind of text gets a line there |
+| `data/library.json` | What the Library rates, its sections, and the hint on each greyed-out entry |
+| `lang.js` | Puts a translation over the English |
+
+- **Add a language:** add it to `languages` in `data/lang.json`, run `node scripts/make-lang.mjs fr`, and fill in each empty `to` in `data/lang/fr.json`. Run the script again after the English changes: it keeps what still fits, and shows the old translation of what does not.
+- **What is not translated yet shows in English.** So does a line whose English has changed since.
+- **`?lang=test`** puts accents on every word that can be translated. Plain English on the screen is a word somebody left in the code.
+- A level's `name` is how other files find it, so do not translate or change it. `title` is what the player reads, and is the same unless you set it.
+- `data/phobia.json` swaps English words. Another language needs its own list there.
+
 ## Changing words and monsters
 
 No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos and missing words.

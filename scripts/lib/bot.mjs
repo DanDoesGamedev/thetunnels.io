@@ -3,15 +3,13 @@
 // careful (uses the monsters' rules and sees everything: used to prove a level can be finished), torch (just points the torch at the nearest monster), rush (sprints for the exit).
 import { readFileSync } from 'node:fs';
 import { createSim, seededRng, dist } from '../../sim.js';
-import { prepareData } from '../../content.js';
+import { FILES, keyFor, prepareData } from '../../content.js';
 import { route } from '../../route.js';
 export { route };
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
-export function loadData(difficulty) {
-  const d = Object.fromEntries(['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'difficulty', 'generator', 'text', 'coop', 'phobia'].map(n => [n, J(n)]));
-  d.creatureDefaults = J('creature-defaults'); return prepareData(d, difficulty);
-}
+export const readData = () => Object.fromEntries(FILES.map(f => [keyFor(f), J(f)]));
+export const loadData = (difficulty, words) => prepareData(readData(), difficulty, words);
 
 const harmless = c => ['drain', 'none'].includes(c.def.touch); // slows you down, but does not bite
 
