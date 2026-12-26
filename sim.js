@@ -332,7 +332,6 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
 
   // ---- webs: patches on the floor that never go away. Whatever moves on one is felt all over the web it belongs to ----
-  const WEB = 1.05; // a patch is as wide as the one that made it: this many tiles each way
   function webbing() { // which web each tile belongs to, 0 for none. Patches that touch are one web
     const L = here(), old = L.web; if (old?.n === L.webs.length && old.map === L.map) return old.of;
     const W = L.map[0].length, of = new Int16Array(W * L.map.length); let next = 0;
@@ -340,7 +339,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     of.forEach((v, i) => { if (v !== -1) return; next++; const todo = [i]; of[i] = next; for (const n of todo) for (const m of [n - 1, n + 1, n - W, n + W]) if (of[m] === -1) { of[m] = next; todo.push(m); } });
     L.web = { n: L.webs.length, map: L.map, of }; return of;
   }
-  function covers(x, y, f) { for (let j = Math.floor(y - WEB); j <= y + WEB; j++) for (let i = Math.floor(x - WEB); i <= x + WEB; i++) { const c = G.map[j]?.[i]; if (Math.hypot(i + .5 - x, j + .5 - y) <= WEB && !tileSolid(c) && !floors[c]?.deep) f(i, j); } }
+  function covers(x, y, f) { for (let j = Math.floor(y - T.webSize); j <= y + T.webSize; j++) for (let i = Math.floor(x - T.webSize); i <= x + T.webSize; i++) { const c = G.map[j]?.[i]; if (Math.hypot(i + .5 - x, j + .5 - y) <= T.webSize && !tileSolid(c) && !floors[c]?.deep) f(i, j); } }
   const webAt = (x, y) => (here().webs.length ? webbing()[Math.floor(y) * G.map[0].length + Math.floor(x)] || 0 : 0);
   function tremble(x, y, who = null, vx = 0, vy = 0) { // something moves here: a player, or a thing thrown or pushed
     const n = webAt(x, y); if (!n) return;

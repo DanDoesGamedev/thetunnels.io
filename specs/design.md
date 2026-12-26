@@ -71,6 +71,7 @@ flowchart LR
 - No batteries for two: the second player is the one who leaves them behind for the first
 - One map, two versions: a level's `with` changes single tiles for one or for two. Change light, monsters or hands, never the shape. Two get glowcaps where one gets batteries. An extra monster for two is one that clashes with what is there, never more of the same
 - Grate and crate: with the crate beyond the grate, one holds the plate, alone, while the other goes through and pushes the crate back
+- Split dive: one stays on the plate while the other dives for a key. Stepping off shuts the diver in
 - If one dies, both start the level again; both must stand at the exit to leave
 - **Kill if:** it is not more fun than solo after 3 or 4 levels with a friend
 

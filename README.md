@@ -163,6 +163,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Stat | Meaning (distances in tiles, times in seconds) |
 |---|---|
 | `speed`, `touch` | How fast; `kill` bites, `drain` takes torch charge, `bump` knocks you away |
+| `size` | How big it is drawn (1: as modelled). Set `touchRange` to match |
 | `damage`, `touchRange` | Wounds per bite (you have 2), how close counts as touching |
 | `heavy`, `stunMult`, `knockMult`, `braceSecs` | Cannot be shoved; how long and how far a shove works; how long until it can be shoved again |
 | `senseMult`, `hearMult`, `smellRange`, `trailReach` | How far it notices you, hears and smells blood; how far it reaches for the next footprint |
@@ -180,7 +181,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `range`, `drain`, `dim` | For `drainsTorch` and `dimsTorch`: how far it works, charge per second, how much it dims (0 to 1) |
 | `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
-| `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
+| `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). How wide a patch is: `webSize` (tiles each way) in `tunables.json`. What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
 | `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
 | `smoke` | How much dark smoke it sheds |
 | `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |

@@ -268,7 +268,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     else if (c.aimT > 0 && A.lunge) { anim = 'lunge'; f = 2; s.ang += wrap(c.ang - s.ang) * Math.min(1, dt * 14); } // rearing up to spit
     else if (A.fly) { anim = 'fly'; f = Math.floor((now + s.seed) * A.fly.fps * (c.stun > 0 ? .3 : 1)) % A.fly.frames; }
     else if (c.feed && A.lunge) { anim = 'lunge'; f = Math.floor((now * 1.7 + s.seed) % 1 * A.lunge.frames); } // tearing at what it found
-    else if (s.moving > .3) f = Math.floor(s.step / (A.walk.stride || 1.5) * A.walk.frames) % A.walk.frames;
+    else if (s.moving > .3) f = Math.floor(s.step / (A.walk.stride || 1.5) / c.def.size * A.walk.frames) % A.walk.frames;
     else if (A.freeze && c.def.traits.includes('freezeWhenLit')) { anim = 'freeze'; const tick = Math.floor(now * 9 + s.seed), h = hash(tick, 5); f = c.lit && h > .8 ? 1 + Math.floor(hash(tick, 9) * (A.freeze.frames - 1)) : 0; } // held by the light, twitching
     else { anim = still; f = Math.floor((now + s.seed) * A[still].fps) % A[still].frames; }
     return { c, s, sheet: S, anim, f };
@@ -338,7 +338,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const s = tilePx() * W / base.W, jolt = v.opts.shake ? v.shake * v.shake * F.shakeTiles : 0, bx = cam.x + Math.sin(now * 71) * jolt, by = cam.y + Math.cos(now * 57) * jolt, sheet0 = casters[0]?.sheet || sheets.survivor;
     const use = q => { const u = q.u; gl.useProgram(q.p); gl.uniform3f(u.uCam, bx, by, 0); gl.uniform2f(u.uZoom, 2 * s / W, 2 * s / H); gl.uniform2f(u.uElev, SE, CE); u.uTime && gl.uniform1f(u.uTime, now % 1000); if (!u.uFace) return u;
       gl.uniform3f(u.uL, lx, ly, lz); gl.uniform3f(u.uBeamC, ...(under ? [.55, .92, 1] : [1, .82, .58])); gl.uniform2f(u.uP, p.x, p.y); gl.uniform1f(u.uFace, face); gl.uniform1f(u.uHalf, half); gl.uniform1f(u.uReach, reach); gl.uniform1f(u.uBeam, power * F.beamPower); gl.uniform1f(u.uMoon, F.darkness * (under ? 2.6 : 1) + v.opts.brightness * T.brightnessMax * .5);
-      gl.uniform4fv(u.uPt, Pt); gl.uniform3fv(u.uPc, Pc); gl.uniform1i(u.uNp, pts.length); if (u.uC) { gl.uniform4fv(u.uC, C); gl.uniform4fv(u.uCf, Cf); gl.uniform2f(u.uCs, sheet0.units, sheet0.foot); gl.uniform1i(u.uNc, casters.length); gl.uniform1i(u.uSelf, -1); gl.uniform4fv(u.uB, Bx); gl.uniform2fv(u.uBz, Bz); gl.uniform1i(u.uNb, Math.min(12, shadows.length)); } return u; };
+      gl.uniform4fv(u.uPt, Pt); gl.uniform3fv(u.uPc, Pc); gl.uniform1i(u.uNp, pts.length); if (u.uC) { gl.uniform4fv(u.uC, C); gl.uniform4fv(u.uCf, Cf); gl.uniform2f(u.uCs, sheet0.units * (casters[0]?.c.def.size || 1), sheet0.foot); gl.uniform1i(u.uNc, casters.length); gl.uniform1i(u.uSelf, -1); gl.uniform4fv(u.uB, Bx); gl.uniform2fv(u.uBz, Bz); gl.uniform1i(u.uNb, Math.min(12, shadows.length)); } return u; };
     maps.forEach((t, i) => bind(i, t)); bind(6, sheet0.col);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.ms); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -346,13 +346,13 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     for (const q of cave.chunks) { const dx = q.x - bx, dy = q.y - by; if (Math.abs((dx - dy) * Q2 * s) < W / 2 + 4.4 * s && Math.abs((dx + dy) * Q2 * SE * s) < H / 2 + 4.6 * s) gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_INT, q.from * 4); }
     for (const m of [still, gear, loot, loose]) if (m.count) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    const spun = `${G.webs.length},${G.layer},${G.loads}`; if (spun !== webSig) { webSig = spun; webs.set(G.webs.flatMap(q => [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => [q.x + a * 1.4, q.y + b * 1.4, .035, hash(q.x * 97 | 0, q.y * 89 | 0), a * 1.4, b * 1.4]))); }
+    const spun = `${G.webs.length},${G.layer},${G.loads}`; if (spun !== webSig) { webSig = spun; webs.set(G.webs.flatMap(q => [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => [q.x + a * 1.33 * T.webSize, q.y + b * 1.33 * T.webSize, .035, hash(q.x * 97 | 0, q.y * 89 | 0), a * 1.4, b * 1.4]))); }
     if (webs.count) { u = use(web); gl.uniform1f(u.uGlue, data.tame ? 1 : 0); gl.bindVertexArray(webs.a); gl.drawArrays(gl.TRIANGLES, 0, webs.count); }
     const st = []; for (const b of [...G.blood, ...drops, ...G.remains.map(q => ({ ...q, r: .22 * Math.max(.3, q.left / T.devourSecs) }))]) { const r = b.r * 1.9, z = .05; for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) st.push(b.x + a * r, b.y + c * r, z, hash(b.x * 97 | 0, b.y * 89 | 0), a, c); }
     if (st.length) { use(gore); stains.set(st); gl.bindVertexArray(stains.a); gl.drawArrays(gl.TRIANGLES, 0, stains.count); }
     // people and monsters, far to near
     const body = q => { // most are one sprite; the serpent is a head, lumps and a tail
-      const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, faint: q.c.within, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean] }; if (!q.c.segs) return [one];
+      const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, k: q.c.def.size, faint: q.c.within, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean] }; if (!q.c.segs) return [one];
       let from = q.c; return [one, ...q.c.segs.map((g, i) => { const a = Math.hypot(from.x - g.x, from.y - g.y) < .02 ? q.s.ang : Math.atan2(from.y - g.y, from.x - g.x); from = g; return { ...one, x: g.x, y: g.y, k: 1.04 - i * .045, f: pose(q.sheet, i === q.c.segs.length - 1 ? 'end' : 'body', 0, a) }; })];
     };
     const who = [...cast.flatMap(body), { x: p.x, y: p.y, sheet: me.S, f: pose(me.S, me.anim, me.f, G.face), you: true, blink: G.graceT > 0 && !calm && !dead && Math.floor(now * 14) % 2 }, ...(mate ? [{ x: mate.p.x, y: mate.p.y, sheet: mate.S, f: pose(mate.S, mate.anim, mate.f, mate.face), mate: true, gloss: .2, blink: mate.blink }] : [])].sort((a, b) => a.x + a.y - b.x - b.y);

@@ -316,7 +316,7 @@ def spider():  # as wide as a tunnel, low and hairy, blind: the eyes are there b
     def walk(t): p = t * 2 * pi; return {**legs(t, 1), 'root': (.025 * sin(2 * p), .03 * sin(p), .03 * sin(p)), 'abdomen': (.04 * sin(2 * p + 1), 0, -.07 * sin(p)), 'palp+': (.25 * sin(p), 0, 0), 'palp-': (-.25 * sin(p), 0, 0)}
     def still(t): p = t / (4 / 6) * 2 * pi; return {'abdomen': (.03 * sin(p), 0, 0), 'palp+': (.18 * sin(p), 0, 0), 'palp-': (.18 * sin(p + 2), 0, 0), 'l0U+': (0, .1 * max(0, sin(p)), 0), 'l0U-': (0, -.1 * max(0, -sin(p)), 0)}
     def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.32 * e, 0, 0), 'abdomen': (-.35 * e, 0, 0), 'l0U+': (.3 * e, .75 * e, -.35 * e), 'l0U-': (.3 * e, -.75 * e, .35 * e), 'l0L+': (0, .5 * b, 0), 'l0L-': (0, -.5 * b, 0), 'l1U+': (.1 * e, .3 * e, 0), 'l1U-': (.1 * e, -.3 * e, 0), 'fang+': (.7 * b, .2 * b, 0), 'fang-': (.7 * b, -.2 * b, 0), 'palp+': (.6 * e, 0, 0), 'palp-': (.6 * e, 0, 0)}
-    return r, dict(px=208, units=3.2, anims={'freeze': (4, 3, still, 8), 'walk': (8, 14, walk, 8, 1.7), 'lunge': (5, 13, lunge, 8)}), {}
+    return r, dict(px=276, units=3.2, anims={'freeze': (4, 3, still, 8), 'walk': (8, 14, walk, 8, 1.7), 'lunge': (5, 13, lunge, 8)}), {}
 
 def beetle():  # stands in for the spider when Arachnophobia is on: a round, shiny dome on six short legs, with a glue spout and clubbed feelers. Keep it nothing like a spider
     shell = mat('btshell', (.03, .10, .085), (.12, .36, .27), 4, .25); rim = mat('btrim', (.16, .09, .03), (.46, .30, .11), 9, .4); limb = mat('btlimb', (.05, .035, .025), (.2, .135, .085), 16, .4); glue = mat('btglue', (.62, .38, .08), (.95, .72, .28), 5, .1, .2)
@@ -331,6 +331,6 @@ def beetle():  # stands in for the spider when Arachnophobia is on: a round, shi
     def walk(t): p = t * 2 * pi; return {**legs(t, 1), 'root': (.02 * sin(2 * p), .045 * sin(p), .03 * sin(p)), 'feel+': (.2 * sin(p), 0, .15 * sin(p)), 'feel-': (-.2 * sin(p), 0, .15 * sin(p))}
     def still(t): p = t / (4 / 6) * 2 * pi; return {'feel+': (.2 * sin(p), 0, .2 * sin(p)), 'feel-': (.2 * sin(p + 2), 0, .2 * sin(p + 2)), 'head': (.05 * sin(p), 0, 0)}
     def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.14 * e, 0, 0), 'head': (.35 * b, 0, 0), 'feel+': (.5 * e, 0, 0), 'feel-': (.5 * e, 0, 0)}
-    return r, dict(px=208, units=3.2, anims={'freeze': (4, 3, still, 8), 'walk': (8, 12, walk, 8, 1.3), 'lunge': (5, 13, lunge, 8)}), {}
+    return r, dict(px=276, units=3.2, anims={'freeze': (4, 3, still, 8), 'walk': (8, 12, walk, 8, 1.3), 'lunge': (5, 13, lunge, 8)}), {}
 
 CAST = {'survivor': survivor, 'survivor-chunk': lambda: survivor('chunk'), 'survivor-swim': lambda: survivor('swim'), 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw, 'spider': spider, 'beetle': beetle}
