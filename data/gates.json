@@ -2,5 +2,6 @@
   "d": { "name": "locked door", "color": "#6a4a2a", "opens": "key", "solid": true, "opaque": true, "rule": "Needs a key in your hand." },
   "g": { "name": "iron grate", "color": "#7f8894", "opens": "plate", "solid": true, "rule": "Opens while every pressure plate is held down." },
   "p": { "name": "pressure plate", "color": "#8a7f5c", "plate": true, "rule": "Holds the grate open while something stands on it. A crate will do." },
-  "r": { "name": "crumbling wall", "color": "#6a5f55", "opens": "shove", "solid": true, "opaque": true, "hits": 7, "rule": "Shove it again and again and it falls. Everything near by will hear." }
+  "r": { "name": "crumbling wall", "color": "#6a5f55", "opens": "shove", "solid": true, "opaque": true, "hits": 7, "rule": "Shove it again and again and it falls. Everything near by will hear." },
+  "*": { "name": "crank lamp", "color": "#b98a3c", "use": "crank", "solid": true, "rule": "Hold the button to turn the handle. It lights the whole hall and runs on for a while. Everything hears it." }
 }

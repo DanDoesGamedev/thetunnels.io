@@ -124,3 +124,10 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | New level The Split Dive: the key is under water behind a grate. Two players: one stays on the plate until the diver is back. Alone, a crate does it, pushed loudly past a Clicker | Dan likes "split dive" | |
 | 2026-12-26 | A `solve` step may be `{"hold":"key","players":2}`: the test pair keeps the plate held until the key door is open | The bots must be able to finish every level as a pair | |
 | 2026-12-26 | The Weaver is drawn 33% bigger (`size` 1.33) and bites 33% further (`touchRange` 1.06); web and glue patches are 20% wider, so one covers about 44% more floor | Dan: "make the spider/beetle bigger by 33% and the web/glue patches bigger by 20%". The longer bite is Claude's, so its body and its bite agree | the first sizes |
+| 2026-12-26 | The empty hand interacts with what is near; a monster within shoving distance, on any side, turns it back into a shove | Dan | dragging came before shoving |
+| 2026-12-26 | Loose stones, twigs and puddles sound under any monster with feet (`footless` ones are silent). Sneaking no longer snaps a twig | Dan: the hanging cans become loose stones and twigs, and cans were quiet when sneaking | "a twig still snaps at full loudness" of 2026-12-25 |
+| 2026-12-26 | Jagged rock in ten story levels, and from depth 2 in Endless | Dan: "remember the jagged walls from the original prototype" | five tiles in the whole story |
+| 2026-12-26 | Slim passages: one tile wide, no running, in four levels, always as a shortcut | Dan: rare, "careful not to get cornered", walking speed | "always two tiles wide" |
+| 2026-12-26 | Four biomes. They change colour, damp, crystals, timber, drips, and how likely each monster is, never which are possible. Water monsters appear in dry levels at 4% (Bloodgill) and 1.5% (Siltclaw, Endless only) | Dan: preferred, not exclusive; aquatic ones rarely elsewhere | |
+| 2026-12-26 | Crank lamp: 2 s to wind, 6 s of light, 9 tiles, heard from 8.8 tiles. You stand still while you turn it | Environment idea 2, which Dan approved | |
+| 2026-12-26 | Version 2.2 | Dan: "version increment yes" | |

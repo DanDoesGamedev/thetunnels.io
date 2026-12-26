@@ -25,7 +25,8 @@ function attempt(data, depth, rng) {
   const R = data.generator, int = (a, b) => a + Math.floor(rng() * (b - a + 1)), pick = a => a[Math.floor(rng() * a.length)];
   const weighted = rows => { let t = rng() * rows.reduce((s, r) => s + r[1], 0); for (const [v, w] of rows) if ((t -= w) <= 0) return v; return rows[0]?.[0]; };
 
-  // ---- who lives here ----
+  // ---- what kind of place, and who lives here: some prefer it, none is shut out ----
+  const biome = weighted(data.biomes.rows.filter(b => b.from <= depth).map(b => [b, b.weight])), likes = k => biome.prefers[k] ?? 1;
   const want = Math.round(R.count.base + depth * R.count.perDepth), nRooms = Math.min(R.rooms.max, Math.round(R.rooms.base + depth * R.rooms.perDepth));
   const cast = [], made = [], count = {}, total = Math.min(want, Math.floor(nRooms * R.count.maxPerRoom)), base = Object.fromEntries(data.creatures.filter(c => !c.parts).map(c => [c.id, c]));
   if (depth >= R.mixes.from) for (let i = 0; i < R.mixes.max; i++) if (rng() < R.mixes.chance) { // two monsters in one body
@@ -34,10 +35,10 @@ function attempt(data, depth, rng) {
   }
   const kinds = Math.min(R.kinds.max, Math.floor(R.kinds.base + depth * R.kinds.perDepth)), repeats = () => cast.length - new Set(cast.map(q => q.id)).size; // few kinds, so a level can be read; more of each as it gets deeper
   for (let i = 0; cast.length < total && i < 60; i++) {
-    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight]));
+    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight * likes(k)]));
     if (!id) break; count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
   }
-  const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance);
+  const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance * (biome.swim ?? 1));
 
   // ---- rooms: a random walk over a loose grid, so most neighbours stay unconnected ----
   const cols = Math.max(2, Math.min(5, Math.ceil(Math.sqrt(nRooms * 1.5)))), rows = Math.ceil(nRooms / cols) + 1, X = [1], Y = [1];
@@ -75,7 +76,7 @@ function attempt(data, depth, rng) {
   // ---- things ----
   const spot = (q, ok = () => true) => { const s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '.' && under?.[y][x] !== 'x' && ok(x, y)) s.push([x, y]); return s.length ? pick(s) : null; };
   const put = (q, ch, ok) => { const s = spot(q, ok); if (s) g[s[1]][s[0]] = ch; return !!s; };
-  const L = { name: data.t('endless.place', { first: pick(R.names.first), second: pick(R.names.second) }), lights: [], timed: [], music: { root: int(36, 52), notes: [1, pick([1.067, 1.125, 1.2]), pick([1.333, 1.4, 1.5])], pingSecs: [4, 8] } };
+  const L = { biome, name: data.t('endless.place', { first: pick(R.names.first), second: pick(R.names.second) }), lights: [], timed: [], music: { root: int(36, 52), notes: [1, pick([1.067, 1.125, 1.2]), pick([1.333, 1.4, 1.5])], pingSecs: [4, 8] } };
   if (!put(start, 'S') || !put(exit, 'E')) return null;
   { const t = edges.find(e => e.b === exit).t, ch = gate === 'key' ? 'd' : 'g'; for (let i = 0; i < (t.horiz ? t.h : t.w); i++) { const x = t.horiz ? t.x + 1 : t.x + i, y = t.horiz ? t.y + i : t.y + 1; if (g[y][x] !== '.') return null; g[y][x] = ch; } }
   if (puzzle) { // a straight free row: plate, a gap, crate, room to stand behind it
@@ -103,11 +104,14 @@ function attempt(data, depth, rng) {
     const q = pick(rooms.filter(o => o !== start)), s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g[y + b][x + a] === '.')) s.push([x, y]);
     if (s.length) { const [x, y] = pick(s); g[y][x] = 'v'; }
   }
+  if (!wet) for (const [id, r] of Object.entries(R.monsters)) if (r.stray && r.from <= depth && rng() < r.stray) { const s = spot(pick(rooms.filter(q => q !== start)), (x, y) => Math.hypot(x - start.x, y - start.y) > 9); if (s) (L.strays ??= []).push({ id, x: s[0], y: s[1], chance: 1 }); } // far from any water, once in a long while
+  for (let i = 0; i < Math.round(rooms.length * R.stonesPerRoom * (biome.stones ?? 1)); i++) { const s = spot(pick(rooms.filter(q => q !== start && q !== puzzle))), f = rng() < .7 ? ':' : ','; if (s) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (g[s[1] + b]?.[s[0] + a] === '.' && under?.[s[1] + b][s[0] + a] !== 'x') g[s[1] + b][s[0] + a] = f; }
+  if (depth >= R.crank.from && rng() < R.crank.chance) { const s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle)), (x, y) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => g[y + b]?.[x + a] === '.')) && [-2, 2].every(k => g[y][x + k] === '.' && g[y + k]?.[x] === '.')); if (s) g[s[1]][s[0]] = '*'; } // in the open, so nobody is shut in
   if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: data.t('endless.mixes', { list: made.map(m => `${m.name}: ${m.rule}`).join(' ') }) }]; }
   // cut away empty rock around the edges
   const solidRow = y => g[y].every(c => c === '#') && (!under || under[y].every(c => c === '#')), solidCol = x => g.every((r, y) => r[x] === '#' && (!under || under[y][x] === '#'));
   let x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1; while (solidRow(y0 + 1)) y0++; while (solidRow(y1 - 1)) y1--; while (solidCol(x0 + 1)) x0++; while (solidCol(x1 - 1)) x1--;
   const crop = m => toRows(m.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1))), move = o => ({ ...o, x: o.x - x0, y: o.y - y0 });
-  L.lights = L.lights.map(({ room, ...l }) => move(l)); if (L.hints) L.hints = L.hints.map(move); L.map = crop(g); if (under) L.under = crop(under);
+  L.lights = L.lights.map(({ room, ...l }) => move(l)); if (L.hints) L.hints = L.hints.map(move); if (L.strays) L.strays = L.strays.map(move); L.map = crop(g); if (under) L.under = crop(under);
   return L;
 }

@@ -9,7 +9,7 @@ export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, sol
   const buckets = [[start]]; cost[start] = 0;
   const plate = c => data.gates[c]?.plate, selfHeld = plate(G.map[Math.floor(G.p.y)]?.[Math.floor(G.p.x)]) && !G.objects.some(o => plate(G.map[Math.floor(o.y)]?.[Math.floor(o.x)]));
   const held = G.gateOpen && !selfHeld; // a grate you hold open by standing on its plate shuts when you leave
-  const hasKey = data.items[G.held]?.use === 'key', gate = c => data.gates[c]?.solid && !(data.gates[c].opens === 'plate' ? held || solved : data.gates[c].opens === 'shove' ? walls : hasKey || keys);
+  const hasKey = data.items[G.held]?.use === 'key', gate = c => data.gates[c]?.solid && !(data.gates[c].opens === 'plate' ? held || solved : data.gates[c].opens === 'shove' ? walls : data.gates[c].opens === 'key' && (hasKey || keys));
   const cleared = solved ? (G.L.solve || []).filter(s => s.clears).map(s => s.clears) : [];
   const open = (l, x, y) => { const c = maps[names[l]]?.[y]?.[x]; return c !== undefined && c !== '#' && (!data.hazards[c] || cleared.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h)) && !gate(c); };
   const things = l => names[l] === G.layer ? G.objects : G.layers[names[l]]?.objects || [];
