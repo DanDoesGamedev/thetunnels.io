@@ -13,7 +13,7 @@ export const isWorld = type => WORLD.has(type);
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
 // Both computers must have the same levels and rules. A cached old page would not.
-export function fingerprint(data) { let h = 5381; for (const c of JSON.stringify([data.tunables, data.levels, data.creatures, data.creatureDefaults, data.items, data.objects, data.floors, data.gates, data.biomes, data.coop])) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); }
+export function fingerprint(all) { const data = all.plain || all; let h = 5381; for (const c of JSON.stringify([data.tunables, data.levels, data.creatures, data.creatureDefaults, data.items, data.objects, data.floors, data.gates, data.biomes, data.coop])) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); }
 
 const ids = new WeakMap(); let lastId = 0;
 const idOf = o => { if (!ids.has(o)) ids.set(o, ++lastId); return ids.get(o); };
@@ -23,7 +23,7 @@ export function createHost(sim, data) {
   const pack = (type, v) => { // things in the game travel as their number or name
     if (v?.c) return { ...v, c: G.creatures.indexOf(v.c) };
     if (type === 'scorch') return { x: v.x, y: v.y };
-    if (type === 'pickup') return { kind: v.kind, creature: v.creature };
+    if (type === 'pickup') return { kind: v.kind, creature: v.creature, id: v.id };
     if (type === 'hitCreature') return null;
     if (type === 'land') return { def: v.def.id, x: num(v.x), y: num(v.y), wet: !!v.wet };
     return v?.id ? { id: v.id } : v; // grab, throw, scrape

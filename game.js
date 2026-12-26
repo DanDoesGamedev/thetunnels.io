@@ -8,7 +8,8 @@ import { createMap } from './map.js';
 import { glyph } from './hud.js';
 import { gaitFor } from './stick.js';
 import { generateLevel } from './gen.js';
-import { prepareData, applyDifficulty, fill, tameWords } from './content.js';
+import { FILES, keyFor, prepareData, applyDifficulty, fill, tameWords } from './content.js';
+import { marked } from './lang.js';
 import { createHost, createGuest, fingerprint, isWorld } from './coop.js';
 import { connect, newCode, cleanCode } from './link.js';
 
@@ -19,9 +20,10 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
   del(k) { try { localStorage.removeItem('tunnels.' + k); } catch { /* nothing to clear */ } },
 };
-const names = ['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia'];
-const row = async (file, key = file) => [key, await fetch(`data/${file}.json`).then(r => r.json())];
-const data = prepareData(Object.fromEntries(await Promise.all([...names.map(n => row(n)), row('creature-defaults', 'creatureDefaults')]))), words = data.t;
+const read = async file => { const r = await fetch(`data/${file}.json`); if (!r.ok) throw new Error(`data/${file}.json: ${r.status}`); return r.json(); };
+const raw = Object.fromEntries(await Promise.all(FILES.map(async f => [keyFor(f), await read(f)]))), lang = Q.get('lang') || store.get('lang', 'en'); // ?lang=test marks every word that can be translated
+const foreign = lang === 'test' ? marked : lang !== 'en' && raw.lang.languages.some(l => l.id === lang) ? await read('lang/' + lang).catch(() => null) : null;
+const data = prepareData(raw, undefined, foreign), words = data.t; if (foreign && lang !== 'test') document.documentElement.lang = lang;
 const T = data.T;
 const { creatures: creatureDefs, floors, hazards, props, items: itemDefs, objects: objectDefs, gates } = data;
 
@@ -56,7 +58,7 @@ const on = {
   maul: ({ c, x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); if (d > T.noiseRange * 1.5) return; caption('maul', x - G.p.x, d, T.noiseRange * 1.5); A.monsterVoice(c.def.sound, x - G.p.x, d, T.noiseRange * 1.5, true); A.thud(1 - d / T.noiseRange / 1.5); },
   voice: ({ c, alert, loud, wail }) => { const sound = wail ? { ...c.def.sound, voice: 'wail' } : c.def.sound; caption(alert && c.def.touch === 'none' ? 'cry' : sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert, loud); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(words(woken > 1 ? 'think.calledMany' : 'think.calledOne')); },
-  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= savedAt()) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; const place = L.biome ? ` · ${L.biome.name}` : ''; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name })  + place : L.name + place); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= savedAt()) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; const place = L.biome ? ` · ${L.biome.name}` : ''; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.title })  + place : L.title + place); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   wall: ({ x, y, fell }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 12); A.thud((fell ? 1.4 : .9) * near); A.scrape((fell ? 1 : .5) * near); if (fell) view.shake = Math.max(view.shake, .7 * near); }, glow: () => A.glow(), crank: ({ x, y, soft }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14) * (soft ? .3 : 1); A.scrape(near); A.thud(.35 * near); },
   lever: ({ x, y, use }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); A.thud(near); if (use === 'lock') A.scrape(near); }, tick: ({ x, y, last }) => { const near = 1 - Math.hypot(x - G.p.x, y - G.p.y) / 24; if (near > 0) A.tock(last, near); }, valve: () => A.splash(true), gurgle: () => { A.splash(true); caption('gurgle', 0, 0, 1); },
   echo: ({ x, y, r }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), range = r + T.rustleHear; caption('echo', x - G.p.x, d, range); if (d < range) A.echo(1 - d / range, (x - G.p.x) / 6); },
@@ -165,7 +167,7 @@ function setState(s) {
   $('difficulty').hidden = s !== 'title'; $('btnTitle').hidden = s !== 'dead' && s !== 'win';
   const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = words('share.button'); if (over) renderStats();
   const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, at = save && savedLevel(data.levels, save), ok = !!save; // furthest level reached
-  $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = words('menu.continue', { n: at + 1, name: data.levels[at].name }) + (save.difficulty && save.difficulty !== 'normal' ? words('menu.onDifficulty', { name: data.difficulty.find(d => d.id === save.difficulty)?.name }) : '');
+  $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = words('menu.continue', { n: at + 1, name: data.levels[at].title }) + (save.difficulty && save.difficulty !== 'normal' ? words('menu.onDifficulty', { name: data.difficulty.find(d => d.id === save.difficulty)?.name }) : '');
   const open = store.get('finished', false); $('btnEndless').hidden = s !== 'title'; $('btnEndless').disabled = !open; $('btnEndless').textContent = words(!open ? 'menu.endlessLocked' : bestDepth(difficulty.id) ? 'menu.endlessBest' : 'menu.endless', { n: bestDepth(difficulty.id) });
   $('btnPlay').disabled = false; $('btnPlay').textContent = ok ? words('menu.newGame') : says('button'); $('btnPlay').classList.toggle('sec', !!ok);
   showPanel(null);
@@ -280,7 +282,7 @@ function renderLibrary(tab) {
     data.levels.forEach((L, i) => {
       const got = i <= been || lib.places[L.name], w = L.map[0].length, k = 116 / Math.max(w, L.map.length);
       row(c2 => { plate(c2, got ? '#14161c' : '#2a2d36'); if (got) { c2.fillStyle = `rgb(${L.biome.tint.map(q => Math.min(255, Math.round(150 * q)))})`; L.map.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '#' && c !== 'v') c2.fillRect(64 + (x - w / 2) * k, 64 + (y - L.map.length / 2) * k, k + .5, k + .5); })); } },
-        got ? L.name : words('library.unknown'), got ? words('library.place', { biome: L.biome.name, n: i + 1 }) : words('library.unfound'), !got, L.two || words('library.samePlace'));
+        got ? L.title : words('library.unknown'), got ? words('library.place', { biome: L.biome.name, n: i + 1 }) : words('library.unfound'), !got, L.two || words('library.samePlace'));
     });
   } else {
     const seenOnce = new Map(); // logs come in two directions but are one entry
@@ -318,7 +320,7 @@ const status = id => { $('coopStatus').textContent = id ? words('coop.' + id) : 
 function renderCoop() {
   const room = party?.link.role === 'host'; $('coopDoor').hidden = !!party; $('coopRoom').hidden = !room; $('btnCoopStart').disabled = !party?.ready; if (!room) return; $('coopShown').textContent = party.link.code;
   const far = store.get('finished', false) ? data.levels.length - 1 : Math.max(store.get('coopLevel', 0), savedAt()), was = $('coopLevel').value;
-  $('coopLevel').replaceChildren(...data.levels.slice(0, far + 1).map((L, i) => new Option(`${i + 1}. ${L.name}`, i))); $('coopLevel').value = was || Math.min(far, store.get('coopLevel', 0));
+  $('coopLevel').replaceChildren(...data.levels.slice(0, far + 1).map((L, i) => new Option(`${i + 1}. ${L.title}`, i))); $('coopLevel').value = was || Math.min(far, store.get('coopLevel', 0));
 }
 function openRoom(role, code) {
   A.init(); A.ui(); party?.link.close(); const me = party = { ready: false, running: false, wait: 0, quiet: 0, over: 0 }, mine = f => v => { if (party === me) f(v); };
