@@ -17,7 +17,7 @@ flowchart LR
   A[Enter tunnel] --> B[Listen, look, read a page] --> C[Work out each rule] --> D{Reach the exit?}
   D -- hit once --> E[Bleeding: bandage or run] --> B
   D -- hit twice --> F[Dead: retry level] --> A
-  D -- yes --> G[Next tunnel, same torch charge] --> A
+  D -- yes --> G[Next tunnel, full torch] --> A
 ```
 
 - **Hook:** the torch helps against some monsters and draws others, and it is running out
@@ -25,6 +25,22 @@ flowchart LR
 - **Win state:** out of the last level; then Endless, where the score is depth
 
 ## 2. Rules
+
+### What makes a monster (read before adding or changing one)
+
+| Rule | In practice |
+|---|---|
+| Monsters are puzzles | One or two rules, learnt from a page, then used. If "keep the torch on it" is the answer, it is not finished |
+| Each has its own identity | No two share a puzzle. A shared feature weakens both |
+| They want things for themselves | Food, light, quiet, territory. They are not there for the player |
+| Their goals clash | One monster's want gets in another's way. One or two clashes each: if everything affects everything, nobody can see why something happened |
+| They use the place, and the place uses them | A wall, a grate, water, bones or a glowcap changes what a monster does |
+| Each piece is very simple | The depth comes from overlaps, not from longer rules |
+| Players only value what they can see and understand | Every cause shows: a ring, a light, a sound, a crack, a word |
+| Things react to a signal, not to a named object | Light, noise, blood, movement. Code asks "is there a light?" (`lights()`), never "is there a flare?" |
+| Predictable monsters become tools | Timers, blockers, bait |
+| The place and what emerges beat "use this item on that monster" | Before a new item, try a new overlap |
+| Two monsters may have opposite answers only if the room gives a way out | A Weeper and a Hound: a glowcap holds one while you stand in the dark for the other |
 
 ### Every frame
 - One free hand, one held item; the other hand has the torch
@@ -37,6 +53,9 @@ flowchart LR
 - Fear: each monster has a `scare`. More of it is felt sooner and from further off. A monster that is hunting you, up close, is by far the worst; one that is not after you frightens about half as much. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
 - Nightsmog: comes to a lit torch, dim lights and wall fires; blind to you in the dark; deaf. A strong light (`lights()`) burns it down to its first size and holds it. It has no teeth: put it near things that do
 - Barnacle rot: grows on the level clock, faster while small, three times as fast under someone who bleeds. It grips every monster that walks, too (`treads`)
+- Every level starts on a full torch, for one player and for two
+- Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
+- Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
 - First hit tears out a chunk and buys a bite of time (the pack eats); you bleed until bandaged or out
 - Exits are gated: key and door, crate on a plate, or something heavy in the way
@@ -49,6 +68,10 @@ flowchart LR
 ### Co-op (experimental, `data/coop.json`)
 - Two players, the same levels; each has their own torch, hand, wounds, fear and air
 - A monster goes for the nearest player it cares about; either torch counts as light on it
+- Nerve (`nerve` in `tunables.json`): fear climbs at 0.65 of its speed within 3 tiles of your partner, and at 1.4 from 12 tiles or on another layer
+- No batteries for two: the second player is the one who leaves them behind for the first
+- One map, two versions: a level's `with` changes single tiles for one or for two. Change light, monsters or hands, never the shape. Two get glowcaps where one gets batteries. An extra monster for two is one that clashes with what is there, never more of the same
+- Grate and crate: with the crate beyond the grate, one holds the plate, alone, while the other goes through and pushes the crate back
 - If one dies, both start the level again; both must stand at the exit to leave
 - **Kill if:** it is not more fun than solo after 3 or 4 levels with a friend
 
@@ -56,12 +79,13 @@ flowchart LR
 
 | File | One row is |
 |---|---|
-| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `hints`, `solve` (for the bot) |
+| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `with` (tiles for one or two players), `hints`, `solve` (for the bot). A hint or a solve step can be for `players` 1 or 2 |
+| `level-order.json` | the name of a level, in the order they are played. A name with no level yet is skipped |
 | `creatures.json`, `creature-defaults.json`, `traits.json` | a monster; stats it does not set itself; which traits conflict |
 | `text.json` | every word on screen that does not belong to a level, monster, item or page |
-| `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates |
+| `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates, crumbling walls |
 | `floors.json`, `hazards.json`, `props.json` | tile types |
-| `diary.json`, `help.json` | a page; a How to play card |
+| `diary.json`, `help.json` | a page, with the name of its level; a How to play card |
 | `difficulty.json`, `balance.json` | a preset (overrides of tunables); what the difficulty tests must find |
 | `generator.json` | where each monster may appear in a generated level |
 | `audio.json` | a recorded sound or a caption |

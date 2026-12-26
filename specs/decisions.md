@@ -113,3 +113,12 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Barnacle rot is a floor hazard in `rot.js`, starter patches are `%` on the map, first met in Coils. Speed lost is 10 points of full speed a second, down to a fifth; the grip and the 4 second count run backwards at double speed once you step off, so hopping on and off does not reset them | Dan's request | |
 | 2026-12-26 | A patch of rot reaches at most 6 tiles from its seed, so running across always works. Speed 0.55 tiles a second at first, never above 1.1 | A level must stay winnable however long you take | |
 | 2026-12-26 | Rot grips walking monsters as well, down to 40% speed, but never wounds them. Not the ones that fly, cling, swim or cannot be stopped | Dan: monsters and environment should interact | |
+| 2026-12-26 | Every level starts on a full torch, one player and two. Saves no longer hold a charge | Dan: "in 1-2 player the torch always start full" | charge carried over between levels |
+| 2026-12-26 | Monster design rules written into design.md section 2 | Dan's rules, plus the ones he picked from the clash PDF |  |
+| 2026-12-26 | Levels are ordered by name in `level-order.json`; pages and saves name their level | Several new levels arrive at once; numbers would move | numbered diary rows |
+| 2026-12-26 | Two players find no batteries. A level's `with` swaps single tiles per player count, usually glowcaps for batteries | Dan: one map, two versions; no batteries for two | the same level for both |
+| 2026-12-26 | For two, the crate in Loose Stones and Cold Lights starts beyond the grate | Dan likes the grate and crate rules. One must stay alone on the plate. Not The Deep Hollow yet: its grate is too far from its plate | |
+| 2026-12-26 | Crumbling walls: 7 shoves, 7 stamina each (a monster shove costs 25), 0.28 s apart, heard from 7.6 tiles, 11 when it falls | Dan: repeated shoves, much shorter cooldown, lots of noise | weak roof (Dan said no) |
+| 2026-12-26 | The wall in Winding Ways is a shortcut past the locked door, in the Clicker's own room | The noise is the price. The test bot that took it lost 11 of 16 |  |
+| 2026-12-26 | Glowcaps: 2 s to charge, 10 s of glow, range 4. They hold Weepers and draw Hounds and Mothrit; they do not charge each other | Dan likes glowcaps. Light is a signal, whatever makes it | the Lamplighter (Dan said no) |
+| 2026-12-26 | Nerve only for two players: 0.65 near, 1.4 apart. Alone in the solo game is 1 | Dan: "a good mechanic for 2player as a balancing system" |  |
