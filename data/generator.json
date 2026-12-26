@@ -1,5 +1,5 @@
 {
-  "note": "Rules for generated levels (gen.js). `monsters`: from = first depth it can appear, weight = how often, room = where it likes to be (leaf = dead end, big = largest rooms, any), lights = wall fires in its room, floors = noisy ground around it, water = needs a swim, land = how often it is out of the water instead, stray = how often it turns up in a level with no deep water, timed = arrives late, help = an item left somewhere that works against it.",
+  "note": "Rules for generated levels (gen.js). `monsters`: from = first depth it can appear, weight = how often, room = where it likes to be (leaf = dead end, big = largest rooms, any), lights = wall fires in its room, floors = noisy ground around it, water = needs a swim, land = how often it is out of the water instead, stray = how often it turns up in a level with no deep water, timed = arrives late, brings = who always comes with it, and how many of them at least. help = an item left somewhere that works against it.",
   "monsters": {
     "W": { "from": 1, "weight": 4, "room": "any" },
     "H": { "from": 1, "weight": 4, "room": "big", "help": "f" },
@@ -8,6 +8,7 @@
     "U": { "from": 3, "weight": 2, "room": "leaf" },
     "G": { "from": 3, "weight": 2, "room": "leaf" },
     "C": { "from": 4, "weight": 3, "room": "big", "floors": [":", ":"], "help": "s" },
+    "e": { "from": 6, "weight": 1.5, "room": "big", "max": 1, "brings": { "C": 1 }, "help": "s" },
     "Z": { "from": 4, "weight": 2, "room": "big", "max": 1 },
     "F": { "from": 5, "weight": 2, "room": "leaf", "max": 1, "help": "t" },
     "L": { "from": 5, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.15, "stray": 0.04, "help": "a" },
@@ -15,7 +16,7 @@
     "P": { "from": 5, "weight": 2, "room": "big", "max": 1, "help": "f" },
     "V": { "from": 8, "weight": 1.5, "room": "big", "max": 1, "help": "s" },
     "2": { "from": 7, "weight": 2, "room": "big", "max": 1, "help": "f" },
-    "R": { "from": 6, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.05, "stray": 0.015, "help": "a" },
+    "R": { "from": 6, "weight": 2, "room": "water", "water": true, "max": 1, "brings": { "R": 3 }, "land": 0.05, "stray": 0.015, "help": "a" },
     "I": { "from": 3, "weight": 2, "room": "leaf", "max": 1 },
     "N": { "from": 5, "weight": 2, "room": "leaf", "max": 1 },
     "J": { "from": 6, "weight": 2, "room": "any", "max": 1 },

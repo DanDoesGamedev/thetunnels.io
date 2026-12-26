@@ -7,20 +7,21 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Creature | Rule |
 |---|---|
 | Weeper | Freezes when the torch is on it |
-| Hound | Charges any torch or flare it sees; half blind in the dark; howls for the others |
+| Hound | Charges any torch or flare it sees; hears well; nearly blind in the dark, where it only walks to sounds; howls for the others |
 | Mothrit | Drawn to light; the brighter it is, the faster and louder it flies; bumps you |
 | Shade | Walks through rock, blind and harmless inside it; backs away from light |
-| Wick | Drains your torch from a distance, and gulps it on touch |
-| Clicker | Blind; runs to the loudest noise, faster than you walk |
+| Wick | Drains your torch, faster the closer it is; wanders aimlessly without a torch near; no use for fire, it wants electricity |
+| Clicker Hunter | Blind and rather deaf; runs to the loudest noise, faster than you walk; always hears a Scout |
+| Clicker Scout | Blind and slow, with the best ears; rattles, which calls every Hunter to what it heard |
 | Gloom | Never leaves the wall; as fast as you walk |
-| Serpent | Many segments, roams randomly |
+| Serpent | A giant: one tile thick, 13 long. Slow, goes where it likes, fills a passage. Goes for bait. Heavy |
 | Dread | Follows and stands off; the longer it stands, the more it frightens you; attacks when you break |
-| Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
+| Patience | No head, arms out in front. Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
-| Siltclaw | Lives in deep water; blind; comes for fast swimming |
+| Siltclaw | Lives in deep water; blind; big and slow; feels a sprint from 22 tiles, and several swim ahead of you to box you in |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
 | Phanthom | Stalks whoever is not looking at it, between two false copies, one ahead and one behind. All three shimmer until light hits them; it waits while you face it, flees if you run at it or make a loud noise |
-| Angler | Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
+| Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
 | Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves |
 | Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles |
 | Warden | Owns the bones; attacks whatever stands on them, you or a monster, and never leaves them |
@@ -184,7 +185,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `speed`, `touch` | How fast; `kill` bites, `drain` takes torch charge, `bump` knocks you away |
 | `size` | How big it is drawn (1: as modelled). Set `touchRange` to match |
 | `damage`, `touchRange` | Wounds per bite (you have 2), how close counts as touching |
-| `heavy`, `stunMult`, `knockMult`, `braceSecs` | Cannot be shoved; how long and how far a shove works; how long until it can be shoved again |
+| `heavy`, `stunMult`, `knockMult`, `braceSecs` | Hits do not stun it and shoves do not move it; for the others, how long and how far a hit works, and how long until a shove works again |
 | `senseMult`, `hearMult`, `smellRange`, `trailReach` | How far it notices you, hears and smells blood; how far it reaches for the next footprint |
 | `darkSight`, `lightSight` | How far it sees you with your torch off, and with it on |
 | `scare`, `scareGrow`, `scareSecs`, `scareFade` | How frightening it is: more scare is felt sooner and from further off. How much that grows, over how many seconds of standing still, and how much faster it fades when it moves |
@@ -196,12 +197,14 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `call`, `callEverySecs`, `wakes`, `searchSecs` | How far its call carries (0: never), how often; whether calls wake it, and how long it then looks |
 | `voiceRange`, `voiceEverySecs` | How far you hear it, and the shortest and longest gap |
 | `eats`, `feedRange`, `feedReach` | Whether, from how far, and how close it goes for flesh and bait |
-| `steal`, `stealEverySecs` | Charge taken by a `drain` touch, and the gap between two |
-| `range`, `drain`, `dim` | For `drainsTorch` and `dimsTorch`: how far it works, charge per second, how much it dims (0 to 1) |
+| `range`, `drain`, `sip`, `dim` | For `drainsTorch` and `dimsTorch`: how far it works, charge per second right beside it and at the edge, how much it dims (0 to 1) |
+| `homeless` | It has no zone: it drifts anywhere until something draws it |
+| `signal` | For `signals`: how far its rattle carries to those with `heedsSignals` (0: never), every `callEverySecs` |
+| `flankTiles` | For `boxesIn`: how far ahead of a fast swimmer the pack aims |
 | `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
 | `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). How wide a patch is: `webSize` (tiles each way) in `tunables.json`. What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
-| `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
+| `segments`, `segmentGap` | For `roamsRandomly`: a body of many parts that follow the head's exact path |
 | `marks`, `marksTiles` | The floor that is its own ground (`+` bones, `=` lair), and how far around it that floor is laid where a map draws none |
 | `grudge`, `maulSecs`, `maulNoise`, `downSecs`, `gloatSecs` | For `guardsGround`: how much nearer another trespasser must be before it switches, how long it is busy with a monster and how loud that is, how long that monster stays down, how long it stops after biting you |
 | `findRange`, `shriek`, `shriekSecs` | For `hoards`: how far it spots things to take, how loud it screams, and the gap between two screams |

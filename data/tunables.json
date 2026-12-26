@@ -72,7 +72,7 @@
   "kickAir": 1.6,
   "webSlow": 0.35, "webSecs": 10, "webBreakSecs": 2, "webHit": 0.55, "webSize": 1.26,
   "swimRipple": 2,
-  "kickRipple": 9,
+  "kickRipple": 22,
   "noiseForget": 3,
   "layerSwitchCd": 1.2,
   "layerFadeSecs": 0.9,

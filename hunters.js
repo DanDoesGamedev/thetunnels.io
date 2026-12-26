@@ -13,7 +13,7 @@ export function createHunters(q) {
   const looksAt = (P, c, deg, range) => dist(P.p, c) < range * eyes() && facing(P, c, deg) && hasLOS(P.p.x, P.p.y, c.x, c.y);
   const closing = (P, c) => { const d = dist(P.p, c) || 1; return (P.vx * (c.x - P.p.x) + P.vy * (c.y - P.p.y)) / d; }; // how fast this player is coming nearer, in tiles a second
   function loudly(c, loud) { const r = loud * T.noiseRange; G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); if (loud >= T.ringMinLoud) G.rings.push({ x: c.x, y: c.y, r, loud, t: 0 }); }
-  const alarm = (c, least) => G.events.find(e => e.from !== c && !e.ripple && e.at > (c.calmAt || -1) && e.r >= least * T.noiseRange && dist(e, c) < e.r); // a noise that is loud, and close enough to hear
+  const alarm = (c, least) => G.events.find(e => e.from !== c && !e.ripple && !e.signal && e.at > (c.calmAt || -1) && e.r >= least * T.noiseRange && dist(e, c) < e.r); // a noise that is loud, and close enough to hear
   function spot(c, near, far, score) { // the best of some random open tiles it can walk to
     const f = flowField(c.x, c.y), H = G.map.length, W = G.map[0].length; let best = null, bv = -Infinity;
     for (let i = 0; i < 90; i++) { const x = Math.floor(rng() * W) + .5, y = Math.floor(rng() * H) + .5, v = fieldAt(f, x, y); if (v < near || v > far || blockedAt(x, y, .3) || q.deep(x, y)) continue; const s = score(x, y); if (s > bv) { bv = s; best = { x, y }; } }
@@ -89,7 +89,7 @@ export function createHunters(q) {
     const D = c.def, P = q.me(), step = v => v * pace() * dt, close = (r) => here.filter(o => dist(o.p, c) < r && hasLOS(c.x, c.y, o.p.x, o.p.y)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0]; c.sit ??= true; c.harmless = false; c.intent = false; c.rest = Math.max(0, (c.rest || 0) - dt);
     if (c.leap) { c.intent = true; const k = Math.min(dt, c.leap.t); move(c, Math.cos(c.ang) * c.leap.v * k, Math.sin(c.ang) * c.leap.v * k, .28); if ((c.leap.t -= dt) <= 0) { c.leap = null; c.rest = D.restSecs; c.lost = 0; } return true; }
     if (c.sit) {
-      const prey = close(D.wakeRange), din = !prey && !c.poked && G.events.find(e => e.from !== c && !e.ripple && e.at > (c.satAt ?? -1) && e.r >= D.startleAt * T.noiseRange && dist(e, c) < D.startleRange);
+      const prey = close(D.wakeRange), din = !prey && !c.poked && G.events.find(e => e.from !== c && !e.ripple && !e.signal && e.at > (c.satAt ?? -1) && e.r >= D.startleAt * T.noiseRange && dist(e, c) < D.startleRange);
       if (!prey && !din && !c.poked) return false; c.sit = c.poked = false; c.hunting = !!prey; c.seat = null;
       for (const o of here) if (dist(o.p, c) < D.wakeRange && hasLOS(c.x, c.y, o.p.x, o.p.y) && !(o.calmT > 0)) { o.fear = 1; o.shock = D.shockSecs; } // all the fear there is, and your legs stop. A tonic holds
       loudly(c, D.screamNoise); emit('scream', { c }); const to = prey?.p || din; if (to) c.ang = heading(c, to); const far = prey ? Math.min(D.leapTiles, Math.max(0, dist(c, prey.p) - .3)) : 0; c.leap = { t: D.leapSecs, v: far / D.leapSecs }; c.intent = true; return !!prey;

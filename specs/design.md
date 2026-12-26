@@ -44,10 +44,19 @@ flowchart LR
 
 ### Every frame
 - One free hand, one held item; the other hand has the torch
-- Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clickers
-- Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings
+- Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clicker Hunters
+- Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings. A Clicker Scout's rattle reaches Clicker Hunters and nobody else
+- Every hit stuns: a shove, a stone, a flare, bait. Heavy ones (Serpent, Angler and the other big ones) are not stunned or moved, and the Library says so. After a shove a monster braces for a while, so nobody can be held for ever. A cart or an explosion still knocks a heavy one
+- The bite rule: whatever bites tears out meat and stops to eat it (`devourSecs`). Nothing bites again before that, so being bitten buys time to get away. Patience does not eat: one touch is the end
+- The Clicker Hunter is the fast one and the usual one. The Scout is slow, hears three times as well, and rattles about what it hears; a Hunter hears the rattle and runs to the sound, not to the Scout. Each is met alone first, and together only later
+- The Hound has good ears and bad eyes. In the dark it walks to sounds; only light makes it charge
+- The Wick feeds on electricity: more the closer it is, faint sparks showing which way they go. Wall fires mean nothing to it. With no torch near it drifts without a home
+- The Serpent is a moving obstacle: 1 tile thick, 13 long, slow, and random. Give it a wide berth, or put bait down
+- The Gloom's arms lie on the wall behind it; only the front two reach into the room
+- Siltclaws are big and slow, and feel only a sprint from far off (`kickRipple`). Several plan ahead: some follow, some swim to where you will be. Quiet water sends them home
 - Undisturbed monsters amble slowly inside their own zone, and go back to it after a hunt. The Shade crosses the whole level, the Serpent goes where it goes, Patience always comes
 - The Weaver feels only what moves on its web, so the floor is the puzzle: bare floor hides you, and a stone on web sends it away. Settings > Arachnophobia makes it a beetle with glue
+- A monster's first diary page lies before it or beside it, never after
 - Water monsters rarely crawl out on land (`strays` in `levels.json`, `land` in `generator.json`). A Siltclaw on land feels running feet
 - Sprinting and loud floors make noise; noise pulls hearers and leaves a trail. Hearers go to the loudest noise, so a stone beats a footstep
 - Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
@@ -59,7 +68,7 @@ flowchart LR
 - The Hoarder ambles the whole level and carries things home, one at a time, to its lair (`=`). Shove it and it drops them. It never hurts anybody; its scream calls the ones that do
 - The Likeness never bites. It fetches a monster and leads it to where you were when it left: be somewhere else. With a partner it wears their name tag until you are close
 - A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
-- The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clickers. It stops and opens up before it bites, so step aside
+- The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clicker Hunters. It stops and opens up before it bites, so step aside
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove

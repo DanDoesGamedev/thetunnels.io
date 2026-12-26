@@ -26,6 +26,7 @@
   "tooBright": "It can't stand it!",
   "calledOne": "Something answered it...",
   "calledMany": "It called the others...",
+  "signalled": ["It's telling them where I am!", "That one's listening for the others..."],
   "tornFree": "Off me!",
   "partnerHurt": "Something got your partner!",
   "planks": "Those planks will not hold again.",

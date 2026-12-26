@@ -173,9 +173,9 @@ def clicker():
     J = {'root': (None, (-.1, 0, .42), (.15, 0, .44)), 'tail': ('root', (-.2, 0, .44), (-.55, 0, .36)), 'head': ('root', (.26, 0, .46), (.46, 0, .44)), 'mand+': ('head', (.44, .05, .4), (.58, .02, .36)), 'claw+': ('root', (.24, .14, .46), (.42, .34, .72)), 'scy+': ('claw+', (.42, .34, .72), (.86, .22, .3))}
     for i, x in enumerate((.14, -.04, -.22)): s = .22 - i * .24; J[f'l{i}U+'] = ('root', (x, .15, .42), (x + s * .5, .42, .62)); J[f'l{i}L+'] = (f'l{i}U+', (x + s * .5, .42, .62), (x + s, .64, .01))
     r = Rig(sided(J))
-    r.add([(ball((.28 - i * .125, 0, .5 - .01 * i * i), .25 - .026 * abs(i - 1.6), (.52, 1.06, .56)), ['root'] if i < 4 else ['tail']) for i in range(7)] + [(chain([((.26, 0, .47), .11), ((.38, 0, .48), .1), ((.5, 0, .43), .05)]), ['head'])] + [(chain([((.26 - i * .125, q * .09, .62 - .012 * i * i), .026), ((.17 - i * .125, q * .12, .76 - .02 * i * i), .004)]), ['root'] if i < 4 else ['tail']) for i in range(6) for q in (1, -1)], shell, .011, .006, .07, 2)
+    r.add([(ball((.28 - i * .125, 0, .5 - .01 * i * i), (.25 - .026 * abs(i - 1.6)) * (.62 if i == 3 else 1), (.52, 1.06, .56)), ['root'] if i < 4 else ['tail']) for i in range(7)] + [(chain([((.26, 0, .47), .11), ((.38, 0, .48), .1), ((.5, 0, .43), .05)]), ['head'])] + [(chain([((.26 - i * .125, q * .09, .62 - .012 * i * i), .026), ((.17 - i * .125, q * .12, .76 - .02 * i * i), .004)]), ['root'] if i < 4 else ['tail']) for i in range(6) for q in (1, -1)], shell, .011, .006, .07, 2)
     r.add([(chain([(J2[0], .038), (J2[1], .03)]), [n]) for n, J2 in ((n, (Vector(v[1]), Vector(v[2]))) for n, v in r.j.items() if n[0] == 'l' and 'U' in n)] + [(chain([(v[1], .03), (tuple((np.array(v[1]) * .4 + np.array(v[2]) * .6)), .02), (v[2], .005)]), [n]) for n, v in r.j.items() if n[0] == 'l' and 'L' in n] + [(chain([(r.j['claw' + k][1], .045), (r.j['claw' + k][2], .04)]), ['claw' + k]) for q, k in SIDES], joint, .009, .003, .03)
-    r.add([(chain([((.42, q * .34, .73), .045), ((.6, q * .33, .66), (.02, .05)), ((.76, q * .28, .5), (.013, .036)), ((.86, q * .22, .3), .004)]), ['scy' + k]) for q, k in SIDES] + [(chain([((.45, q * .05, .4), .02), ((.55, q * .06, .37), .014), ((.6, q * .015, .34), .004)]), ['mand' + k]) for q, k in SIDES], blade, .008, .002)
+    r.add([(chain([((.4, q * .33, .71), .06), ((.56, q * .42, .64), (.045, .07)), ((.74, q * .38, .54), (.032, .055)), ((.88, q * .24, .45), (.02, .034)), ((.93, q * .06, .4), .005)]), ['scy' + k]) for q, k in SIDES] + [(ball((.66 + .1 * j, q * (.36 - .07 * j), .55 - .05 * j), .026, (1, 1.6, .8)), ['scy' + k]) for q, k in SIDES for j in range(2)] + [(chain([((.45, q * .05, .4), .02), ((.55, q * .06, .37), .014), ((.6, q * .015, .34), .004)]), ['mand' + k]) for q, k in SIDES], blade, .008, .002)
     r.add([(ball((.18 - i * .13, 0, .37), .12, (.7, 1.1, .4)), ['root']) for i in range(3)], soft, 0)
     def gait(d, t, k):
         for i in range(3):
@@ -186,19 +186,41 @@ def clicker():
     def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.38 * e, 0, 0), 'head': (-.1 * e, 0, 0), 'mand+': (0, 0, .6 * b), 'mand-': (0, 0, -.6 * b), 'claw+': (.7 * e - .9 * b * (t > .5), .1, 0), 'claw-': (.8 * e - .9 * b * (t > .5), -.1, 0), 'scy+': (.6 * e - 1.1 * b * (t > .4), 0, 0), 'scy-': (.6 * e - 1.1 * b * (t > .4), 0, 0), 'tail': (.2 * e, 0, 0)}
     return r, dict(px=160, units=2.2, anims={'freeze': (4, 6, idle, 8), 'walk': (8, 16, walk, 8, 1.5), 'lunge': (5, 14, lunge, 8)}), {'eyes': [.48, .05, .5]}
 
+def scout():  # the listening Clicker, built like an ant: big head, long feelers, a thin waist, a heavy tail end, legs held high
+    shell = mat('ashell', (.09, .02, .012), (.44, .15, .08), 12, .55, .1); joint = mat('ajoint', (.05, .015, .01), (.24, .08, .05), 22, .3); jaw = mat('ajaw', (.2, .12, .06), (.6, .42, .24), 14, .3)
+    J = {'root': (None, (-.08, 0, .52), (.12, 0, .54)), 'tail': ('root', (-.16, 0, .53), (-.62, 0, .5)), 'head': ('root', (.2, 0, .58), (.52, 0, .56)), 'jaw+': ('head', (.5, .08, .5), (.74, .02, .46)), 'feel+': ('head', (.46, .07, .66), (.6, .2, .98)), 'tip+': ('feel+', (.6, .2, .98), (.98, .3, .78))}
+    for i, (x, s) in enumerate(((.1, .3), (0, -.02), (-.1, -.32))): J[f'l{i}U+'] = ('root', (x, .09, .5), (x + s * .45, .3, .74)); J[f'l{i}L+'] = (f'l{i}U+', (x + s * .45, .3, .74), (x + s * 1.1, .52, .01))
+    r = Rig(sided(J))
+    r.add([(ball((.13, 0, .56), .13, (1.1, .85, .9)), ['root']), (ball((-.06, 0, .54), .1, (1.2, .85, .85)), ['root']), (ball((-.2, 0, .53), .045), ['tail']), (ball((.4, 0, .58), .17, (1.05, 1.02, .8)), ['head']), (ball((.47, 0, .53), .11, (1, 1.25, .7)), ['head']), (chain([((.2, 0, .57), .05), ((.3, 0, .58), .055)]), ['head', 'root'])] + [(ball((-.3 - i * .115, 0, .54 - .012 * i * i), .2 - .034 * abs(i - 1.1), (.52, 1, .92)), ['tail']) for i in range(4)] + [(chain([((-.66, 0, .47), .05), ((-.76, 0, .42), .006)]), ['tail'])], shell, .009, .004, .05, 2)
+    r.add([(chain([(v[1], .034), (tuple((np.array(v[1]) + np.array(v[2])) / 2), .036), (v[2], .024)]), [n]) for n, v in r.j.items() if n[0] == 'l' and 'U' in n] + [(chain([(v[1], .024), (tuple(np.array(v[1]) * .4 + np.array(v[2]) * .6), .016), (v[2], .006)]), [n]) for n, v in r.j.items() if n[0] == 'l' and 'L' in n]
+          + [(chain([((.46, q * .07, .66), .022), ((.54, q * .15, .84), .017), ((.6, q * .2, .98), .02)]), ['feel' + k]) for q, k in SIDES] + [(chain([((.6, q * .2, .98), .02), ((.8, q * .27, .93), .018), ((.98, q * .3, .78), .022)]), ['tip' + k]) for q, k in SIDES], joint, .008, .003, .03)
+    r.add([(chain([((.5, q * .09, .5), .04), ((.62, q * .15, .48), (.022, .036)), ((.74, q * .11, .46), (.016, .026)), ((.78, q * .02, .45), .004)]), ['jaw' + k]) for q, k in SIDES], jaw, .007, .002)
+    def legs(t, k): return {f'l{i}U{s}': (0, q * .24 * k * max(0, cos((t + (.5 if (i + (q < 0)) % 2 else 0)) * 2 * pi)), q * .36 * k * sin((t + (.5 if (i + (q < 0)) % 2 else 0)) * 2 * pi)) for i in range(3) for q, s in SIDES}
+    def feel(p, k): return {'feel+': (k * sin(p), 0, k * sin(p + 1)), 'feel-': (k * sin(p + 2.2), 0, k * sin(p)), 'tip+': (k * 1.5 * sin(p * 2), 0, k * sin(p * 2 + 1)), 'tip-': (k * 1.5 * sin(p * 2 + 2), 0, k * sin(p * 2))}
+    def walk(t): p = t * 2 * pi; return {**legs(t, 1), **feel(p, .16), 'root': (.02 * sin(2 * p), .02 * sin(p), .04 * sin(p)), 'tail': (.05 * sin(2 * p), 0, -.08 * sin(p)), 'head': (.05 * sin(2 * p + 1), 0, .08 * sin(p))}
+    def idle(t): p = t / (4 / 6) * 2 * pi; return {**feel(p, .3), 'head': (-.12, 0, .18 * sin(p)), 'tail': (.05 * sin(p), 0, 0), 'jaw+': (0, 0, .2 + .2 * sin(p)), 'jaw-': (0, 0, -.2 - .2 * sin(p))}
+    def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {**feel(t * 4, .3), 'root': (.22 * e, 0, 0), 'head': (.1 * e, 0, 0), 'tail': (.3 * e, 0, 0), 'jaw+': (0, 0, .7 * b), 'jaw-': (0, 0, -.7 * b), 'feel+': (-.5 * e, 0, 0), 'feel-': (-.5 * e, 0, 0)}
+    return r, dict(px=160, units=2.2, anims={'freeze': (4, 6, idle, 8), 'walk': (8, 11, walk, 8, 1.2), 'lunge': (5, 14, lunge, 8)}), {}
+
 def gloom():
     dark = mat('dark', (.01, .008, .014), (.085, .07, .11), 8, 1.); lid = mat('lid', (.05, .025, .035), (.2, .11, .14), 14, .5); eye = mat('pale', (.42, .3, .2), (.72, .68, .56), 13, .05, .1); pupil = mat('pupil', (.003, .002, .005), (.01, .006, .015), 6, 0)
-    N = 11; J = {'root': (None, (0, 0, .7), (0, 0, .95)), 'eye': ('root', (.12, 0, .86), (.3, 0, .86))}
-    for i in range(N): a = i * 2.4; R = .34 + .16 * (i % 3); J[f'a{i}'] = ('root', (.14 * cos(a), .14 * sin(a), .62), (R * .8 * cos(a), R * .8 * sin(a), .36)); J[f'b{i}'] = (f'a{i}', (R * .8 * cos(a), R * .8 * sin(a), .36), (R * 1.5 * cos(a), R * 1.5 * sin(a), .02))
+    N = 11; WALL = -.27; J = {'root': (None, (0, 0, .7), (0, 0, .95)), 'eye': ('root', (.12, 0, .86), (.3, 0, .86))}; A = []
+    for i in range(N):  # the rock is behind it: nine arms lie flat against that, and only the front two come off it
+        if i < 2: q = 1 - 2 * i; pts = [(.1, q * .14, .72), (.3, q * .3, .74), (.52, q * .34, .62), (.7, q * .24, .5), (.84, q * .1, .56)]
+        else: a = -.62 + (i - 2) / 8 * (pi + 1.24); R = .62 + .16 * (i % 2); C, S = cos(a), sin(a); pts = [(-.04, .12 * C, .84 + .12 * S), (WALL * .7, R * .38 * C, .84 + R * .38 * S)] + [(WALL, R * f * C + .07 * sin(i * 2.1 + f * 5), max(.03, .84 + R * f * S)) for f in (.66, .9, 1.15)]
+        A.append(pts); J[f'a{i}'] = ('root', pts[0], pts[2]); J[f'b{i}'] = (f'a{i}', pts[2], pts[4])
     r = Rig(J); P = [(ball((.0, 0, .84), .27, (1, 1, .95)), ['root'])] + [(ball((.17 * cos(i * 2.4), .19 * sin(i * 2.4), .84 + .17 * sin(i * 1.7)), .13 + .03 * (i % 2)), ['root']) for i in range(10) if cos(i * 2.4) < .75]
     for i in range(N):
-        a = i * 2.4; R = .34 + .16 * (i % 3); C, S = cos(a), sin(a); P.append((chain([((.1 * C, .1 * S, .72), .1), ((R * .5 * C, R * .5 * S, .56), .07), ((R * .8 * C, R * .8 * S, .36), .05), ((R * 1.1 * C, R * 1.1 * S + .03, .14), .036), ((R * 1.5 * C, R * 1.5 * S, .03), .008)]), ['root', f'a{i}', f'b{i}']))
-        P.append((chain([((.12 * C, .12 * S, 1.0), .06), ((.2 * C, .2 * S, 1.14 + .05 * (i % 3)), .03), ((.2 * C - .06, .24 * S, 1.25 + .1 * (i % 3)), .004)]), ['root']))
+        P.append((chain([(q, w) for q, w in zip(A[i], (.1, .072, .054, .038, .01))]), ['root', f'a{i}', f'b{i}']))
+        if i > 1: P.append((ball(A[i][3], .062, (.45, 1.1, 1.1)), [f'b{i}']))  # where it holds on
+    for i in range(6): a = i * 1.05; P.append((chain([((-.02, .1 * cos(a), .92 + .1 * sin(a)), .05), ((.02, .22 * cos(a), .92 + .24 * sin(a)), .026), ((.05 + .03 * (i % 2), .32 * cos(a + .2), .92 + .34 * sin(a + .2)), .004)]), ['root']))
     r.add(P, dark, .014, .022, .05, 2); r.add([(chain([((.24, .13 * cos(a), .855 + .085 * sin(a)), .042) for a in [i / 14 * 2 * pi for i in range(15)]]), ['eye']), (chain([((.2, -.12, .93), .05), ((.27, 0, .955), .05), ((.2, .12, .93), .05)]), ['eye'])], lid, .009, .008, .03)
     r.add([(ball((.205, 0, .855), .1), ['eye'])], eye, 0); r.add([(ball((.296, 0, .85), .034, (.4, .5, 1.7)), ['eye'])], pupil, 0)
     def writhe(t, k, e=0):
-        p = t * 2 * pi; d = {'_z': .03 * sin(p) + .1 * e, 'root': (-.05 - .25 * e, .04 * sin(p), 0), 'eye': (.12 * sin(p + 1), 0, .22 * sin(p) * (1 - e))}
-        for i in range(N): d[f'a{i}'] = (k * sin(p + i) + 1.1 * e * cos(i * 2.4), k * cos(p * 1 + i * 1.7) + .7 * e * sin(i * 2.4), .2 * sin(p + i)); d[f'b{i}'] = (k * 1.6 * sin(p + i - 1.2), k * 1.6 * cos(p + i * 1.7 - 1.2), 0)
+        p = t * 2 * pi; d = {'_z': .03 * sin(p), 'root': (0, .05 * sin(p), 0), 'eye': (.12 * sin(p + 1), 0, .22 * sin(p) * (1 - e))}
+        for i in range(N):
+            if i < 2: q = 1 - 2 * i; d[f'a{i}'] = (k * 1.4 * sin(p + i * 2) + .35 * e, 0, k * 1.6 * cos(p + i * 2) - q * .25 * e); d[f'b{i}'] = (k * 2.2 * sin(p + i * 2 - 1.2) + .3 * e, 0, k * 2 * cos(p + i - 1.2))
+            else: d[f'a{i}'] = (0, k * .7 * sin(p + i * 2.1), 0); d[f'b{i}'] = (0, k * 1.1 * sin(p + i * 2.1 - 1), 0)  # they slide over the rock, never off it
         return d
     return r, dict(px=160, units=2.2, anims={'freeze': (6, 4, lambda t: writhe(t, .1), 8), 'walk': (8, 7, lambda t: writhe(t, .22), 8, 1.1), 'lunge': (5, 12, lambda t: writhe(t * .4, .15, ease(min(1, t * 1.5))), 8)}), {'eyes': [.32, 0, .86]}
 
@@ -216,7 +238,7 @@ def serpent():
         def fn(t): p = t * 2 * pi; return {'_piece': k, '_z': 0, 'head': (.05 * sin(p), 0, .16 * sin(p)), 'jaw': (-.12 - .1 * sin(p), 0, 0)}
         return fn
     def bite(t): e = ease(min(1, t * 1.6)); return {'_piece': 0, '_z': .08 * e, 'head': (.35 * e, 0, 0), 'jaw': (-1. * snap(t) - .1, 0, 0)}
-    return r, dict(px=112, units=1.5, anims={'walk': (4, 5, piece(0), 16), 'body': (1, 1, piece(1), 16), 'end': (1, 1, piece(2), 16), 'lunge': (4, 13, bite, 16)}), {'eyes': [.2, .12, .33], 'spine': True}
+    return r, dict(px=224, units=1.5, anims={'walk': (4, 5, piece(0), 16), 'body': (1, 1, piece(1), 16), 'end': (1, 1, piece(2), 16), 'lunge': (4, 13, bite, 16)}), {'eyes': [.2, .12, .33], 'spine': True}
 
 def dread():
     skin = mat('dskin', (.4, .39, .42), (.74, .73, .76), 5, .25, .2); cloth = mat('cloth', (.01, .01, .012), (.075, .07, .075), 15, .8); nail = mat('nail', (.05, .04, .05), (.16, .14, .16), 20, .2)
@@ -241,21 +263,21 @@ def dread():
 
 def patience():
     shroud = mat('shroud', (.16, .13, .09), (.56, .49, .36), 17, 1.); bone = mat('rib', (.38, .32, .22), (.7, .62, .46), 14, .4); dark = mat('inside', (.006, .005, .004), (.03, .02, .015), 9, .2); brass = mat('brass', (.32, .18, .04), (.72, .48, .15), 12, .2)
-    r = Rig(sided({'root': (None, (0, 0, .9), (0, 0, .96)), 'spine': ('root', (0, 0, .96), (.0, 0, 1.2)), 'chest': ('spine', (0, 0, 1.2), (.06, 0, 1.5)), 'head': ('chest', (.12, 0, 1.56), (.24, 0, 1.68)), 'pend': ('chest', (.14, 0, 1.38), (.14, 0, 1.06)), 'armU+': ('chest', (.04, .2, 1.48), (.02, .27, 1.16)), 'armL+': ('armU+', (.02, .27, 1.16), (.2, .24, .9)), 'legU+': ('root', (0, .09, .88), (.02, .1, .48)), 'legL+': ('legU+', (.02, .1, .48), (-.03, .1, .06)), 'foot+': ('legL+', (-.03, .1, .06), (.12, .1, .02)), 'hem+': ('root', (-.02, .12, .85), (-.05, .16, .2))}))
-    S = [(chain([((0, 0, .86), (.13, .16)), ((-.03, 0, 1.02), (.09, .12)), ((-.06, 0, 1.25), (.07, .15)), ((-.02, 0, 1.46), (.12, .2)), ((.08, 0, 1.55), .08)]), ['root', 'spine', 'chest']), (ball((.17, 0, 1.64), .11, (1.05, .88, 1.15)), ['head']), (chain([((.1, 0, 1.76), .06), ((-.04, 0, 1.68), .05), ((-.16, 0, 1.42), .02)]), ['head', 'chest'])]
+    r = Rig(sided({'root': (None, (0, 0, .9), (0, 0, .96)), 'spine': ('root', (0, 0, .96), (.0, 0, 1.2)), 'chest': ('spine', (0, 0, 1.2), (.06, 0, 1.5)), 'head': ('chest', (.12, 0, 1.56), (.24, 0, 1.68)), 'pend': ('chest', (.14, 0, 1.38), (.14, 0, 1.06)), 'armU+': ('chest', (.04, .2, 1.48), (.36, .26, 1.4)), 'armL+': ('armU+', (.36, .26, 1.4), (.7, .2, 1.42)), 'legU+': ('root', (0, .09, .88), (.02, .1, .48)), 'legL+': ('legU+', (.02, .1, .48), (-.03, .1, .06)), 'foot+': ('legL+', (-.03, .1, .06), (.12, .1, .02)), 'hem+': ('root', (-.02, .12, .85), (-.05, .16, .2))}))
+    S = [(chain([((0, 0, .86), (.13, .16)), ((-.03, 0, 1.02), (.09, .12)), ((-.06, 0, 1.25), (.07, .15)), ((-.02, 0, 1.46), (.12, .2)), ((.08, 0, 1.55), .08)]), ['root', 'spine', 'chest']), (chain([((.1 + .085 * cos(a), .1 * sin(a), 1.57 + .025 * sin(a * 3)), .032) for a in [i / 12 * 2 * pi for i in range(13)]]), ['chest'])]  # a collar, and nothing in it
     for q, k in SIDES:
-        S += [(chain([((0, q * .08, .88), .085), ((.02, q * .1, .5), .06), ((-.03, q * .1, .1), .05), ((.1, q * .1, .03), .032)]), ['legU' + k, 'legL' + k, 'foot' + k]), (chain([((.02, q * .17, 1.49), .07), ((.02, q * .26, 1.18), .05), ((.12, q * .255, 1.02), .045), ((.2, q * .24, .9), .032)]), ['armU' + k, 'armL' + k])]
+        S += [(chain([((0, q * .08, .88), .085), ((.02, q * .1, .5), .06), ((-.03, q * .1, .1), .05), ((.1, q * .1, .03), .032)]), ['legU' + k, 'legL' + k, 'foot' + k]), (chain([((.02, q * .17, 1.49), .07), ((.2, q * .245, 1.43), .055), ((.36, q * .26, 1.4), .048), ((.55, q * .235, 1.41), .042), ((.7, q * .2, 1.42), .034)]), ['armU' + k, 'armL' + k])]
         for i in range(6): b = q * (.3 + i * .5); S.append((chain([((.13 * cos(b), .16 * sin(b), .9), .045), ((.17 * cos(b), .2 * sin(b), .55), .036), ((.2 * cos(b), .22 * sin(b), .22 + .12 * abs(sin(i * 2.1))), .006)]), ['hem' + k]))
-        for i in range(5): S.append((chain([((.02 + .01 * i, q * .24, 1.05 - .04 * i), .02), ((.0, q * .25, .8 - .06 * i), .005)]), ['armL' + k]))
+        for i in range(5): S.append((chain([((.2 + .1 * i, q * .25, 1.39), .026), ((.2 + .1 * i, q * .25, 1.24 - .05 * (i % 3)), .005)]), ['armU' + k if i < 2 else 'armL' + k]))
     r.add(S, shroud, .013, .012, .035, 2)
-    r.add([(chain([((-.04, q * .06, 1.44 - i * .075), .016), ((.1, q * (.17 - .012 * i), 1.42 - i * .075), .016), ((.2 - .008 * i, q * .05, 1.38 - i * .078), .012)]), ['chest']) for q in (1, -1) for i in range(5)] + [(chain([((.23, q * .238, .9 - f * .004), .012), ((.3, q * (.2 + f * .03), .84), .01), ((.33, q * (.2 + f * .03), .75), .004)]), ['armL' + k]) for q, k in SIDES for f in range(3)], bone, .008, .002, .03)
-    r.add([(ball((.02, 0, 1.24), .115, (.6, 1.1, 1.5)), ['chest']), (ball((.245, 0, 1.63), .05, (.5, 1., 1.35)), ['head'])], dark, 0)
+    r.add([(chain([((-.04, q * .06, 1.44 - i * .075), .016), ((.1, q * (.17 - .012 * i), 1.42 - i * .075), .016), ((.2 - .008 * i, q * .05, 1.38 - i * .078), .012)]), ['chest']) for q in (1, -1) for i in range(5)] + [(chain([((.69, q * (.18 + f * .02), 1.42), .015), ((.8, q * (.16 + f * .04), 1.43), .011), ((.88, q * (.15 + f * .045), 1.37), .004)]), ['armL' + k]) for q, k in SIDES for f in range(3)], bone, .008, .002, .03)
+    r.add([(ball((.02, 0, 1.24), .115, (.6, 1.1, 1.5)), ['chest']), (ball((.1, 0, 1.585), .085, (1, 1.1, .45)), ['chest'])], dark, 0)
     r.add([(tube((.14, 0, 1.4), (.14, 0, 1.12), .008), ['pend']), (ball((.14, 0, 1.09), .05, (.45, 1, 1)), ['pend']), (tube((.14, -.1, 1.4), (.14, .1, 1.4), .01), ['chest'])], brass, 0)
     def walk(t):  # slow, even, a step for each swing of the pendulum
-        p = t * 2 * pi; g, c = sin(p), cos(p); return {'root': (-.05, .07 * g, 0), 'spine': (-.05, -.04 * g, 0), 'head': (-.05, .1 * g, 0), 'pend': (0, .62 * c, 0), 'legU+': (.32 * g, 0, 0), 'legL+': (-.4 * max(0, c), 0, 0), 'legU-': (-.32 * g, 0, 0), 'legL-': (-.4 * max(0, -c), 0, 0), 'armU+': (.12 - .06 * g, 0, 0), 'armU-': (.12 + .06 * g, 0, 0), 'hem+': (.18 * g - .05, 0, 0), 'hem-': (-.18 * g - .05, 0, 0)}
-    def idle(t): p = t / (4 / 6) * 2 * pi; return {'head': (-.1, .05 * sin(p), 0), 'pend': (0, .62 * cos(p), 0), 'armU+': (.1, 0, 0), 'armU-': (.1, 0, 0)}
-    def lunge(t): e = ease(min(1, t * 1.4)); return {'spine': (-.2 * e, 0, 0), 'head': (.3 * e, 0, 0), 'pend': (.9 * e, 0, 0), 'armU+': (1.45 * e, .12, 0), 'armU-': (1.45 * e, -.12, 0), 'armL+': (.2 * e, 0, 0), 'armL-': (.2 * e, 0, 0), 'legU+': (.4 * e, 0, 0), 'legU-': (-.3 * e, 0, 0)}
-    return r, dict(px=176, units=2.4, anims={'freeze': (4, 4, idle, 8), 'walk': (8, 7, walk, 8, 1.2), 'lunge': (5, 10, lunge, 8)}), {'eyes': [.27, .035, 1.65]}
+        p = t * 2 * pi; g, c = sin(p), cos(p); return {'root': (-.05, .07 * g, 0), 'spine': (-.05, -.04 * g, 0), 'head': (-.05, .1 * g, 0), 'pend': (0, .62 * c, 0), 'legU+': (.32 * g, 0, 0), 'legL+': (-.4 * max(0, c), 0, 0), 'legU-': (-.32 * g, 0, 0), 'legL-': (-.4 * max(0, -c), 0, 0), 'armU+': (-.05 * g, .03 * c, 0), 'armU-': (.05 * g, .03 * c, 0), 'armL+': (.05 * c, 0, 0), 'armL-': (-.05 * c, 0, 0), 'hem+': (.18 * g - .05, 0, 0), 'hem-': (-.18 * g - .05, 0, 0)}
+    def idle(t): p = t / (4 / 6) * 2 * pi; return {'head': (-.1, .05 * sin(p), 0), 'pend': (0, .62 * cos(p), 0), 'armU+': (.03 * sin(p), 0, 0), 'armU-': (-.03 * sin(p), 0, 0)}
+    def lunge(t): e = ease(min(1, t * 1.4)); return {'spine': (-.2 * e, 0, 0), 'head': (.3 * e, 0, 0), 'pend': (.9 * e, 0, 0), 'armU+': (.12 * e, 0, -.25 * e), 'armU-': (.12 * e, 0, .25 * e), 'armL+': (.15 * e, 0, 0), 'armL-': (.15 * e, 0, 0), 'legU+': (.4 * e, 0, 0), 'legU-': (-.3 * e, 0, 0)}
+    return r, dict(px=176, units=2.4, anims={'freeze': (4, 4, idle, 8), 'walk': (8, 7, walk, 8, 1.2), 'lunge': (5, 10, lunge, 8)}), {}
 
 def bloodgill():
     skin = mat('gskin', (.02, .045, .045), (.17, .27, .255), 10, .5, .1); belly = mat('gbelly', (.35, .4, .36), (.62, .66, .58), 12, .3); fin = mat('fin', (.06, .02, .02), (.24, .1, .095), 14, .5); tooth = mat('tooth', (.6, .58, .48), (.85, .83, .7), 12, .1); gill = mat('gill', (.25, .01, .02), (.6, .06, .07), 20, .4)
@@ -291,7 +313,7 @@ def siltclaw():  # blind, flat and wide: a cave crab with one great claw, and br
     def walk(t): p = t * 2 * pi; return {**legs(t, 1), 'root': (.03 * sin(2 * p), .04 * sin(p), .05 * sin(p)), 'armU+': (.1 * sin(p), 0, .08), 'armU-': (-.1 * sin(p), 0, -.08), 'jaw+': (-.25, 0, 0), 'jaw-': (-.2, 0, 0), 'feel+': (.2 * sin(p), 0, .2 * sin(p + 1)), 'feel-': (.2 * sin(p + 2), 0, .2 * sin(p))}
     def idle(t): p = t / (4 / 6) * 2 * pi; return {'feel+': (.12 * sin(p), 0, .35 * sin(p)), 'feel-': (.12 * sin(p + 2), 0, .35 * sin(p + 2)), 'jaw+': (-.1 - .1 * sin(p), 0, 0), 'root': (.015 * sin(p), 0, 0)}
     def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.2 * e, 0, 0), 'armU+': (.5 * e, 0, -.35 * e), 'armU-': (.4 * e, 0, .35 * e), 'jaw+': (-.9 * b, 0, 0), 'jaw-': (-.8 * b, 0, 0), 'feel+': (.5 * e, 0, 0), 'feel-': (.5 * e, 0, 0)}
-    return r, dict(px=160, units=2.3, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 15, walk, 8, 1.3), 'lunge': (5, 14, lunge, 8)}), {}
+    return r, dict(px=224, units=2.3, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 15, walk, 8, 1.3), 'lunge': (5, 14, lunge, 8)}), {}
 
 def spider():  # as wide as a tunnel, low and hairy, blind: the eyes are there but clouded over
     hide = mat('sphide', (.035, .026, .022), (.21, .15, .12), 15, .9); belly = mat('spbelly', (.045, .03, .028), (.30, .20, .155), 8, .8); hair = mat('sphair', (.05, .04, .032), (.26, .19, .145), 22, .4); fang = mat('spfang', (.02, .012, .01), (.13, .05, .035), 18, .2); dead = mat('spdead', (.34, .35, .36), (.62, .63, .62), 12, .1)
@@ -382,7 +404,7 @@ def hoarder():  # bent double under a sack of other people's things; long carefu
         p = t * 2 * pi; g, c = sin(p), cos(p); return {'root': (0, .05 * g, .08 * g), 'chest': (.04 * sin(2 * p), -.04 * g, -.06 * g), 'sack': (.05 * sin(2 * p - 1), .13 * sin(p - .9), 0), 'dangle': (.3 * sin(p), .3 * sin(p - 1), 0), 'head': (.05 * sin(2 * p), 0, .12 * sin(p + 1)), 'legU+': (.55 * g, 0, 0), 'legL+': (-.6 * max(0, c), 0, 0), 'legU-': (-.55 * g, 0, 0), 'legL-': (-.6 * max(0, -c), 0, 0), 'armU+': (.3 + .12 * c, 0, 0), 'armU-': (.3 - .12 * c, 0, 0), 'armL+': (.35, 0, 0), 'armL-': (.35, 0, 0), 'hand+': (.2 * g, 0, 0), 'hand-': (-.2 * g, 0, 0)}
     def idle(t): p = t / (4 / 6) * 2 * pi; return {'sack': (0, .04 * sin(p), 0), 'dangle': (0, .15 * sin(p), 0), 'neck': (.1, 0, .3 * sin(p)), 'head': (.05, .15 * sin(p), .35 * sin(p)), 'armU+': (.3, 0, 0), 'armL+': (.4 + .1 * sin(p), 0, 0), 'hand+': (.3 * sin(p), 0, 0), 'armU-': (.35, 0, 0), 'armL-': (.4 - .1 * sin(p), 0, 0), 'hand-': (-.3 * sin(p), 0, 0)}
     def lunge(t): e = snap(t); return {'root': (-.2 * e, 0, 0), 'chest': (-.3 * e, 0, 0), 'neck': (.4 * e, 0, 0), 'armU+': (.7 * e, 0, 0), 'armU-': (.7 * e, 0, 0), 'hand+': (-.4 * e, 0, 0), 'hand-': (-.4 * e, 0, 0), 'sack': (-.1 * e, 0, 0)}
-    return r, dict(px=160, units=2.3, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 10, walk, 8, 1.1), 'lunge': (5, 10, lunge, 8)}), {'eyes': [.56, .055, .79]}
+    return r, dict(px=224, units=2.3, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 10, walk, 8, 1.1), 'lunge': (5, 10, lunge, 8)}), {'eyes': [.56, .055, .79]}
 
 def grid(rows, m='g'):  # a surface through rows of points
     n = len(rows[0]); me = bpy.data.meshes.new(m); me.from_pydata([p for r in rows for p in r], [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n - 1)])
@@ -421,7 +443,7 @@ def vigil():  # one great eyeball that rolls. Across the middle of the eye it is
     def cower(t): i = round(t * 3); return {'root': (-.75 + (.05, -.06, .03, -.04)[i], (.07, -.05, -.08, .06)[i], (.1, -.08, .06, -.11)[i]), 'up': (.1 * (i % 2), 0, 0)}  # its eye pressed to the floor, shaking
     return r, dict(px=160, units=1.75, anims={'freeze': (4, 1.4, idle, 8), 'walk': (12, 10, roll, 8, 2.6), 'lunge': (5, 15, bite, 8), 'cower': (4, 15, cower, 8)}), {}
 
-CAST = {'survivor': survivor, 'survivor-chunk': lambda: survivor('chunk'), 'survivor-swim': lambda: survivor('swim'), 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw, 'spider': spider, 'beetle': beetle, 'warden': warden, 'hoarder': hoarder, 'likeness': likeness}
+CAST = {'survivor': survivor, 'survivor-chunk': lambda: survivor('chunk'), 'survivor-swim': lambda: survivor('swim'), 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'scout': scout, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw, 'spider': spider, 'beetle': beetle, 'warden': warden, 'hoarder': hoarder, 'likeness': likeness}
 
 # ---- the Phanthom, the Angler, the Snatcher and the Ghoulcub ----
 def phanthom():  # a gaunt cat that is coming apart: high shoulders, tall tufted ears, and a coat that frays into trailing rags of shadow

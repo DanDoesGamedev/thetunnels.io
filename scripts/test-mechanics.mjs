@@ -47,13 +47,17 @@ test('a lit Weeper stays frozen, whatever it smells or hears', () => {
   const hears = on => { const { G, run } = scene(room('S......Q..', '..........'), { creatures: [mix] }), c = G.creatures[0], x = c.x; G.torchOn = on; noise(G); run(1); return Math.abs(c.x - x); };
   assert.ok(hears(true) < .01, 'a Weeper that hears'); assert.ok(hears(false) > .5, 'it hears in the dark');
 });
-test('a Serpent ignores bait and keeps its head on, also when mixed', () => {
-  const d = loadData(), by = id => d.creatures.find(c => c.id === id), mix = combine(by('U'), by('Z'), d.traits, { id: 'Q', name: 'test' });
+test('a Serpent goes to bait with its whole body behind it, also when mixed', () => {
+  const d = loadData(), by = id => d.creatures.find(c => c.id === id), mix = combine(by('U'), by('Z'), d.traits, { id: 'Q', name: 'test', size: 3 }), wide = id => ['#'.repeat(32), '#S' + '.'.repeat(29) + '#', ...Array(9).fill('#' + '.'.repeat(30) + '#'), '#' + '.'.repeat(24) + id + '.'.repeat(5) + '#', '#'.repeat(32)];
   for (const id of ['Z', 'Q']) {
-    const { G, run } = scene(room('S.........', '..........', '......' + id + '...', '..........'), { creatures: [mix] }), c = G.creatures[0]; G.graceT = 99;
-    G.remains.push({ x: 2.5, y: 3.5, left: 9, full: 9, kind: 'bait', eaters: 0 }); let gap = 0;
-    for (let i = 0; i < 50; i++) { run(.1); assert.ok(!c.feed); gap = Math.max(gap, dist(c, c.segs[0])); } assert.ok(gap < .4, `${id}: head ${gap} from its body`);
+    const { G, run } = scene(wide(id), { creatures: [mix] }), c = G.creatures[0], gap = c.def.segmentGap; G.torchOn = false; run(12); G.graceT = 99; let fed = false, x = c.x, y = c.y;
+    G.remains.push({ x: c.x + (c.x > 15 ? -5 : 5), y: 6.5, left: 6, full: 6, kind: 'bait', eaters: 0 });
+    for (let i = 0; i < 160; i++) { run(.1); G.graceT = 99; fed ||= !!c.feed; const line = [c, ...c.segs]; for (let k = 1; k < line.length; k++) assert.ok(dist(line[k - 1], line[k]) <= gap + .02, `${id}: a gap of ${dist(line[k - 1], line[k])} behind part ${k}`); assert.ok(Math.hypot(c.x - x, c.y - y) < .5, 'it never jumps'); x = c.x; y = c.y; } assert.ok(fed, id + ' eats');
   }
+});
+test('the Serpent is a giant: as wide as a tile, over twelve long, heavy, and every part of it bites', () => {
+  const { G, run, T } = scene(['#'.repeat(40), '#S' + '.'.repeat(37) + '#', ...Array(12).fill('#' + '.'.repeat(38) + '#'), '#' + '.'.repeat(30) + 'Z' + '.'.repeat(7) + '#', '#'.repeat(40)]), c = G.creatures[0], D = c.def; assert.ok(D.size === 3 && D.segments * D.segmentGap > 12 && D.heavy && D.speed < T.playerSpeed * .6);
+  run(20); const tail = c.segs[9]; assert.ok(dist(c, tail) > 3); G.torchOn = false; const q = { ...tail }; G.p.x = q.x; G.p.y = q.y; run(.1); assert.equal(G.hp, 1, 'its side bites'); for (let i = 0; i < 40; i++) { G.p.x = c.segs[5].x; G.p.y = c.segs[5].y; run(.1); assert.equal(G.hp, 1, 'but not again while it eats'); }
 });
 test('the Serpent follows the difficulty speed', () => {
   const far = mult => { const { G, run, T } = scene(room('S.........', '..........', '....Z.....', '..........')); T.monsterSpeedMult = mult; const c = G.creatures[0]; let sum = 0, x = c.x, y = c.y; for (let i = 0; i < 60; i++) { G.graceT = 9; run(1 / 60); sum += Math.hypot(c.x - x, c.y - y); x = c.x; y = c.y; } return sum; };
@@ -126,17 +130,22 @@ test('every monster keeps its one rule', () => {
   assert.ok(watch('Z', DARK).moved > .5 && away('Z', false) > away('W', false) + 1.5, 'Serpent: wanders, but does not hunt you');
   assert.ok(watch('L', { ...DARK, hp: 2 }).moved < .1 && watch('L', { ...DARK, hp: 1 }).closer > 1.5, 'Bloodgill: only comes for the bleeding');
 });
-test('a Wick drinks from a lit torch, and only a lit one', () => {
-  const drink = on => { const { G, run } = scene(room('S..U......', '..........')); G.torchOn = on; const b = G.battery; run(1); return b - G.battery; }; assert.ok(drink(true) > 10); assert.ok(drink(false) < 1);
+test('a Wick drinks from a lit torch, faster the nearer it is, and only a lit one', () => {
+  const drink = (gap, on = true) => { const { G, run, T } = scene(room('S.........', '..........', '........U.')), c = G.creatures[0]; T.batteryDrainPerSec = 0; c.def = { ...c.def, speed: 0 }; c.x = G.p.x + gap; c.y = G.p.y; G.torchOn = on; const b = G.battery; run(1); return b - G.battery; };
+  const far = drink(4.5), mid = drink(2.5), close = drink(.6); assert.ok(far > 1 && mid > far * 1.8 && close > mid * 1.8, `${far} ${mid} ${close}`); assert.equal(drink(.6, false), 0); assert.equal(drink(6), 0);
+});
+test('a Wick without a torch to steer by wanders off, and a fire on the wall is nothing to it', () => {
+  const go = lights => { const { G, run } = scene(['#'.repeat(40), '#S' + '.'.repeat(37) + '#', ...Array(9).fill('#' + '.'.repeat(38) + '#'), '#' + '.'.repeat(20) + 'U' + '.'.repeat(17) + '#', '#'.repeat(40)], { lights }), c = G.creatures[0], x = c.x, y = c.y; G.torchOn = false; let far = 0; for (let i = 0; i < 60; i++) { run(1); far = Math.max(far, Math.hypot(c.x - x, c.y - y)); } return { far, x: c.x, y: c.y }; };
+  const dark = go([]); assert.ok(dark.far > 9, `only ${dark.far} tiles`); assert.deepEqual(go([{ x: 1.5, y: 8.5, r: 3 }]), dark);
 });
 test('a Mothrit takes nothing: it knocks into you, and makes a noise that wakes others', () => {
   const { G, run, log } = scene(room('S.M.......', '..........')), m = G.creatures[0]; m.x = G.p.x + .3; m.y = G.p.y; const x = G.p.x; run(.3); assert.ok(G.battery > 99, `torch at ${G.battery}`); assert.equal(G.hp, 2); assert.ok(log.some(e => e[0] === 'bump')); assert.ok(Math.hypot(G.p.x - x, G.p.y - 1.5) > .2, 'pushed');
   const noise = on => { const s = scene(room('S...M.....', '..........', '..........')); s.G.torchOn = on; s.G.creatures[0].def = { ...s.G.creatures[0].def, touchRange: 0 }; let loud = 0, sum = 0, n = 0, c = s.G.creatures[0]; for (let i = 0; i < 60; i++) { const px = c.x, py = c.y; s.run(1 / 30); s.run(1 / 30); sum += Math.hypot(c.x - px, c.y - py); n++; loud = Math.max(loud, ...s.G.events.map(e => e.r), 0); } return { loud, speed: sum / n }; };
   const lit = noise(true), dark = noise(false); assert.ok(lit.loud > dark.loud * 1.5 && lit.loud > 5, `loud ${lit.loud} / ${dark.loud}`); assert.ok(lit.speed > dark.speed, 'faster near light');
-  const c = scene(room('S...M....C', '..........', '..........')); c.G.creatures[0].def = { ...c.G.creatures[0].def, touchRange: 0 }; const cx = c.G.creatures[1].x; c.run(2.5); assert.ok(c.G.creatures[1].x < cx - 1, 'the Clicker comes to the wings');
+  const c = scene(room('S...M...C.', '..........', '..........')); c.G.creatures[0].def = { ...c.G.creatures[0].def, touchRange: 0 }; const cx = c.G.creatures[1].x; c.run(2.5); assert.ok(c.G.creatures[1].x < cx - 1, 'the Clicker comes to the wings');
 });
-test('a Wick that touches you gulps the torch, not health, and can do it again', () => {
-  const { G, run } = scene(room('S.U.......', '..........')), u = G.creatures[0]; u.x = G.p.x + .2; u.y = G.p.y; run(.1); assert.ok(G.battery < 62, `torch at ${G.battery}`); const b = G.battery; run(.5); assert.ok(G.battery > b - 15, 'not twice at once'); u.x = G.p.x + .2; u.y = G.p.y; run(1.5); assert.ok(G.battery < b - 35 || G.battery === 0, 'again later'); assert.equal(G.hp, 2);
+test('a Wick beside you empties the torch in seconds, and hurts nothing else', () => {
+  const { G, run, log } = scene(room('S.U.......', '..........')); let t = 0; while (G.battery > 0 && t < 9) { run(.1); t += .1; } assert.ok(t > 2 && t < 7, `empty after ${t}`); assert.equal(G.hp, 2); assert.ok(log.some(e => e[0] === 'drain'));
 });
 test('a Clicker runs to the loudest noise, not the nearest, and faster than you walk', () => {
   const { G, run, T } = scene(['####################', '#S.......C........s#', '####################']), c = G.creatures[0]; assert.ok(c.def.speed > T.playerSpeed); G.torchOn = false;
@@ -268,10 +277,10 @@ test('rot holds a monster that treads on it, but not one that flies', () => {
 });
 test('undisturbed monsters amble slowly about their own area, and go back there', () => {
   const wide = id => ['#'.repeat(40), '#S' + '.'.repeat(37) + '#', ...Array(7).fill('#' + '.'.repeat(38) + '#'), '#' + '.'.repeat(30) + id + '.'.repeat(7) + '#', '#'.repeat(40)];
-  for (const id of ['W', 'H', 'C', 'G', 'U', 'L', 'R']) {
+  for (const id of ['W', 'H', 'C', 'e', 'G', 'U', 'L', 'R']) {
     const { G, run } = scene(wide(id)), c = G.creatures[0]; G.torchOn = false; let far = 0, walked = 0, x = c.x, y = c.y; run(.1); x = c.x; y = c.y;
     for (let i = 0; i < 400; i++) { run(.1); walked += Math.hypot(c.x - x, c.y - y); x = c.x; y = c.y; far = Math.max(far, Math.hypot(c.x - c.home[0], c.y - c.home[1])); assert.ok(!c.go, id + ' is not hunting'); }
-    assert.ok(walked > 1, `${id} walked ${walked}`); assert.ok(walked < 40 * c.def.speed * .5, `${id} is in no hurry: ${walked}`); assert.ok(far <= c.def.zone * 1.5 + 1, `${id} strayed ${far}`);
+    assert.ok(walked > 1, `${id} walked ${walked}`); assert.ok(walked < 40 * c.def.speed * (c.def.homeless ? .8 : .5), `${id} is in no hurry: ${walked}`); assert.ok(c.def.homeless || far <= c.def.zone * 1.5 + 1, `${id} strayed ${far}`);
     if (id === 'H') { c.x = 12.5; c.y = 5.5; c.stroll = null; run(60); assert.ok(Math.abs(c.x - c.home[0]) < 6, `back home, at ${c.x}`); }
   }
 });
@@ -559,4 +568,37 @@ test('a valve lets air into the water below for as long as it is held, or for go
   const make = stays => wired(room('S.?..w....', '..........'), [{ by: [[3, 1]], air: [[8, 1]], stays }], { under: room('.....x....', '..........') }), air = G => G.layers.under.map[1][8];
   const a = make(false); assert.equal(air(a.G), '.'); a.G.p.x = 2.6; a.run(.04, { act: true, hold: true }); a.run(1, { hold: true }); assert.equal(air(a.G), 'o'); a.run(a.T.wire.valveSecs + .2); assert.equal(air(a.G), '.');
   const b = make(true); b.G.p.x = 2.6; b.run(.04, { act: true, hold: true }); b.run(9); assert.equal(air(b.G), 'o');
+});
+test('any hit stuns, unless the monster is heavy: a shove, a stone, a flare, bait', () => {
+  const d = loadData(), hit = (id, held) => { const { G, run } = scene(room('S....' + id + '....', '..........', '..........')), c = G.creatures[0]; c.def = { ...c.def, speed: 0, touchRange: 0 }; if (held) G.held = held; else { c.x = G.p.x + .8; c.y = G.p.y; } let stun = 0; run(.02, { act: true, aim: 0, aimDist: 7 }); for (let i = 0; i < 30; i++) { stun = Math.max(stun, c.stun || 0); run(1 / 60); } return stun; };
+  for (const how of ['', 's', 'f', 'm']) { assert.ok(hit('W', how) > .3, `Weeper: ${how || 'shove'}`); assert.equal(hit('T', how), 0, `Patience: ${how || 'shove'}`); }
+  assert.deepEqual(d.creatures.filter(c => c.heavy).map(c => c.name).sort(), ['Angler', 'Patience', 'Serpent', 'Warden', 'Weaver']);
+});
+test('the bite rule: nothing that has bitten you bites again until it has eaten the piece', () => {
+  const d = loadData(); let checked = 0;
+  for (const def of d.creatures.filter(c => c.touch === 'kill' && !(c.damage > 1))) {
+    const { G, run, T } = scene(['#'.repeat(14), '#S...........#', '#............#', '#.....' + def.id + '......#', '#............#', '#............#', '#'.repeat(14)]), c = G.creatures[0]; T.healthMax = 9; G.hp = 9; G.torchOn = false; const at = []; let hp = 9;
+    for (let i = 0; i < 1500 && at.length < 3; i++) { if (c.segs || !c.ground) { G.p.x = c.x + .1; G.p.y = c.y; } else { G.p.x = c.x; G.p.y = c.y; } G.battery = 100; run(1 / 60); if (G.hp < hp) { at.push(G.now); hp = G.hp; } }
+    for (let i = 1; i < at.length; i++) { checked++; assert.ok(at[i] - at[i - 1] >= T.devourSecs - .05, `${def.name} bit again after ${(at[i] - at[i - 1]).toFixed(2)} s`); }
+  }
+  assert.ok(checked > 10, `only ${checked} second bites seen`);
+});
+test('a Hound walks to a sound in the dark, and only runs at light', () => {
+  const pace = set => { const { G, run } = scene(['#'.repeat(24), '#S' + '.'.repeat(17) + 'H...#', '#'.repeat(24)]), c = G.creatures[0]; G.torchOn = false; set(G); let top = 0, x = c.x; for (let i = 0; i < 20; i++) { run(.1); top = Math.max(top, Math.abs(c.x - x) / .1); x = c.x; } return { top, D: c.def, x: c.x }; };
+  const sound = pace(G => G.events.push({ x: 9.5, y: 1.5, r: 8, t: .5, at: 0 })), light = pace(G => G.flares.push({ x: 13.5, y: 1.5, r: 3.6, t: 9 })); assert.ok(sound.top > 1 && sound.top <= sound.D.speed * 1.25, `sound ${sound.top}`); assert.ok(light.top > sound.D.speed * 1.4, `light ${light.top}`); assert.ok(sound.D.hearMult > 1 && sound.D.darkSight < 2);
+});
+test('a Clicker Scout tells the Hunters where the noise was; without it they hear nothing', () => {
+  const go = scout => { const { G, run, log } = scene(['#'.repeat(34), '#S' + '.'.repeat(6) + (scout ? 'e' : '.') + '.'.repeat(20) + 'C...#', '#' + '.'.repeat(32) + '#', '#'.repeat(34)]), hunter = G.creatures.find(c => c.def.id === 'C'), x = hunter.x; G.torchOn = false; G.creatures.forEach(c => (c.idle = 99)); G.events.push({ x: 2.5, y: 2.5, r: 5, t: .5, at: .01 }); run(2); return { ran: x - hunter.x, to: hunter.target, signals: log.filter(e => e[0] === 'signal').length }; };
+  const alone = go(false), told = go(true); assert.ok(alone.ran < .5, `alone ${alone.ran}`); assert.ok(told.ran > 5 && told.signals === 1, JSON.stringify(told)); assert.ok(told.to.x < 4, 'to the noise, not to the Scout');
+  const d = loadData(), by = id => d.creatures.find(c => c.id === id); assert.ok(by('e').hearMult > by('C').hearMult * 1.8 && by('e').speed < d.T.playerSpeed && by('C').speed > d.T.playerSpeed);
+});
+test('Siltclaws box you in: one behind, the others ahead; quiet, they go home', () => {
+  const pool = ['#'.repeat(40), ...Array(11).fill('#' + '.'.repeat(38) + '#'), '#'.repeat(40)], put = (r, x, ch) => r.slice(0, x) + ch + r.slice(x + 1), under = pool.map((r, y) => (y === 2 ? put(r, 12, 'R') : y === 9 ? put(put(r, 20, 'R'), 26, 'R') : r)), { G, run } = scene([pool[0], put(pool[1], 1, 'S'), ...pool.slice(2)], { under });
+  G.layer = 'under'; G.p.x = 10; G.p.y = 6; const pack = G.creatures.filter(c => c.def.id === 'R'); assert.equal(pack.length, 3); G.graceT = 99; G.o2 = 999; for (let i = 0; i < 8; i++) { run(.1, { ix: 1, sprint: true }); G.stamina = 100; }
+  assert.ok(pack.every(c => c.target), 'all three felt it'); assert.ok(pack.filter(c => c.target.x > G.p.x + 1).length >= 2, `aiming at ${pack.map(c => c.target.x.toFixed(1))}, swimmer at ${G.p.x.toFixed(1)}`);
+  G.p.x = 2; G.p.y = 2; for (let i = 0; i < 90; i++) { G.o2 = 100; G.graceT = 9; run(1); } for (const c of pack) assert.ok(Math.hypot(c.x - c.home[0], c.y - c.home[1]) < c.def.zone * 1.5 + 1, 'back home');
+});
+test('a Gloom turns its back to the rock, and stays on it to eat', () => {
+  const { G, run } = scene(['###############', '#S............#', ...Array(7).fill('#.............#'), '#......G......#', '###############']), c = G.creatures[0]; G.torchOn = false; run(1); assert.ok(Math.sin(c.ang) < -.8, `faces ${c.ang}`);
+  G.remains.push({ x: 9.5, y: 8.5, left: 3, full: 3, kind: 'bait', eaters: 0 }); let ate = false; for (let i = 0; i < 80; i++) { run(.1); ate ||= !!c.feed; assert.ok(Math.min(c.x - 1, c.y - 1, 14 - c.x, 10 - c.y) < 1, 'it let go of the wall'); } assert.ok(ate);
 });

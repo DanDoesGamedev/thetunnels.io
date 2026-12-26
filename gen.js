@@ -39,6 +39,7 @@ function attempt(data, depth, rng) {
   for (let i = 0; cast.length < total && i < 60; i++) {
     const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight * likes(k)]));
     if (!id) break; count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
+    for (const [k, n] of Object.entries(R.monsters[id].brings || {})) while ((count[k] || 0) < n) { count[k] = (count[k] || 0) + 1; cast.push({ id: k, rule: R.monsters[k] }); } // some never come alone
   }
   const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance * (biome.swim ?? 1));
 
@@ -96,7 +97,7 @@ function attempt(data, depth, rng) {
     if (rule.timed) { const A = R.patienceAfter; L.timed.push({ id, after: Math.max(A.min, A.base + depth * A.perDepth) }); continue; }
     const clear = (x, y) => Math.hypot(x - start.x - start.w / 2, y - start.y - start.h / 2) > 7;
     if (rule.water && rng() < (rule.land || 0) && put(pick([wet.a, wet.b]), id, clear)) continue;
-    if (rule.water) { const [x, y] = wet.mid; under[y][under[y][x] === '.' ? x : x + 1] = id; continue; }
+    if (rule.water) { const [mx, my] = wet.mid, free = under.flatMap((r, y) => r.flatMap((c, x) => (c === '.' ? [[x, y]] : []))), gap = ([x, y]) => Math.hypot(x - mx, y - my), apart = ([x, y]) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => !data.creatures.some(c => c.id === under[y + b]?.[x + a]))), [x, y] = (free.filter(apart).length ? free.filter(apart) : free).sort((a, b) => gap(a) - gap(b))[0]; under[y][x] = id; continue; }
     const pool = rooms.filter(q => q !== start && (rule.room !== 'leaf' || q.links.length === 1)), list = (pool.length ? pool : rooms.filter(q => q !== start)).sort((a, b) => a.n - b.n || (rule.room === 'big' ? b.w * b.h - a.w * a.h : 0) || a.dist - b.dist);
     const q = rule.room === 'big' ? list[Math.min(list.length - 1, int(0, 1))] : pick(list.filter(o => o.n === list[0].n));
     for (const f of rule.floors || []) { const s = spot(q); if (s) for (let y = s[1]; y < s[1] + 2; y++) for (let x = s[0]; x < s[0] + 3; x++) if (g[y]?.[x] === '.' && under?.[y][x] !== 'x') g[y][x] = f; }
