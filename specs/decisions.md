@@ -261,3 +261,5 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The figure lying by the torch is drawn at the torch's size: about nine torches long | Dan: the torch was out of scale with the silhouette | redrawing the torch |
 | 2026-12-26 | Pools drift slowly, and swimmers ripple them. Nothing else does: floating, flying, wall-climbing and see-through monsters leave the water alone, so the Shade is no longer drawn sunk | Dan, after seeing swimmers lie flat in still water | the Shade sunk to the waist |
 | 2026-12-26 | Version 2.3: all of the day's work ships as one build | Dan | |
+| 2026-12-26 | Voices to be George for the broad build and Lily for the slim one, on the free ElevenLabs plan. The pictures were made with free ChatGPT, Copilot and Gemini | Dan: remake them on paid plans before any commercial release | paying now |
+| 2026-12-26 | Intro and ending are voiced: George (broad build), Lily (slim build), one file per line in `assets/audio/voice/`. A partner with the same build as you will use Liam or Alice (not recorded yet) | Dan: two players should be told apart | one voice per build only |
