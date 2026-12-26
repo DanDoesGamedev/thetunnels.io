@@ -48,7 +48,7 @@ function attempt(data, depth, rng) {
 
   // ---- rooms: a random walk over a loose grid, so most neighbours stay unconnected ----
   const cols = Math.max(2, Math.min(5, Math.ceil(Math.sqrt(nRooms * 1.5)))), rows = Math.ceil(nRooms / cols) + 1, X = [1], Y = [1];
-  for (let i = 0; i < cols; i++) X.push(X[i] + int(8, 11) + 2); for (let i = 0; i < rows; i++) Y.push(Y[i] + int(7, 9) + 2);
+  for (let i = 0; i < cols; i++) X.push(X[i] + int(8, 11) + 2 + (biome.space || 0)); for (let i = 0; i < rows; i++) Y.push(Y[i] + int(7, 9) + 2 + (biome.space || 0));
   const W = X[cols], H = Y[rows], g = grid(W, H), cells = new Map(), stack = [], key = (c, r) => c + ',' + r;
   const add = (c, r, from) => {
     const a = int(0, 1), b = int(0, 1), d = int(0, 1), e = int(0, 1), q = { c, r, x: X[c] + a, y: Y[r] + b, w: X[c + 1] - X[c] - 2 - a - d, h: Y[r + 1] - Y[r] - 2 - b - e, links: [], dist: from ? from.dist + 1 : 0, from, n: 0 };
@@ -136,6 +136,9 @@ function attempt(data, depth, rng) {
   if (depth >= R.badAir.from && rng() < R.badAir.chance * (biome.foul ?? 1)) { // a pocket away from any fire on the wall
     const w = int(2, 4), h = int(2, 3), s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle)), (x, y) => !L.lights.some(l => Math.hypot(l.x - x - w / 2, l.y - y - h / 2) < w + 2));
     if (s) { for (let y = s[1]; y < s[1] + h; y++) for (let x = s[0]; x < s[0] + w; x++) if (g[y]?.[x] === '.' && under?.[y][x] !== 'x') g[y][x] = '$'; if (rng() < R.badAir.help) put(pick(others), 'f'); }
+  }
+  if (depth >= R.rot.from && rng() < R.rot.chance) for (let i = int(1, R.rot.patches); i > 0; i--) { // barnacle rot, away from the way in and out
+    const s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle))); if (s) g[s[1]][s[0]] = '%';
   }
   if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: data.t('endless.mixes', { list: made.map(m => `${m.name}: ${m.rule}`).join(' ') }) }]; }
   // cut away empty rock around the edges

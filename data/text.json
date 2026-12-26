@@ -84,7 +84,7 @@
   "solo": "Singleplayer", "coop": "Co-op", "coopOff": "Online play is not switched on yet", "pages": "Title menu"
  },
  "look": {
-  "head": "Who goes in?", "name": "Your name", "nameless": "Survivor", "body": "Body", "skin": "Skin", "hair": "Hair", "hairColor": "Hair colour", "beard": "Beard", "hat": "Hat", "turn": "Turn around", "random": "Surprise me", "picture": "Your character"
+  "head": "Who goes in?", "name": "Name", "nameless": "Survivor", "body": "Body", "skin": "Skin", "hair": "Hair", "hairColor": "Colour", "beard": "Beard", "hat": "Hat", "turn": "Turn around", "random": "Surprise me", "picture": "Your character"
  },
  "levels": {
   "head": "Where do you start?", "start": "Start", "startAt": "Start: {n}. {name}", "continue": "Continue: {n}. {name}", "locked": "???", "lockedSpoken": "Level {n}, not reached yet", "parts": "Parts of the story", "part": "Part {n}", "partLocked": "Part {n}, not reached yet", "best": "Best {time}", "here": "You are here", "endless": "Every tunnel is new. You have one life."

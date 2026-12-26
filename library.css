@@ -1,8 +1,8 @@
 /* The Library is a spread of the diary: photographs glued in, notes in ink. Colours and letters come from ui.css. */
 #overlay > #library.paper { width: min(1060px, 98vw); }
 #library .tabs { border-bottom: 1px solid var(--line); }
-#libList { columns: 3 280px; column-gap: 30px; text-align: left; }
-#libList > h3, #libList > .note { column-span: all; }
+#libList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 0 30px; text-align: left; }
+#libList > h3, #libList > .note { grid-column: 1 / -1; }
 #libList > .note { display: block; margin: 2px 0 6px; font: italic 17px/1.3 var(--body); text-align: center; }
 #libList .lib { align-items: flex-start; gap: 16px; padding: 12px 2px; break-inside: avoid; }
 #libList .lib > div:last-child { flex: 1; min-width: 0; }

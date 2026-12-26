@@ -1,9 +1,4 @@
 {
- "torch": {
-  "name": "wall torch",
-  "color": "#6a4a24",
-  "rule": "A dim fire on the wall. Mothrit are drawn to it.", "two": "It is a light for both of you, and for whatever loves light."
- },
  "exit": {
   "name": "stairs out",
   "color": "#9fdcff",
