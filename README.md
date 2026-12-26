@@ -249,6 +249,13 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `fetchTiles`, `fetchEverySecs`, `beckon`, `giveUpSecs`, `tapSecs`, `tapNoise`, `disguiseTiles` | For `leadsOthers`: how far it goes for a monster, how long between two, how close it leads it, when it gives up, how often and how loud it taps for the ones that listen, and how close you must be before it stops wearing your partner's name |
 | `biteRange`, `gapeSecs`, `lungeSecs`, `lungeSpeed`, `gulpSecs` | For `fearsTwoLights`: how close it stops to open up, how long it shows its teeth, then how long and how fast it lunges, and how long it stays shut after |
 | `dazeSecs`, `fleeSpeed`, `wailNoise`, `wailEverySecs` | For `fearsTwoLights`: how long two bright lights hold it before it runs, how fast it runs, and how loud and how often it wails in its corner |
+| `standSlack`, `crowdMult`, `backMult` | How far past `standOff` you must go before a watcher moves (tiles). How close is too close, as a share of `standOff` (for `screams`, of `wakeRange`), and how fast it then backs off, as a share of `speed` |
+| `wokenSecs`, `searchTiles` | How long a call keeps it alert, and how wide it looks around when it searches |
+| `fleeTiles`, `roamTiles`, `driftTiles`, `hideTiles`, `seatTiles` | Shortest and longest distance it picks a place at: a Shade in flight, a Shade crossing the level, smoke (and the Weaver on its web) wandering, a Phanthom bolting, a Ghoulcub choosing where to sit |
+| `fireTiles`, `swaySpeed`, `seatApart` | How close smoke hangs to a wall fire, how much the Serpent winds, how far apart Ghoulcubs sit |
+| `chargeNoiseSecs`, `ramRange`, `blinkSecs` | For those that charge: time between two footfalls, how near a monster must be to be knocked aside, and how long you can look away before an Angler forgets you |
+| `graspRange`, `preyStillSecs`, `spareSecs` | For `hangsFromCeiling`: how near you must stand still, how long a monster must, and how long a dropped one is left alone |
+| `fetchLeast` | For `leadsOthers`: it does not fetch a monster nearer than this |
 | `goop` | Whether it leaves a wet trail (looks only) |
 | `smoke` | How much dark smoke it sheds |
 | `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |

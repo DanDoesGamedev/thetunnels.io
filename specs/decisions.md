@@ -236,3 +236,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Reduce flashing also stops the camera, the rain and the white flash in the intro and outro | Accessibility | |
 | 2026-12-26 | Licence: CC BY-NC 4.0 | The licence of The Snowmen, Dan's current standard. The ElevenLabs sounds are non-commercial too | |
 | 2026-12-26 | The 13 intro and outro backgrounds are Dan's pictures. The figures are still stand-ins. The rain the game draws on top is lighter now | The pictures already have rain in them | |
+| 2026-12-26 | The last monster distances, times and shares that a designer would want to change are now stats in `creature-defaults.json` (22 of them). Easing, step sizes and body widths stay in the code | Dan: monster data in JSON. A replay of all levels with three kinds of bot was the same before and after | numbers in `sim.js` and `hunters.js` |

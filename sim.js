@@ -773,10 +773,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const D = c.def; c.within = !outside(c);
     if (!c.within) {
       const from = by?.p || G.p, noise = hears(c);
-      if (c.lit && !c.dim && !c.flee) { const a = Math.atan2(c.y - from.y, c.x - from.x); c.dest = floorNear(c, 3, 9, (x, y) => Math.cos(Math.atan2(y - c.y, x - c.x) - a) > .5); c.flee = true; c.hunt = false; }
+      if (c.lit && !c.dim && !c.flee) { const a = Math.atan2(c.y - from.y, c.x - from.x); c.dest = floorNear(c, ...D.fleeTiles, (x, y) => Math.cos(Math.atan2(y - c.y, x - c.x) - a) > .5); c.flee = true; c.hunt = false; }
       else if ((!c.lit || c.dim) && !c.flee) { if (spots(c, me)) { c.dest = { x: G.p.x, y: G.p.y }; c.hunt = true; } else if (noise) { c.dest = { x: noise.e.x, y: noise.e.y }; c.hunt = true; } }
     }
-    if (!c.dest || Math.hypot(c.dest.x - c.x, c.dest.y - c.y) < .15) { c.flee = c.hunt = false; c.dest = floorNear(c, 4, 14) || { x: c.home[0], y: c.home[1] }; }
+    if (!c.dest || Math.hypot(c.dest.x - c.x, c.dest.y - c.y) < .15) { c.flee = c.hunt = false; c.dest = floorNear(c, ...D.roamTiles) || { x: c.home[0], y: c.home[1] }; }
     const d = Math.hypot(c.dest.x - c.x, c.dest.y - c.y) || 1, go = Math.min(d, D.speed * pace_() * dt * slowed(c) * (c.hunt || c.flee ? 1 : D.strollMult)); c.ang = Math.atan2(c.dest.y - c.y, c.dest.x - c.x); c.x += (c.dest.x - c.x) / d * go; c.y += (c.dest.y - c.y) / d * go;
     return !!c.hunt;
   }
@@ -785,7 +785,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const D = c.def, d = dist(c, G.p), clear = hasLOS(c.x, c.y, G.p.x, G.p.y); c.hunt = G.fear >= (c.hunt ? D.calmAt : D.scaredAt) && path < Infinity;
     let moved = c.hunt; if (c.hunt) { if (!walkTowards(c, G.p.x, G.p.y, playerField(), speed)) moved = false; }
     else {
-      const far = clear ? d : Math.max(path, D.standOff + 1); c.follow = far > D.standOff + (c.follow ? 0 : 1.2); c.back = d < D.standOff - (c.back ? .3 : 1.2);
+      const far = clear ? d : Math.max(path, D.standOff + 1); c.follow = far > D.standOff + (c.follow ? 0 : D.standSlack); c.back = d < D.standOff - (c.back ? .3 : D.standSlack);
       if (c.follow && path < T.creatureSense * D.senseMult) moved = walkTowards(c, G.p.x, G.p.y, playerField(), speed);
       else if (c.back) { const a = Math.atan2(c.y - G.p.y, c.x - G.p.x), x = c.x, y = c.y; move(c, Math.cos(a) * speed, Math.sin(a) * speed, .28); moved = Math.hypot(c.x - x, c.y - y) > speed * .2; c.ang = a + Math.PI; }
     }
@@ -803,8 +803,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const torch = lamp(me) && inSight(G.p), other = torch ? null : near(shining);
     if (torch) goTo(c, G.p.x, G.p.y, 0, playerField()); else if (other) goTo(c, other.x, other.y);
     if (c.target) { c.drift = null; if (Math.hypot(c.target.x - c.x, c.target.y - c.y) < .3 || !walkTowards(c, c.target.x, c.target.y, c.target.f, speed)) c.target = null; return torch; }
-    const fire = near(fires); if (fire) { if (dist(fire, c) > .8) { c.drift = null; goTo(c, fire.x, fire.y); if (!walkTowards(c, fire.x, fire.y, c.target.f, speed)) c.target = null; } return false; } // it hangs round a wall fire until something better shows
-    if (!c.drift || Math.hypot(c.drift.x - c.x, c.drift.y - c.y) < .4 || !walkTowards(c, c.drift.x, c.drift.y, c.drift.f, speed * D.strollMult)) { const q = floorNear(c, 1, 6); c.drift = q && { ...q, f: flowField(q.x, q.y) }; }
+    const fire = near(fires); if (fire) { if (dist(fire, c) > D.fireTiles) { c.drift = null; goTo(c, fire.x, fire.y); if (!walkTowards(c, fire.x, fire.y, c.target.f, speed)) c.target = null; } return false; } // it hangs round a wall fire until something better shows
+    if (!c.drift || Math.hypot(c.drift.x - c.x, c.drift.y - c.y) < .4 || !walkTowards(c, c.drift.x, c.drift.y, c.drift.f, speed * D.strollMult)) { const q = floorNear(c, ...D.driftTiles); c.drift = q && { ...q, f: flowField(q.x, q.y) }; }
     return false;
   }
   const inCloud = p => G.creatures.find(c => c.size && dist(c, p) < c.size && hasLOS(c.x, c.y, p.x, p.y));
@@ -839,7 +839,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       if (!live) { c.felt = null; c.waitT = D.searchSecs; } return you; // nothing here any more: it holds still and feels for you
     }
     if ((c.waitT = (c.waitT || 0) - dt) > 0) return false;
-    if (!c.spot) { const s = bareFloor(c) || floorNear(c, 1, 6, webAt); if (!s) return false; c.spot = { ...s, f: flowField(s.x, s.y) }; }
+    if (!c.spot) { const s = bareFloor(c) || floorNear(c, ...D.driftTiles, webAt); if (!s) return false; c.spot = { ...s, f: flowField(s.x, s.y) }; }
     const s = c.spot, bare = !webAt(s.x, s.y);
     if (bare && dist(c, s) < D.webLay && hasLOS(c.x, c.y, s.x, s.y)) { if (!c.webCd) { spit(c, s.x, s.y); c.spot = null; } } else if (dist(c, s) < .3 || !walkTowards(c, s.x, s.y, s.f, D.speed * k)) c.spot = null;
     return false;
@@ -893,7 +893,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       const s = zoneSpot(c, (x, y) => Math.hypot(x - c.x, y - c.y) > 4); if (!s) break; const f = flowField(s.x, s.y), x = c.x, y = c.y, was = c.ang; if (!walkTowards(c, s.x, s.y, f, .01)) continue;
       const turn = Math.abs(wrap(c.ang - was)); c.x = x; c.y = y; c.ang = was; if (turn < 1.7 || i > 8) c.roam = { ...s, f };
     }
-    const w = Math.cos(G.now * 2) * .7 * dt; if (c.roam) { const a = c.ang; move(c, -Math.sin(a) * w, Math.cos(a) * w, .28); } // it winds as it goes
+    const w = Math.cos(G.now * 2) * c.def.swaySpeed * dt; if (c.roam) { const a = c.ang; move(c, -Math.sin(a) * w, Math.cos(a) * w, .28); } // it winds as it goes
     trail(c);
   }
   function trail(c) { // the rest of a long body follows exactly where its head went, so it never cuts through rock
@@ -915,7 +915,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     let woken = 0;
     for (const o of G.creatures) {
       if (o === c || o.go || o.stun > 0 || dist(o, c) > r) continue;
-      if (o.def.hearMult) { o.woke = 1.2; woken++; } else if (o.def.wakes) { o.woke = 1.2; o.search = { t: o.def.searchSecs, x: c.x, y: c.y, f: flowField(c.x, c.y) }; woken++; }
+      if (o.def.hearMult) { o.woke = o.def.wokenSecs; woken++; } else if (o.def.wakes) { o.woke = o.def.wokenSecs; o.search = { t: o.def.searchSecs, x: c.x, y: c.y, f: flowField(c.x, c.y) }; woken++; }
     }
     return woken;
   }
@@ -937,7 +937,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const s = c.search; if ((s.t -= dt) <= 0) { c.search = null; return; }
     if (c.lit && !c.dim && c.def.traits.includes('freezeWhenLit')) return;
     if (Math.hypot(s.x - c.x, s.y - c.y) < .4 || !walkTowards(c, s.x, s.y, s.f, speed)) { // look somewhere else close by
-      for (let i = 0; i < 8; i++) { const x = Math.floor(c.x + (rng() - .5) * 7) + .5, y = Math.floor(c.y + (rng() - .5) * 7) + .5; if (!solid(x, y)) { s.x = x; s.y = y; s.f = flowField(x, y); return; } }
+      for (let i = 0; i < 8; i++) { const x = Math.floor(c.x + (rng() - .5) * c.def.searchTiles) + .5, y = Math.floor(c.y + (rng() - .5) * c.def.searchTiles) + .5; if (!solid(x, y)) { s.x = x; s.y = y; s.f = flowField(x, y); return; } }
     }
   }
   // Two players: it goes for the nearest one it cares about, and changes its mind only when the other is clearly nearer.
@@ -977,7 +977,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const D = c.def, R = c.rush, end = () => { c.rush = null; c.cool = D.chargeRestSecs; }; c.target = null;
     if (R.wind > 0) { if ((R.wind -= dt) <= 0) c.aimT = 0; return R.you; }
     const step = D.chargeSpeed * pace_() * dt, ux = Math.cos(c.ang), uy = Math.sin(c.ang), x = c.x + ux * step, y = c.y + uy * step;
-    if ((R.noise -= dt) <= 0) { R.noise = .3; emitNoise(c.x, c.y, D.chargeNoise, { from: c }); }
+    if ((R.noise -= dt) <= 0) { R.noise = D.chargeNoiseSecs; emitNoise(c.x, c.y, D.chargeNoise, { from: c }); }
     if (blockedAt(x, y, .28)) { strikeWall(c.x + ux * .8, c.y + uy * .8, 99); emitNoise(c.x, c.y, D.crashNoise, { from: c }); emit('crash', { c }); c.stun = D.crashSecs; end(); return false; }
     if (!owns(c, { x, y }) || (R.left -= step) <= 0) { end(); return R.you; }
     c.x = x; c.y = y; const o = G.creatures.find(o => fairGame(c, o) && dist(o, c) < D.touchRange); if (o) { maul(c, o); return false; }
@@ -1025,11 +1025,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     c.rest = Math.max(0, (c.rest ?? D.fetchEverySecs / 2) - dt); if (c.stun > 0 || o && lost) c.led = null;
     if (!c.led) {
       if (c.rest <= 0 && path < T.creatureSense * D.senseMult) { // who can it fetch? Not the ones with a mind of their own, nor one that is already after someone
-        const f = flowField(c.x, c.y); let bd = D.fetchTiles, pick = null; for (const q of G.creatures) { const d = fieldAt(f, q.x, q.y); if (q !== c && d < bd && d > 2 && !q.go && !q.def.heavy && (q.def.wakes || q.def.hearMult) && !MINDS.some(([k]) => q.def.traits.includes(k))) { bd = d; pick = q; } }
+        const f = flowField(c.x, c.y); let bd = D.fetchTiles, pick = null; for (const q of G.creatures) { const d = fieldAt(f, q.x, q.y); if (q !== c && d < bd && d > D.fetchLeast && !q.go && !q.def.heavy && (q.def.wakes || q.def.hearMult) && !MINDS.some(([k]) => q.def.traits.includes(k))) { bd = d; pick = q; } }
         if (pick) { c.led = pick; c.with = false; c.gone = 0; c.spot = { x: G.p.x, y: G.p.y, f: flowField(G.p.x, G.p.y) }; } else c.rest = D.searchSecs;
       }
       const d = dist(c, G.p); if (path > D.standOff && path < T.creatureSense * D.senseMult) walkTowards(c, G.p.x, G.p.y, playerField(), speed);
-      else if (d < D.standOff * .6) { const a = Math.atan2(c.y - G.p.y, c.x - G.p.x); move(c, Math.cos(a) * speed * .6, Math.sin(a) * speed * .6, .28); }
+      else if (d < D.standOff * D.crowdMult) { const a = Math.atan2(c.y - G.p.y, c.x - G.p.x); move(c, Math.cos(a) * speed * D.backMult, Math.sin(a) * speed * D.backMult, .28); }
       return false;
     }
     const d = dist(c, o), s = c.spot, there = Math.hypot(s.x - c.x, s.y - c.y); if ((c.gone += dt) > D.giveUpSecs || c.with && o.go && !o.def.hearMult) { c.led = null; c.rest = D.fetchEverySecs; return false; } // it has seen you by itself

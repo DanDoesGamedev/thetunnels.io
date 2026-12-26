@@ -411,6 +411,7 @@
   "name": "Warden",
   "call": 0,
   "wakes": false,
+  "chargeNoiseSecs": 0.3,
   "speed": 4.2,
   "chargeSpeed": 6.8,
   "chargeTiles": 10,
