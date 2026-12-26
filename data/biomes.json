@@ -8,7 +8,7 @@
     "levels": ["Coils", "Drowned Passage", "The Rotten Span", "The Split Dive", "The Winding Gear", "Borrowed Air", "The Tide Hall", "The Cold Throat"] },
   { "id": "crystal", "name": "Crystal cavern", "light": 3, "weight": 2, "from": 3, "tint": [0.86, 0.8, 1.2], "hue": 265, "gems": 0.3, "prefers": { "X": 2, "F": 2.5, "G": 2, "W": 1.5, "J": 2, "A": 2, "2": 2 }, "ambience": { "dripSecs": [5, 14] },
     "levels": ["The Hollow Dark", "The Open Dark", "The Mirror Gallery", "The Echo Hall", "The Other Voice", "The Vigil"] },
-  { "id": "blackstone", "name": "Blackstone caves", "weight": 2, "from": 6, "tint": [0.62, 0.64, 0.72], "hue": 222, "stones": 1.5, "prefers": { "B": 1.5, "N": 2, "Q": 2, "V": 2, "F": 1.5, "E": 1.5 }, "ambience": { "dripSecs": [6, 18] },
+  { "id": "blackstone", "name": "Blackstone caves", "weight": 2, "from": 6, "tint": [0.62, 0.64, 0.72], "hue": 222, "stones": 1.5, "prefers": { "N": 2, "Q": 2, "V": 2, "F": 1.5 }, "ambience": { "dripSecs": [6, 18] },
     "levels": ["The Bone Yard", "The Sleepers", "The Held Breath", "The Loom", "The Deep Hollow"] }
   ]
 }
