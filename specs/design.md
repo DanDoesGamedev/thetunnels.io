@@ -119,9 +119,16 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  T[Title: Play, Continue, Endless, difficulty] --> P[Play] --> R[Results] --> T
+  T[Title: Story, Endless] --> W[Who goes in: character, Singleplayer or Co-op] --> S[Continue, New game, Levels, difficulty] --> P[Play] --> R[Results] --> T
+  W --> C[Room: make or join] --> P
   P <--> M[Hub pause menu: settings, help, library, restart] 
 ```
+
+- **Title:** a cavern with two flickering torches. Choosing sends the buttons back (smaller, fainter) and the view further down, darker each time; the next page arrives from in front. Back is the same way in reverse. Reduce flashing keeps the torches still and cross-fades
+- **Endless** is grey until the story is finished, and says so on hover, tap or focus
+- **Levels** is a grid of pictures with the shapes of the monsters ahead. It appears once the first level is beaten. Levels not reached are dark and nameless. Beating a level goes straight on to the next
+- **Theme:** an old diary. Worn paper, brown ink, one rust red; the cave stays black, so paper is only for menus, never over play
+- **The Likeness** copies a player who is in the game: your partner, or you when you are alone. It takes the body, hair and hat. Its skin is pale and its face is empty, which is how you tell
 
 ## 5. Balance targets (`data/balance.json`, checked in CI)
 

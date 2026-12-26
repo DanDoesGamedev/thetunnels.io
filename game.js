@@ -248,7 +248,7 @@ $('btnShare').addEventListener('click', async () => {
 // ---- settings (settings.js), the library and how to play: panels that open over the title, or over the game ----
 const settings = createSettings({ data, words, store, view, A, BIND, G, sim, on: {
   option(k) { dress(); setTame(); if (k === 'detail') R.resize(); }, playing: () => state === 'pause' && !party, unlocked: () => title.main(), prepare: renderReplay,
-  language(id) { store.set('lang', id); location.assign(location.pathname); }, wipe() { for (const k of ['save', 'furthest', 'finished', 'unlocked', 'coopLevel', 'best', 'bestCoop', 'times', 'library']) store.del(k); location.assign(location.pathname); },
+  language(id) { store.set('lang', id); location.assign(location.pathname); }, wipe() { for (const k of ['save', 'furthest', 'finished', 'unlocked', 'coopLevel', 'best', 'bestCoop', 'times', 'timesCoop', 'introSeen', 'library']) store.del(k); location.assign(location.pathname); },
   finish() { for (let y = 0; y < G.L.map.length; y++) { const x = G.L.map[y].indexOf('E'); if (x >= 0) { G.p.x = x + .5; G.p.y = y + .5; } } setState('play'); }, // on to the way out
 } }), keyName = settings.keyName;
 const PANELS = { settings: at => settings.show(at), credits: renderCredits, library: () => library.open(), help: renderHelp }; let panelUp = null, openedBy = null;

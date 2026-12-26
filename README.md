@@ -31,7 +31,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
 
-**Modes:** thirty-three story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+**Modes:** thirty-three story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life). Endless opens when the story is finished. Any level you have reached can be started again from its picture.
 
 
 | Action | Keys (remappable) | Touch |
@@ -45,7 +45,19 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Drop or swap | Q | Drop |
 | Pause | P / Esc | ☰ |
 
-Settings: volumes, brightness, text size, shake, reduced flashing, captions, hints, **Arachnophobia** (the giant spider becomes a beetle that spews glue, in every picture and word), controls.
+**Settings**, in tabs:
+
+| Tab | What |
+|---|---|
+| Sound | Master, mute, and a switch and a level for every kind of sound, speech too |
+| Screen | Brightness, text and meter size, detail, screen shake, vibration |
+| Accessibility | Plain letters, high contrast, captions, reduce flashing, game speed, press once to sprint or sneak, **Arachnophobia** (the giant spider becomes a beetle that spews glue, in every picture and word) |
+| Game | Hints, language, developer tools |
+| Controls | Every key and mouse button; on touch, aiming, left-handed layout and buttons |
+| Extras | Intro, ending and credits, once you have seen them |
+| Developer | Only when developer tools are on (also the `` ` `` key in play): no harm, frozen monsters, whole map, speed, place a monster, any number in `tunables.json`. A run they were used in sets no record |
+
+**Your character** (name, body, skin, hair, beard, hat) is chosen before Singleplayer or Co-op and is remembered. Your partner sees it. The Likeness wears it, without a face: your partner's with two players, your own when you are alone.
 
 ## Develop
 
@@ -85,7 +97,13 @@ If it covers something of yours:
 | Path | What |
 |---|---|
 | `index.html` | Page shell; loads the hub pause menu (Resume / Settings / Return to title / Quit) |
-| `game.js` | Entry point: input, menus, sound and presentation |
+| `game.js` | Entry point: input, saves, screens, co-op and sound |
+| `menu.js` | The title's pages: Story or Endless, who is playing, difficulty, levels, co-op. Also arrow keys in menus and tips |
+| `title.js` | The cavern behind the title: a small WebGL scene that goes deeper with every page |
+| `settings.js` | The settings, the keys and the developer tools |
+| `look.js`, `data/looks.json` | What a player can look like. A new hat is a row there and a drawing from `render-heads.py` |
+| `cards.js` | The picture on each level's card: the start of its map, and the shapes of its monsters |
+| `ui.css`, `assets/ui/` | The parchment: colours, letters and paper for every menu |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `rot.js` | Barnacle rot: how it creeps and burns. Numbers: `rot` in `tunables.json` |
 | `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
@@ -95,7 +113,7 @@ If it covers something of yours:
 | `render.js` | The old flat view: used without WebGL 2, or with `?flat=1` |
 | `map.js` | The corner map. What it shows is `map` and `mapEntities` in `data/difficulty.json` |
 | `data/art.json` | Which sprite sheet each monster shape uses, and their animations. Feel: `iso` and `minimap` in `tunables.json` |
-| `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `find-bulbs.py angler` (run it after rendering the Angler: its beams hang from the drawn lights), `make-portraits.py`, `make-textures.py`. Needs `pip install bpy numpy pillow` |
+| `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `find-bulbs.py angler` (run it after rendering the Angler: its beams hang from the drawn lights), `make-portraits.py` (also the black shapes on the level cards), `render-heads.py` (hair, beards and hats, which lie over the bodies in the same frames, and the pictures in the character editor), `make-textures.py`, `make-paper.py`. Needs `pip install bpy numpy pillow` |
 | `scripts/art/make-pictures.mjs` | Photographs the running game: `library` makes the Library's Environment pictures, `shots` makes the hub carousel pictures in `assets/shots/`. Run both again after changing how the game looks |
 | `cinema.js`, `cinema.css` | The intro and the outro: a comic page the camera moves over, with subtitles and voices |
 | `scripts/art/cinema-stand-ins.mjs` | Draws the stand-in pictures in `assets/cinema/`. Do not run it once real pictures are in: it writes over them |

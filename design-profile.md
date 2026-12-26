@@ -1,6 +1,6 @@
 # Design Profile
 scope: project:The Tunnels
-updated: 2026-12-23
+updated: 2026-12-26
 
 ## Principles
 - I prefer **a bar for anything that runs out**, because its level can be read at a glance. (source: stamina as a filling boot was slower to read)
@@ -12,8 +12,9 @@ updated: 2026-12-23
 - I prefer **one new thing at a time**, because a player can only plan around what they can read. (source: Moth Hall)
 
 ## Tokens (project files override per axis)
-- Type: system sans for both; 10 / 12 / 13 / 15 / 22 px, scaled by the "Text and meter size" setting
+- Type: ~~system sans for both~~ -> IM Fell English for titles, Alegreya for everything else; system sans with "Plain letters" (2026-12-26); 10 / 12 / 13 / 15 / 22 px, scaled by the "Text and meter size" setting
 - Colour roles: background `#05070c`, ink `#e8dfc4`, accent and torch `#f5c542`, danger `#ff5a4d`, health `#8fd6a0`, stamina `#8fbf7a`, air `#7fd0ee`
+- Menus only: paper `#d6bf94`, ink `#2a1a0e`, one accent, rust `#7f2a17`; torn edges from pictures, no rounded cards, no drop shadows on parts (2026-12-26)
 - Shape: bars 2.5 px radius with a 1.2 px outline; touch buttons are circles
 - Spacing: 14 px from the screen edge
 - Motion: idle readings at 55%; only an alarm pulses, and "Reduce flashing" stops it
@@ -28,8 +29,7 @@ updated: 2026-12-23
 - none yet
 
 ## Open questions
-- Typeface: the system font is a default nobody chose. Keep it, or pick one that suits the game?
-- Title screen: centred stack of buttons. Keep, or change?
+- none
 
 ## Decision log
 - 2026-12-23 | The Tunnels | corner map | change | smaller, no background, an overlay
@@ -40,3 +40,6 @@ updated: 2026-12-23
 - 2026-12-23 | The Tunnels | idle readings | change | dimmed in place
 - 2026-12-23 | The Tunnels | messages at the bottom, thoughts overhead | keep | "great"
 - 2026-12-23 | The Tunnels | sound rings | change | fainter when quieter
+- 2026-12-26 | The Tunnels | menus | change | "weathered parchment, like an old-timey diary" (Dan)
+- 2026-12-26 | The Tunnels | title screen | change | a cavern with torches; each choice goes further down (Dan)
+- 2026-12-26 | The Tunnels | parchment and old serif, though both are common defaults | keep | chosen for the diary the player finds in the caves
