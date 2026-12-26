@@ -16,5 +16,6 @@
   "smellsBlood": {"text": "Smells blood.", "conflicts": ["roamsRandomly"]},
   "drainsTorch": {"text": "Drinks your torch when close.", "conflicts": []},
   "dimsTorch": {"text": "Dims your torch when close.", "conflicts": []},
+  "engulfs": {"text": "A cloud that drifts to torchlight.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "angeredByLight", "bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless", "bloodOnly", "clingsToWalls", "crossesWalls", "feelsMotion", "drainsTorch", "smellsBlood"]},
   "amphibious": {"text": "At home in water.", "conflicts": []}
 }

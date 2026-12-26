@@ -12,6 +12,7 @@
     "F": { "from": 5, "weight": 2, "room": "leaf", "max": 1, "help": "t" },
     "L": { "from": 5, "weight": 2, "room": "water", "water": true, "max": 1, "help": "a" },
     "T": { "from": 6, "weight": 2, "timed": true, "max": 1 },
+    "P": { "from": 5, "weight": 2, "room": "big", "max": 1, "help": "f" },
     "R": { "from": 6, "weight": 2, "room": "water", "water": true, "max": 1, "help": "a" }
   },
   "mixes": { "from": 6, "chance": 0.6, "max": 1 },

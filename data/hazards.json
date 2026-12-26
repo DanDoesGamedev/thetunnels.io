@@ -22,5 +22,17 @@
   ],
   "death": "Cut open on sharp rock.",
   "rule": "Razor-sharp rock walls. Don't brush them."
+ },
+ "%": {
+  "name": "barnacle rot",
+  "kind": "rot",
+  "color": "#6f7a5a",
+  "quips": [
+   "Aah! It went through my boot!",
+   "It bit me. The floor bit me!",
+   "Vines! Get off, get off!"
+  ],
+  "death": "Rooted to the floor. The rot had you.",
+  "rule": "Creeps over the floor while you are here, faster if you bleed on it. Keep moving: it grips anything that treads on it, and after 4 seconds it stabs. A flare burns it back."
  }
 }
