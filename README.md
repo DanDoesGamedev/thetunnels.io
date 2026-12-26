@@ -18,6 +18,10 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; comes for fast swimming |
+| Phanthom | Stalks whoever is not looking at it, between two false copies, one ahead and one behind. All three shimmer until light hits them; it waits while you face it, flees if you run at it or make a loud noise |
+| Angler | Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
+| Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves |
+| Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles |
 | Warden | Owns the bones; attacks whatever stands on them, you or a monster, and never leaves them |
 | Hoarder | Harmless; carries things (flares and bait too) home to its lair, and screams if it sees you in there |
 | Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
@@ -83,13 +87,14 @@ If it covers something of yours:
 | `game.js` | Entry point: input, menus, sound and presentation |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `rot.js` | Barnacle rot: how it creeps and burns. Numbers: `rot` in `tunables.json` |
+| `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
 | `hud.js` | Everything pinned to the screen, in both views: body, meters, torch cells, hand, messages. Draws pictures, not labels |
 | `render.js` | The old flat view: used without WebGL 2, or with `?flat=1` |
 | `map.js` | The corner map. What it shows is `map` and `mapEntities` in `data/difficulty.json` |
 | `data/art.json` | Which sprite sheet each monster shape uses, and their animations. Feel: `iso` and `minimap` in `tunables.json` |
-| `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `make-portraits.py`, `make-textures.py`. Needs `pip install bpy numpy pillow` |
+| `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `find-bulbs.py angler` (run it after rendering the Angler: its beams hang from the drawn lights), `make-portraits.py`, `make-textures.py`. Needs `pip install bpy numpy pillow` |
 | `scripts/art/make-pictures.mjs` | Photographs the running game: `library` makes the Library's Environment pictures, `shots` makes the hub carousel pictures in `assets/shots/`. Run both again after changing how the game looks |
 | `audio.js` | Recorded sounds from `data/audio.json`, synthesised when there is no file |
 | `content.js` | Prepares the data: creature mixes, difficulty presets |

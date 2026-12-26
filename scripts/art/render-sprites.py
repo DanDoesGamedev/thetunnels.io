@@ -12,7 +12,7 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/art.j
 rig, spec, extra = CAST[WHO]()
 AZ, EL = math.radians(-45), math.radians(ELEV); d = Vector((cos(AZ) * cos(EL), sin(AZ) * cos(EL), sin(EL)))
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = spec['units']; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
-FOOT = .2  # the feet stand this far up the frame
+FOOT = spec.get('foot', .2)  # the feet stand this far up the frame
 up = Vector((-cos(AZ) * sin(EL), -sin(AZ) * sin(EL), cos(EL))); co.location = up * spec['units'] * (.5 - FOOT) + d * 20; co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 sc.render.resolution_x = sc.render.resolution_y = spec['px']; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 tmp = tempfile.mkdtemp(); jobs, rows, n = [], {}, 0
@@ -31,6 +31,8 @@ for normals in (0, 1):
     px = spec['px'] // (2 if normals else 1); sheet = Image.new('RGBA' if not normals else 'RGB', (cols * px, lines * px), (0, 0, 0, 0) if not normals else (128, 128, 255))
     for s, j in enumerate(jobs):
         im = Image.open(files[normals, j[0]]).convert('RGBA'); k = s if TEST else j[0]; sheet.paste(im, (k % cols * px, k // cols * px), im if normals else None)
+    if extra.get('hangs') and not normals:  # it comes out of the dark overhead: the top of each frame fades away
+        a = np.array(sheet); a[..., 3] = (a[..., 3] * np.clip((np.arange(lines * px) % px) / px / .38, 0, 1)[:, None] ** 1.5).astype('uint8'); sheet = Image.fromarray(a)
     if TEST: sheet.save(f'{OUT}/{WHO}{"-n" if normals else ""}.png')
     else: sheet.save(f'{OUT}/{WHO}{"-n" if normals else ""}.webp', quality=82, method=6)
 row = {'file': f'{WHO}.webp', 'normals': f'{WHO}-n.webp', 'px': spec['px'], 'cols': cols, 'rows': lines, 'units': spec['units'], 'foot': FOOT, **extra, 'anims': rows}

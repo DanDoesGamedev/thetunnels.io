@@ -172,6 +172,14 @@ export function monsterVoice(snd, dx, dist, range, alert = false, loud = null) {
     for (let i = 0; i < 3; i++) { const tt = t + i * .5, o = ac.createOscillator(), cg = ac.createGain(); o.type = 'square'; o.frequency.value = P; o.connect(cg); cg.connect(p); env(cg, tt, .002, peak * .5, .05); o.start(tt); o.stop(tt + .1); }
   } else if (snd.voice === 'whine') {
     const o = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(); o.type = 'sine'; o.frequency.value = P; lf.frequency.value = 3; lg.gain.value = P * .05; lf.connect(lg); lg.connect(o.frequency); o.connect(g); env(g, t, .4, peak * .6, 1.6); o.start(t); lf.start(t); o.stop(t + 2.2); lf.stop(t + 2.2);
+  } else if (snd.voice === 'purr') { // too low and too slow for a cat
+    const o = ac.createOscillator(), n = noise(), am = ac.createOscillator(), ag = ac.createGain(), m = ac.createGain(), f = ac.createBiquadFilter(), ng = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = P; ng.gain.value = .5; am.type = 'sawtooth'; am.frequency.value = alert ? 27 : 19; ag.gain.value = .5; m.gain.value = .5; am.connect(ag); ag.connect(m.gain); f.type = 'lowpass'; f.frequency.value = alert ? 620 : 340; o.connect(f); n.connect(ng); ng.connect(f); f.connect(m); m.connect(g); env(g, t, .25, peak * 1.6, alert ? .9 : 1.5); for (const q of [o, n, am]) { q.start(t); q.stop(t + 2); }
+  } else if (snd.voice === 'snarl') { // a throat full of water
+    const o = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), n = noise(), f = ac.createBiquadFilter(), ng = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(P, t); o.frequency.linearRampToValueAtTime(P * (alert ? 1.7 : .8), t + .7); lf.type = 'square'; lf.frequency.value = 31; lg.gain.value = P * .4; lf.connect(lg); lg.connect(o.frequency); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(alert ? 1300 : 500, t + .6); ng.gain.value = .6; o.connect(f); n.connect(ng); ng.connect(f); f.connect(g); env(g, t, alert ? .06 : .3, peak * 2, alert ? 1 : .9); for (const q of [o, lf, n]) { q.start(t); q.stop(t + 1.5); }
+  } else if (snd.voice === 'stretch') { // wet rubber, pulled
+    const o = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(P, t); o.frequency.exponentialRampToValueAtTime(P * (alert ? 2.6 : 1.4), t + 1.1); lf.type = 'sawtooth'; lf.frequency.setValueAtTime(18, t); lf.frequency.linearRampToValueAtTime(alert ? 60 : 26, t + 1.1); lg.gain.value = P * .5; lf.connect(lg); lg.connect(o.frequency); f.type = 'bandpass'; f.frequency.value = P * 5; f.Q.value = 5; o.connect(f); f.connect(g); env(g, t, alert ? .5 : .3, peak * 2.2, .8); o.start(t); lf.start(t); o.stop(t + 1.5); lf.stop(t + 1.5);
+  } else if (snd.voice === 'shriek') { // between screams: breath through a torn throat
+    for (const [w, up] of [[0, 1], [.75, .7]]) { const tt = t + w, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(P * up, tt); f.frequency.linearRampToValueAtTime(P * up * 1.5, tt + .5); n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .2, peak * 1.2, .4); n.start(tt); n.stop(tt + .7); }
   } else { // hiss
     const n = noise(), f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = P; n.connect(f); f.connect(g);
     env(g, t, .2, peak * .7, alert ? 1 : .7); n.start(t); n.stop(t + 1.4);
@@ -190,6 +198,11 @@ export function tickMusic(dt) {
   if (ac.currentTime >= music.next) { ping(music.cfg); music.next = ac.currentTime + rnd(...music.cfg.pingSecs); }
 }
 
+export function scream(dx, dist, range) { // three torn voices that climb, break and fall
+  if (!ac) return; const vol = Math.max(.12, 1 - dist / range), t = ac.currentTime, p = panner(dx / 6), sh = ac.createWaveShaper(); sh.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 4)); sh.connect(p); p.connect(busMon);
+  for (const [f0, d] of [[520, 0], [790, .03], [1130, .06]]) { const o = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), a = t + d; o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, a); o.frequency.exponentialRampToValueAtTime(f0 * 2.1, a + .18); o.frequency.setValueAtTime(f0 * 1.9, a + .7); o.frequency.exponentialRampToValueAtTime(f0 * .7, a + 1.4); lf.type = 'square'; lf.frequency.value = 38 + f0 / 40; lg.gain.value = f0 * .16; lf.connect(lg); lg.connect(o.frequency); o.connect(g); g.connect(sh); env(g, a, .03, .2 * vol, 1.35); o.start(a); lf.start(a); o.stop(a + 1.5); lf.stop(a + 1.5); }
+  const n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .8; n.connect(f); f.connect(g); g.connect(p); env(g, t, .02, .28 * vol, 1.1); n.start(t); n.stop(t + 1.3);
+}
 // ---- things you do with your free hand ----
 function burst(type, f0, f1, q, peak, a, d) { // filtered noise burst
   if (!ac) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();

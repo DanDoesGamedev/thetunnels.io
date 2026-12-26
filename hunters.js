@@ -1,0 +1,113 @@
+// The minds of the Phanthom, the Angler, the Snatcher and the Ghoulcub. Like sim.js: no drawing, sound or DOM.
+// Each mind moves its monster for one step and returns true while it is hunting someone. `q` is what sim.js lends them (see the call there).
+// They mark a monster `harmless` when touching it does nothing, and `intent` when nothing may distract it (bait, for one).
+
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const overhead = c => c.def.traits.includes('hangsFromCeiling'); // out of reach: no shove, stone or crate gets to it
+
+export function createHunters(q) {
+  const { G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, pace, eyes, lit, wall } = q;
+  const heading = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+  const facing = (P, c, deg) => Math.abs(wrap(heading(P.p, c) - P.face)) < deg * Math.PI / 180;
+  const looksAt = (P, c, deg, range) => dist(P.p, c) < range * eyes() && facing(P, c, deg) && hasLOS(P.p.x, P.p.y, c.x, c.y);
+  const closing = (P, c) => { const d = dist(P.p, c) || 1; return (P.vx * (c.x - P.p.x) + P.vy * (c.y - P.p.y)) / d; }; // how fast this player is coming nearer, in tiles a second
+  function loudly(c, loud) { const r = loud * T.noiseRange; G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); if (loud >= T.ringMinLoud) G.rings.push({ x: c.x, y: c.y, r, loud, t: 0 }); }
+  const alarm = (c, least) => G.events.find(e => e.from !== c && !e.ripple && e.at > (c.calmAt || -1) && e.r >= least * T.noiseRange && dist(e, c) < e.r); // a noise that is loud, and close enough to hear
+  function spot(c, near, far, score) { // the best of some random open tiles it can walk to
+    const f = flowField(c.x, c.y), H = G.map.length, W = G.map[0].length; let best = null, bv = -Infinity;
+    for (let i = 0; i < 90; i++) { const x = Math.floor(rng() * W) + .5, y = Math.floor(rng() * H) + .5, v = fieldAt(f, x, y); if (v < near || v > far || blockedAt(x, y, .3) || q.deep(x, y)) continue; const s = score(x, y); if (s > bv) { bv = s; best = { x, y }; } }
+    return best && { ...best, f: flowField(best.x, best.y) };
+  }
+
+  // ---- the Phanthom: comes only while nobody looks. Two of the three you see are not there ----
+  function skulk(c, dt, { path, here }) {
+    const D = c.def, P = q.me(), p = P.p, d = dist(c, p), step = v => v * pace() * dt; c.harmless = false;
+    const seen = here.some(o => looksAt(o, c, D.gazeDeg, D.gazeRange)), rushed = here.some(o => o.sprinting && closing(o, c) > T.playerSpeed && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)), noise = alarm(c, D.startleAt);
+    const near = path < T.creatureSense * D.senseMult; c.fleeT = Math.max(0, (c.fleeT || 0) - dt);
+    if (noise || rushed || c.bitAt > (c.wentAt ?? -1)) { // startled, run at, or it has had its bite
+      if (!(c.fleeT > 0)) { c.away = spot(c, 4, 16, (x, y) => Math.min(...here.map(o => Math.hypot(x - o.p.x, y - o.p.y))) - .2 * Math.hypot(x - c.x, y - c.y)); emit('voice', { c }); }
+      c.fleeT = D.fleeSecs; c.wentAt = G.now; c.crouch = 0; c.calmAt = noise ? noise.at : c.calmAt;
+    }
+    if (c.fleeT > 0) { c.harmless = true; c.stage = 'flee'; if (c.away && !walkTowards(c, c.away.x, c.away.y, c.away.f, step(D.speed))) c.away = null; else if (c.away && dist(c, c.away) < .3) c.away = null; }
+    else if (!near) { c.stage = null; c.crouch = 0; prowl(c, step(D.speed), dt); }
+    else if (P.sprinting && closing(P, c) < -T.playerSpeed) { c.stage = 'shadow'; c.crouch = 0; if (path > D.standOff) walkTowards(c, p.x, p.y, playerField(), step(D.speed)); else c.ang = heading(c, p); } // you run, it lopes after you and waits for you to tire
+    else if (seen) { c.stage = 'held'; c.crouch = 0; c.ang = heading(c, p); if (d < D.standOff * .6) { const x = Math.cos(c.ang) * -step(T.playerSpeed), y = Math.sin(c.ang) * -step(T.playerSpeed); move(c, x, y, .28); } }
+    else if (c.crouch >= D.crouchSecs) { c.stage = 'pounce'; if (path > D.standOff * 1.5) c.crouch = 0; walkTowards(c, p.x, p.y, playerField(), step(D.speed)); }
+    else if (path < D.standOff && hasLOS(c.x, c.y, p.x, p.y)) { if (!(c.crouch > 0)) emit('voice', { c, alert: true }); c.crouch = (c.crouch || 0) + dt; c.stage = 'crouch'; c.ang = heading(c, p); }
+    else { c.stage = 'creep'; walkTowards(c, p.x, p.y, playerField(), step(D.creepSpeed)); }
+    c.intent = c.stage === 'pounce' || c.stage === 'flee'; // it does not stop to eat what it bit off. It comes back for it
+    haunt(c, dt, near && c.stage !== 'flee', near ? heading(c, p) : c.ang);
+    return ['pounce', 'crouch', 'creep', 'shadow'].includes(c.stage);
+  }
+  function haunt(c, dt, on, towards) { // both apparitions are always exactly as far from the real one as each other: that is how you tell
+    const D = c.def, [least, most] = D.ghostGap, F = c.form ||= { t: 0, gap: least, open: [Math.PI / 2, Math.PI / 2], head: towards }, k = Math.min(1, dt * 1.5);
+    if ((F.t -= dt) <= 0) { F.t = D.ghostSecs * (.7 + .6 * rng()); F.toGap = least + rng() * (most - least); const one = rng() < .5, other = rng() < .75 ? !one : one; F.toOpen = [one, other].map(ahead => Math.PI * (ahead ? .24 : .74)); } // each stalks well ahead or well behind: mostly one of each, a slanted line, and sometimes a V
+    F.gap += (F.toGap - F.gap) * k; F.open = F.open.map((o, i) => o + (F.toOpen[i] - o) * k); F.head = wrap(F.head + wrap(towards - F.head) * Math.min(1, dt * 2.5)); c.veil = clamp((c.veil || 0) + (on ? dt : -dt * 3) / .8, 0, 1);
+    c.ghosts ||= [{ dim: 1 }, { dim: 1 }]; c.ghosts.forEach((g, i) => { const a = F.head + (i ? -F.open[1] : F.open[0]); g.x = c.x + Math.cos(a) * F.gap; g.y = c.y + Math.sin(a) * F.gap; g.dim += ((lit(g.x, g.y) ? D.ghostLit : 1) - g.dim) * Math.min(1, dt * 6); }); // light goes straight through them
+  }
+
+  // ---- the Angler: carries its own light, and cannot bear to be looked at. Charges in a line and cannot turn ----
+  function lumber(c, dt, { here }) {
+    const D = c.def, wet = q.me().layer === 'under' ? T.swimMult : 1; c.focus ??= 0; c.sway ??= rng() * TAU; c.stare ??= 0; let mark = null, busy = false;
+    const watcher = here.filter(P => looksAt(P, c, D.gazeDeg, D.gazeRange)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0];
+    if (c.rest > 0) c.rest -= dt;
+    else if (c.charge) {
+      busy = true; mark = watcher; const s = D.chargeSpeed * pace() * wet * dt, x = c.x, y = c.y, C = c.charge; move(c, Math.cos(c.ang) * s, Math.sin(c.ang) * s, .3); C.left -= s;
+      if ((C.noise -= dt) <= 0) { C.noise = .35; loudly(c, D.chargeNoise); }
+      for (const o of G.creatures) if (o !== c && !overhead(o) && !o.within && dist(o, c) < .75 && !(o.stun > 0)) { if (!o.def.heavy) stagger(o, D.ramSecs, c.ang); else C.left = 0; emit('crash', { c, soft: true }); }
+      const hit = Math.hypot(c.x - x, c.y - y) < s * .6; if (hit) { wall(c.x + Math.cos(c.ang) * .7, c.y + Math.sin(c.ang) * .7); loudly(c, D.crashNoise); emit('crash', { c }); }
+      if (hit || C.left <= 0) { c.charge = null; c.rest = hit ? D.restSecs : D.restSecs / 3; c.stare = 0; }
+    } else if (watcher || c.stare > 0 && (c.blink = (c.blink || 0) + dt) < .25) {
+      const to = watcher || c.mark; if (watcher) { c.blink = 0; c.mark = watcher; } mark = to; if (!c.stare) { emit('voice', { c, alert: true }); loudly(c, D.snarlNoise); c.scuff = .4; } c.stare += watcher ? dt : 0; c.stroll = null;
+      const off = wrap(heading(c, to.p) - c.ang), most = D.turnSpeed * dt; c.ang = wrap(c.ang + clamp(off, -most, most)); // it can only turn on the spot, and that is not quiet
+      if (Math.abs(off) > .2 && (c.scuff -= dt) <= 0) { c.scuff = .5; loudly(c, D.turnNoise); }
+      if (watcher && c.stare >= D.stareSecs && Math.abs(off) < .1) { c.charge = { left: D.chargeTiles, noise: 0 }; emit('voice', { c, alert: true }); }
+    } else { c.stare = 0; const was = c.ang; prowl(c, D.speed * pace() * dt, dt); const off = wrap(c.ang - was), most = D.turnSpeed * dt; c.ang = wrap(was + clamp(off, -most, most)); }
+    // the eyestalks: they wander on their own, until something looks back
+    c.intent = busy; c.focus = clamp(c.focus + (mark ? dt : -dt) / .3, 0, 1); c.sway += dt; const half = D.beamDeg * Math.PI / 360;
+    c.beams = [1, -1].map((side, i) => { const idle = c.ang + side * .5 + .55 * Math.sin(c.sway * (.6 + .17 * i) + i * 2), at = mark || c.mark, x = c.x, y = c.y; return { x, y, r: D.beamRange, half, ang: at && c.focus ? wrap(idle + wrap(heading({ x, y }, at.p) - idle) * c.focus) : wrap(idle) }; });
+    return !!c.charge || c.stare > 0;
+  }
+
+  // ---- the Snatcher: follows overhead and drops on whatever stands still, you or not ----
+  function dangle(c, dt, { path, here }) {
+    const D = c.def, P = q.me(), step = D.speed * pace() * dt; c.harmless = true; c.wait = Math.max(0, (c.wait || 0) - dt); c.wind ??= 0;
+    const still = o => (o.p ? o.still >= D.stillSecs : o.stay >= D.stillSecs * 3), at = o => o.p || o, near = path < T.creatureSense * D.senseMult;
+    let prey = here.filter(o => still(o) && dist(c, o.p) < 1.5)[0] || G.creatures.filter(o => o !== c && !o.def.heavy && !o.within && !overhead(o) && still(o) && !(o.stun > 0) && !(o.snatched > G.now) && dist(o, c) < D.stealRange && hasLOS(o.x, o.y, c.x, c.y)).sort((a, b) => dist(a, c) - dist(b, c))[0] || (near ? P : null);
+    if (c.wind > 0 && c.prey2 && here.includes(c.prey2) && still(c.prey2)) prey = c.prey2; // it does not change its mind halfway down
+    if (c.wait > 0 || !prey) { c.wind = Math.max(0, c.wind - dt * 2); if (!prey) prowl(c, step, dt); return false; }
+    const t = at(prey), d = dist(c, t), over = d < D.dropRange;
+    if (d > .12) walkTowards(c, t.x, t.y, prey === P ? playerField() : flowField(t.x, t.y), Math.min(step, d));
+    if (over && still(prey)) { if (!c.wind) emit('voice', { c, alert: true }); c.wind = Math.min(1, c.wind + dt / D.windSecs); c.prey2 = prey; } else c.wind = Math.max(0, c.wind - dt * 2 / D.windSecs);
+    if (c.wind >= 1) { c.wind = 0; c.wait = D.restSecs; emit('snatch', { c }); if (prey.p) { c.harmless = false; c.x = t.x; c.y = t.y; } else { prey.snatched = G.now + 9; stagger(prey, D.ramSecs, rng() * TAU); if (prey.sit) prey.poked = true; } }
+    return !!prey.p;
+  }
+
+  // ---- the Ghoulcub: sits and waits. Come within reach and it screams, and you cannot move ----
+  function ambush(c, dt, { path, here }) {
+    const D = c.def, P = q.me(), step = v => v * pace() * dt, close = (r) => here.filter(o => dist(o.p, c) < r && hasLOS(c.x, c.y, o.p.x, o.p.y)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0]; c.sit ??= true; c.harmless = false; c.intent = false; c.rest = Math.max(0, (c.rest || 0) - dt);
+    if (c.leap) { c.intent = true; const k = Math.min(dt, c.leap.t); move(c, Math.cos(c.ang) * c.leap.v * k, Math.sin(c.ang) * c.leap.v * k, .28); if ((c.leap.t -= dt) <= 0) { c.leap = null; c.rest = D.restSecs; c.lost = 0; } return true; }
+    if (c.sit) {
+      const prey = close(D.wakeRange), din = !prey && !c.poked && G.events.find(e => e.from !== c && !e.ripple && e.at > (c.satAt ?? -1) && e.r >= D.startleAt * T.noiseRange && dist(e, c) < D.startleRange);
+      if (!prey && !din && !c.poked) return false; c.sit = c.poked = false; c.hunting = !!prey; c.seat = null;
+      for (const o of here) if (dist(o.p, c) < D.wakeRange && hasLOS(c.x, c.y, o.p.x, o.p.y) && !(o.calmT > 0)) { o.fear = 1; o.shock = D.shockSecs; } // all the fear there is, and your legs stop. A tonic holds
+      loudly(c, D.screamNoise); emit('scream', { c }); const to = prey?.p || din; if (to) c.ang = heading(c, to); const far = prey ? Math.min(D.leapTiles, Math.max(0, dist(c, prey.p) - .3)) : 0; c.leap = { t: D.leapSecs, v: far / D.leapSecs }; c.intent = true; return !!prey;
+    }
+    if (c.rest > 0) return !!c.hunting;
+    if (c.hunting) {
+      const sees = path < Infinity && dist(c, P.p) < D.lightSight && hasLOS(c.x, c.y, P.p.x, P.p.y); c.lost = sees ? 0 : (c.lost || 0) + dt; if (c.lost < D.searchSecs && walkTowards(c, P.p.x, P.p.y, playerField(), step(D.speed))) return true; c.hunting = false;
+    }
+    if (close(D.wakeRange * .6)) { c.hunting = true; c.seat = null; return true; }
+    c.seat ??= spot(c, 3, 16, (x, y) => { let open = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (!solid(x + i, y + j)) open++; return open + rng() * 4 - (here.some(o => Math.hypot(o.p.x - x, o.p.y - y) < D.wakeRange * 1.5) ? 20 : 0) - (G.creatures.some(o => o !== c && o.sit && dist(o, { x, y }) < 5) ? 10 : 0); }); // it likes the middle of a big room
+    if (!c.seat || dist(c, c.seat) < .25 || !walkTowards(c, c.seat.x, c.seat.y, c.seat.f, step(D.speed * D.strollMult))) { c.seat = null; c.sit = true; c.satAt = G.now; }
+    return false;
+  }
+  return [['stalksUnseen', skulk], ['chargesWhenSeen', lumber], ['hangsFromCeiling', dangle], ['screams', ambush]];
+}
+
+// What a partner's screen needs to know to draw one of these: a short list of numbers, or 0 for everyone else (coop.js).
+export const packLook = c => (c.ghosts ? [1, c.veil, ...c.ghosts.flatMap(g => [g.x, g.y, g.dim])] : c.beams ? [2, c.focus, c.beams[0].r, c.beams[0].half, ...c.beams.map(b => b.ang)] : c.wind !== undefined ? [3, c.wind] : c.sit !== undefined ? [4, c.sit ? 1 : 0, c.leap ? 1 : 0] : 0);
+export function unpackLook(c, v) {
+  if (!v) return; const [k, a, ...r] = v;
+  if (k === 1) { c.veil = a; c.ghosts = [0, 3].map(i => ({ x: r[i], y: r[i + 1], dim: r[i + 2] })); } else if (k === 2) { c.focus = a; c.beams = r.slice(2).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
+}

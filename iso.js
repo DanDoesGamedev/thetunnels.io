@@ -85,15 +85,21 @@ void main() {
 }`;
 const SPR_V = COMMON + `layout(location=0) in vec2 aQ; uniform vec3 uFoot; uniform vec2 uSize; uniform vec4 uFrame; uniform vec2 uLean; out vec2 vT; out vec3 vP; // uLean: how far a shoved body rocks back at the top
 void main() { float v = (aQ.y - uSize.y) * uSize.x; vP = vec3(uFoot.xy + uLean * max(0., aQ.y - uSize.y) + RT * (aQ.x - .5) * uSize.x, uFoot.z + v / uElev.y); vT = uFrame.xy + vec2(aQ.x, 1. - aQ.y) * uFrame.zw; gl_Position = proj(vP); gl_Position.z -= .42 / 40.; }`;
-const SPR_F = COMMON + LIGHT + `in vec2 vT; in vec3 vP; out vec4 o; uniform sampler2D tCol, tNor; uniform vec4 uTint; uniform vec3 uFoot; uniform vec2 uKind; uniform float uGlow, uPower;
+const SPR_F = COMMON + LIGHT + `in vec2 vT; in vec3 vP; out vec4 o; uniform sampler2D tCol, tNor; uniform vec4 uTint; uniform vec3 uFoot; uniform vec2 uKind; uniform float uGlow, uPower, uFade, uDusk, uShim; uniform vec4 uFrame;
 void main() {
-  vec4 t = texture(tCol, vT, -.6); if (t.a < .3) discard; vec3 c = pow(t.rgb / t.a, vec3(2.2)), n = texture(tNor, vT, -.4).xyz * 2. - 1.;
+  vec2 at = vT; float ghostly = 1.;
+  if (uShim > .01) { // heat haze: rows slide about, a second faint image trails, and bands of it thin out to nothing
+    vec2 q = (vT - uFrame.xy) / uFrame.zw; float k = uFoot.x * 3.1 + uFoot.y * 1.7; at.x += uFrame.z * uShim * ((vn(vec2(q.y * 22., uTime * 2.6 + k)) - .5) * .11 + sin(q.y * 34. + uTime * 4. + k) * .008);
+    ghostly = mix(1., .25 + 1.1 * smoothstep(.2, .75, vn(vec2(q.x * 7. + uTime * .5, q.y * 15. - uTime * 1.9 + k))), uShim);
+  }
+  vec4 t = texture(tCol, at, -.6); if (uShim > .01) { vec4 e = texture(tCol, at + vec2(uFrame.z * .07 * sin(uTime * 1.1 + uFoot.x + uFoot.y), 0.), -.6); if (t.a < .3 && e.a > .3) { t = e; ghostly *= .5 * uShim; } }
+  if (t.a < .3) discard; vec3 c = pow(t.rgb / t.a, vec3(2.2)), n = texture(tNor, at, -.4).xyz * 2. - 1.;
   vec3 N = normalize(RT.x * vec3(1., -1., 0.) * n.x + vec3(FW * uElev.x, uElev.y) * n.y + vec3(-FW * uElev.y, uElev.x) * max(n.z, .05)), P = vec3(vP.xy, max(.02, vP.z)) + N * .16;
   vec3 l = uKind.x > .5 ? vec3(0.) : lit(P, N, .5, .12, uKind.y) * uPower; // you are not lit by your own beam, only by its spill
   if (uKind.x > .5) { for (int i = 0; i < uNp; i++) { vec3 q = uPt[i].xyz - P; float r = length(q) / uPt[i].w; if (r > 1.) continue; l += uPc[i] * (1. - r) * (1. - r) * (max(0., dot(N, normalize(q))) * .95 + .09); } l += uMoon * 2.; }
   l += uTint.a * vec3(.03, .035, .045) * (.4 + .6 * max(0., N.z));
   float lamp = uKind.x > .5 ? smoothstep(.86, .97, min(c.r, c.g)) * uGlow : 0.;
-  c = mix(c, uTint.rgb, step(1.5, uTint.a) * .5); o = vec4(tone(c * l * 2.3 + lamp * vec3(4., 3., 1.8)), smoothstep(.3, .75, t.a));
+  c = mix(c, uTint.rgb, step(1.5, uTint.a) * .5); o = vec4(tone(c * l * 2.3 + lamp * vec3(4., 3., 1.8) + uDusk * vec3(.7, .66, 1.) * (.12 + pow(1. - max(0., n.z), 2.))), smoothstep(.3, .75, t.a) * uFade * ghostly);
 }`;
 const FAN_V = COMMON + `layout(location=0) in vec4 aP; out vec3 vP; out float vK; void main() { vP = aP.xyz; vK = aP.w; gl_Position = proj(aP.xyz); }`;
 const FAN_F = COMMON + LIGHT + `in vec3 vP; in float vK; out vec4 o; uniform float uHaze; void main() { // haze drifting through the beam
@@ -228,6 +234,8 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     else if (type === 'lash') lashes.push({ x: G.p.x, y: G.p.y, t: 0 });
     else if (type === 'scatter') burst(40, (a, b) => ({ x: v.c.x + a * v.c.size * .5, y: v.c.y + b * v.c.size * .5, z: rnd(.2, 1.4), vx: a * rnd(1, 3), vy: b * rnd(1, 3), drag: 2.5, size: .4, grow: .5, life: rnd(.6, 1.2), c: [.12, .11, .12], a: .4 }));
     else if (type === 'maul') { const { c, x, y } = v; if (c) state(c).ang = Math.atan2(y - c.y, x - c.x); for (let i = 0; i < 22; i++) { const a = rnd(0, TAU), q = rnd(.4, 2.2); spawn({ x, y, z: rnd(.4, 1.1), vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(.4, 2.2), g: 7, size: rnd(.03, .07), life: 1.2, c: [.16, .02, .02], a: 1, soft: 0, need: .6, stain: rnd(.05, .14) }); } }
+    else if ((type === 'scream' || type === 'snatch') && v.c) state(v.c).lunge = 0;
+    else if (type === 'crash') burst(v.soft ? 8 : 22, (a, b) => ({ x: v.c.x + Math.cos(v.c.ang) * .6 + a * .3, y: v.c.y + Math.sin(v.c.ang) * .6 + b * .3, z: rnd(.2, 1.4), vx: a, vy: b, vz: rnd(.2, 1.2), g: 5, size: .06, life: .8, c: [.6, .52, .44], a: .9, soft: 0 }));
     else if (type === 'dead') { lungeBy = nearest(); if (lungeBy && Math.hypot(lungeBy.x - G.p.x, lungeBy.y - G.p.y) < 1.5) state(lungeBy).lunge = 0; }
   }
   const nearest = () => G.creatures.filter(c => !c.def.cloud).reduce((b, c) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y); return d < (b?.d ?? 1e9) ? { c, d } : b; }, null)?.c;
@@ -246,7 +254,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     for (const [x, y] of scene.water) if (Math.random() < dt * .35 && Math.hypot(x - cam.x, y - cam.y) < 9) bubble(x + rnd(-.4, .4), y + rnd(-.4, .4), .02, { vz: .02, life: .7, grow: .1, need: .9 });
     for (const q of G.rot?.cells.values() || []) if (G.rot.patches[q.i]?.burning && q.d > 1 && Math.hypot(q.x - cam.x, q.y - cam.y) < 11 && Math.random() < dt * 22) { spawn({ x: q.x + rnd(.1, .9), y: q.y + rnd(.1, .9), z: .08, vz: rnd(.5, 1.2), size: rnd(.16, .34), grow: -.25, life: rnd(.3, .7), c: [1, .42, .1], a: .6, need: 0, add: true }); if (Math.random() < .3) spawn({ x: q.x + .5, y: q.y + .5, z: .4, vz: rnd(.5, .9), size: .3, grow: .5, life: 1.4, c: [.1, .09, .09], a: .3, need: 0 }); }
     for (const c of G.creatures) { // what clings to them
-      const D = c.def, d = Math.hypot(c.x - p.x, c.y - p.y); if (d > 9) continue; const S = sheets[spriteOf(D)], aura = D.aura && W3.hex(D.aura);
+      const D = c.def, d = Math.hypot(c.x - p.x, c.y - p.y); if (d > 9) continue; if (c.wind !== undefined && Math.random() < dt * (3 + 40 * c.wind)) spawn({ x: c.x + rnd(-.2, .2), y: c.y + rnd(-.2, .2), z: rnd(1.6, 2.6), g: 4.5, size: rnd(.015, .035), life: 1.3, c: [.7, .6, .48], a: .85, soft: 0, need: .3 }); const S = sheets[spriteOf(D)], aura = D.aura && W3.hex(D.aura);
       if (Math.random() < dt * D.smoke) spawn({ x: c.x + rnd(-.35, .35), y: c.y + rnd(-.35, .35), z: rnd(.05, 1.1), vx: rnd(-.12, .12), vy: rnd(-.12, .12), vz: rnd(.08, .4), size: .3, grow: .45, life: rnd(.8, 1.5), c: [.012, .008, .02], a: .4, need: 0 });
       if (aura && Math.random() < dt * 20) { const dark = aura[0] + aura[1] + aura[2] < 1.4; spawn({ x: c.x + rnd(-.3, .3), y: c.y + rnd(-.3, .3), z: rnd(.2, 1.3), vz: rnd(.1, .4), size: dark ? .3 : .05, grow: dark ? .4 : 0, life: 1.1, c: dark ? [.015, .01, .025] : aura, a: dark ? .4 : .6, need: 0, add: !dark }); }
       if (S?.flame && Math.random() < dt * 40) spawn({ x: c.x + rnd(-.03, .03), y: c.y + rnd(-.03, .03), z: S.flame[2] - .06, vz: rnd(.3, .7), size: rnd(.1, .18), grow: -.18, life: rnd(.25, .5), c: [.35, .72, 1], a: .5, need: 0, add: true });
@@ -261,7 +269,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
 
   // ---- who is doing what: turns movement into animation frames ----
   const track = new Map(), wrap = a => mod(a + Math.PI, TAU) - Math.PI;
-  function state(o) { let s = track.get(o); if (!s) track.set(o, s = { x: o.x, y: o.y, ang: Math.atan2(G.p.y - o.y, G.p.x - o.x), step: 0, moving: 0, lunge: -1, lean: 0, turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], seed: Math.random() * 99 }); return s; }
+  function state(o) { let s = track.get(o); if (!s) track.set(o, s = { x: o.x, y: o.y, ang: Math.atan2(G.p.y - o.y, G.p.x - o.x), step: 0, moving: 0, lunge: -1, lean: 0, solid: 0, turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], seed: Math.random() * 99 }); return s; }
   function pose(sheet, anim, frame, ang, from = Math.PI * .75) { // `from`: direction the viewer looks in. Returns the frame's corner on the sheet
     const a = sheet.anims[anim], d = mod(Math.round((-ang + .75 * Math.PI - from) / TAU * a.dirs), a.dirs), n = a.at + d * a.frames + clamp(frame, 0, a.frames - 1), w = 1 / sheet.cols, h = 1 / sheet.rows; return [n % sheet.cols * w, Math.floor(n / sheet.cols) * h, w, h];
   }
@@ -269,15 +277,26 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheets[spriteOf(c.def)]; s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
     const toYou = Math.atan2(G.p.y - c.y, G.p.x - c.x), want = c.stun > 0 || c.lit && s.moving < .3 ? toYou : c.feed ? Math.atan2(c.feed.y - c.y, c.feed.x - c.x) : d > .002 ? Math.atan2(dy, dx) : c.def.traits.includes('hearsNoise') && !c.go || c.def.traits.includes('weaves') ? c.ang : toYou; s.ang += wrap(want - s.ang) * Math.min(1, dt * (c.lit ? 3 : 9));
     s.lean += ((c.down ? .85 : c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
-    if (s.lunge >= 0 && A.lunge) { s.lunge += dt * A.lunge.fps; f = Math.floor(s.lunge); s.ang = toYou; anim = 'lunge'; if (f >= A.lunge.frames + 4 && G.state !== 'dead') s.lunge = -1; }
+    s.solid += ((c.lit ? 1 : 0) - s.solid) * Math.min(1, dt * 7); if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
+    if (c.wind > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.wind * A.wind.frames); }
+    else if (s.lunge >= 0 && A.lunge) { s.lunge += dt * A.lunge.fps; f = Math.floor(s.lunge); if (!c.beams) s.ang = toYou; anim = 'lunge'; if (f >= A.lunge.frames + 4 && G.state !== 'dead') s.lunge = -1; }
     else if (c.aimT > 0 && A.lunge) { anim = 'lunge'; f = 2; s.ang += wrap(c.ang - s.ang) * Math.min(1, dt * 14); } // rearing up to spit
     else if (A.fly) { anim = 'fly'; f = Math.floor((now + s.seed) * A.fly.fps * (c.stun > 0 ? .3 : 1)) % A.fly.frames; }
     else if ((c.feed || c.busy > 0) && A.lunge) { anim = 'lunge'; f = Math.floor((now * 1.7 + s.seed) % 1 * A.lunge.frames); } // tearing at what it found
     else if (s.moving > .3) f = Math.floor(s.step / (A.walk.stride || 1.5) / c.def.size * A.walk.frames) % A.walk.frames;
     else if (A.freeze && c.def.traits.includes('freezeWhenLit')) { anim = 'freeze'; const tick = Math.floor(now * 9 + s.seed), h = hash(tick, 5); f = c.lit && h > .8 ? 1 + Math.floor(hash(tick, 9) * (A.freeze.frames - 1)) : 0; } // held by the light, twitching
+    else if (c.focus > .5) { anim = 'lunge'; f = 1 + Math.floor(now * 9) % 2; } // snarling at you
+    else if (c.sit === false) f = 0; // on its feet again
     else { anim = still; f = Math.floor((now + s.seed) * A[still].fps) % A[still].frames; }
     return { c, s, sheet: S, anim, f };
   }
+  function withGhosts(q) { // a Phanthom's apparitions: the same sprite a little out of step, with no shadow of their own
+    const { c, s } = q; return !c.ghosts || !(c.veil > .02) ? [q] : [q, ...c.ghosts.map((g, i) => ({ ...q, ghost: true, c: { def: c.def, x: g.x, y: g.y, lit: g.dim < .6 }, s: { ...s, lean: 0, seed: s.seed + 3 + i * 5 }, f: (q.f + 2 + i * 3) % q.sheet.anims[q.anim].frames, fade: c.veil * g.dim }))];
+  }
+  const stalks = q => { // where an Angler's lights hang: its sheet says where they are drawn in each frame
+    const { bulbs, cols, rows } = q.sheet; if (!bulbs || !q.c.beams) return []; const f = pose(q.sheet, q.anim, q.f, q.s.ang), b = bulbs[Math.round(f[1] * rows) * cols + Math.round(f[0] * cols)], swap = Math.sin(q.s.ang) + Math.cos(q.s.ang) > 0 ? 0 : 2; // which of the two is on the left
+    return q.c.beams.map((beam, i) => { const k = (i * 2 + swap) % 4, dx = b[k] / 100 * Q2; return { ...beam, x: q.c.x, y: q.c.y, tx: q.c.x + dx, ty: q.c.y - dx, z: b[k + 1] / 100 / CE }; });
+  };
   const bodies = [], body = () => (bodies[G.i] ??= { step: 0, x: 0, y: 0, moving: 0, thrust: -1 }), fell = () => G.state === 'dead' && (G.fallen ?? G.i) === G.i; // one for each player. fell: it was this one who died
   const partner = () => G.players.find(P => P.i !== G.i && P.layer === G.layer && Math.hypot(P.p.x - cam.x, P.p.y - cam.y) < 16);
   function animateYou(dt) {
@@ -341,7 +360,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const lead = G.torchOn && G.state === 'play' ? F.lookAhead * sim.dip('reach') : 0, tx = p.x + Math.cos(G.face) * lead, ty = p.y + Math.sin(G.face) * lead; if (!cam.ready || Math.hypot(cam.x - p.x, cam.y - p.y) > 5) { cam.x = tx; cam.y = ty; cam.ready = true; } const e = 1 - Math.exp(-dt * F.cameraEase); cam.x += (tx - cam.x) * e; cam.y += (ty - cam.y) * e;
     zoom += (1 + F.fearZoom * G.fear + (fell() ? .22 * smooth(0, 1.4, deadFor) : 0) - zoom) * Math.min(1, dt * 2.5); if (dt > 0) air(dt);
     if ((gatherAt -= dt) < 0) { gatherAt = .5; gather(); }
-    const cast = G.creatures.map(c => animate(c, dt)).filter(Boolean), me = animateYou(dt), dead = fell(), fallen = dead ? smooth(0, .6, deadFor) : 0; props(dt);
+    const cast = G.creatures.map(c => animate(c, dt)).filter(Boolean).flatMap(withGhosts), me = animateYou(dt), dead = fell(), fallen = dead ? smooth(0, .6, deadFor) : 0; props(dt);
     const P2 = partner(), mate = P2 && sim.as(P2.i, () => ({ p: P2.p, face: G.face, down: fell(), blink: G.graceT > 0 && !calm && Math.floor(now * 14) % 2, lit: G.torchOn && G.battery > 0, half: sim.coneHalf(), reach: T.coneRange * sim.dip('reach'), power: sim.dip('power'), ...animateYou(dt) })); // your partner, with a torch of their own
 
     // torch
@@ -353,6 +372,8 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     if (mate?.lit && !mate.down) mate.rays = castRays(mate.p, mate.face, mate.reach, mate.half);
     const fl = (k, s) => (calm ? 1 : 1 + Math.sin(now * 13 + k) * s + Math.sin(now * 29 + k * 2) * s * .6);
     const lamps = cast.flatMap(({ c, s, sheet: S }) => (S.flame ? [{ x: c.x, y: c.y, z: S.flame[2], r: 2.3, c: [.16, .42, .7].map(q => q * fl(s.seed, .12)) }] : c.def.aura && S.throat ? [{ x: c.x + Math.cos(s.ang) * S.throat[0], y: c.y + Math.sin(s.ang) * S.throat[0], z: S.throat[2], r: 1.9, c: W3.hex(c.def.aura).map(q => q * .7 * fl(s.seed, .15)) }] : []));
+    const eyelights = cast.flatMap(q => (Math.hypot(q.c.x - cam.x, q.c.y - cam.y) < 13 ? stalks(q) : [])).map(b => ({ ...b, rays: castRays(b, b.ang, b.r, b.half) }));
+    for (const b of eyelights) for (const [at, r, k] of F.stalkBeam) { const d = Math.min(at, b.rays[RAYS >> 1] - .25); lamps.push({ x: b.x + Math.cos(b.ang) * d, y: b.y + Math.sin(b.ang) * d, z: 1, r, c: [k, k * .76, k * .42] }); }
     // other lights, nearest first. The first is the spill round your own torch
     const glow = T.ambientRadius * (1 - G.torchDim * .5);
     const pts = [{ x: p.x + cf * .55, y: p.y + sf * .55, z: 1.15 * (1 - fallen * .7), r: glow * 1.45, c: on ? [.95 * power + .06, .72 * power + .08, .46 * power + .1] : [.1, .14, .19] }, { x: p.x + .5, y: p.y + .5, z: 2.1, r: 2.6, c: on ? [.20, .17, .13] : [.09, .12, .16] },
@@ -362,7 +383,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const shadows = G.objects.map(o => (o.def.id === 'boulder' ? [o.x, o.y, o.def.w * .3, o.def.h * .3, .1, 1.4] : [o.x, o.y, o.def.w * .47, o.def.h * .47, 0, .85])); // boxes that throw a shadow. A round rock's box fits inside it, or it would shade its own sides
     for (const b of scene.beams) if (Math.hypot(b[0] - p.x, b[1] - p.y) < reach + 1) shadows.push(b); shadows.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y)); shadows.length = Math.min(shadows.length, 12);
 
-    const reachable = cast.filter(q => Math.hypot(q.c.x - lx, q.c.y - ly) < reach + 1).sort((a, b) => Math.hypot(a.c.x - lx, a.c.y - ly) - Math.hypot(b.c.x - lx, b.c.y - ly)), casters = reachable.filter(q => q.sheet === reachable[0].sheet).slice(0, 4), C = new Float32Array(16), Cf = new Float32Array(16), Bx = new Float32Array(48), Bz = new Float32Array(24), Pt = new Float32Array(32), Pc = new Float32Array(24);
+    const reachable = cast.filter(q => !q.ghost && Math.hypot(q.c.x - lx, q.c.y - ly) < reach + 1).sort((a, b) => Math.hypot(a.c.x - lx, a.c.y - ly) - Math.hypot(b.c.x - lx, b.c.y - ly)), casters = reachable.filter(q => q.sheet === reachable[0].sheet).slice(0, 4), C = new Float32Array(16), Cf = new Float32Array(16), Bx = new Float32Array(48), Bz = new Float32Array(24), Pt = new Float32Array(32), Pc = new Float32Array(24);
     casters.forEach((q, i) => { C.set([q.c.x, q.c.y, 0, 0], i * 4); Cf.set(pose(q.sheet, q.anim, q.f, q.s.ang, -Math.atan2(q.c.y - ly, q.c.x - lx)), i * 4); }); shadows.slice(0, 12).forEach((b, i) => { Bx.set(b.slice(0, 4), i * 4); Bz.set(b.slice(4), i * 2); }); pts.forEach((q, i) => { Pt.set([q.x, q.y, q.z, q.r], i * 4); Pc.set(q.c, i * 3); });
     const s = tilePx() * W / base.W, jolt = v.opts.shake ? v.shake * v.shake * F.shakeTiles : 0, bx = cam.x + Math.sin(now * 71) * jolt, by = cam.y + Math.cos(now * 57) * jolt, sheet0 = casters[0]?.sheet || sheets.survivor;
     const use = q => { const u = q.u; gl.useProgram(q.p); gl.uniform3f(u.uCam, bx, by, 0); gl.uniform2f(u.uZoom, 2 * s / W, 2 * s / H); gl.uniform2f(u.uElev, SE, CE); u.uTime && gl.uniform1f(u.uTime, now % 1000); if (!u.uFace) return u;
@@ -381,18 +402,19 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     if (st.length) { use(gore); stains.set(st); gl.bindVertexArray(stains.a); gl.drawArrays(gl.TRIANGLES, 0, stains.count); }
     // people and monsters, far to near
     const body = q => { // most are one sprite; the serpent is a head, lumps and a tail
-      const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, k: q.c.def.size, faint: q.c.within, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean] }; if (!q.c.segs) return [one];
+      const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, k: q.c.def.size, faint: q.c.within, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean], fade: q.fade, shimmer: q.sheet.name === art.shimmers ? (q.ghost ? 1 : 1 - q.s.solid) : 0 }; if (!q.c.segs) return [one];
       let from = q.c; return [one, ...q.c.segs.map((g, i) => { const a = Math.hypot(from.x - g.x, from.y - g.y) < .02 ? q.s.ang : Math.atan2(from.y - g.y, from.x - g.x); from = g; return { ...one, x: g.x, y: g.y, k: 1.04 - i * .045, f: pose(q.sheet, i === q.c.segs.length - 1 ? 'end' : 'body', 0, a) }; })];
     };
     const who = [...cast.flatMap(body), { x: p.x, y: p.y, sheet: me.S, f: pose(me.S, me.anim, me.f, G.face), you: true, blink: G.graceT > 0 && !calm && !dead && Math.floor(now * 14) % 2 }, ...(mate ? [{ x: mate.p.x, y: mate.p.y, sheet: mate.S, f: pose(mate.S, mate.anim, mate.f, mate.face), mate: true, gloss: .2, blink: mate.blink }] : [])].sort((a, b) => a.x + a.y - b.x - b.y);
-    u = use(spr); gl.depthMask(true); gl.bindVertexArray(quad.a); for (const q of who) { bind(8, q.sheet.col); bind(9, q.sheet.nor); gl.uniform3f(u.uFoot, q.x, q.y, 0); gl.uniform2f(u.uSize, q.sheet.units * (q.k || 1), q.sheet.foot); gl.uniform2f(u.uLean, ...(q.lean || [0, 0])); gl.uniform4fv(u.uFrame, q.f); gl.uniform2f(u.uKind, q.you ? 1 : 0, q.gloss || 0); gl.uniform4f(u.uTint, .5, 0, 0, q.blink ? 2 : q.you || q.mate ? 1 : 0); gl.uniform1f(u.uGlow, power); gl.uniform1f(u.uPower, F.monsterLight * (art.gain[q.sheet.name] || 1) * (q.faint ? .35 : 1)); gl.uniform1i(u.uSelf, q.self ?? -1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(false);
+    u = use(spr); gl.depthMask(true); gl.bindVertexArray(quad.a); for (const q of who) { bind(8, q.sheet.col); bind(9, q.sheet.nor); gl.uniform3f(u.uFoot, q.x, q.y, 0); gl.uniform2f(u.uSize, q.sheet.units * (q.k || 1), q.sheet.foot); gl.uniform2f(u.uLean, ...(q.lean || [0, 0])); gl.uniform4fv(u.uFrame, q.f); gl.uniform2f(u.uKind, q.you ? 1 : 0, q.gloss || 0); gl.uniform4f(u.uTint, .5, 0, 0, q.blink ? 2 : q.you || q.mate ? 1 : 0); gl.uniform1f(u.uGlow, power); gl.uniform1f(u.uPower, F.monsterLight * (art.gain[q.sheet.name] || 1) * (q.faint ? .35 : 1)); gl.uniform1f(u.uFade, q.fade ?? 1); gl.uniform1f(u.uDusk, art.dusk[q.sheet.name] || 0); gl.uniform1f(u.uShim, q.shimmer || 0); gl.uniform1i(u.uSelf, q.self ?? -1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(false);
     if (scene.shafts.length) { const h = []; for (const q of scene.shafts) if (Math.hypot(q.x - cam.x, q.y - cam.y) < 14) { const C = q.c.map(k => k * (q.day ? F.shaft : F.shaft * .6)), at = (a, b) => { const r = q.r * (1 - .3 * b) * a; return [q.x + Q2 * r, q.y - Q2 * r, .02 + q.top * b, a, b, ...C]; }; h.push(...at(-1, 0), ...at(1, 0), ...at(1, 1), ...at(-1, 0), ...at(1, 1), ...at(-1, 1)); } if (h.length) { use(shaft); gl.blendFunc(gl.ONE, gl.ONE); sky.set(h); gl.bindVertexArray(sky.a); gl.drawArrays(gl.TRIANGLES, 0, sky.count); } }
     // haze in the beam, then everything drifting in the air
     const beamHaze = (p, face, rays, reach, half, lx, ly, lz, set) => { const h = [], pt = (i, k) => { const a = face + ((i / 48) * 2 - 1) * (half + .02), d = Math.min(rays[Math.round(i / 48 * (RAYS - 1))] + .1, reach) * k; return [p.x + Math.cos(a) * d + (lx - p.x) * (1 - k) * .6, p.y + Math.sin(a) * d + (ly - p.y) * (1 - k) * .6, lz * (1 - .45 * k), d / reach]; };
       for (let i = 0; i < 48; i++) for (let j = 0; j < 5; j++) { const a = pt(i, j / 5), b = pt(i + 1, j / 5), c = pt(i + 1, (j + 1) / 5), d = pt(i, (j + 1) / 5); h.push(...a, ...b, ...c, ...a, ...c, ...d); } u = use(fan); gl.uniform1f(u.uHaze, F.haze); set?.(u); gl.blendFunc(gl.ONE, gl.ONE); haze.set(h); gl.bindVertexArray(haze.a); gl.drawArrays(gl.TRIANGLES, 0, haze.count); };
     if (on) beamHaze(p, face, rays, reach, half, lx, ly, lz);
     if (mate?.rays) { const q = mate.p, c = Math.cos(mate.face), n = Math.sin(mate.face), L = mate.S.lamp || sheets.survivor.lamp, x = q.x + c * L[0] + n * L[1], y = q.y + n * L[0] - c * L[1]; useRays(mate.rays); beamHaze(q, mate.face, mate.rays, mate.reach, mate.half, x, y, L[2], u => { gl.uniform3f(u.uL, x, y, L[2]); gl.uniform2f(u.uP, q.x, q.y); gl.uniform1f(u.uFace, mate.face); gl.uniform1f(u.uHalf, mate.half); gl.uniform1f(u.uReach, mate.reach); gl.uniform1f(u.uBeam, F.beamPower * mate.power); gl.uniform1f(u.uHaze, F.haze * F.partnerHaze); gl.uniform1i(u.uNc, 0); }); useRays(rays); }
-    const soft = [], glowing = []; for (const q of parts) { const k = q.t / q.life; (q.add ? glowing : soft).push(q.x, q.y, Math.max(.02, q.z), Math.max(.01, q.size + q.grow * q.t), ...q.c, q.a * (1 - k) * smooth(0, .12, k + .02), q.need, q.soft); }
+    for (const b of eyelights) { useRays(b.rays); beamHaze(b, b.ang, b.rays, b.r, b.half, b.tx, b.ty, b.z, u => { gl.uniform3f(u.uL, b.tx, b.ty, b.z); gl.uniform2f(u.uP, b.x, b.y); gl.uniform1f(u.uFace, b.ang); gl.uniform1f(u.uHalf, b.half); gl.uniform1f(u.uReach, b.r); gl.uniform1f(u.uBeam, F.beamPower); gl.uniform1f(u.uHaze, F.haze * F.partnerHaze); gl.uniform1i(u.uNc, 0); }); } if (eyelights.length) useRays(rays);
+    const soft = [], glowing = eyelights.flatMap(b => [b.tx, b.ty, b.z, .24, 1, .8, .45, .9, 0, 1]); for (const q of parts) { const k = q.t / q.life; (q.add ? glowing : soft).push(q.x, q.y, Math.max(.02, q.z), Math.max(.01, q.size + q.grow * q.t), ...q.c, q.a * (1 - k) * smooth(0, .12, k + .02), q.need, q.soft); }
     for (let i = 0; i < F.motes; i++) { const x = p.x + mod(hash(i, 1) * 12 + now * (.05 + .1 * hash(i, 2)) - p.x, 12) - 6, y = p.y + mod(hash(i, 3) * 12 + Math.sin(now * .3 + i) * .2 - p.y, 12) - 6, z = .25 + 1.1 * mod(hash(i, 4) + now * .02, 1); glowing.push(x, y, z, .018 + .03 * hash(i, 5), ...(under ? [.6, .9, 1] : [1, .85, .6]), .5, 1, .6); }
     soot(soft, glowing); u = use(dots); gl.uniform1f(u.uPx, s); gl.bindVertexArray(motes.a); for (const [list, a, b] of [[soft, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA], [glowing, gl.SRC_ALPHA, gl.ONE]]) if (list.length) { gl.blendFunc(a, b); motes.set(list); gl.drawArrays(gl.POINTS, 0, motes.count); }
 
@@ -414,11 +436,12 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     if (G.grab) { const o = G.grab, a = o.def.w / 2, b = o.def.h / 2; ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(...toScreen(o.x + a * i, o.y + b * j)); ctx.closePath(); ctx.stroke(); }
     for (const q of G.trail) ring(q.x, q.y, .16 * (1.6 - q.t / T.trailSecs * .6), `rgba(170,205,255,${.4 * Math.min(1, q.t / T.trailSecs)})`, 1.5);
     for (const q of G.rings) { const k = q.t / T.ringSecs; ring(q.x, q.y, q.r * Math.sqrt(k), `rgba(${q.call ? '255,70,60' : '190,215,255'},${ringAlpha(T, q)})`, (q.call ? 2 : 1) + clamp(q.loud, 0, 1)); }
-    for (const { c, s: w, sheet } of cast) {
+    for (const c of G.creatures) if (c.wind > 0) ring(c.x, c.y, .75 - .5 * c.wind, `rgba(255,90,70,${.35 + .6 * c.wind})`, 2.5); // it is about to drop: move
+    for (const { c, s: w, sheet, fade } of cast) {
       const d = Math.hypot(c.x - p.x, c.y - p.y); if (c.woke > 0 && d < T.eyeRange * 1.6) { const [X, Y] = toScreen(c.x, c.y, 1.9); ctx.font = `bold ${s * .4}px system-ui`; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', X, Y); }
       if (c.def.disguiseTiles && G.players.length > 1 && d > c.def.disguiseTiles && !(G.state === 'dead') && sim.hasLOS(p.x, p.y, c.x, c.y)) mateTag(c.x, c.y); // it wears your partner's name, until you are close
       if (c.lit || c.down || d > T.eyeRange || (now * .37 + c.def.speed * 7 + w.seed) % 1 > .96) continue; // eyes in the dark, and they blink
-      if (!sheet.eyes) continue; const [fx, side, z] = sheet.eyes, co = Math.cos(w.ang), si = Math.sin(w.ang); for (const q of [-1, 1]) { const [X, Y] = toScreen(c.x + co * fx - si * side * q * 1.3, c.y + si * fx + co * side * q * 1.3, z), r = s * .075, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#fff'); g.addColorStop(.25, c.def.color); g.addColorStop(1, c.def.color + '00'); ctx.globalAlpha = .95 * (1 - d / T.eyeRange); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); } ctx.globalAlpha = 1;
+      if (!sheet.eyes) continue; const [fx, side, z] = sheet.eyes, co = Math.cos(w.ang), si = Math.sin(w.ang); for (const q of [-1, 1]) { const [X, Y] = toScreen(c.x + co * fx - si * side * q * 1.3, c.y + si * fx + co * side * q * 1.3, z), r = s * .075, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#fff'); g.addColorStop(.25, c.def.color); g.addColorStop(1, c.def.color + '00'); ctx.globalAlpha = .95 * (1 - d / T.eyeRange) * (fade ?? 1); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); } ctx.globalAlpha = 1;
     }
     for (const c of G.creatures) if (!c.def.cloud && !sheets[spriteOf(c.def)] && Math.hypot(c.x - p.x, c.y - p.y) < 7 && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange)) { // its picture is still loading: a shadow with eyes, never an invisible monster
       const [X, Y] = toScreen(c.x, c.y, .8), r = s * .7, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); ctx.fillStyle = c.def.color; for (const q of [-1, 1]) { ctx.beginPath(); ctx.arc(X + q * s * .1, Y - s * .3, s * .04, 0, TAU); ctx.fill(); }
