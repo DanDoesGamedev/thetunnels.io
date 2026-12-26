@@ -24,7 +24,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Shrieker | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles |
 | Lamplicker | Hound + Wick |
 
-**Modes:** eighteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+**Modes:** twenty story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
 
 | Action | Keys (remappable) | Touch |

@@ -9,7 +9,7 @@ data.levels.forEach((L, level) => {
   const sim = createSim(data); sim.load(level); const { G } = sim;
   const open = { solved: true, keys: true };
   if (!route(sim, data, { goal: isExit(sim), ...open })) errors.push(`${L.name}: no route from start to exit`);
-  if (L.map.some(r => r.includes('d')) && !route(sim, data, { solved: true, goal: (l, x, y) => l === 'surf' && L.map[y][x] === 'k' })) errors.push(`${L.name}: the key cannot be reached without opening its door`);
+  if (L.map.some(r => r.includes('d')) && !route(sim, data, { solved: true, goal: (l, x, y) => (l === 'surf' ? L.map : L.under)[y][x] === 'k' })) errors.push(`${L.name}: the key cannot be reached without opening its door`);
   if (L.under) L.map.forEach((row, y) => [...row].forEach((ch, x) => {
     if (!data.floors[ch]?.deep) return;
     for (const [ox, oy] of [[.5, .5], [.05, .5], [.95, .5], [.5, .05], [.5, .95], [.05, .05], [.95, .95]]) {
