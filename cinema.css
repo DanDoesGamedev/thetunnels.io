@@ -12,6 +12,8 @@
 #cinema .veil { position: absolute; inset: 0; pointer-events: none; }
 #cinema .subs { position: absolute; left: 0; right: 0; bottom: calc(max(26px, 6vh) + env(safe-area-inset-bottom)); margin: 0 auto; box-sizing: border-box; width: min(100%, 34em); padding: 0 20px; pointer-events: none; text-align: center; text-wrap: balance;
   font: 600 calc(clamp(19px, 2.6vw, 27px) * var(--size, 1)) / 1.35 var(--body, system-ui, sans-serif); color: #f3ead2; -webkit-text-stroke: 5px #05070c; paint-order: stroke fill; text-shadow: 0 0 18px #05070c, 0 0 6px #05070c; }
+#cinema .card { position: absolute; inset: 0; margin: 0; padding: 0 24px; display: grid; place-content: center; pointer-events: none; text-align: center; text-wrap: balance; font: 600 clamp(20px, 3vw, 38px) / 1.9 var(--body, system-ui, sans-serif); letter-spacing: .32em; word-spacing: .35em; color: #f3ead2; }
+#cinema .card:empty { display: none; }
 #cinema .subs.partner { color: #a9dcf0; }
 #cinema .go { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); min-width: 112px; min-height: 48px; padding: 10px 24px; font-size: 18px; color: #f5c542; background: #14100aee; border: 2px solid #f5c542; border-radius: 3px; }
 #cinema .go:focus-visible { outline: 3px solid #f3ead2; outline-offset: 3px; }

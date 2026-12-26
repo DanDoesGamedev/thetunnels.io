@@ -147,7 +147,7 @@ Check with `node scripts/check-cinema.mjs`. In the browser console, `__tunnels.p
 
 ## Credits and licence
 
-[CREDITS.md](CREDITS.md). [CC BY-NC 4.0](LICENSE), copyright (c) 2026 Daniel Newby. In the game: Settings > Extras, from `data/credits.json`.
+[CREDITS.md](CREDITS.md). Copyright (c) 2026 Daniel Newby, all rights reserved: free to play, not free to share, copy or reuse ([LICENSE](LICENSE)). In the game: Settings > Extras, from `data/credits.json`.
 
 
 - Some sound effects in `assets/audio/` were made with ElevenLabs (elevenlabs.io) on a free plan: **non-commercial use only, credit required**. The list is in `data/audio.json`.

@@ -204,3 +204,7 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Licence: CC BY-NC 4.0 | The licence of The Snowmen, Dan's current standard. The ElevenLabs sounds are non-commercial too | |
 | 2026-12-26 | The 13 intro and outro backgrounds are Dan's pictures. The figures are still stand-ins. The rain the game draws on top is lighter now | The pictures already have rain in them | |
 | 2026-12-26 | The intro and outro figures are Dan's silhouettes, cut from two sheets. The thin white finger lines on the crying figure are filled in | The other figures are flat black with no lines inside | keeping the lines |
+| 2026-12-26 | Licence: all rights reserved. Free to play, not free to share or redistribute. Replaces CC BY-NC 4.0 above | Dan: it may become commercial once the assets are sorted. The ElevenLabs sounds come from a free plan, so they must be replaced or remade on a paid plan before that | CC BY-NC 4.0 |
+| 2026-12-26 | Intro and outro figures use the body type each player picked. Alone, the partner has the same body type as the player. Replaces "the other body type" above | Dan | the opposite body type |
+| 2026-12-26 | The fall has a yell and no words. The outro ends on "Endless mode is. Now. Unlocked" on black | Dan | |
+| 2026-12-26 | The figure lying by the torch is drawn at the torch's size: about nine torches long | Dan: the torch was out of scale with the silhouette | redrawing the torch |
