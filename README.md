@@ -18,7 +18,9 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; comes for fast swimming |
-| Lamplicker | Hound + Wick |
+| Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you to 2.4 and makes you cough aloud. Harmless alone. A flare shrinks it |
+
+**Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
 
 **Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
@@ -76,6 +78,7 @@ If it covers something of yours:
 | `index.html` | Page shell; loads the hub pause menu (Resume / Settings / Return to title / Quit) |
 | `game.js` | Entry point: input, menus, sound and presentation |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
+| `rot.js` | Barnacle rot: how it creeps and burns. Numbers: `rot` in `tunables.json` |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
 | `hud.js` | Everything pinned to the screen, in both views: body, meters, torch cells, hand, messages. Draws pictures, not labels |

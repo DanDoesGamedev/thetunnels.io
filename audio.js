@@ -81,12 +81,24 @@ export function tickAmbience(dt, cfg, under, muffled) {
 // ---- player sounds ----
 export function click(on) { burst('bandpass', on ? 2600 : 1700, on ? 2200 : 1300, 3, .35, .002, .03); }
 export function lowBattery() { for (const w of [0, .16]) tone('triangle', 330, 240, .1, .01, .1, w); }
+export function cough() { // two or three barks from the chest, then a wheeze
+  if (!ac) return; const t0 = ac.currentTime, n = 2 + Math.round(Math.random());
+  for (let i = 0; i < n; i++) {
+    const t = t0 + i * rnd(.24, .32), k = 1 - i * .18, s = noise(), f = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), g = ac.createGain(), o = ac.createOscillator(), og = ac.createGain(), lp = ac.createBiquadFilter();
+    f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(480, t + .16); f2.type = 'lowpass'; f2.frequency.value = 3200; s.connect(f); f.connect(f2); f2.connect(g); g.connect(bus.breath); env(g, t, .006, 1.1 * k, .17); s.start(t, Math.random()); s.stop(t + .25);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(rnd(190, 230), t); o.frequency.exponentialRampToValueAtTime(95, t + .15); lp.type = 'lowpass'; lp.frequency.value = 900; o.connect(lp); lp.connect(og); og.connect(bus.breath); env(og, t, .008, .3 * k, .14); o.start(t); o.stop(t + .22);
+  }
+  const t = t0 + n * .3 + .05, s = noise(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.Q.value = 5; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1250, t + .45); s.connect(f); f.connect(g); g.connect(bus.breath); env(g, t, .2, .3, .35); s.start(t); s.stop(t + .7);
+}
+export function creak(k = 0) { tone('sawtooth', 70 + 50 * k, 105 + 90 * k, .05 + .09 * k, .08, .3); burst('bandpass', 420, 640 + 500 * k, 9, .3 + .4 * k, .06, .28); } // wood under strain, tighter as it takes hold
+export function lash() { whoosh(); burst('highpass', 1800, 900, .8, .8, .003, .12); thud(.9); }
 export function drained() { sample('voice.flutter', { vol: 1, rate: 1.25 }); tone('sawtooth', 460, 60, .13, .01, .55); tone('triangle', 920, 110, .12, .01, .45, .04); } // wings, then the torch sagging
 export function levelDone() { [196, 247, 294, 392].forEach((f, i) => tone('triangle', f, f, .11, .02, .5, i * .11)); }
 export function footstep(floor = 'stone', vol = 1, pan = 0) {
   if (!ac || sample('step.' + floor, { to: 'steps', vol, pan })) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
-  f.type = floor === 'twig' ? 'highpass' : 'lowpass'; f.frequency.value = floor === 'water' ? 1400 : floor === 'twig' ? 1800 : floor === 'gravel' ? 2200 : 500;
-  n.connect(f); f.connect(g); g.connect(bus.steps); env(g, t, 0.005, vol * (floor === 'twig' ? 0.8 : floor === 'gravel' ? 0.45 : 0.35), floor === 'twig' ? 0.2 : 0.11);
+  if (floor === 'rot') { f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(260, t + .16); } else
+  f.type = floor === 'twig' ? 'highpass' : 'lowpass'; if (floor !== 'rot') f.frequency.value = floor === 'water' ? 1400 : floor === 'twig' ? 1800 : floor === 'gravel' ? 2200 : 500;
+  n.connect(f); f.connect(g); g.connect(bus.steps); env(g, t, 0.005, vol * (floor === 'twig' ? 0.8 : floor === 'gravel' ? 0.45 : floor === 'rot' ? 0.6 : 0.35), floor === 'twig' ? 0.2 : 0.11);
   n.start(t, Math.random()); n.stop(t + 0.2);
 }
 // One breath = inhale (air rushing in, rising) then exhale (longer, falling). panic 0..1 sets depth, speed, loudness and rasp.
@@ -139,6 +151,8 @@ export function monsterVoice(snd, dx, dist, range, alert = false, loud = null) {
     for (let i = 0; i < 5; i++) { const tt = t + i * .09, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(); f.type = 'bandpass'; f.frequency.value = P; f.Q.value = 6; n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .002, peak * 1.2, .04); n.start(tt); n.stop(tt + .08); }
   } else if (snd.voice === 'snap') { // a big claw closing under water
     for (const w of [0, .16, .5]) { const tt = t + w, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(P * 2, tt); f.frequency.exponentialRampToValueAtTime(P * .6, tt + .07); f.Q.value = 3; n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .002, peak * 2.4, .08); n.start(tt); n.stop(tt + .12); }
+  } else if (snd.voice === 'wheeze') { // air dragged in through soot, then let out
+    for (const [w, up] of [[0, 1], [.9, 0]]) { const tt = t + w, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(), o = ac.createOscillator(), og = ac.createGain(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(P * (up ? 1.6 : 3.4), tt); f.frequency.linearRampToValueAtTime(P * (up ? 3.4 : 1.3), tt + .8); n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .35, peak * 1.6, .55); n.start(tt); n.stop(tt + 1); o.type = 'triangle'; o.frequency.value = P * .33; o.connect(og); og.connect(p); env(og, tt, .3, peak * .8, .6); o.start(tt); o.stop(tt + 1); }
   } else if (snd.voice === 'drone') {
     const o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.value = P; o2.frequency.value = P * 1.01; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; o.connect(f); o2.connect(f); f.connect(g); env(g, t, .6, peak * 1.2, 1.8); o.start(t); o2.start(t); o.stop(t + 2.6); o2.stop(t + 2.6);
   } else if (snd.voice === 'rattle') {

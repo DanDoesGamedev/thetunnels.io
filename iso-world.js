@@ -40,6 +40,29 @@ export function blob(out, x, y, z, r, mat, { flat = 1, seed = 1, rough = .2, n =
     for (const p of f) { const o = norm(p.slice(0, 3)), S = norm([0, 1, 2].map(m => e[m] * .65 + o[m] * .35)); put(out, x + p[0], y + p[1], z + p[2], ...S, mat, p[3], p[4]); } } }
 }
 
+// ---- barnacle rot: one tile of it. `reach` says which neighbours it holds on to, `k` how far it has grown (0..1) ----
+const CRUST = [[.36, .35, .27], [.42, .37, .29], [.31, .32, .25]], SHELL = [.62, .59, .5], VINE = paint([.35, .24, .2], .5), PIT = [.03, .03, .025];
+function vine(out, a, b, bend, r0, r1, lift) { const at = t => { const u = 1 - t, w = 4 * u * t; return [a[0] * u + b[0] * t - (b[1] - a[1]) * bend * w, a[1] * u + b[1] * t + (b[0] - a[0]) * bend * w, a[2] * u + b[2] * t + lift * w]; }; for (let i = 0; i < 4; i++) tube(out, at(i / 4), at((i + 1) / 4), r0 + (r1 - r0) * i / 4, r0 + (r1 - r0) * (i + 1) / 4, VINE, { n: 5, cap: false }); }
+export function rotTile(x, y, reach, k) {
+  const out = [], h = n => hash(x, y, n), cx = x + .5 + (h(1) - .5) * .2, cy = y + .5 + (h(2) - .5) * .2, mat = paint(CRUST[Math.floor(h(3) * 3)], .5), z = .09 + h(4) * .02;
+  const edge = i => { const a = i / 15 * TAU, r = (i % 2 ? .4 : .62) * (.8 + .5 * hash(x * 17 + i % 15, y * 7, 5)) * k; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }; // the crust: a flat, ragged scab, raised in the middle
+  for (let i = 0; i < 15; i++) { const [ax, ay] = edge(i), [bx, by] = edge(i + 1); put(out, cx, cy, z + .03 * k, 0, 0, 1, mat); for (const [px, py] of [[ax, ay], [bx, by]]) put(out, px, py, z - .03, (px - cx) * .8, (py - cy) * .8, .8, mat, 0, 0, mat.c.map(q => q * .6)); }
+  [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([a, b], i) => {
+    const bend = (h(10 + i) - .5) * .8;
+    if (reach[i] === 2) { if (i < 2) for (const q of [0, 1]) vine(out, [cx + b * (q - .5) * .3, cy + a * (q - .5) * .3, .1], [cx + (cx + a - cx) * k, cy + (cy + b - cy) * k, .1], bend * (q ? 1 : -.7), .045, .035, .05); } // it holds on to the next tile
+    else if (reach[i]) for (const q of [0, 1, 2]) { const w = (h(20 + i * 3 + q) - .5) * .9, l = (.55 + .4 * h(40 + i * 3 + q)) * k; vine(out, [cx, cy, .1], [cx + a * l + b * w, cy + b * l + a * w, .06], bend + (q - 1) * .3, .035, .006, .06); } // and feels its way over free floor
+  });
+  for (let i = 0, n = 4 + Math.floor(h(6) * 4); i < n; i++) { // barnacles: little cones with a dark mouth
+    const a = h(60 + i) * TAU, d = .5 * Math.sqrt(h(70 + i)) * k, r = (.075 + .085 * h(80 + i)) * k, t = r * (1 + .9 * h(90 + i)), px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d, lx = Math.cos(a) * r * .5, ly = Math.sin(a) * r * .5, col = SHELL.map(q => q * (.7 + .5 * h(95 + i)));
+    const at = (q, end) => { const R = end ? r * .5 : r * 1.15; put(out, px + lx * end + Math.cos(q) * R, py + ly * end + Math.sin(q) * R, .06 + t * end, Math.cos(q) * .65, Math.sin(q) * .65, .76, shell, 0, 0, end ? col : col.map(v => v * .6)); }, shell = paint(col, .3), pit = paint(PIT, .2);
+    for (let j = 0; j < 7; j++) { const a0 = j / 7 * TAU, a1 = (j + 1) / 7 * TAU; at(a0, 0); at(a1, 0); at(a1, 1); at(a0, 0); at(a1, 1); at(a0, 1); for (const q of [null, a0, a1]) put(out, px + lx + (q === null ? 0 : Math.cos(q) * r * .4), py + ly + (q === null ? 0 : Math.sin(q) * r * .4), .062 + t, 0, 0, 1, pit); }
+  }
+  if (h(7) > .72) blob(out, cx + (h(8) - .5) * .5, cy + (h(9) - .5) * .5, .06, .15 * k, paint([.24, .25, .2], .3), { flat: .7, seed: h(5) * 9, rough: .5, n: 5 });
+  return out;
+}
+export function lashing(out, x, y, t) { // t 0..1: vines whipping up round your legs and falling back
+  const up = Math.sin(Math.min(1, t * 1.6) * Math.PI) ** .7; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .4, r = .5 - .25 * up, h = (.5 + .5 * hash(i, 3)) * up; vine(out, [x + Math.cos(a) * .55, y + Math.sin(a) * .55, .03], [x + Math.cos(a + 1.1) * r * .5, y + Math.sin(a + 1.1) * r * .5, h], .35, .045, .008, h * .5); }
+}
 // ---- the cave: a surface over the map. Rock between you and the camera is cut low so it never hides the floor ----
 const CHUNK = 6; // tiles
 export function buildCave({ map, tileSolid, data, F, SE, CE }) {

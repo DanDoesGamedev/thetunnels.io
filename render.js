@@ -126,7 +126,16 @@ Object.assign(SHAPES, {
   gill(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .34, s * .12, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-s * .3, 0); ctx.lineTo(-s * .5, -s * .14 + Math.sin(now * 8) * s * .05); ctx.lineTo(-s * .5, s * .14 + Math.sin(now * 8) * s * .05); ctx.fill();
     ctx.beginPath(); ctx.moveTo(0, -s * .1); ctx.lineTo(-s * .1, -s * .26); ctx.lineTo(s * .1, -s * .1); ctx.fill(); ctx.fillStyle = '#ff6a6a'; ctx.beginPath(); ctx.arc(s * .24, -s * .03, s * .03, 0, 7); ctx.fill(); }
 });
+function drawSmog(c, x, y, s) { // no body: a few dozen dark puffs turning round each other
+  for (let i = 0; i < 26; i++) { const a = i * 2.4 + now * (.1 + .02 * (i % 5)) * (i % 2 ? 1 : -1), d = Math.sqrt((i + .5) / 26) * c.size * .85 * s, r = s * (.7 + .3 * Math.sin(now + i)), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, i % 3 ? 'rgba(20,19,23,.5)' : 'rgba(74,72,80,.4)'); g.addColorStop(1, 'rgba(20,19,23,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); }
+}
+function drawRot(sx, sy, s) {
+  const at = (x, y) => sim.rotAt(x + .5, y + .5), h = (x, y, k) => { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5; return v - Math.floor(v); };
+  for (const q of G.rot?.cells.values() || []) { const x = sx(q.x + .5), y = sy(q.y + .5); ctx.fillStyle = q.d % 2 ? '#3c4432' : '#454b38'; ctx.beginPath(); ctx.arc(x, y, s * .56, 0, 7); ctx.fill(); ctx.strokeStyle = '#5b4a3c'; ctx.lineWidth = s * .07; for (const [a, b] of [[1, 0], [0, 1]]) if (at(q.x + a, q.y + b)) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + s * (a * .5 + b * .25), y + s * (b * .5 + a * .25), x + a * s, y + b * s); ctx.stroke(); } }
+  for (const q of G.rot?.cells.values() || []) for (let k = 0; k < 3; k++) { const x = sx(q.x + .15 + .7 * h(q.x, q.y, k)), y = sy(q.y + .15 + .7 * h(q.x, q.y, k + 9)), r = s * (.07 + .06 * h(q.x, q.y, k + 20)); ctx.fillStyle = '#a7a78e'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#1c1f18'; ctx.beginPath(); ctx.arc(x, y, r * .45, 0, 7); ctx.fill(); }
+}
 function drawCreature(c, x, y, s) {
+  if (c.size) return drawSmog(c, x, y, s);
   c._sx = x; c._sy = y;
   if (c.feed) { x += (Math.random() - .5) * s * .12; y += (Math.random() - .5) * s * .12; }
   ctx.save(); ctx.translate(x, y); ctx.fillStyle = c.def.color; ctx.globalAlpha = c.within ? .3 : c.lit ? 1 : .85;
@@ -200,7 +209,7 @@ function draw(view) {
     if (it.kind !== 'item') tag(it.x, it.y, words('tags.' + it.kind));
   }
   for (const q of G.trail) { ctx.strokeStyle = `rgba(170,205,255,${.5 * Math.min(1, q.t / T.trailSecs)})`; ctx.lineWidth = 1.5 * dpr; for (const r of [.1, .2]) { ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), s * r * (1.6 - q.t / T.trailSecs * .6), 0, 7); ctx.stroke(); } } // echoes of loud steps
-  ctx.fillStyle = '#7a0d12'; for (const b of G.blood) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * s, 0, 7); ctx.fill(); }
+  drawRot(sx, sy, s); ctx.fillStyle = '#7a0d12'; for (const b of G.blood) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * s, 0, 7); ctx.fill(); }
   if (G.layer === 'surf') for (const L of G.L.lights || []) { // wall torches
     let ox = 0, oy = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G.map[Math.floor(L.y) + dy]?.[Math.floor(L.x) + dx] === '#') { ox = dx * .42; oy = dy * .42; }
     const fx = sx(L.x + ox), fy = sy(L.y + oy), fl = 1 + Math.sin(now * 13 + L.x) * .15;

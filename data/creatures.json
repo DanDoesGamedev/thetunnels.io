@@ -40,6 +40,7 @@
   "id": "M",
   "footless": true,
   "name": "Mothrit",
+  "treads": false,
   "call": 0,
   "wakes": false,
   "speed": 2.7,
@@ -63,6 +64,7 @@
   "id": "X",
   "footless": true,
   "name": "Shade",
+  "treads": false,
   "call": 0,
   "speed": 2.2,
   "traits": ["crossesWalls", "fleeWhenLit"],
@@ -86,6 +88,7 @@
   "id": "U",
   "footless": true,
   "name": "Wick",
+  "treads": false,
   "call": 0,
   "wakes": false,
   "speed": 1.5,
@@ -127,6 +130,7 @@
   "id": "G",
   "footless": true,
   "name": "Gloom",
+  "treads": false,
   "call": 0,
   "speed": 3.4,
   "traits": ["clingsToWalls"],
@@ -149,6 +153,7 @@
  {
   "id": "Z",
   "name": "Serpent",
+  "treads": false,
   "call": 0,
   "wakes": false,
   "speed": 1.9,
@@ -189,6 +194,7 @@
  {
   "id": "T",
   "name": "Patience",
+  "treads": false,
   "call": 0,
   "wakes": false,
   "speed": 1.3,
@@ -215,6 +221,7 @@
  {
   "id": "L",
   "name": "Bloodgill",
+  "treads": false,
   "call": 6,
   "wakes": false,
   "speed": 2.2,
@@ -232,6 +239,7 @@
  {
   "id": "R",
   "name": "Siltclaw",
+  "treads": false,
   "call": 0,
   "wakes": false,
   "speed": 3.0,
@@ -250,9 +258,34 @@
   "scare": 1.1
  },
  {
-  "id": "1",
-  "name": "Lamplicker",
-  "mix": ["H", "U"],
-  "lore": "A Hound with a cold light in its throat. It charges your torch, then it drinks it."
+  "id": "P",
+  "name": "Nightsmog",
+  "call": 0,
+  "wakes": false,
+  "speed": 1.2,
+  "traits": ["engulfs", "dimsTorch"],
+  "footless": true,
+  "touch": "none",
+  "eats": false,
+  "treads": false,
+  "color": "#3b3a40",
+  "rule": "Drifts to torchlight and swells as time passes. It cannot hurt you, but it chokes your torch, slows you and makes you cough. Deaf. Nothing pushes it. A flare burns it small and holds it still.",
+  "two": "It drifts to the nearer lit torch and chokes only what is close. One can lead it away while the other keeps a clear light on the Weepers.",
+  "lore": "Soot with a hunger for lamps. Whatever else lives here has learned to follow it.",
+  "sound": {
+   "voice": "wheeze",
+   "pitch": 210
+  },
+  "shape": "smog",
+  "text": {
+   "seen": "The dark is moving..."
+  },
+  "lightSight": 12,
+  "cloud": 1.3,
+  "cloudMax": 4,
+  "cloudGrow": 0.022,
+  "range": 3.5,
+  "dim": 0.8,
+  "scare": 0.3
  }
 ]

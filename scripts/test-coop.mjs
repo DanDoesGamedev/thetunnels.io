@@ -105,3 +105,8 @@ test('twin locks: two keys, two people, two seconds. One person cannot turn both
 test('the guest sees a wired gate lift and its lever move', () => {
   const q = line({ level: loadData().levels.findIndex(L => L.name === 'The Relay') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.wires[2].devs[0].t = 4; for (let i = 0; i < 20; i++) q.frame({}, {}); assert.ok(q.A.wires[2].devs[0].t > 2); assert.equal(q.A.map[18][22], ']');
 });
+test('the guest sees the same rot and the same Nightsmog, and both slow the one who is in them', () => {
+  const map = ['####################', '#S.....%.........P.#', '#..................#', '#..................#', '####################'], q = line({ map }); for (let i = 0; i < 60 * 12; i++) q.frame({}, {}); for (const P of q.H.players) P.torchOn = false; for (let i = 0; i < 20; i++) q.frame({}, {});
+  const tiles = G => [...G.rot.cells.keys()].sort().join(); assert.ok(q.H.rot.cells.size > 5); assert.equal(tiles(q.A), tiles(q.H)); const smog = G => G.creatures.find(c => c.def.cloud); assert.ok(smog(q.H).size > smog(q.H).def.cloud && Math.abs(smog(q.A).size - smog(q.H).size) < .02);
+  Object.assign(smog(q.H), { x: 12.5, y: 2.5, size: 3 }); Object.assign(q.H.players[1].p, { x: 12.5, y: 2.5 }); Object.assign(q.H.players[0].p, { x: 7.5, y: 1.5 }); for (let i = 0; i < 90; i++) q.frame({}, {}); assert.ok(q.H.players[1].choke === 1 && q.A.players[1].choke > .9 && !q.H.players[0].choke); assert.ok(q.H.players[0].rotT > 1 && q.A.players[0].rotT > .9);
+});

@@ -2,7 +2,7 @@
 // Words: every one the code asks for is in data/text.json, none there is unused, and no sentence is written in the code.
 // Monsters: every stat in creatures.json is one the game knows (so a typo cannot pass silently) and is the right kind of value.
 import { readFileSync } from 'node:fs';
-const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'coop', 'link'], errors = [];
+const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'coop', 'link', 'rot'], errors = [];
 const code = Object.fromEntries(files.map(f => [f, readFileSync(f + '.js', 'utf8').replace(/^\s*\/\/.*$/gm, '')])), all = Object.values(code).join('\n') + readFileSync('index.html', 'utf8'), text = J('text');
 
 const has = id => id.split('.').reduce((o, k) => o?.[k], text) !== undefined, need = (id, where) => { if (!has(id)) errors.push(`${where} asks for "${id}", which is not in text.json`); };
@@ -18,7 +18,7 @@ for (const c of J('creatures')) {
   if (!c.mix) for (const [k, t] of Object.entries(REQUIRED)) if (typeof c[k] !== t) errors.push(`${c.name}: "${k}" is missing or not a ${t}`);
   for (const [k, v] of Object.entries(c)) if (k in D) { if (D[k] !== null && kind(v) !== kind(D[k])) errors.push(`${c.name}: "${k}" should be a ${kind(D[k])}`); } else if (!(k in REQUIRED) && !OTHER.includes(k)) errors.push(`${c.name}: the game does not know a stat called "${k}"`);
   for (const k of Object.keys(c.text || {})) if (!(k in D.text)) errors.push(`${c.name}: no message called "${k}"`);
-  if (c.touch && !['kill', 'drain', 'bump'].includes(c.touch)) errors.push(`${c.name}: touch is "kill" (it bites), "drain" (it takes torch charge) or "bump" (it knocks you)`);
+  if (c.touch && !['kill', 'drain', 'bump', 'none'].includes(c.touch)) errors.push(`${c.name}: touch is "kill" (it bites), "drain" (it takes torch charge) "bump" (it knocks you) or "none"`);
 }
 for (const k of Object.keys(D)) if (k !== 'text' && !new RegExp(`\\b(D|def)\\.${k}\\b`).test(code.sim + code.iso + code.game)) errors.push(`creature-defaults.json: nothing uses "${k}"`);
 for (const k of Object.keys(traits)) if (k !== 'amphibious' && k !== 'drawnToLight' && !all.includes(`'${k}'`)) errors.push(`traits.json: nothing uses "${k}"`);

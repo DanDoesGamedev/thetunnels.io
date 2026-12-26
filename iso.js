@@ -148,6 +148,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   // sprite sheets are big, so only the ones this level needs are kept
   const sheets = {}, coming = new Map(); let needed = new Set(['survivor']);
   function sheet(name) { // the sheet, or undefined while it is still on its way
+    if (!art.sprites[name]) return; // a cloud has none
     if (!coming.has(name)) coming.set(name, (async () => { const s = art.sprites[name], [col, nor] = await Promise.all([texture(s.file, { sprite: true, maxLod: 2 }), texture(s.normals, { maxLod: 1 })]); if (needed.has(name)) sheets[name] = { ...s, name, col, nor }; else { gl.deleteTexture(col); gl.deleteTexture(nor); coming.delete(name); } })().catch(() => setTimeout(() => coming.delete(name), 3000))); // failed: try again in a moment
     return sheets[name];
   }
@@ -164,7 +165,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
   const RAYS = 192, rays = new Float32Array(RAYS), rayTex = gl.createTexture(); bind(7, rayTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, RAYS, 1, 0, gl.RED, gl.FLOAT, null); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
   function mesh(sizes) { const a = gl.createVertexArray(), b = gl.createBuffer(), n = sizes.reduce((x, y) => x + y); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); let at = 0; sizes.forEach((s, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, n * 4, at * 4); at += s; }); return { a, b, n, count: 0, set(v) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v instanceof Float32Array ? v : new Float32Array(v), gl.DYNAMIC_DRAW); this.count = v.length / n; } }; }
-  const SOLID = [3, 3, 4, 2], still = mesh(SOLID), gear = mesh(SOLID), loot = mesh(SOLID), loose = mesh(SOLID), sky = mesh([3, 2, 3]), quad = mesh([2]), haze = mesh([4]), motes = mesh([4, 4, 2]), stains = mesh([4, 2]); quad.set([0, 0, 1, 0, 0, 1, 1, 1]);
+  const SOLID = [3, 3, 4, 2], still = mesh(SOLID), gear = mesh(SOLID), loot = mesh(SOLID), loose = mesh(SOLID), rotten = mesh(SOLID), sky = mesh([3, 2, 3]), quad = mesh([2]), haze = mesh([4]), motes = mesh([4, 4, 2]), stains = mesh([4, 2]); quad.set([0, 0, 1, 0, 0, 1, 1, 1]);
 
   // ---- screen ----
   let W = 0, H = 0, quality = 1, slow = 0, drawnAt = 0, zoom = 1, view = null, fbo = null, res = null; const cam = { x: 0, y: 0, ready: false };
@@ -215,9 +216,11 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     else if (type === 'step') for (let i = 0; i < (v === 'water' ? 9 : 4); i++) { const a = rnd(0, TAU), q = rnd(.2, v === 'water' ? 1.1 : .5); spawn(v === 'water' ? { x: G.p.x, y: G.p.y, z: .08, vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(.8, 1.7), g: 6, size: .035, life: .5, c: [.7, .85, 1], a: .8, soft: 0 } : { x: G.p.x, y: G.p.y, z: .06, vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: .15, drag: 3, size: .16, grow: .35, life: .8, c: [.6, .5, .4], a: .16 }); }
     else if (type === 'hurt' && v?.kind === 'env') burst(20, (a, b) => { const q = rnd(.4, 2); return { x: G.p.x, y: G.p.y, z: rnd(.3, .9), vx: a * q, vy: b * q, vz: rnd(.4, 2), g: 7, size: rnd(.03, .07), life: 1.1, c: [.5, .01, .01], a: 1, soft: 0, need: .6, stain: rnd(.05, .14) }; });
     else if (type === 'hurt') { for (let i = 0; i < 26; i++) { const a = rnd(0, TAU), q = rnd(.4, 2.4); spawn({ x: G.p.x, y: G.p.y, z: rnd(.8, 1.3), vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(.4, 2.2), g: 7, size: rnd(.03, .075), life: 1.2, c: [.5, .01, .01], a: 1, soft: 0, need: .6, stain: rnd(.05, .16) }); } lungeBy = nearest(); if (lungeBy) state(lungeBy).lunge = 0; }
+    else if (type === 'lash') lashes.push({ x: G.p.x, y: G.p.y, t: 0 });
+    else if (type === 'scatter') burst(40, (a, b) => ({ x: v.c.x + a * v.c.size * .5, y: v.c.y + b * v.c.size * .5, z: rnd(.2, 1.4), vx: a * rnd(1, 3), vy: b * rnd(1, 3), drag: 2.5, size: .4, grow: .5, life: rnd(.6, 1.2), c: [.12, .11, .12], a: .4 }));
     else if (type === 'dead') { lungeBy = nearest(); if (lungeBy && Math.hypot(lungeBy.x - G.p.x, lungeBy.y - G.p.y) < 1.5) state(lungeBy).lunge = 0; }
   }
-  const nearest = () => G.creatures.reduce((b, c) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y); return d < (b?.d ?? 1e9) ? { c, d } : b; }, null)?.c;
+  const nearest = () => G.creatures.filter(c => !c.def.cloud).reduce((b, c) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y); return d < (b?.d ?? 1e9) ? { c, d } : b; }, null)?.c;
   function air(dt) {
     const p = G.p, calm = view.opts.calm, under = G.layer === 'under'; for (const q of parts) { q.t += dt; q.vz -= q.g * dt; const k = Math.exp(-q.drag * dt); q.vx *= k; q.vy *= k; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.z < .03 && q.g) { if (q.stain) G.blood.length < 200 && drops.push({ x: q.x, y: q.y, r: q.stain }); if (q.drip) for (let i = 0; i < 5; i++) { const a = rnd(0, TAU); spawn({ x: q.x, y: q.y, z: .05, vx: Math.cos(a) * .5, vy: Math.sin(a) * .5, vz: .9, g: 6, size: .025, life: .3, c: [.7, .85, 1], a: .7, soft: 0 }); } q.t = 9; } }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t > parts[i].life) parts.splice(i, 1);
@@ -231,6 +234,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
       if (L.day && Math.random() < dt * 12) spawn({ x: L.x + rnd(-.8, .8), y: L.y + rnd(-.8, .8), z: rnd(.3, 3), vx: rnd(-.05, .05), vy: rnd(-.05, .05), vz: rnd(-.12, .02), size: rnd(.018, .04), life: 3, c: [1, .97, .85], a: .75, need: 0, add: true });
     }
     for (const [x, y] of scene.water) if (Math.random() < dt * .35 && Math.hypot(x - cam.x, y - cam.y) < 9) bubble(x + rnd(-.4, .4), y + rnd(-.4, .4), .02, { vz: .02, life: .7, grow: .1, need: .9 });
+    for (const q of G.rot?.cells.values() || []) if (G.rot.patches[q.i]?.burning && q.d > 1 && Math.hypot(q.x - cam.x, q.y - cam.y) < 11 && Math.random() < dt * 22) { spawn({ x: q.x + rnd(.1, .9), y: q.y + rnd(.1, .9), z: .08, vz: rnd(.5, 1.2), size: rnd(.16, .34), grow: -.25, life: rnd(.3, .7), c: [1, .42, .1], a: .6, need: 0, add: true }); if (Math.random() < .3) spawn({ x: q.x + .5, y: q.y + .5, z: .4, vz: rnd(.5, .9), size: .3, grow: .5, life: 1.4, c: [.1, .09, .09], a: .3, need: 0 }); }
     for (const c of G.creatures) { // what clings to them
       const D = c.def, d = Math.hypot(c.x - p.x, c.y - p.y); if (d > 9) continue; const S = sheets[spriteOf(D)], aura = D.aura && W3.hex(D.aura);
       if (Math.random() < dt * D.smoke) spawn({ x: c.x + rnd(-.35, .35), y: c.y + rnd(-.35, .35), z: rnd(.05, 1.1), vx: rnd(-.12, .12), vy: rnd(-.12, .12), vz: rnd(.08, .4), size: .3, grow: .45, life: rnd(.8, 1.5), c: [.012, .008, .02], a: .4, need: 0 });
@@ -287,7 +291,31 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     if (sig !== gearSig) { gearSig = sig; const out = []; for (const d of doors) W3.door(out, d.r, d.axis, smooth(0, 1, d.open)); for (const g of grates) W3.grate(out, g.r, g.axis, smooth(0, 1, g.open)); for (const q of plates) W3.plate(out, q.x, q.y, q.down, G.gateOpen); for (const w of G.walls) if (w.hits > 0) W3.rubble(out, w.tiles, w.hits / w.of); if (G.layer === 'surf') for (const w of G.wires) for (const q of w.devs) if (q.use !== 'plate') { const s = state(q), on = w.done || q.t > 0 ? 1 : 0; if (on && !w.done) s.handle = (s.handle || 0) + .1; W3.device(out, q.x, q.y, q.use, on, s.handle || 0); } for (const q of G.lamps) { const s = state(q); if (q.t > (s.was || 0)) s.handle = (s.handle || 0) + .16; s.was = q.t; W3.crankLamp(out, q.x, q.y, q.t > 0, s.handle || 0); } for (const o of G.objects) W3.thing(out, o, roll(o)); gear.set(out); }
     const flying = view.gibs.filter(g => g.kind).map(g => g.home), meat = G.remains.filter(q => !flying.includes(q)); sig = G.items.map(i => `${i.kind}${i.ch}${i.x.toFixed(2)},${i.y.toFixed(2)}`).join() + meat.map(q => `${q.kind}${q.x.toFixed(2)}`).join();
     if (sig !== lootSig) { lootSig = sig; const out = []; for (const i of G.items) W3.item(out, i.kind === 'item' ? i.def.id : i.kind, i.x, i.y); for (const q of meat) W3.item(out, q.kind, q.x, q.y); loot.set(out); }
-    const out = []; for (const s of G.shots) W3.item(out, s.def.id, s.x, s.y, .35 + .6 * Math.sin(clamp(s.left / 3, 0, 1) * Math.PI / 2), now * 14); for (const f of G.flares) W3.item(out, 'flare', f.x, f.y); for (const g of view.gibs) if (g.kind) W3.item(out, g.kind, g.x, g.y, 1.2 * Math.sin(g.t * Math.PI), g.t * 9); loose.set(out);
+    rotUp(dt); const out = []; for (const q of lashes) W3.lashing(out, q.x, q.y, q.t += dt / .6); while (lashes[0]?.t >= 1) lashes.shift();
+    for (const s of G.shots) W3.item(out, s.def.id, s.x, s.y, .35 + .6 * Math.sin(clamp(s.left / 3, 0, 1) * Math.PI / 2), now * 14); for (const f of G.flares) W3.item(out, 'flare', f.x, f.y); for (const g of view.gibs) if (g.kind) W3.item(out, g.kind, g.x, g.y, 1.2 * Math.sin(g.t * Math.PI), g.t * 9); loose.set(out);
+  }
+
+  // Rot is built tile by tile and each tile is kept until it, or what it holds on to, changes
+  const lashes = []; let crust = new Map(), rotSig = null, rotWait = 0;
+  function rotUp(dt) {
+    const rot = G.rot; if (!rot?.cells.size) { rotten.count = 0; crust.clear(); rotSig = null; return; } if (rotSig?.rot !== rot) { crust = new Map(); rotSig = { rot, v: -1, busy: true, at: now }; }
+    if ((rotWait -= dt) > 0 || rot.v === rotSig.v && !rotSig.busy) return; rotWait = .07; const first = rotSig.v < 0, next = new Map(); let busy = false, n = 0;
+    for (const [k, q] of rot.cells) {
+      const t = crust.get(k) || { k: first ? 1 : .15 }, grown = Math.min(1, t.k + (t.verts ? (now - rotSig.at) / 1.3 : 0)), reach = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => (sim.rotAt(q.x + a + .5, q.y + b + .5) ? 2 : sim.solid(q.x + a + .5, q.y + b + .5) ? 0 : 1)), sig = reach.join() + grown;
+      if (t.sig !== sig) { t.verts = new Float32Array(W3.rotTile(q.x, q.y, reach, W3.smooth(0, 1, grown))); t.sig = sig; } t.k = grown; if (grown < 1) busy = true; next.set(k, t); n += t.verts.length;
+    }
+    crust = next; Object.assign(rotSig, { v: rot.v, busy, at: now }); const all = new Float32Array(n); let at = 0; for (const t of next.values()) { all.set(t.verts, at); at += t.verts.length; } rotten.set(all);
+  }
+  function soot(soft, glowing) { // the Nightsmog: black puffs that hide the floor, paler wisps rolling over them, and flecks of soot
+    for (const c of G.creatures) if (c.size && Math.hypot(c.x - cam.x, c.y - cam.y) < 11 + c.size) {
+      const n = Math.round(30 + c.size * c.size * 11), s = state(c).seed * 9 | 0, calm = view.opts.calm ? .4 : 1;
+      for (let i = 0; i < n; i++) {
+        const h = k => hash(i, k, s), wisp = i % 3 === 0, a = h(1) * TAU + now * calm * (.05 + .2 * h(2)) * (h(3) < .5 ? -1 : 1), q = wisp ? .35 + .65 * Math.sqrt(h(4)) : Math.sqrt(h(4)) * .95, r = q * c.size * (1 + .07 * Math.sin(now * .8 * calm + i)), x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (sim.solid(x, y)) continue;
+        const top = 1.7 * Math.sqrt(Math.max(.08, 1.05 - q * q)); // a low dome
+        if (wisp) { const g = .17 + .13 * h(5); soft.push(x, y, top * (.75 + .3 * h(6)), .7 + .7 * h(7), g, g * .97, g * 1.12, .5, .3, 1); } else soft.push(x, y, top * h(6), .9 + .8 * h(7), .008, .007, .011, .6, 0, .7);
+        if (i % 2) { const z = mod(h(8) + now * .07 * calm, 1), hot = h(9) > .8; glowing.push(x + Math.sin(now + i) * .2, y + Math.cos(now * .8 + i) * .2, .1 + 1.9 * z, hot ? .05 : .04, ...(hot ? [1, .4, .12] : [.5, .48, .54]), (hot ? .95 : .7) * Math.sin(z * Math.PI), 0, .3); }
+      }
+    }
   }
 
   // ---- one frame ----
@@ -334,7 +362,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.ms); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     let u = use(surf); gl.uniform1f(u.uRipple, .15 + tension); gl.uniform1f(u.uUnder, under ? 1 : 0); gl.uniform1f(u.uDamp, under ? 0 : G.L.biome?.wet || 0); gl.uniform3f(u.uTint, ...(G.L.biome?.tint || [1, 1, 1])); gl.bindVertexArray(cave.m.a);
     for (const q of cave.chunks) { const dx = q.x - bx, dy = q.y - by; if (Math.abs((dx - dy) * Q2 * s) < W / 2 + 4.4 * s && Math.abs((dx + dy) * Q2 * SE * s) < H / 2 + 4.6 * s) gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_INT, q.from * 4); }
-    for (const m of [still, gear, loot, loose]) if (m.count) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
+    for (const m of [still, rotten, gear, loot, loose]) if (m.count) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     const st = []; for (const b of [...G.blood, ...drops, ...G.remains.map(q => ({ ...q, r: .22 * Math.max(.3, q.left / T.devourSecs) }))]) { const r = b.r * 1.9, z = .05; for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) st.push(b.x + a * r, b.y + c * r, z, hash(b.x * 97 | 0, b.y * 89 | 0), a, c); }
     if (st.length) { use(gore); stains.set(st); gl.bindVertexArray(stains.a); gl.drawArrays(gl.TRIANGLES, 0, stains.count); }
@@ -353,7 +381,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     if (mate?.rays) { const q = mate.p, c = Math.cos(mate.face), n = Math.sin(mate.face), L = mate.S.lamp || sheets.survivor.lamp, x = q.x + c * L[0] + n * L[1], y = q.y + n * L[0] - c * L[1]; useRays(mate.rays); beamHaze(q, mate.face, mate.rays, mate.reach, mate.half, x, y, L[2], u => { gl.uniform3f(u.uL, x, y, L[2]); gl.uniform2f(u.uP, q.x, q.y); gl.uniform1f(u.uFace, mate.face); gl.uniform1f(u.uHalf, mate.half); gl.uniform1f(u.uReach, mate.reach); gl.uniform1f(u.uBeam, F.beamPower * mate.power); gl.uniform1f(u.uHaze, F.haze * F.partnerHaze); gl.uniform1i(u.uNc, 0); }); useRays(rays); }
     const soft = [], glowing = []; for (const q of parts) { const k = q.t / q.life; (q.add ? glowing : soft).push(q.x, q.y, Math.max(.02, q.z), Math.max(.01, q.size + q.grow * q.t), ...q.c, q.a * (1 - k) * smooth(0, .12, k + .02), q.need, q.soft); }
     for (let i = 0; i < F.motes; i++) { const x = p.x + mod(hash(i, 1) * 12 + now * (.05 + .1 * hash(i, 2)) - p.x, 12) - 6, y = p.y + mod(hash(i, 3) * 12 + Math.sin(now * .3 + i) * .2 - p.y, 12) - 6, z = .25 + 1.1 * mod(hash(i, 4) + now * .02, 1); glowing.push(x, y, z, .018 + .03 * hash(i, 5), ...(under ? [.6, .9, 1] : [1, .85, .6]), .5, 1, .6); }
-    u = use(dots); gl.uniform1f(u.uPx, s); gl.bindVertexArray(motes.a); for (const [list, a, b] of [[soft, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA], [glowing, gl.SRC_ALPHA, gl.ONE]]) if (list.length) { gl.blendFunc(a, b); motes.set(list); gl.drawArrays(gl.POINTS, 0, motes.count); }
+    soot(soft, glowing); u = use(dots); gl.uniform1f(u.uPx, s); gl.bindVertexArray(motes.a); for (const [list, a, b] of [[soft, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA], [glowing, gl.SRC_ALPHA, gl.ONE]]) if (list.length) { gl.blendFunc(a, b); motes.set(list); gl.drawArrays(gl.POINTS, 0, motes.count); }
 
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo.out); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.useProgram(post.p); bind(10, res.t); const br = Math.sin(v.breathPhase * TAU), hurt = (G.hp < T.healthMax ? T.damageBorderBase + T.damageBorderPulse * (calm ? .4 : v.beatPulse) : 0) + (calm ? 0 : G.hitFlash * T.damageFlashAlpha);
@@ -377,7 +405,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
       if (c.lit || d > T.eyeRange || (now * .37 + c.def.speed * 7 + w.seed) % 1 > .96) continue; // eyes in the dark, and they blink
       if (!sheet.eyes) continue; const [fx, side, z] = sheet.eyes, co = Math.cos(w.ang), si = Math.sin(w.ang); for (const q of [-1, 1]) { const [X, Y] = toScreen(c.x + co * fx - si * side * q * 1.3, c.y + si * fx + co * side * q * 1.3, z), r = s * .075, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#fff'); g.addColorStop(.25, c.def.color); g.addColorStop(1, c.def.color + '00'); ctx.globalAlpha = .95 * (1 - d / T.eyeRange); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); } ctx.globalAlpha = 1;
     }
-    for (const c of G.creatures) if (!sheets[spriteOf(c.def)] && Math.hypot(c.x - p.x, c.y - p.y) < 7 && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange)) { // its picture is still loading: a shadow with eyes, never an invisible monster
+    for (const c of G.creatures) if (!c.def.cloud && !sheets[spriteOf(c.def)] && Math.hypot(c.x - p.x, c.y - p.y) < 7 && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange)) { // its picture is still loading: a shadow with eyes, never an invisible monster
       const [X, Y] = toScreen(c.x, c.y, .8), r = s * .7, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); ctx.fillStyle = c.def.color; for (const q of [-1, 1]) { ctx.beginPath(); ctx.arc(X + q * s * .1, Y - s * .3, s * .04, 0, TAU); ctx.fill(); }
     }
     base.hud(view, ...toScreen(p.x, p.y), s * 2.3);

@@ -1,5 +1,6 @@
 // Photographs the game itself, so pictures always match it. Run again after changing models, textures or the HUD. Needs Playwright (`npm i --no-save playwright`), pillow and a web server on the game.
 //   python3 -m http.server 8771 &   node scripts/art/make-pictures.mjs library   (assets/iso/library.webp, the Library's Environment tab)
+//                                   node scripts/art/make-pictures.mjs clouds    (assets/iso/portrait-<name>.webp, then run make-portraits.py)
 //                                   node scripts/art/make-pictures.mjs shots     (assets/shots/N.jpg, the hub carousel)
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -11,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), URL = process
 const room = (edit = {}) => Array.from({ length: 11 }, (_, y) => (y === 0 || y === 10 ? '#'.repeat(11) : edit[y] || '#.........#')), wall = '#'.repeat(11);
 const LIBRARY = {
   '~': { map: room({ 4: '#...~~~...#', 5: '#...~~~...#', 6: '#...~~~...#' }), tiles: 4.2 }, ',': { map: room({ 5: '#...,,....#', 6: '#....,....#' }), tiles: 2.4 }, ':': { map: room({ 4: '#...:::...#', 5: '#...:::...#', 6: '#...:::...#' }), tiles: 2.6 }, w: { map: room({ 4: '#...www...#', 5: '#...www...#', 6: '#...www...#' }), tiles: 5 },
-  '^': { map: room({ 5: '#...^^....#', 6: '#...^^....#' }), tiles: 2.8 }, v: { map: room({ 1: wall, 2: wall, 3: wall, 4: '###vvvvv###' }), tiles: 3.4, up: .6 },
+  '^': { map: room({ 5: '#...^^....#', 6: '#...^^....#' }), tiles: 2.8 }, v: { map: room({ 1: wall, 2: wall, 3: wall, 4: '###vvvvv###' }), tiles: 3.4, up: .6 }, '%': { map: room({ 4: '#...%%%...#', 5: '#...%%%...#', 6: '#...%%%...#' }), tiles: 2.6, up: .1 },
   d: { map: room({ 1: wall, 5: '####dd#####' }), tiles: 3.6, up: .7 }, g: { map: room({ 5: '####gg#####', 1: '#p........#' }), tiles: 3.6, up: .6 }, p: { tiles: 1.9, map: room({ 5: '#....p....#' }) },
   torch: { map: room({ 1: wall, 2: wall, 3: wall, 4: wall }), lights: [{ x: 5.5, y: 5.5, r: 3.2 }], tiles: 2.6, up: .9, dark: true }, exit: { map: room({ 1: wall, 2: wall, 3: wall, 4: '####EE#####', 5: '#...EE....#' }), tiles: 5, up: .5 },
   stone: { map: room({ 5: '#....s....#' }), tiles: .7 }, flare: { map: room({ 5: '#....f....#' }), tiles: .7 }, bait: { map: room({ 5: '#....m....#' }), tiles: .7 }, tonic: { map: room({ 5: '#....t....#' }), tiles: .7, up: .08 }, airsack: { map: room({ 5: '#....a....#' }), tiles: .7, up: .08 }, bandage: { map: room({ 5: '#....b....#' }), tiles: .7 }, key: { map: room({ 5: '#....k....#' }), tiles: .7 },
@@ -21,6 +22,9 @@ const LIBRARY = {
   '{': { map: room({ 5: '#....{....#' }), wires: [{ by: [[5, 5]] }], tiles: 2.4, up: .7 }, '?': { map: room({ 5: '#....?....#' }), wires: [{ by: [[5, 5]] }], tiles: 2.3, up: .75 },
   boulder: { map: room({ 5: '#....O....#' }), tiles: 3.6, up: .5 }, crate: { map: room({ 5: '#....c....#' }), tiles: 2, up: .35 }, log: { map: room({ 5: '#....l....#' }), tiles: 2.6, up: .25 },
 };
+
+// monsters without a sprite sheet, photographed for their portrait
+const CLOUDS = { nightsmog: { map: room({ 5: '#....P....#' }), tiles: 3.6, up: .5 } };
 
 // carousel moments, in the real levels: where you stand, what you point the torch at, and which monsters are moved into view
 const SHOTS = [
@@ -34,24 +38,25 @@ await page.addInitScript(() => { const json = Response.prototype.json; Response.
 const start = async (query = '') => { await page.goto(URL + query); await page.waitForFunction(() => window.__tunnels && !document.querySelector('#btnPlay').disabled, null, { timeout: 60000 }); await page.addStyleTag({ content: '#ddgd-version,#ddgd-menu-btn{display:none!important}' }); await page.evaluate(() => document.querySelector('#btnPlay').click()); };
 const frames = n => page.evaluate(n => new Promise(done => { const f = () => (n-- ? requestAnimationFrame(f) : done()); f(); }), n);
 
-if (job === 'library') {
-  await start(); await page.addStyleTag({ content: 'body > *:not(canvas), #game { visibility: hidden !important }' }); const order = Object.keys(LIBRARY);
+if (job === 'library' || job === 'clouds') {
+  await start(); await page.addStyleTag({ content: 'body > *:not(canvas), #game { visibility: hidden !important }' }); const SET = job === 'clouds' ? CLOUDS : LIBRARY, order = Object.keys(SET);
   for (const [i, key] of order.entries()) {
-    const shot = LIBRARY[key], { tiles = 3, up = 0 } = shot;
+    const shot = SET[key], { tiles = 3, up = 0 } = shot;
     await page.evaluate(({ map, wires, lights = [], tiles, dark, at = [5, 8.4] }) => {
       const { sim, G, view, data, data: { T } } = __tunnels, to = [5.5, 5.5]; view.opts.calm = true; view.opts.brightness = 1; T.coneAngleDeg = 84; __art.camera.viewTiles = tiles;
       Object.assign(T.iso, { grain: 0, motes: 0, haze: .02, fearZoom: 0, lookAhead: Math.hypot(to[0] - at[0], to[1] - at[1]) }); // the camera sits on the subject; whoever holds the torch is out of the picture
       sim.setSource(() => ({ name: '', map: map.map((r, y) => (y === 8 ? r.slice(0, 5) + 'S' + r.slice(6) : r)), music: data.levels[0].music, wires, lights, decor: [] })); sim.load(0);
-      G.p.x = at[0]; G.p.y = at[1]; G.face = Math.atan2(to[1] - at[1], to[0] - at[0]); if (dark) G.battery = 0;
+      G.p.x = at[0]; G.p.y = at[1]; G.face = Math.atan2(to[1] - at[1], to[0] - at[0]); if (dark) G.battery = 0; for (const c of G.creatures) { c.def = { ...c.def, speed: 0, dim: 0 }; c.size = 1.5; }
     }, { ...shot, tiles });
     await frames(5); await page.screenshot({ path: `${tmp}/${i}.png`, clip: { x: 0, y: Math.round(128 - up * .82 * 256 / tiles), width: 256, height: 256 } });
   }
-  execFileSync('python3', ['-c', `import sys
+  if (job === 'clouds') for (const [i, key] of order.entries()) { execFileSync('python3', ['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], quality=90, method=6)', `${tmp}/${i}.png`, `assets/iso/portrait-${key}.webp`]); console.log('portrait:', key); }
+  else { execFileSync('python3', ['-c', `import sys
 from PIL import Image
 n=int(sys.argv[2]); out=Image.new('RGB',(256*n,256))
 for i in range(n): out.paste(Image.open(f'{sys.argv[1]}/{i}.png').convert('RGB'),(256*i,0))
 out.save('assets/iso/library.webp',quality=84,method=6)`, tmp, String(order.length)]);
-  const art = readFileSync('data/art.json', 'utf8'), line = ` "library": ${JSON.stringify({ file: 'library.webp', order })},\n`; writeFileSync('data/art.json', art.includes(' "library":') ? art.replace(/ "library":.*\n/, line) : art.replace(' "sprites": {', line + ' "sprites": {')); console.log('library:', order.join(' '));
+  const art = readFileSync('data/art.json', 'utf8'), line = ` "library": ${JSON.stringify({ file: 'library.webp', order })},\n`; writeFileSync('data/art.json', art.includes(' "library":') ? art.replace(/ "library":.*\n/, line) : art.replace(' "sprites": {', line + ' "sprites": {')); console.log('library:', order.join(' ')); }
 }
 if (job === 'shots') { // `shots 2` retakes only the second
   const J = f => JSON.parse(readFileSync(`data/${f}.json`, 'utf8')), made = J('levels').map(L => L.name), order = J('level-order').filter(n => made.includes(n)); mkdirSync('assets/shots', { recursive: true });

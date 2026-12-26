@@ -13,6 +13,8 @@ export function loadData(difficulty) {
   d.creatureDefaults = J('creature-defaults'); return prepareData(d, difficulty);
 }
 
+const harmless = c => ['drain', 'none'].includes(c.def.touch); // slows you down, but does not bite
+
 export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420, dt = 1 / 30, battery = 100, trace, person, ghost, mate } = {}) { // mate: a second player who walks in the first one's footsteps
   const rng = seededRng(seed * 7919 + level * 101), T = data.T, log = [];
   let finished = false;
@@ -57,7 +59,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     if ((planT -= dt) <= 0 || !path) {
       planT = care ? .3 : .6;
       const other = G.layer === 'surf' ? G.layers.under : G.layers.surf, across = (other?.creatures || []).filter(c => !human || seen.has(c)).map(c => ({ c, d: dist(c, p) })).sort((a, b) => a.d - b.d);
-      const danger = !care || ghost ? undefined : (l, x, y) => { let k = 0; for (const { c, d } of l === G.layer ? near : across) { if (d > 11) break; const q = Math.hypot(c.x - x, c.y - y); if (q < 3.2) k += (c.def.touch === 'drain' ? 3 : 10) * (3.2 - q) * (lightRule(c) && c.lit ? .5 : 1); } return k; };
+      const danger = !care || ghost ? undefined : (l, x, y) => { let k = 0; for (const { c, d } of l === G.layer ? near : across) { if (d > 11) break; const q = Math.hypot(c.x - x, c.y - y); if (q < 3.2) k += (harmless(c) ? 3 : 10) * (3.2 - q) * (lightRule(c) && c.lit ? .5 : 1); } if (l === 'surf' && sim.rotAt(x, y)) k += 1.5; return k; };
       path = null; const early = (G.L.solve || []).find(q => q.early && !G.wires[q.wire].up); if (early) path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && x === early.use[0] && y === early.use[1] })?.path;
       if (todo) { path = todo.go && route(sim, data, { danger, goal: todo.go })?.path; if (!path) path = [{ layer: G.layer, x: p.x, y: p.y }]; }
       if (care && G.battery < 60 && G.layer === 'surf') { const r = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && G.items.some(i => i.kind === 'battery' && Math.floor(i.x) === x && Math.floor(i.y) === y) }); if (r && r.cost < 14 && r.path.every(q => q.layer === 'surf')) path = r.path; }
@@ -89,15 +91,15 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     // torch
     let want = true, aimAt = null; const threat = near.find(n => n.d < 8 && (care ? lightRule(n.c) : true));
     if (care) {
-      const hates = near.find(n => n.d < 10 && ['drawnToLight', 'angeredByLight', 'drainsTorch'].some(k => n.c.def.traits.includes(k)));
+      const hates = near.find(n => n.d < 10 && ['drawnToLight', 'angeredByLight', 'drainsTorch', 'engulfs'].some(k => n.c.def.traits.includes(k)));
       want = !!threat || (G.battery > 45 && !hates); if (threat && threat.d < 8) aimAt = threat.c;
     } else if (policy === 'torch') aimAt = near[0]?.d < 9 ? near[0].c : null;
     const target = aimAt ? Math.atan2(aimAt.y - p.y, aimAt.x - p.x) : Math.atan2(iy, ix) + (human ? Math.sin(t * 1.9 + sway) * H.sway : 0); // turn like a hand on a mouse, not instantly
     const turn = Math.atan2(Math.sin(target - face), Math.cos(target - face)); face += Math.sign(turn) * Math.min(Math.abs(turn), (human ? H.turn : 7) * dt);
-    const chased = near.find(n => n.c.go && n.d < 3.2 && n.c.def.touch !== 'drain' && !(lightRule(n.c) && n.c.lit));
+    const chased = near.find(n => n.c.go && n.d < 3.2 && !harmless(n.c) && !(lightRule(n.c) && n.c.lit));
     const sprint = policy === 'rush' || (care && !!chased && G.stamina > 5);
     // the free hand
-    let act = false, drop = false, aim = face; const foe = near.find(n => n.c.def.touch !== 'drain' && !(n.c.stun > 0) && !n.c.feed), use = data.items[G.held]?.use;
+    let act = false, drop = false, aim = face; const foe = near.find(n => !harmless(n.c) && !(n.c.stun > 0) && !n.c.feed), use = data.items[G.held]?.use;
     if (G.near?.def.use === 'key' && use !== 'key') drop = true;
     if (care && (actT -= dt) <= 0) {
       if (!G.held && foe && foe.d < 1.15 && !foe.c.def.heavy && !(foe.c.shoveCd > 0) && G.stamina >= T.shoveCost && !G.tired) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }

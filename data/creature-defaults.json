@@ -11,7 +11,8 @@
  "lightRange": 14, "torchPull": 1.4, "orbit": 2.2, "flitTurn": 3.5, "flitJitter": 0.9, "speedWobble": 0.45,
  "torchBright": 0.8, "fireBright": 0.25, "buzzEase": 1.2, "buzzSpeed": 0.35, "flapSecs": 0.8, "flapNoise": 0, "stirSecs": 4, "bumpSpeed": 4, "bumpEverySecs": 1.6,
  "wanderTurn": 4,
- "smoke": 0,
+ "smoke": 0, "treads": true,
+ "cloud": 0, "cloudMax": 4, "cloudGrow": 0.02, "thinRate": 3, "settleSecs": 8,
  "text": {
   "seen": "A {name}!",
   "bite": "AAGH! It tore a chunk out of my {where}!", "biteWhere": ["arm", "leg", "side"],
