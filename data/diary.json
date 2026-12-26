@@ -24,9 +24,12 @@
  {"level": "The Long Wait", "text": "Day 30. I can hear it ticking. It does not run. It does not need to."},
  {"level": "The Long Wait", "creature": "T", "text": "Day 29. I stayed too long. It arrives if you dawdle. Meat will not stop it, and I cannot push it. One touch, and that is all."},
  {"level": "The Cold Throat", "creature": "1", "text": "Day 31. It charges a light like a hound and it drinks like a wick. Torch off, and let it go hungry."},
- {"level": "The Deep Hollow", "creature": "R", "text": "Day 32. Something with a claw sits in the deep water. It is blind. I floated and it did nothing. I kicked and it came like a trap closing."},
+ {"level": "The Deep Hollow", "text": "Day 32. Something with a claw sits in the deep water. It is blind. I floated and it did nothing. I kicked and it came like a trap closing."},
  {"level": "The Deep Hollow", "text": "Day 33. I can feel air on my face. If you are reading this, keep going."},
  {"level": "The Deep Hollow", "text": "Day 33. The grate is a long way from its plate. I ran, and I should have walked."},
  {"level": "The Long Push", "text": "Day 15. One of us on the plate, one of us past the grate. I counted the minutes by the scraping. It is worse to be the one who waits."},
- {"level": "The Split Dive", "text": "Day 26. I held the plate and listened to the water. You have to trust them to come up, and they have to trust you to stand still."}
+ {"level": "The Split Dive", "text": "Day 26. I held the plate and listened to the water. You have to trust them to come up, and they have to trust you to stand still."},
+ {"level": "The Relay", "text": "Day 19. Whoever built this never came down alone. Every gate opens for the other person."},
+ {"level": "The Winding Gear", "text": "Day 26. The gear screams when it turns. We wound it anyway. Something at the far end stopped walking and listened."},
+ {"level": "Borrowed Air", "creature": "R", "text": "Day 28. The miners ran air pipes down for the divers. Swim slowly in the last stretch. Something with a claw feels every kick."}
 ]
