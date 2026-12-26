@@ -4,7 +4,7 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 2.0 | weekend | solo | Vanilla JS, WebGL 2 + canvas | Darkwood |
+| live 2.1 | weekend | solo; 2 online (experimental) | Vanilla JS, WebGL 2 + canvas | Darkwood |
 
 **Kill if:** every creature is beaten by "keep the torch on it".
 
@@ -17,49 +17,131 @@ flowchart LR
   A[Enter tunnel] --> B[Listen, look, read a page] --> C[Work out each rule] --> D{Reach the exit?}
   D -- hit once --> E[Bleeding: bandage or run] --> B
   D -- hit twice --> F[Dead: retry level] --> A
-  D -- yes --> G[Next tunnel, same torch charge] --> A
+  D -- yes --> G[Next tunnel, full torch] --> A
 ```
 
 - **Hook:** the torch helps against some monsters and draws others, and it is running out
 - **Fail state:** a second hit
-- **Win state:** out of the last level; then Endless, where the score is depth
+- **Win state:** out of the last level. The outro shows it was not the way out: a crystal cave, then every level's time, then Endless, where the score is depth
+- **Story:** two hikers lost in a storm fall into the ground. Alone, you wake without your partner; with two players you wake together. Told as comic pages (`cinema.js`)
 
 ## 2. Rules
 
+### What makes a monster (read before adding or changing one)
+
+| Rule | In practice |
+|---|---|
+| Monsters are puzzles | One or two rules, learnt from a page, then used. If "keep the torch on it" is the answer, it is not finished |
+| Each has its own identity | No two share a puzzle. A shared feature weakens both |
+| They want things for themselves | Food, light, quiet, territory. They are not there for the player |
+| Their goals clash | One monster's want gets in another's way. One or two clashes each: if everything affects everything, nobody can see why something happened |
+| They use the place, and the place uses them | A wall, a grate, water, bones or a glowcap changes what a monster does |
+| Each piece is very simple | The depth comes from overlaps, not from longer rules |
+| Players only value what they can see and understand | Every cause shows: a ring, a light, a sound, a crack, a word |
+| Things react to a signal, not to a named object | Light, noise, blood, movement. Code asks "is there a light?" (`lights()`), never "is there a flare?" |
+| Predictable monsters become tools | Timers, blockers, bait |
+| The place and what emerges beat "use this item on that monster" | Before a new item, try a new overlap |
+| Two monsters may have opposite answers only if the room gives a way out | A Weeper and a Hound: a glowcap holds one while you stand in the dark for the other |
+
 ### Every frame
 - One free hand, one held item; the other hand has the torch
-- Sprinting and loud floors make noise; noise pulls hearers and leaves a trail
-- Seeing a monster raises fear; fear is what the Dread follows
+- Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clicker Hunters
+- Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings. A Clicker Scout's rattle reaches Clicker Hunters and nobody else
+- Every hit stuns: a shove, a stone, a flare, bait. Heavy ones (Serpent, Angler and the other big ones) are not stunned or moved, and the Library says so. After a shove a monster braces for a while, so nobody can be held for ever. A cart or an explosion still knocks a heavy one
+- The bite rule: whatever bites tears out meat and stops to eat it (`devourSecs`). Nothing bites again before that, so being bitten buys time to get away. Patience does not eat: one touch is the end
+- The Clicker Hunter is the fast one and the usual one. The Scout is slow, hears three times as well, and rattles about what it hears; a Hunter hears the rattle and runs to the sound, not to the Scout. Each is met alone first, and together only later
+- The Hound has good ears and bad eyes. In the dark it walks to sounds; only light makes it charge
+- The Wick feeds on electricity: more the closer it is, faint sparks showing which way they go. Wall fires mean nothing to it. With no torch near it drifts without a home
+- The Serpent is a moving obstacle: 1 tile thick, 13 long, slow, and random. Give it a wide berth, or put bait down
+- The Gloom's arms lie on the wall behind it; only the front two reach into the room
+- Siltclaws are big and slow, and feel only a sprint from far off (`kickRipple`). Several plan ahead: some follow, some swim to where you will be. Quiet water sends them home
+- Undisturbed monsters amble slowly inside their own zone, and go back to it after a hunt. The Shade crosses the whole level, the Serpent goes where it goes, Patience always comes
+- The Weaver feels only what moves on its web, so the floor is the puzzle: bare floor hides you, and a stone on web sends it away. Settings > Arachnophobia makes it a beetle with glue. It hunts monsters on its web too: it webs them and wraps them up for 12 seconds, without a wound
+- A monster's first diary page lies before it or beside it, never after
+- Water monsters rarely crawl out on land (`strays` in `levels.json`, `land` in `generator.json`). A Siltclaw on land feels running feet
+- Sprinting and loud floors make noise; noise pulls hearers and leaves a trail. Hearers go to the loudest noise, so a stone beats a footstep
+- Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
+- Fear: each monster has a `scare`. More of it is felt sooner and from further off. A monster that is hunting you, up close, is by far the worst; one that is not after you frightens about half as much. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
+- Nightsmog: comes to a lit torch, dim lights and wall fires; blind to you in the dark; deaf. A strong light (`lights()`) burns it down to its first size and holds it. It has no teeth: put it near things that do
+- Barnacle rot: grows on the level clock, faster while small, three times as fast under someone who bleeds. It grips every monster that walks, too (`treads`)
+- Every level starts on a full torch, for one player and for two
+- A monster has 2 health, as you do, but hardly anything can harm one: only what calls `wound` in sim.js. The first wound tears out meat, and the monster flees whatever did it for as long as it lives. The second kills it. Heavy monsters cannot be harmed
+- The Warden owns its bones (`+`), a sizeable lair: it attacks what stands on them, other monsters before players, and nothing off them. Far off, it rears up and charges in one straight line, faster than a sprint, to the edge of the bones; into a wall it stuns itself, and a crumbling wall falls. What it tears off anybody it stops to eat, and any other meat on its bones too, so meat, a monster or your own flesh buys you the way across. Heavy monsters and Hoarders it leaves alone
+- The Hoarder is a nuisance, never what a level is about. It carries things home, one at a time, to its lair (`=`), which lies inside a Warden's or a Weaver's lair if the level has one; both ignore it. With nothing new for 60 seconds it sets out for the nearest thing there is. It never takes a key. Shove it and it drops what it has. It never hurts anybody; its scream calls the ones that do
+- The Likeness never bites. It fetches a monster and leads it to where you were when it left: be somewhere else. With a partner it wears their name tag until you are close. In Endless it never comes without at least two monsters it can fetch
+- A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
+- The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clicker Hunters. It stops and opens up before it bites, so step aside
+- Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
+- Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
+- The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
+- Rotten bridge (`&`): carries one body across, once. The next one goes through, you or a monster. Weightless ones (`floats`) do not count, crates are not taken, and there is always a swim
+- Flood room (`z`): dry 10 s, rising 4, full 8, draining 3. Walkers run for dry ground, swimmers come in and are stranded when it drains, and you swim or wait. Shown by weed and shells
+- Walking monsters go round deep water, silent ones (`footless`) too. Only `floats` crosses it, and `amphibious` swims, drawn half under. One that falls or is shoved in climbs out on its own side 7 seconds later
+- Crank lamp (`*`): hold to turn. It lights the hall (9 tiles) and runs on for 6 seconds, and everything with ears hears it
+- Mirror crystal (`@`): a beam that hits it goes on for 7.5 tiles, off up to three crystals. A flat face is a plain mirror; one that fills the corner of a bend is cut slantwise and turns the beam round it. Thrown light is light to every monster, and a lit crystal is itself a light, so Hounds and Mothrit go to it and not to you. A monster's beam is thrown too
+- Echo hall (floor `h`): any sound loud enough to draw a ring, whoever makes it, comes back a second later from the further end, 1.6 times as loud. Stone pipes mark the two ends
+- Mine cart (`j` on rails `_`): shove it and it rolls to the end of its rails, rattling. It knocks aside whatever is on them, monsters and players, without a wound. A flare thrown into it rides along. At the end it hits a crumbling wall with all its weight. One line of rails, no forks, and always a way round the cart
+- Bad air (`$`): safe with a torch. Any flare in or right beside it sets the whole pocket off, once. In the haze you are wounded; beside it you are thrown; monsters stagger for 3.5 seconds; crumbling walls within reach fall; everything near wakes. The flames are flares that last under a second, so whatever reacts to fire reacts to them
+- Wires tie a device to a gate `[` or to air: lever `)` (runs out, ticks faster near the end), twin locks `(` (two keys, two people, 2 s), winch `{` (hold, sinks when let go, a log or crate props it), valve `?` (air below while held), plate `p` (its own gate only). Nothing closes on a body. A held item keeps the hand busy, except a key at a lock
+- Alone, every wire has an easier version: a longer lever, one lock, a slow winch, a crate for the plate, valves that stay open
+- Loose stones, twigs and puddles sound under monsters too. Sneaking keeps you quiet on them
+- Later levels have two halves: an easy first meeting, then a harder one with the same monster. A long level may keep one more bandage
+- A monster's diary page lies before it and near the way (`pageDetour`, `pageTiles` in `balance.json`)
+- Bodies dim the light behind them, bigger ones more. Drawing only: nothing shields a monster from your torch
+- Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
+- Biomes (`biomes.json`): tunnels, old mines, flooded cave, crystal cavern. A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while
+- Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
 - First hit tears out a chunk and buys a bite of time (the pack eats); you bleed until bandaged or out
 - Exits are gated: key and door, crate on a plate, or something heavy in the way
 
 ### Edge cases
 - Mixed monsters take every trait of both parents; conflicting traits are refused by `data/traits.json`
 - Something wedged: Restart level in the menu (in Endless, End this run)
-- Monsters follow passages, never rock; surfacing never drops you inside a wall
+- Monsters follow passages, never rock, except the Shade, which crosses rock but never stops in it; surfacing never drops you inside a wall
+
+### Co-op (experimental, `data/coop.json`)
+- Two players, the same levels; each has their own torch, hand, wounds, fear and air
+- A monster goes for the nearest player it cares about; either torch counts as light on it
+- Nerve (`nerve` in `tunables.json`): fear climbs at 0.65 of its speed within 3 tiles of your partner, and at 1.4 from 12 tiles or on another layer
+- No batteries for two: the second player is the one who leaves them behind for the first
+- One map, two versions: a level's `with` changes single tiles for one or for two. Change light, monsters or hands, never the shape. Two get glowcaps where one gets batteries. An extra monster for two is one that clashes with what is there, never more of the same
+- Grate and crate: with the crate beyond the grate, one holds the plate, alone, while the other goes through and pushes the crate back
+- Split dive: one stays on the plate while the other dives for a key. Stepping off shuts the diver in
+- If one dies, both start the level again; both must stand at the exit to leave
+- **Kill if:** it is not more fun than solo after 3 or 4 levels with a friend
 
 ## 3. Content as data
 
 | File | One row is |
 |---|---|
-| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `hints`, `solve` (for the bot) |
+| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `with` (tiles for one or two players), `hints`, `wires` (what a lever, lock, winch, valve or plate works), `spare` (one more bandage than the difficulty allows), `solve` (for the bot; `first` and `second` are errands for a pair). A hint or a solve step can be for `players` 1 or 2 |
+| `level-order.json` | the name of a level, in the order they are played. A name with no level yet is skipped |
 | `creatures.json`, `creature-defaults.json`, `traits.json` | a monster; stats it does not set itself; which traits conflict |
 | `text.json` | every word on screen that does not belong to a level, monster, item or page |
-| `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates |
+| `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates, crumbling walls, crank lamps |
 | `floors.json`, `hazards.json`, `props.json` | tile types |
-| `diary.json`, `help.json` | a page; a How to play card |
+| `diary.json`, `help.json` | a page, with the name of its level; a How to play card |
+| `biomes.json` | a kind of place: its levels, stone colour, sounds, and which monsters like it |
 | `difficulty.json`, `balance.json` | a preset (overrides of tunables); what the difficulty tests must find |
 | `generator.json` | where each monster may appear in a generated level |
 | `audio.json` | a recorded sound or a caption |
 | `tunables.json` | feel constants |
+| `coop.json` | co-op: on or off, relay address, timings, its own overrides of tunables |
 
 ## 4. Screens
 
 ```mermaid
 flowchart LR
-  T[Title: Play, Continue, Endless, difficulty] --> P[Play] --> R[Results] --> T
+  T[Title: Story, Endless] --> W[Who goes in: character, Singleplayer or Co-op] --> S[Continue, New game, Levels, difficulty] --> P[Play] --> R[Results] --> T
+  W --> C[Room: make or join] --> P
   P <--> M[Hub pause menu: settings, help, library, restart] 
 ```
+
+- **Title:** a cavern with two flickering torches. Choosing sends the buttons back (smaller, fainter) and the view further down, darker each time; the next page arrives from in front. Back is the same way in reverse. Reduce flashing keeps the torches still and cross-fades
+- **Endless** is grey until the story is finished, and says so on hover, tap or focus
+- **Levels** is a grid of pictures with the shapes of the monsters ahead. A tab for each part of the story: a part is a biome, in the order the story reaches them, and is "???" until its first level is reached. Levels keep their number in the story, because biomes take turns. It appears once the first level is beaten. Levels not reached are dark and nameless. Beating a level goes straight on to the next
+- **Theme:** an old diary. Worn paper, brown ink, one rust red; the cave stays black, so paper is only for menus, never over play
+- **The Likeness** copies a player who is in the game: your partner, or you when you are alone. It takes the body, hair and hat. Its skin is pale and its face is empty, which is how you tell
 
 ## 5. Balance targets (`data/balance.json`, checked in CI)
 

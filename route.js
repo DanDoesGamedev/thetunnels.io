@@ -1,6 +1,6 @@
 // Cheapest route over both layers (surface and under water) to any tile where goal(layer, x, y) is true.
-// solved: treat grates and the spikes a boulder is meant to flatten as open; keys: doors too (for checking a level without playing it)
-export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, solved = false, keys = false }) {
+// solved: treat grates and the spikes a boulder is meant to flatten as open; keys: doors too, walls: through crumbling walls as well (for checking a level without playing it)
+export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, solved = false, keys = false, walls = false }) {
   const { G } = sim, maps = {}; maps[G.layer] = G.map;
   for (const l of ['surf', 'under']) if (l !== G.layer && G.layers[l]) maps[l] = G.layers[l].map;
   const H = G.map.length, W = G.map[0].length, N = W * H, names = ['surf', 'under'];
@@ -9,10 +9,10 @@ export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, sol
   const buckets = [[start]]; cost[start] = 0;
   const plate = c => data.gates[c]?.plate, selfHeld = plate(G.map[Math.floor(G.p.y)]?.[Math.floor(G.p.x)]) && !G.objects.some(o => plate(G.map[Math.floor(o.y)]?.[Math.floor(o.x)]));
   const held = G.gateOpen && !selfHeld; // a grate you hold open by standing on its plate shuts when you leave
-  const hasKey = data.items[G.held]?.use === 'key', gate = c => data.gates[c]?.solid && !(data.gates[c].opens === 'plate' ? held || solved : hasKey || keys);
+  const hasKey = data.items[G.held]?.use === 'key', gate = c => data.gates[c]?.solid && !(data.gates[c].opens === 'plate' ? held || solved : data.gates[c].opens === 'shove' ? walls : data.gates[c].opens === 'wire' ? solved : data.gates[c].opens === 'key' && (hasKey || keys));
   const cleared = solved ? (G.L.solve || []).filter(s => s.clears).map(s => s.clears) : [];
-  const open = (l, x, y) => { const c = maps[names[l]]?.[y]?.[x]; return c !== undefined && c !== '#' && (!data.hazards[c] || cleared.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h)) && !gate(c); };
   const things = l => names[l] === G.layer ? G.objects : G.layers[names[l]]?.objects || [];
+  const open = (l, x, y) => { const c = maps[names[l]]?.[y]?.[x]; return c !== undefined && c !== '#' && (!data.hazards[c] || cleared.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h)) && !gate(c) && !things(l).some(o => o.def.rides && Math.floor(o.x) === x && Math.floor(o.y) === y); }; // a cart does not budge for someone walking
   const tileCost = (l, x, y) => {
     const c = maps[names[l]][y][x], f = data.floors[c]; let k = 1 + (f?.noise > 1 ? 1 : 0) + (f?.snap ? 2 : 0);
     if (l === 1) k += .4;

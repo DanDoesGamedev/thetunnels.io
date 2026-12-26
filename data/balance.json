@@ -1,7 +1,7 @@
 {
-  "runs": 16,
+  "runs": 32,
   "minWin": { "easy": 60, "normal": 40, "hard": 15 },
   "hitsStep": 1.2,
   "careless": { "mustLose": 5 },
-  "pacing": { "newMonsters": 1, "newThings": 2, "basicsUntilLevel": 3, "kinds": [[1, 1], [3, 2], [10, 3]], "kindsLast": 6, "aloneTiles": 12, "groupTiles": 7, "together": 2 }
+  "pacing": { "newMonsters": 1, "newThings": 2, "basicsUntilLevel": 3, "kinds": [[1, 1], [3, 2], [10, 3]], "kindsLast": 6, "aloneTiles": 12, "pageTiles": 25, "pageDetour": 8, "groupTiles": 7, "together": 2 }
 }

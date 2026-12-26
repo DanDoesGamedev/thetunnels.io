@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "relay": "",
+  "snapshotHz": 15,
+  "inputHz": 15,
+  "staleSecs": 1,
+  "stalledSecs": 2.5,
+  "snapTiles": 1.5,
+  "correct": 0.25,
+  "tunables": { "bandagesPerLevel": 2 }
+}

@@ -18,6 +18,8 @@ export function solvable(data, L) {
   if (narrowTiles(L.map).length || (L.under && narrowTiles(L.under).length)) return false;
   const sim = createSim({ ...data, levels: [L] }); sim.load(0); const surf = sim.G.map, at = ch => (l, x, y) => l === 'surf' && (ch === 'E' ? surf[y][x] === 'E' : L.map[y][x] === ch);
   if (!route(sim, data, { goal: at('E'), solved: true, keys: true })) return false;
+  if (sim.G.bridges.length) { const bare = createSim({ ...data, levels: [{ ...L, map: L.map.map(r => [...r].map(c => (data.floors[c]?.spans ? 'w' : c)).join('')) }] }); bare.load(0); if (!route(bare, data, { goal: at('E'), solved: true, keys: true })) return false;
+    for (const [y, row] of L.under.entries()) for (let x = 0; x < row.length; x++) if (row[x] === 'x') { bare.G.p = { x: x + .5, y: y + .5 }; if (!route(bare, data, { goal: at('E'), solved: true, keys: true }) || (L.map.some(r => r.includes('k')) && !route(bare, data, { goal: at('k'), solved: true }))) return false; } } // and with every bridge down, from wherever you climb out
   return !L.map.some(r => r.includes('d')) || !!route(sim, data, { goal: at('k'), solved: true });
 }
 
@@ -25,7 +27,8 @@ function attempt(data, depth, rng) {
   const R = data.generator, int = (a, b) => a + Math.floor(rng() * (b - a + 1)), pick = a => a[Math.floor(rng() * a.length)];
   const weighted = rows => { let t = rng() * rows.reduce((s, r) => s + r[1], 0); for (const [v, w] of rows) if ((t -= w) <= 0) return v; return rows[0]?.[0]; };
 
-  // ---- who lives here ----
+  // ---- what kind of place, and who lives here: some prefer it, none is shut out ----
+  const biome = weighted(data.biomes.rows.filter(b => b.from <= depth).map(b => [b, b.weight])), likes = k => biome.prefers[k] ?? 1;
   const want = Math.round(R.count.base + depth * R.count.perDepth), nRooms = Math.min(R.rooms.max, Math.round(R.rooms.base + depth * R.rooms.perDepth));
   const cast = [], made = [], count = {}, total = Math.min(want, Math.floor(nRooms * R.count.maxPerRoom)), base = Object.fromEntries(data.creatures.filter(c => !c.parts).map(c => [c.id, c]));
   if (depth >= R.mixes.from) for (let i = 0; i < R.mixes.max; i++) if (rng() < R.mixes.chance) { // two monsters in one body
@@ -34,10 +37,14 @@ function attempt(data, depth, rng) {
   }
   const kinds = Math.min(R.kinds.max, Math.floor(R.kinds.base + depth * R.kinds.perDepth)), repeats = () => cast.length - new Set(cast.map(q => q.id)).size; // few kinds, so a level can be read; more of each as it gets deeper
   for (let i = 0; cast.length < total && i < 60; i++) {
-    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight]));
+    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight * likes(k)]));
     if (!id) break; count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
+    for (const [k, n] of Object.entries(R.monsters[id].brings || {})) while ((count[k] || 0) < n) { count[k] = (count[k] || 0) + 1; cast.push({ id: k, rule: R.monsters[k] }); } // some never come alone
   }
-  const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance);
+  for (const { rule } of [...cast]) if (rule.company) { // one that brings others needs others to bring
+    const { of, least } = rule.company, all = of.filter(k => R.monsters[k].from <= depth); while (cast.filter(q => of.includes(q.id)).length < least) { const known = all.filter(k => count[k]), id = pick(known.length ? known : all); count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] }); }
+  }
+  const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance * (biome.swim ?? 1));
 
   // ---- rooms: a random walk over a loose grid, so most neighbours stay unconnected ----
   const cols = Math.max(2, Math.min(5, Math.ceil(Math.sqrt(nRooms * 1.5)))), rows = Math.ceil(nRooms / cols) + 1, X = [1], Y = [1];
@@ -68,14 +75,20 @@ function attempt(data, depth, rng) {
     const y = int(top, bottom), pa = l.x + l.w - 4, pb = r.x + 2; under = grid(W, H);
     for (let j = y - 1; j <= y + 2; j++) for (let i = pa - 2; i <= pb + 3; i++) under[j][i] = '.';
     for (const j of [y, y + 1]) { for (const p of [pa, pb]) g[j][p] = g[j][p + 1] = 'w'; for (const x of [pa - 1, pb + 2]) { g[j][x] = '.'; under[j][x] = 'x'; } }
+    if (rng() < R.bridge.chance) for (const j of [y, y + 1]) for (let i = pa; i <= pb + 1; i++) g[j][i] = i >= l.x + l.w && i < r.x ? '&' : '.'; // or planks over the top of it, through the rock only: a fallen bridge must not cut a room in two
     wet.mid = [Math.floor((pa + pb) / 2) + 1, y + 2];
   }
   fillNarrow(g);
+  const low = depth >= R.flood.from && rng() < R.flood.chance * (biome.tide ?? 1) && pick(rooms.filter(q => ![start, exit, exit.from, wet?.a, wet?.b].includes(q))); // a room that floods, with a way up in the mouth of every tunnel
+  if (low) {
+    under ||= grid(W, H); for (let y = low.y; y < low.y + low.h; y++) for (let x = low.x; x < low.x + low.w; x++) if (g[y][x] === '.') under[y][x] = '.';
+    for (const { a, b, t } of edges) if (t && (a === low || b === low)) for (let i = 0; i < (t.horiz ? t.h : t.w); i++) { const x = t.horiz ? (t.x > low.x ? t.x : t.x + t.w - 1) : t.x + i, y = t.horiz ? t.y + i : t.y > low.y ? t.y : t.y + t.h - 1; if (g[y][x] === '.') under[y][x] = 'x'; }
+  }
 
   // ---- things ----
   const spot = (q, ok = () => true) => { const s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '.' && under?.[y][x] !== 'x' && ok(x, y)) s.push([x, y]); return s.length ? pick(s) : null; };
   const put = (q, ch, ok) => { const s = spot(q, ok); if (s) g[s[1]][s[0]] = ch; return !!s; };
-  const L = { name: data.t('endless.place', { first: pick(R.names.first), second: pick(R.names.second) }), lights: [], timed: [], music: { root: int(36, 52), notes: [1, pick([1.067, 1.125, 1.2]), pick([1.333, 1.4, 1.5])], pingSecs: [4, 8] } };
+  const place = data.t('endless.place', { first: pick(R.names.first), second: pick(R.names.second) }), L = { biome, name: place, title: place, lights: [], timed: [], music: { root: int(36, 52), notes: [1, pick([1.067, 1.125, 1.2]), pick([1.333, 1.4, 1.5])], pingSecs: [4, 8] } };
   if (!put(start, 'S') || !put(exit, 'E')) return null;
   { const t = edges.find(e => e.b === exit).t, ch = gate === 'key' ? 'd' : 'g'; for (let i = 0; i < (t.horiz ? t.h : t.w); i++) { const x = t.horiz ? t.x + 1 : t.x + i, y = t.horiz ? t.y + i : t.y + 1; if (g[y][x] !== '.') return null; g[y][x] = ch; } }
   if (puzzle) { // a straight free row: plate, a gap, crate, room to stand behind it
@@ -85,12 +98,14 @@ function attempt(data, depth, rng) {
 
   for (const { id, rule } of cast) {
     if (rule.timed) { const A = R.patienceAfter; L.timed.push({ id, after: Math.max(A.min, A.base + depth * A.perDepth) }); continue; }
-    if (rule.water) { const [x, y] = wet.mid; under[y][x] = id; continue; }
+    const clear = (x, y) => Math.hypot(x - start.x - start.w / 2, y - start.y - start.h / 2) > 7;
+    if (rule.water && rng() < (rule.land || 0) && put(pick([wet.a, wet.b]), id, clear)) continue;
+    if (rule.water) { const [mx, my] = wet.mid, free = under.flatMap((r, y) => r.flatMap((c, x) => (c === '.' ? [[x, y]] : []))), gap = ([x, y]) => Math.hypot(x - mx, y - my), apart = ([x, y]) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => !data.creatures.some(c => c.id === under[y + b]?.[x + a]))), [x, y] = (free.filter(apart).length ? free.filter(apart) : free).sort((a, b) => gap(a) - gap(b))[0]; under[y][x] = id; continue; }
     const pool = rooms.filter(q => q !== start && (rule.room !== 'leaf' || q.links.length === 1)), list = (pool.length ? pool : rooms.filter(q => q !== start)).sort((a, b) => a.n - b.n || (rule.room === 'big' ? b.w * b.h - a.w * a.h : 0) || a.dist - b.dist);
     const q = rule.room === 'big' ? list[Math.min(list.length - 1, int(0, 1))] : pick(list.filter(o => o.n === list[0].n));
     for (const f of rule.floors || []) { const s = spot(q); if (s) for (let y = s[1]; y < s[1] + 2; y++) for (let x = s[0]; x < s[0] + 3; x++) if (g[y]?.[x] === '.' && under?.[y][x] !== 'x') g[y][x] = f; }
     for (let i = L.lights.filter(l => l.room === q).length; i < (rule.lights || 0); i++) L.lights.push({ room: q, x: i ? q.x + q.w - .5 : q.x + .5, y: q.y + .5, r: 3.2 });
-    if (!put(q, id, (x, y) => Math.hypot(x - start.x - start.w / 2, y - start.y - start.h / 2) > 7)) return null;
+    if (!put(q, id, clear)) return null;
     q.n++;
   }
   const others = rooms.filter(q => q !== exit), helps = [...new Set(cast.map(c => c.rule.help).filter(Boolean))];
@@ -101,11 +116,32 @@ function attempt(data, depth, rng) {
     const q = pick(rooms.filter(o => o !== start)), s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g[y + b][x + a] === '.')) s.push([x, y]);
     if (s.length) { const [x, y] = pick(s); g[y][x] = 'v'; }
   }
+  if (!wet) for (const [id, r] of Object.entries(R.monsters)) if (r.stray && r.from <= depth && rng() < r.stray) { const s = spot(pick(rooms.filter(q => q !== start)), (x, y) => Math.hypot(x - start.x, y - start.y) > 9); if (s) (L.strays ??= []).push({ id, x: s[0], y: s[1], chance: 1 }); } // far from any water, once in a long while
+  for (let i = 0; i < Math.round(rooms.length * R.stonesPerRoom * (biome.stones ?? 1)); i++) { const s = spot(pick(rooms.filter(q => q !== start && q !== puzzle))), f = rng() < .7 ? ':' : ','; if (s) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (g[s[1] + b]?.[s[0] + a] === '.' && under?.[s[1] + b][s[0] + a] !== 'x') g[s[1] + b][s[0] + a] = f; }
+  if (depth >= R.crank.from && rng() < R.crank.chance) { const s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle)), (x, y) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => g[y + b]?.[x + a] === '.')) && [-2, 2].every(k => g[y][x + k] === '.' && g[y + k]?.[x] === '.')); if (s) g[s[1]][s[0]] = '*'; } // in the open, so nobody is shut in
+  const often = q => rng() < (q.chance[biome.id] ?? q.other), bare = (x, y) => g[y]?.[x] === '.';
+  if (depth >= R.crystal.from && often(R.crystal)) { // mirror crystal in place of rock, so no passage gets narrower: corners first, where it is cut slantwise and turns a beam, then flat in a wall
+    const sites = [], set = [], most = biome.id in R.crystal.chance ? int(2, R.crystal.max) : 1;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (g[y][x] === '#') { const open = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => bare(x + a, y + b)), n = open.filter(Boolean).length; if (n === 1 || n === 2 && open[0] !== open[2]) sites.push({ x, y, k: rng() + n / 2 }); }
+    for (const q of sites.sort((a, b) => b.k - a.k)) if (set.length < most && set.every(o => Math.hypot(o.x - q.x, o.y - q.y) > 5)) { g[q.y][q.x] = '@'; set.push(q); }
+  }
+  const hall = depth >= R.echo.from && often(R.echo) && pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle && q !== wet?.a && q !== wet?.b && Math.max(q.w, q.h) >= R.echo.least)); // one whole room that gives sounds back
+  if (hall) for (let y = hall.y; y < hall.y + hall.h; y++) for (let x = hall.x; x < hall.x + hall.w; x++) if (bare(x, y)) g[y][x] = 'h';
+  if (low) for (let y = low.y; y < low.y + low.h; y++) for (let x = low.x; x < low.x + low.w; x++) if (g[y][x] === '.') g[y][x] = 'z';
+  if (depth >= R.cart.from && rng() < R.cart.chance * (biome.carts ?? 1)) { // rails down the middle of a room, with floor on both sides, so a cart shuts nobody in
+    const runs = [], ok = (x, y) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => g[y + b]?.[x + a] === '.' && under?.[y + b][x + a] !== 'x'));
+    for (const q of rooms.filter(q => q !== start && q !== exit && q !== puzzle)) for (const [a, b] of [[1, 0], [0, 1]]) for (let i = 0; i < (a ? q.h : q.w); i++) { let n = 0; for (let k = 0; k <= (a ? q.w : q.h); k++) { const x = q.x + (a ? k : i), y = q.y + (a ? i : k); if (k < (a ? q.w : q.h) && ok(x, y)) { n++; continue; } if (n >= R.cart.rails[0]) runs.push({ x: x - a * n, y: y - b * n, a, b, n: Math.min(n, R.cart.rails[1]) }); n = 0; } }
+    if (runs.length) { const { x, y, a, b, n } = pick(runs); for (let k = 0; k < n; k++) g[y + b * k][x + a * k] = '_'; const k = rng() < .5 ? 0 : n - 1; g[y + b * k][x + a * k] = 'j'; }
+  }
+  if (depth >= R.badAir.from && rng() < R.badAir.chance * (biome.foul ?? 1)) { // a pocket away from any fire on the wall
+    const w = int(2, 4), h = int(2, 3), s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle)), (x, y) => !L.lights.some(l => Math.hypot(l.x - x - w / 2, l.y - y - h / 2) < w + 2));
+    if (s) { for (let y = s[1]; y < s[1] + h; y++) for (let x = s[0]; x < s[0] + w; x++) if (g[y]?.[x] === '.' && under?.[y][x] !== 'x') g[y][x] = '$'; if (rng() < R.badAir.help) put(pick(others), 'f'); }
+  }
   if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: data.t('endless.mixes', { list: made.map(m => `${m.name}: ${m.rule}`).join(' ') }) }]; }
   // cut away empty rock around the edges
   const solidRow = y => g[y].every(c => c === '#') && (!under || under[y].every(c => c === '#')), solidCol = x => g.every((r, y) => r[x] === '#' && (!under || under[y][x] === '#'));
   let x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1; while (solidRow(y0 + 1)) y0++; while (solidRow(y1 - 1)) y1--; while (solidCol(x0 + 1)) x0++; while (solidCol(x1 - 1)) x1--;
   const crop = m => toRows(m.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1))), move = o => ({ ...o, x: o.x - x0, y: o.y - y0 });
-  L.lights = L.lights.map(({ room, ...l }) => move(l)); if (L.hints) L.hints = L.hints.map(move); L.map = crop(g); if (under) L.under = crop(under);
+  L.lights = L.lights.map(({ room, ...l }) => move(l)); if (L.hints) L.hints = L.hints.map(move); if (L.strays) L.strays = L.strays.map(move); L.map = crop(g); if (under) L.under = crop(under);
   return L;
 }

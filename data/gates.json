@@ -1,5 +1,14 @@
 {
-  "d": { "name": "locked door", "color": "#6a4a2a", "opens": "key", "solid": true, "opaque": true, "rule": "Needs a key in your hand." },
-  "g": { "name": "iron grate", "color": "#7f8894", "opens": "plate", "solid": true, "rule": "Opens while every pressure plate is held down." },
-  "p": { "name": "pressure plate", "color": "#8a7f5c", "plate": true, "rule": "Holds the grate open while something stands on it. A crate will do." }
+  "d": { "name": "locked door", "color": "#6a4a2a", "opens": "key", "solid": true, "opaque": true, "rule": "Needs a key in your hand.", "two": "It opens for both of you." },
+  "g": { "name": "iron grate", "color": "#7f8894", "opens": "plate", "solid": true, "rule": "Opens while every pressure plate is held down.", "two": "One of you can hold it open from the plate. Light and sight pass through the bars." },
+  "p": { "name": "pressure plate", "color": "#8a7f5c", "plate": true, "rule": "Holds the grate open while something stands on it. A crate will do.", "two": "A player will do as well as a crate, for as long as they stand there." },
+  "r": { "name": "crumbling wall", "color": "#6a5f55", "opens": "shove", "solid": true, "opaque": true, "hits": 7, "rule": "Shove it again and again and it falls. Everything near by will hear.", "two": "You can take turns. Two people shoving is twice as fast, and twice as loud." },
+  "*": { "name": "crank lamp", "color": "#b98a3c", "use": "crank", "verb": "Crank", "solid": true, "rule": "Hold the button to turn the handle. It lights the whole hall and runs on for a while. Everything hears it.", "two": "One cranks and cannot move. The other crosses in its light." },
+  "@": { "name": "mirror crystal", "color": "#8f78d8", "solid": true, "opaque": true, "mirror": true, "rule": "Throws a beam on, and in a corner turns it round the bend. Whatever comes to light comes to the crystal, not to you.", "two": "One holds the beam still. The other walks round the corner in its light." },
+  "[": { "name": "heavy gate", "color": "#6d6a66", "opens": "wire", "solid": true, "rule": "No plate of its own. Something else in the level works it: a lever, a lock, a winch or a plate.", "two": "Most of them want one of you on each side." },
+  "]": { "name": "heavy gate", "color": "#6d6a66", "state": "[" },
+  "(": { "name": "twin lock", "color": "#a8842f", "use": "lock", "verb": "Turn", "solid": true, "rule": "Bring it a key. It grinds loudly as it turns.", "two": "There are two locks and two keys. Turn both within two seconds." },
+  ")": { "name": "failing lever", "color": "#8c5a3a", "use": "lever", "verb": "Pull", "solid": true, "rule": "Pull it and a gate opens for a few seconds. It ticks, and faster near the end.", "two": "It runs out sooner. One pulls, the other goes through and finds the lever on the far side." },
+  "{": { "name": "winch", "color": "#7a6a50", "use": "winch", "verb": "Wind", "solid": true, "rule": "Hold the button to raise a heavy gate. Let go and it sinks. A log or crate underneath props it.", "two": "It sinks too fast to wind and run. One winds, the other goes under and winds from the inside." },
+  "?": { "name": "air valve", "color": "#5d8aa0", "use": "valve", "verb": "Open", "solid": true, "rule": "Lets air into the tunnel below. Once open, it stays open.", "two": "It only flows while you hold it. One holds, the other dives. It gurgles when they breathe." }
 }

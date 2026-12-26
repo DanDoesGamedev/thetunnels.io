@@ -12,7 +12,7 @@ if (!isMainThread) {
     const data = cache[job.difficulty] ??= loadData(job.difficulty), out = { ...job, won: 0, hits: 0, time: 0, battery: 0, killers: {} };
     for (let seed = 1; seed <= job.runs; seed++) {
       const r = play(data, { level: job.level, seed, policy: job.policy, maxSecs: 240 });
-      out.won += r.won; out.hits += r.hits; out.time += r.time; out.battery += r.battery; if (!r.won) out.killers[r.cause] = (out.killers[r.cause] || 0) + 1;
+      out.won += r.won; out.hits += r.hits; out.time += r.time; out.battery += r.minBattery; if (!r.won) out.killers[r.cause] = (out.killers[r.cause] || 0) + 1;
     }
     parentPort.postMessage(out);
   });
@@ -21,21 +21,22 @@ if (!isMainThread) {
   const B = JSON.parse(readFileSync('data/balance.json', 'utf8')), args = process.argv.slice(2), runs = +args.find(a => /^\d+$/.test(a)) || B.runs, base = loadData(), jobs = [];
   for (const d of base.difficulty) for (let level = 0; level < base.levels.length; level++) jobs.push({ difficulty: d.id, policy: 'person', level, runs });
   for (const policy of ['torch', 'rush']) for (let level = 0; level < base.levels.length; level++) jobs.push({ difficulty: 'normal', policy, level, runs });
-  const res = [], n = Math.min(jobs.length, Math.max(1, availableParallelism()));
-  await Promise.all(Array.from({ length: n }, () => new Promise((ok, fail) => {
+  const simulate = async (jobs, res = []) => { await Promise.all(Array.from({ length: Math.min(jobs.length, Math.max(1, availableParallelism())) }, () => new Promise((ok, fail) => {
     const w = new Worker(new URL(import.meta.url)), next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); ok(); } };
     w.on('message', r => { res.push(r); next(); }); w.on('error', fail); next();
-  })));
+  }))); return res; };
+  const res = await simulate(jobs);
   const get = (d, p, l) => res.find(r => r.difficulty === d && r.policy === p && r.level === l), pct = r => Math.round(r.won / r.runs * 100), avg = (d, p) => base.levels.reduce((s, _, l) => s + pct(get(d, p, l)), 0) / base.levels.length;
   const hurt = d => base.levels.reduce((s, _, l) => s + get(d, 'person', l).hits / runs, 0) / base.levels.length; // hits per level: moves long before win rates do
   const cols = [...base.difficulty.map(d => [d.id, 'person']), ['normal', 'torch'], ['normal', 'rush']];
-  console.log(`win % over ${runs} runs`.padEnd(24) + cols.map(([d, p]) => (p === 'person' ? d : p + ' only').padStart(11)).join('') + '   normal: hits, secs, torch left, killers');
+  console.log(`win % over ${runs} runs`.padEnd(24) + cols.map(([d, p]) => (p === 'person' ? d : p + ' only').padStart(11)).join('') + '   normal: hits, secs, lowest torch, killers');
   base.levels.forEach((L, l) => { const r = get('normal', 'person', l); console.log(`${l + 1} ${L.name}`.padEnd(24) + cols.map(([d, p]) => String(pct(get(d, p, l))).padStart(11)).join('') + `   ${(r.hits / runs).toFixed(1)}, ${(r.time / runs).toFixed(0)}, ${(r.battery / runs).toFixed(0)}, ${JSON.stringify(r.killers)}`); });
   console.log('average'.padEnd(24) + cols.map(([d, p]) => avg(d, p).toFixed(0).padStart(11)).join(''));
   console.log('hits per level'.padEnd(24) + base.difficulty.map(d => hurt(d.id).toFixed(2).padStart(11)).join(''));
   if (!args.includes('--table')) {
     const errors = [], avgs = Object.fromEntries(base.difficulty.map(d => [d.id, avg(d.id, 'person')]));
-    base.levels.forEach((L, l) => { for (const d of base.difficulty) { const v = pct(get(d.id, 'person', l)), min = B.minWin[d.id]; if (v < min) errors.push(`${L.name} on ${d.name}: bot wins ${v}%, needs ${min}%`); } });
+    const low = base.difficulty.flatMap(d => base.levels.map((_, l) => get(d.id, 'person', l)).filter(r => pct(r) < B.minWin[d.id])); // a few runs can be bad luck: whatever falls short is measured again over four times as many
+    for (const r of await simulate(low.map(r => ({ difficulty: r.difficulty, policy: r.policy, level: r.level, runs: runs * 4 })))) { const v = pct(r), min = B.minWin[r.difficulty], what = `${base.levels[r.level].name} on ${r.difficulty}: bot wins ${v}% of ${r.runs}`; if (v < min) errors.push(`${what}, needs ${min}%`); else console.log(what + ', on a second look'); }
     const order = base.difficulty.map(d => d.id); // data/difficulty.json runs from easiest to hardest
     for (let i = 1; i < order.length; i++) {
       const [a, b] = [order[i - 1], order[i]];

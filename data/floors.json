@@ -5,7 +5,7 @@
   "speed": 0.8,
   "sound": "water",
   "color": "#2f4a5c",
-  "rule": "Splashes loudly and slows you."
+  "rule": "Splashes loudly and slows you.", "two": "Two pairs of feet, twice the splashing."
  },
  ",": {
   "name": "twigs",
@@ -14,15 +14,15 @@
   "sound": "twig",
   "snap": 3.0,
   "color": "#5a4a2c",
-  "rule": "Snaps once, very loud."
+  "rule": "Snaps once, very loud, under whoever walks on it. Sneak and it holds.", "two": "One of you snaps it, and it is gone for both."
  },
  ":": {
-  "name": "gravel",
+  "name": "loose stones",
   "noise": 1.3,
   "speed": 0.9,
   "sound": "gravel",
   "color": "#6b6a66",
-  "rule": "Crunches underfoot."
+  "rule": "Crunches under any foot, not only yours. Sneak to cross it quietly.", "two": "Cross it one at a time."
  },
  "w": {
   "name": "deep water",
@@ -31,6 +31,92 @@
   "sound": "water",
   "color": "#12324a",
   "deep": true,
-  "rule": "Step in to dive and swim below. Watch your air."
+  "rule": "Step in to dive and swim below. Watch your air.", "two": "You can be on different sides of the surface. Fear climbs faster when you are."
+ },
+ "+": {
+  "name": "bones",
+  "noise": 1.2,
+  "speed": 1,
+  "sound": "gravel",
+  "look": "bones",
+  "shun": true,
+  "color": "#8d8470",
+  "rule": "The Warden's ground. It attacks whatever stands here, and never leaves it.", "two": "The Warden goes for whoever is nearer. Do not both cross at once."
+ },
+ "=": {
+  "name": "lair",
+  "noise": 0.8,
+  "speed": 1,
+  "sound": "stone",
+  "look": "rags",
+  "color": "#5b4a38",
+  "rule": "Where the Hoarder keeps what it finds. Do not let it see you here.", "two": "If it sees either of you here, it screams for both."
+ },
+ "u": {
+  "name": "glowcaps",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "glows": true,
+  "color": "#3d7a6c",
+  "rule": "Shine a light on them for two seconds and they glow for ten. Whatever a light does to a monster, their glow does too.", "two": "There are more of them for two players, in place of the batteries."
+ },
+ "|": {
+  "name": "slim passage",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "slim": true,
+  "color": "#4a423a",
+  "rule": "Too tight to run in. Look behind you before you go in.", "two": "You cannot pass each other in here. Decide who goes first."
+ },
+ "h": {
+  "name": "echo hall",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "echoes": true,
+  "color": "#575070",
+  "rule": "Every loud sound comes back a second later, louder, from the pipes at the far end. Whatever hunts by ear goes there.",
+  "two": "Noise from both of you comes back from both ends. Agree on who is loud, and when."
+ },
+ "&": {
+  "name": "rotten bridge",
+  "noise": 1.2,
+  "speed": 1,
+  "sound": "wood",
+  "spans": true,
+  "shun": true,
+  "color": "#6b5232",
+  "rule": "The planks carry one body across, once. The next one to step on goes through, whether it is you or what is behind you. You can always swim.", "two": "One of you crosses dry. The other has to swim. Decide who, before something decides for you."
+ },
+ "z": {
+  "name": "flood room",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "floods": true,
+  "color": "#33525a",
+  "rule": "It fills and drains on a steady beat. When you hear the water, get to dry ground, or let it cover you and swim. What walks runs from it. What swims comes in with it, and is left lying when it drains.", "two": "Cross on the same beat, or the water parts you and fear climbs. One can wait on each side."
+ },
+ "_": {
+  "name": "mine rails",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "rail": true,
+  "color": "#5b4a3a",
+  "rule": "A cart rolls along them to the end. Do not stand on them when it does.", "two": "Whoever stands on them gets hit, whichever of you sent the cart."
+ },
+ "$": {
+  "name": "bad air",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "foul": true,
+  "color": "#8a8432",
+  "quips": ["The air is on fire!", "Aah! My coat! My coat!", "Never. Again."],
+  "death": "The bad air went up, with you in it.",
+  "rule": "A low yellow haze. A torch is safe in it. A flare is not: the whole pocket goes off at once, wounds you if you are in it, staggers everything beside it, brings down crumbling walls, and is gone.", "two": "One lures, the other throws. Agree on when."
  }
 }

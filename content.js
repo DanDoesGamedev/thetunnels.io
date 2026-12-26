@@ -1,4 +1,14 @@
 // Turns the raw data/*.json rows into what the rules use. Shared by the browser and the test bot.
+import { translate } from './lang.js';
+
+// Every file in data/ that the game reads. The browser, the test bot and the translation script all use this list; a new file goes here. `creature-defaults` is read as data.creatureDefaults
+export const FILES = ['tunables', 'levels', 'level-order', 'creatures', 'creature-defaults', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia', 'looks', 'library', 'cinematics', 'credits', 'lang'];
+export const keyFor = file => (file === 'creature-defaults' ? 'creatureDefaults' : file);
+
+// A level's `name` is how other files find it, so it never changes. `title` is what the player reads: the same, unless translated. A diary page without an `id` is called after its level: "Footfalls/2"
+export function titled(raw) {
+  const n = {}; return { ...raw, levels: raw.levels.map(L => ({ ...L, title: L.title ?? L.name })), diary: raw.diary.map(d => { n[d.level] = (n[d.level] || 0) + 1; return { ...d, id: d.id ?? `${d.level}/${n[d.level]}` }; }) };
+}
 
 export const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m); // "{name} drained you" + { name } -> words
 export function talker(data) { // t('think.air') -> the words in data/text.json. A list there means: pick one at random
@@ -6,11 +16,18 @@ export function talker(data) { // t('think.air') -> the words in data/text.json.
 }
 export const fullCreature = (c, data) => ({ ...data.creatureDefaults, ...c, text: { ...data.creatureDefaults.text, ...c.text } }); // what a monster does not set comes from data/creature-defaults.json
 
+// Settings > Arachnophobia (data/phobia.json). `data.tame` is this screen's own choice: only words and pictures change, never the rules, so two players can differ.
+export const tameShape = (data, def) => (data.tame && data.phobia.shapes[def.shape]) || def.shape;
+export function tameWords(data, text) {
+  if (!data.tame || !text) return text; const W = data.phobia.words;
+  return text.replace(/\p{L}+/gu, w => { const to = W[w.toLowerCase()]; return !to ? w : w[0] === w[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to; });
+}
+
 export function traitConflicts(traits, table) { // pairs that cannot live in one body
   const out = [];
   for (const a of traits) {
     if (!table[a]) out.push(`${a} (unknown trait)`);
-    for (const b of traits) if (a < b && (table[a]?.conflicts.includes(b) || table[b]?.conflicts.includes(a))) out.push(`${a} + ${b}`);
+    for (const b of traits) if (a < b && (table[a]?.conflicts.includes(b) || table[b]?.conflicts.includes(a) || table[a]?.alone || table[b]?.alone)) out.push(`${a} + ${b}`);
     if (table[a]?.needs && !traits.includes(table[a].needs)) out.push(`${a} needs ${table[a].needs}`);
   }
   return out;
@@ -23,24 +40,29 @@ export function combine(a, b, table, extra = {}) {
   const traits = [...new Set([...a.traits, ...b.traits])];
   if (traitConflicts(traits, table).length) return null;
   return { ...b, ...a, id: extra.id ?? a.id + b.id, color: blend(a.color, b.color), aura: b.color, speed: Math.round((a.speed + b.speed) * 5) / 10,
-    rule: traits.map(t => table[t].text).join(' '), touch: a.touch === 'kill' || b.touch === 'kill' ? 'kill' : 'drain', eats: a.eats !== false || b.eats !== false, wakes: a.wakes !== false && b.wakes !== false,
+    rule: traits.map(t => table[t].text).join(' '), touch: ['kill', 'drain', 'bump'].find(t => a.touch === t || b.touch === t), eats: (a.eats !== false || b.eats !== false), wakes: a.wakes !== false && b.wakes !== false,
     call: Math.max(a.call || 0, b.call || 0), ...extra, traits, parts: [a.id, b.id] };
 }
 
 // Difficulty presets are rows of overrides for tunables.json (data/difficulty.json). T is changed in place, so everything reading it follows.
-export function applyDifficulty(data, id) {
+export function applyDifficulty(data, id, extra) { // extra: more overrides on top, e.g. co-op's
   const d = data.difficulty?.find(q => q.id === id) || data.difficulty?.find(q => q.default); if (!d) return null;
   for (const k in data.T) delete data.T[k];
-  Object.assign(data.T, data.tunables, d.tunables); data.currentDifficulty = d; return d;
+  Object.assign(data.T, data.tunables, d.tunables, extra); data.currentDifficulty = d; return d;
 }
 
-export function prepareData(raw, difficulty) {
+export function prepareData(raw, difficulty, words) { // words: a translation (lang.js)
+  raw = titled(raw); if (words) { const plain = prepareData(raw, difficulty), data = prepareData(translate(raw, words), difficulty); data.plain = plain; return data; } // `plain`: what two players in different languages have in common
   const data = { ...raw, T: { ...raw.tunables } }; data.t = talker(data); const base = Object.fromEntries(raw.creatures.map(c => [c.id, c]));
   data.creatures = raw.creatures.map(c => {
     if (!c.mix) return c;
     const made = combine(base[c.mix[0]], base[c.mix[1]], raw.traits, c); if (!made) throw new Error(`creatures.json: ${c.name} mixes traits that conflict`);
     return made;
   });
+  // The order levels are played in is a list of names (data/level-order.json), and a diary page names its level, so a new one moves nothing else
+  const at = L => { const i = (raw['level-order'] || []).indexOf(L.name); return i < 0 ? Infinity : i; }; data.levels = [...raw.levels].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
+  data.levels = data.levels.map(L => ({ ...L, biome: raw.biomes.rows.find(b => b.levels.includes(L.name)) || raw.biomes.rows[0] }));
+  data.diary = raw.diary.map(d => { const level = data.levels.findIndex(L => L.name === d.level); if (level < 0) throw new Error(`diary.json: there is no level called "${d.level}"`); return { ...d, level }; });
   applyDifficulty(data, difficulty);
   return data;
 }

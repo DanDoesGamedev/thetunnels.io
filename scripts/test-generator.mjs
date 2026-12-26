@@ -1,5 +1,6 @@
 // Generated levels must be solvable, repeatable, follow data/generator.json, and get harder with depth.
 // Run: node scripts/test-generator.mjs [seeds per depth]
+import { checkMine } from './lib/mine-check.mjs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { loadData, play } from './lib/bot.mjs';
 import { generateLevel, solvable } from '../gen.js';
@@ -16,8 +17,10 @@ if (!isMainThread) {
     if (new Set(L.map.map(r => r.length)).size > 1 || (L.under && (L.under.length !== L.map.length || L.under[0].length !== L.map[0].length))) errors.push(`${at}: uneven map`);
     for (const m of L.creatures || []) if (traitConflicts(m.traits, data.traits).length) errors.push(`${at}: ${m.name} mixes traits that conflict`);
     const all = [...L.map, ...(L.under || [])].join('');
+    checkMine(at, L, errors); if (L.map.some(r => r.includes('j'))) out.carts = (out.carts || 0) + 1; if (L.map.some(r => r.includes('$'))) out.foul = (out.foul || 0) + 1;
     for (const [id, r] of Object.entries(R.monsters)) {
       if (!all.includes(id) && !L.timed.some(t => t.id === id)) continue;
+      if (r.company) { out.company = (out.company || 0) + 1; if ([...all].filter(c => r.company.of.includes(c)).length < r.company.least) errors.push(`${at}: ${id} has nobody to bring`); }
       if (r.from > depth) errors.push(`${at}: ${id} is too early`); if (r.lights && !L.lights.length) errors.push(`${at}: ${id} has no wall fires`); if (r.water && !L.under) errors.push(`${at}: ${id} has no water`);
     }
     const one = { ...data, levels: [L] }, first = play(one, { level: 0, seed, policy: 'person', maxSecs: 300 }); out.played++; out.won += first.won; out.hits += first.hits; out.time += first.time; if (!first.won) out.causes[first.cause] = (out.causes[first.cause] || 0) + 1;
@@ -31,5 +34,5 @@ if (!isMainThread) {
   const errors = res.flatMap(r => r.errors), win = r => r.won / r.played, half = res.length / 2, avg = a => a.reduce((s, r) => s + win(r), 0) / a.length;
   if (avg(res.slice(0, half)) <= avg(res.slice(half))) errors.push('deep levels are not harder than shallow ones');
   if (errors.length) { errors.slice(0, 30).forEach(e => console.error('generator: ' + e)); process.exit(1); }
-  console.log(`generator OK: ${res.length * seeds} levels`);
+  const sum = k => res.reduce((n, r) => n + (r[k] || 0), 0); console.log(`generator OK: ${res.length * seeds} levels, ${sum('carts')} with a mine cart, ${sum('foul')} with bad air, ${sum('company')} with a Likeness and its company`);
 }

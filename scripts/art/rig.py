@@ -6,13 +6,13 @@ import addon_utils
 sin, cos, pi = math.sin, math.cos, math.pi
 bpy.ops.wm.read_factory_settings(use_empty=True); addon_utils.enable('cycles')
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.render.film_transparent = True
-sc.render.use_persistent_data = True; sc.render.threads_mode = 'FIXED'; sc.render.threads = 2
+sc.render.use_persistent_data = True; sc.render.threads_mode = 'FIXED'; sc.render.threads = 1
 world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True
 bg = world.node_tree.nodes.get('Background'); bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1.0
 
 # ---- materials: noise colour and bump fixed to the rest pose, so the skin does not crawl when limbs move ----
 MATS = []
-def mat(name, c1, c2, scale, bump=.4, sss=0, emit=None):
+def mat(name, c1, c2, scale, bump=.4, sss=0, emit=None, tone=False):  # tone: the player chooses this colour, so it goes in the mask
     m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']
     at = n.new('ShaderNodeAttribute'); at.attribute_name = 'rest'
     t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = scale; t.inputs['Detail'].default_value = 8; t.inputs['Roughness'].default_value = .66
@@ -26,9 +26,10 @@ def mat(name, c1, c2, scale, bump=.4, sss=0, emit=None):
     vt = n.new('ShaderNodeVectorTransform'); vt.vector_type = 'NORMAL'; vt.convert_from = 'WORLD'; vt.convert_to = 'CAMERA'
     sc_ = n.new('ShaderNodeVectorMath'); sc_.operation = 'MULTIPLY_ADD'; sc_.inputs[1].default_value = (.5, .5, -.5); sc_.inputs[2].default_value = (.5, .5, .5)
     em = n.new('ShaderNodeEmission'); l.new(bp.outputs[0], vt.inputs[0]); l.new(vt.outputs[0], sc_.inputs[0]); l.new(sc_.outputs[0], em.inputs[0])
-    MATS.append((m, em, b)); return m
-def show(normals):
-    for m, em, b in MATS: m.node_tree.links.new((em if normals else b).outputs[0], m.node_tree.nodes['Material Output'].inputs[0])
+    mask = n.new('ShaderNodeEmission'); mask.inputs[0].default_value = (1, 1, 1, 1) if tone else (0, 0, 0, 1)
+    MATS.append((m, em, b, mask)); return m
+def show(kind):  # 0: colour, 1: normals, 2: the mask of what the player colours
+    for m, em, b, mask in MATS: m.node_tree.links.new((b, em, mask)[kind].outputs[0], m.node_tree.nodes['Material Output'].inputs[0])
 
 # ---- shapes ----
 def chain(pts):

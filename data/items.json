@@ -1,9 +1,9 @@
 {
-  "s": { "id": "stone", "name": "stone", "use": "throw", "verb": "Throw", "noise": 1.1, "stun": 1.4, "keep": true, "color": "#9a968c", "rule": "Throw it. It lands loudly and lures whatever listens. A hit staggers. Pick it up again." },
-  "f": { "id": "flare", "name": "flare", "use": "throw", "verb": "Throw", "noise": 0.4, "light": { "r": 3.6, "secs": 14 }, "color": "#ff6b4a", "rule": "Burns where it lands. Counts as torchlight for everything that loves or hates it." },
-  "m": { "id": "bait", "name": "bait", "use": "throw", "verb": "Throw", "noise": 0.3, "bait": 6, "color": "#a8423c", "rule": "Raw meat. Anything that eats will go to it and forget you." },
-  "t": { "id": "tonic", "name": "calming tonic", "use": "drink", "verb": "Drink", "calmSecs": 20, "color": "#8fd3a8", "rule": "No fear for a while, and your breath comes back." },
-  "a": { "id": "airsack", "name": "air sack", "use": "breathe", "verb": "Breathe", "air": 75, "color": "#9adcf0", "rule": "One long breath. Only useful under water." },
-  "b": { "id": "bandage", "name": "bandage", "use": "heal", "verb": "Bandage", "heal": 1, "color": "#efe6d2", "rule": "Closes a wound: health back, and no blood trail for the things that smell it." },
-  "k": { "id": "key", "name": "rusty key", "use": "key", "verb": "", "color": "#d6a748", "rule": "Opens one locked door. Carry it there in your hand." }
+  "s": { "id": "stone", "name": "stone", "use": "throw", "verb": "Throw", "noise": 1.1, "stun": 1.4, "keep": true, "color": "#9a968c", "rule": "Throw it. It lands loudly and lures whatever listens. A hit stuns, unless the monster is heavy. Pick it up again.", "two": "Throw it past your partner, not at them: what listens runs to where it lands." },
+  "f": { "id": "flare", "name": "flare", "use": "throw", "verb": "Throw", "noise": 0.4, "stun": 0.9, "light": { "r": 3.6, "secs": 14 }, "color": "#ff6b4a", "rule": "Burns where it lands. Counts as torchlight for everything that loves or hates it.", "two": "Its light and a torch count as two lights. Agree who throws." },
+  "m": { "id": "bait", "name": "bait", "use": "throw", "verb": "Throw", "noise": 0.3, "stun": 0.9, "bait": 6, "color": "#a8423c", "rule": "Raw meat. Anything that eats will go to it and forget you.", "two": "One lures, the other passes." },
+  "t": { "id": "tonic", "name": "calming tonic", "use": "drink", "verb": "Drink", "calmSecs": 20, "color": "#8fd3a8", "rule": "No fear for a while, and your breath comes back.", "two": "It calms only the one who drinks it." },
+  "a": { "id": "airsack", "name": "air sack", "use": "breathe", "verb": "Breathe", "air": 75, "color": "#9adcf0", "rule": "One long breath. Only useful under water.", "two": "Only one of you gets the breath. Give it to whoever dives." },
+  "b": { "id": "bandage", "name": "bandage", "use": "heal", "verb": "Bandage", "heal": 1, "color": "#efe6d2", "rule": "Closes a wound: health back, and no blood trail for the things that smell it.", "two": "There are more of them for two, but only one hand each. Whoever is hurt picks it up." },
+  "k": { "id": "key", "name": "rusty key", "use": "key", "verb": "", "color": "#d6a748", "rule": "Opens one locked door. Carry it there in your hand.", "two": "One carries the key, so that hand is full. The other keeps a hand free to shove." }
 }

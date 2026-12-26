@@ -1,0 +1,19 @@
+{
+ "note": "The character editor. Each group is one row of choices; `default` is a new player's. `sheet` is the drawing laid over the head (scripts/art/render-heads.py), and a choice without one is bare. Colours are laid over pale drawings: `base` is the paleness each kind of drawing was made at, so do not change it on its own.",
+ "nameLength": 14,
+ "default": { "body": "m", "skin": "light", "hair": "short", "hairColor": "darkBrown", "beard": "none", "hat": "none" },
+ "base": { "skin": "#cda98f", "hair": "#bebebe", "hat": "#bebebe" },
+ "likeness": "#e4ddd0",
+ "groups": {
+  "body": [ { "id": "m", "name": "Male" }, { "id": "f", "name": "Female" } ],
+  "skin": [
+   { "id": "pale", "name": "Pale", "color": "#eccab0" }, { "id": "light", "name": "Light", "color": "#d9ab88" }, { "id": "tan", "name": "Tan", "color": "#bd8a62" },
+   { "id": "brown", "name": "Brown", "color": "#93613f" }, { "id": "dark", "name": "Dark", "color": "#6b442c" }, { "id": "deep", "name": "Deep", "color": "#472c1e" } ],
+  "hair": [ { "id": "none", "name": "Shaved" }, { "id": "short", "name": "Short", "sheet": "short" }, { "id": "long", "name": "Long", "sheet": "long" }, { "id": "tied", "name": "Tied back", "sheet": "tied" } ],
+  "hairColor": [
+   { "id": "black", "name": "Black", "color": "#1d1a1a" }, { "id": "darkBrown", "name": "Dark brown", "color": "#44301f" }, { "id": "brown", "name": "Brown", "color": "#765033" },
+   { "id": "red", "name": "Red", "color": "#a3512a" }, { "id": "blonde", "name": "Blonde", "color": "#c9a467" }, { "id": "grey", "name": "Grey", "color": "#a5a29c" } ],
+  "beard": [ { "id": "none", "name": "None" }, { "id": "full", "name": "Beard", "sheet": "beard" } ],
+  "hat": [ { "id": "none", "name": "None" }, { "id": "beanie", "name": "Woolly hat", "sheet": "beanie", "color": "#80493c" }, { "id": "cap", "name": "Cap", "sheet": "cap", "color": "#56606b" } ]
+ }
+}

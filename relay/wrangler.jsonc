@@ -1,0 +1,10 @@
+{
+  // Deploy: cd relay && npx wrangler deploy
+  "name": "tunnels-relay",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-07",
+  // the pages that may use it, separated by commas
+  "vars": { "ORIGINS": "https://dandoesgamedev.github.io,https://ddgd.io" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

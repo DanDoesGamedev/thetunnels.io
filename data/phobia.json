@@ -1,0 +1,8 @@
+{
+ "note": "Settings > Arachnophobia. `shapes`: which drawing takes the place of which. `words`: swapped in everything the game says, whole words only, so write lines that still read well with them.",
+ "shapes": { "spider": "beetle" },
+ "words": {
+  "spiders": "beetles", "spider": "beetle", "weaver": "Gluebug", "weavers": "Gluebugs",
+  "webs": "glue", "web": "glue", "webbing": "glue", "webbed": "glued", "cobweb": "glue", "cobwebs": "glue", "silk": "glue", "spins": "spreads", "eight": "six"
+ }
+}
