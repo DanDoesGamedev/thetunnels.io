@@ -16,5 +16,8 @@
   "smellsBlood": {"text": "Smells blood.", "conflicts": ["roamsRandomly"]},
   "drainsTorch": {"text": "Drinks your torch when close.", "conflicts": []},
   "dimsTorch": {"text": "Dims your torch when close.", "conflicts": []},
+  "guardsGround": {"text": "Attacks whatever crosses its bones.", "alone": true, "conflicts": []},
+  "hoards": {"text": "Carries home whatever lies on the floor.", "alone": true, "conflicts": []},
+  "leadsOthers": {"text": "Brings the others to you.", "alone": true, "conflicts": []},
   "amphibious": {"text": "At home in water.", "conflicts": []}
 }

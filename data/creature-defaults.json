@@ -11,6 +11,9 @@
  "lightRange": 14, "torchPull": 1.4, "orbit": 2.2, "flitTurn": 3.5, "flitJitter": 0.9, "speedWobble": 0.45,
  "torchBright": 0.8, "fireBright": 0.25, "buzzEase": 1.2, "buzzSpeed": 0.35, "flapSecs": 0.8, "flapNoise": 0, "stirSecs": 4, "bumpSpeed": 4, "bumpEverySecs": 1.6,
  "wanderTurn": 4,
+ "marks": "", "marksTiles": 3, "grudge": 1.5, "maulSecs": 4, "maulNoise": 0.9, "downSecs": 20, "gloatSecs": 0,
+ "findRange": 7, "shriek": 1.1, "shriekSecs": 3,
+ "fetchTiles": 24, "fetchEverySecs": 14, "beckon": 1.8, "giveUpSecs": 40, "tapSecs": 0.8, "tapNoise": 0.6, "disguiseTiles": 0,
  "smoke": 0,
  "text": {
   "seen": "A {name}!",

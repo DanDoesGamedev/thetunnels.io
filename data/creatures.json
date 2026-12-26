@@ -246,6 +246,82 @@
   "scare": 1.1
  },
  {
+  "id": "N",
+  "name": "Warden",
+  "call": 0,
+  "wakes": false,
+  "speed": 4.1,
+  "traits": ["guardsGround"],
+  "touch": "kill",
+  "eats": false,
+  "heavy": true,
+  "color": "#d8c9a0",
+  "rule": "Attacks whatever stands on its bones, you or another monster, and never leaves them. While it is busy with one, it does not mind the other.",
+  "lore": "It wears what it has killed. Every floor it owns is paved with the rest.",
+  "sound": {
+   "voice": "snort",
+   "pitch": 62
+  },
+  "shape": "warden",
+  "scare": 1.5,
+  "touchRange": 0.8,
+  "zone": 9,
+  "strollMult": 0.22,
+  "marks": "%",
+  "gloatSecs": 1.1
+ },
+ {
+  "id": "I",
+  "name": "Hoarder",
+  "call": 0,
+  "wakes": false,
+  "speed": 2.4,
+  "traits": ["hoards"],
+  "touch": "none",
+  "eats": false,
+  "color": "#c9b27a",
+  "rule": "Harmless. Carries whatever lies on the floor back to its lair, even a burning flare. It screams if it sees you in there. Drop something, and rob it while it is out.",
+  "lore": "It does not want you. It wants what you put down.",
+  "sound": {
+   "voice": "mumble",
+   "pitch": 230
+  },
+  "shape": "hoarder",
+  "scare": 0.2,
+  "hearMult": 1.4,
+  "lightSight": 8,
+  "zone": 26,
+  "strollMult": 0.45,
+  "marks": "=",
+  "marksTiles": 1
+ },
+ {
+  "id": "J",
+  "name": "Likeness",
+  "call": 0,
+  "wakes": false,
+  "speed": 3.2,
+  "traits": ["leadsOthers"],
+  "touch": "bump",
+  "eats": false,
+  "color": "#b9ab98",
+  "rule": "Looks like someone you know, but its steps make no sound, and it has no face. It slips away, finds a monster and brings it to where you were. When it leaves, move.",
+  "lore": "It learned the coat, the pack and the walk. It never saw the face.",
+  "sound": {
+   "voice": "whisper",
+   "pitch": 1900
+  },
+  "voiceRange": 0,
+  "shape": "likeness",
+  "scare": 0.3,
+  "senseMult": 2,
+  "standOff": 3.5,
+  "disguiseTiles": 3,
+  "text": {
+   "seen": "Is someone there?"
+  }
+ },
+ {
   "id": "1",
   "name": "Lamplicker",
   "mix": ["H", "U"],

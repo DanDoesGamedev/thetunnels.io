@@ -27,7 +27,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
   }
   let t = 0, hp = G.hp;
   for (; t < maxSecs && G.state === 'play' && G.level === level && !finished; t += dt) {
-    const p = G.p; let near = G.creatures.map(c => ({ c, d: dist(c, p) })).sort((a, b) => a.d - b.d);
+    const p = G.p; let near = G.creatures.filter(c => !c.down && c.def.touch !== 'none').map(c => ({ c, d: dist(c, p) })).sort((a, b) => a.d - b.d);
     if (human) near = near.filter(({ c, d }) => { // noticed after a moment, remembered for a few seconds
       const now = d < H.hear || (d < H.sight && (c.lit || d < H.sight * .6) && sim.hasLOS(p.x, p.y, c.x, c.y)), m = seen.get(c) || { t: 0, last: -9 };
       if (now) { m.t += dt; m.last = t; } else if (t - m.last > 3) m.t = 0; seen.set(c, m); return m.t > H.react;
@@ -41,7 +41,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       if (!path && detours.length && G.layer === 'surf') { const [tx, ty] = detours[0].at; path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && x === tx && y === ty })?.path; if (!path || path.length > 45 || Math.hypot(tx + .5 - p.x, ty + .5 - p.y) < 1 || (detours[0].secs -= planT) < 0) { detours.shift(); path = null; } }
       path ??= route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && (G.layer === 'surf' ? G.map : G.layers.surf.map)[y][x] === 'E' })?.path;
       if (!path && !(data.items[G.held]?.use === 'key')) { // locked in: fetch the key
-        const list = G.layer === 'surf' ? G.items : G.layers.surf.items;
+        const surf = G.layers.surf, list = [...surf.items, ...surf.creatures.filter(c => c.carry && !c.carry.loose).map(c => ({ ...c.carry.q, x: c.x, y: c.y }))]; // a Hoarder may have it
         path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && list.some(i => i.def?.use === 'key' && Math.floor(i.x) === x && Math.floor(i.y) === y) })?.path;
       }
       if (!path) { // something heavy has to move: do the level's first unfinished `solve` step

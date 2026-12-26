@@ -32,5 +32,24 @@
   "color": "#12324a",
   "deep": true,
   "rule": "Step in to dive and swim below. Watch your air."
+ },
+ "%": {
+  "name": "bones",
+  "noise": 1.2,
+  "speed": 1,
+  "sound": "gravel",
+  "look": "bones",
+  "shun": true,
+  "color": "#8d8470",
+  "rule": "The Warden's ground. It attacks whatever stands here, and never leaves it."
+ },
+ "=": {
+  "name": "lair",
+  "noise": 0.8,
+  "speed": 1,
+  "sound": "stone",
+  "look": "rags",
+  "color": "#5b4a38",
+  "rule": "Where the Hoarder keeps what it finds. Do not let it see you here."
  }
 }

@@ -5,7 +5,7 @@ import json, os
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); PX = 256
-TOP = {'weeper': .62, 'shade': .6, 'dread': .55, 'patience': .55, 'wick': .7}  # how much of the height to show, for tall ones
+TOP = {'weeper': .62, 'shade': .6, 'dread': .55, 'patience': .55, 'wick': .7, 'likeness': .45}  # how much of the height to show, for tall ones
 art = json.load(open('data/art.json')); order = [n for n in dict.fromkeys(art['creatures'].values()) if n in art['sprites']]; strip = Image.new('RGBA', (PX * len(order), PX))
 for i, name in enumerate(order):
     s = art['sprites'][name]; a = s['anims'].get('lunge') or s['anims'].get('fly') or s['anims']['walk']; px = s['px']; f = 0 if 'fly' in s['anims'] else min(1, a['frames'] - 1)
