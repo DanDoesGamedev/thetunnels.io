@@ -9,7 +9,7 @@
  ],
  "bands": { "none": "None", "low": "Low", "medium": "Medium", "high": "High" },
  "tags": [
-  { "id": "heavy", "name": "Heavy: nothing you do moves it", "if": "heavy" },
+  { "id": "heavy", "name": "Heavy: a shove or a stone does nothing to it", "if": "heavy" },
   { "id": "eats", "name": "Eats meat", "if": "eats" },
   { "id": "amphibious", "name": "At home in water", "trait": "amphibious" }
  ],
