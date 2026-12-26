@@ -5,7 +5,7 @@
   "speed": 0.8,
   "sound": "water",
   "color": "#2f4a5c",
-  "rule": "Splashes loudly and slows you."
+  "rule": "Splashes loudly and slows you.", "two": "Two pairs of feet, twice the splashing."
  },
  ",": {
   "name": "twigs",
@@ -14,15 +14,15 @@
   "sound": "twig",
   "snap": 3.0,
   "color": "#5a4a2c",
-  "rule": "Snaps once, very loud."
+  "rule": "Snaps once, very loud, under whoever walks on it. Sneak and it holds.", "two": "One of you snaps it, and it is gone for both."
  },
  ":": {
-  "name": "gravel",
+  "name": "loose stones",
   "noise": 1.3,
   "speed": 0.9,
   "sound": "gravel",
   "color": "#6b6a66",
-  "rule": "Crunches underfoot."
+  "rule": "Crunches under any foot, not only yours. Sneak to cross it quietly.", "two": "Cross it one at a time."
  },
  "w": {
   "name": "deep water",
@@ -31,7 +31,7 @@
   "sound": "water",
   "color": "#12324a",
   "deep": true,
-  "rule": "Step in to dive and swim below. Watch your air."
+  "rule": "Step in to dive and swim below. Watch your air.", "two": "You can be on different sides of the surface. Fear climbs faster when you are."
  },
  "u": {
   "name": "glowcaps",
@@ -40,6 +40,15 @@
   "sound": "stone",
   "glows": true,
   "color": "#3d7a6c",
-  "rule": "Shine a light on them for two seconds and they glow for ten. Whatever a light does to a monster, their glow does too."
+  "rule": "Shine a light on them for two seconds and they glow for ten. Whatever a light does to a monster, their glow does too.", "two": "There are more of them for two players, in place of the batteries."
+ },
+ "|": {
+  "name": "slim passage",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "slim": true,
+  "color": "#4a423a",
+  "rule": "Too tight to run in. Look behind you before you go in.", "two": "You cannot pass each other in here. Decide who goes first."
  }
 }

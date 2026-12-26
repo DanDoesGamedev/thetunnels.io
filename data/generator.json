@@ -1,5 +1,5 @@
 {
-  "note": "Rules for generated levels (gen.js). `monsters`: from = first depth it can appear, weight = how often, room = where it likes to be (leaf = dead end, big = largest rooms, any), lights = wall fires in its room, floors = noisy ground around it, water = needs a swim, land = how often it is out of the water instead, timed = arrives late, help = an item left somewhere that works against it.",
+  "note": "Rules for generated levels (gen.js). `monsters`: from = first depth it can appear, weight = how often, room = where it likes to be (leaf = dead end, big = largest rooms, any), lights = wall fires in its room, floors = noisy ground around it, water = needs a swim, land = how often it is out of the water instead, stray = how often it turns up in a level with no deep water, timed = arrives late, help = an item left somewhere that works against it.",
   "monsters": {
     "W": { "from": 1, "weight": 4, "room": "any" },
     "H": { "from": 1, "weight": 4, "room": "big", "help": "f" },
@@ -10,9 +10,9 @@
     "C": { "from": 4, "weight": 3, "room": "big", "floors": [":", ":"], "help": "s" },
     "Z": { "from": 4, "weight": 2, "room": "big", "max": 1 },
     "F": { "from": 5, "weight": 2, "room": "leaf", "max": 1, "help": "t" },
-    "L": { "from": 5, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.15, "help": "a" },
+    "L": { "from": 5, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.15, "stray": 0.04, "help": "a" },
     "T": { "from": 6, "weight": 2, "timed": true, "max": 1 },
-    "R": { "from": 6, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.05, "help": "a" },
+    "R": { "from": 6, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.05, "stray": 0.015, "help": "a" },
     "A": { "from": 3, "weight": 2, "room": "big", "max": 2, "help": "s" },
     "Y": { "from": 5, "weight": 2, "room": "big", "max": 1 },
     "K": { "from": 5, "weight": 2, "room": "any", "max": 1 },
@@ -26,7 +26,9 @@
   "swim": { "from": 4, "chance": 0.25 },
   "gates": { "key": 3, "plate": 1, "plateFrom": 2 },
   "batteryPerRoom": 0.45,
-  "sharpRock": { "from": 3, "perDepth": 1.2, "max": 12 },
+  "sharpRock": { "from": 2, "perDepth": 1.8, "max": 18 },
+  "stonesPerRoom": 0.25,
+  "crank": { "from": 3, "chance": 0.3 },
   "patienceAfter": { "base": 100, "perDepth": -4, "min": 45 },
   "names": { "first": ["Broken", "Silent", "Weeping", "Sunken", "Blind", "Hungry", "Crooked", "Patient", "Cold", "Forgotten"], "second": ["Gallery", "Hall", "Shaft", "Passage", "Warren", "Hollow", "Seam", "Vault", "Throat", "Drift"] }
 }

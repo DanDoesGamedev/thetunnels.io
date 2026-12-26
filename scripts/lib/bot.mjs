@@ -9,7 +9,7 @@ export { route };
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
 export function loadData(difficulty) {
-  const d = Object.fromEntries(['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'difficulty', 'generator', 'text', 'coop'].map(n => [n, J(n)]));
+  const d = Object.fromEntries(['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'difficulty', 'generator', 'text', 'coop'].map(n => [n, J(n)]));
   d.creatureDefaults = J('creature-defaults'); return prepareData(d, difficulty);
 }
 
@@ -113,6 +113,6 @@ function follow(steps, [a, b], gap) { // what the second player presses to come 
 function safeLine(sim, data, a, b) { // straight walk that also keeps clear of spikes and sharp rock
   const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 4);
   for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n;
-    for (const [ox, oy] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]]) { const c = sim.tile(x + ox, y + oy); if (i > 1 && sim.objectAt(x + ox, y + oy) || sim.tileSolid(c) && data.items[sim.G.held]?.use !== 'key' || c === undefined || c === '#' || data.hazards[c] || (sim.G.layer === 'surf' && data.floors[c]?.deep)) return false; } }
+    for (const [ox, oy] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]]) { const c = sim.tile(x + ox, y + oy); if (i > 1 && sim.objectAt(x + ox, y + oy) || sim.tileSolid(c) && !(data.gates[c]?.opens === 'key' && data.items[sim.G.held]?.use === 'key') || c === undefined || c === '#' || data.hazards[c] || (sim.G.layer === 'surf' && data.floors[c]?.deep)) return false; } }
   return true;
 }

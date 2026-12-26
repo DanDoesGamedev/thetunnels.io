@@ -325,7 +325,7 @@ def phanthom():  # a gaunt cat that is coming apart: high shoulders, tall tufted
         return d
     def watch(t): p = t / (4 / 6) * 2 * pi; return {**rags(t / (4 / 6), .8), 'chest': (-.12, 0, 0), 'fU+': (.3, 0, 0), 'fL+': (-.25, 0, 0), 'neck': (-.12, 0, .06 * sin(p)), 'head': (.18, .08 * sin(p), 0), 't1': (.1, 0, .3 * sin(p)), 't2': (.2, 0, .4 * sin(p - 1))}
     def lunge(t): e = ease(min(1, t * 1.5)); b = snap(t); return {**rags(t, .5, .25 * e), '_z': .22 * b, 'root': (.4 * b, 0, 0), 'neck': (.15 * e, 0, 0), 'head': (.2 * e, 0, 0), 'jaw': (-.95 * b - .1, 0, 0), 'fU+': (1.1 * e, .1, 0), 'fU-': (1. * e, -.1, 0), 'bU+': (-.7 * e, 0, 0), 'bU-': (-.8 * e, 0, 0), 't1': (.4 * e, 0, 0)}
-    return r, dict(px=176, units=2.7, anims={'freeze': (4, 3, watch, 8), 'walk': (8, 10, walk, 8, 1.7), 'lunge': (5, 13, lunge, 8)}), {'eyes': [.73, .06, .655]}
+    return r, dict(px=176, units=2.7, anims={'freeze': (4, 3, watch, 8), 'walk': (8, 10, walk, 8, 1.7), 'lunge': (5, 13, lunge, 8)}), {'eyes': [.55, .05, .52]}
 
 def angler():  # one great mouth hauled along by two huge webbed paws, and two lights on stalks. No eyes, no nose, nothing else
     hide = mat('ahide', (.03, .045, .045), (.22, .27, .24), 8, .8); belly = mat('abelly', (.22, .22, .18), (.5, .48, .38), 12, .4); web = mat('aweb', (.05, .06, .06), (.26, .24, .2), 18, .6); gum = mat('agum', (.14, .012, .02), (.42, .06, .07), 11, .4); fang = mat('afang', (.5, .48, .36), (.86, .83, .66), 14, .2); bulb = mat('abulb', (.95, .75, .4), (1., .92, .65), 6, 0, 0, (.9, .68, .32))
