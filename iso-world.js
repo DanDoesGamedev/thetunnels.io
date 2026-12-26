@@ -154,5 +154,12 @@ const ITEMS = { // drawn a little larger than life, so they can be found by torc
   key(o, x, y, z, a) { const c = Math.cos(a), s = Math.sin(a), n = 10; for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU, f = t => [x - c * .16 + Math.cos(t) * .09, y - s * .16 + Math.sin(t) * .09, z + .05]; tube(o, f(p), f(q), .024, .024, BRASS, { n: 5, cap: false }); } tube(o, [x - c * .07, y - s * .07, z + .05], [x + c * .26, y + s * .26, z + .05], .024, .024, BRASS, { n: 6 }); for (const k of [.17, .24]) box(o, x + c * k - s * .05, y + s * k + c * .05, z + .05, .016, .05, .016, BRASS, a); },
   chunk(o, x, y, z) { blob(o, x, y, z + .07, .13, FLESH, { flat: .6, seed: 9, n: 6, rough: .5 }); }
 };
+// What the Weaver spits: web, or glue when Arachnophobia is on (`glue`)
+const SILK = paint([.78, .78, .74], .5), GLUE = paint([.86, .56, .14], 2);
+export const gob = (out, x, y, z, glue, t) => { blob(out, x, y, z, .17, glue ? GLUE : SILK, { seed: 3 + Math.floor(t * 12) % 5, n: 6, rough: .7 }); };
+export function wrapped(out, x, y, glue, t) { // stuck to someone: strands round the body, or glue round the legs
+  if (glue) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, h = .1 + .5 * hash(i, 3); blob(out, x + Math.cos(a) * .2, y + Math.sin(a) * .2, h * .6, .1 + .05 * hash(i, 5), GLUE, { seed: i, n: 4, flat: 1.4 }); } return; }
+  for (let k = 0; k < 6; k++) { const z = .2 + k * .19, r = .25 + .03 * Math.sin(k * 2.3), tilt = .13 * Math.sin(k * 1.9 + 1), at = i => { const a = i / 9 * TAU + k; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + tilt * Math.cos(a) + .012 * Math.sin(t * 9 + i)]; }; for (let i = 0; i < 9; i++) tube(out, at(i), at(i + 1), .02, .02, SILK, { n: 4, cap: false }); }
+}
 export const ITEM_IDS = Object.keys(ITEMS);
 export const item = (out, id, x, y, z = 0, a = hash(x * 7 | 0, y * 5 | 0) * 6) => (ITEMS[id] || ITEMS.stone)(out, x, y, z, a);
