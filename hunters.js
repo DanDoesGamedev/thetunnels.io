@@ -7,7 +7,7 @@ export const overhead = c => c.def.traits.includes('hangsFromCeiling'); // out o
 export const untouchable = c => !!c.def.cloud || overhead(c); // smoke, or up on the ceiling: nothing on the floor can hit, floor or grab it
 
 export function createHunters(q) {
-  const { G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, pace, eyes, lit, wall } = q;
+  const { G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, pace, eyes, lit, wall } = q;
   const heading = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const facing = (P, c, deg) => Math.abs(wrap(heading(P.p, c) - P.face)) < deg * Math.PI / 180;
   const looksAt = (P, c, deg, range) => dist(P.p, c) < range * eyes() && facing(P, c, deg) && hasLOS(P.p.x, P.p.y, c.x, c.y);

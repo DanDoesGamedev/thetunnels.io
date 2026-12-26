@@ -57,6 +57,7 @@
   "hitSlowSecs": 1.0,
   "hitSlowMult": 0.45,
   "devourSecs": 5,
+  "wound": { "stunSecs": 0.6, "noise": 0.9, "carcassSecs": 10, "fleeTiles": 7, "calmTiles": 10, "fleeSpeed": 3.2 },
   "bounceSpeed": 7,
   "bounceSecs": 0.16,
   "hazardNoise": 1.0,

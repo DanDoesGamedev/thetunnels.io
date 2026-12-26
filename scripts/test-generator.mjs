@@ -20,6 +20,7 @@ if (!isMainThread) {
     checkMine(at, L, errors); if (L.map.some(r => r.includes('j'))) out.carts = (out.carts || 0) + 1; if (L.map.some(r => r.includes('$'))) out.foul = (out.foul || 0) + 1;
     for (const [id, r] of Object.entries(R.monsters)) {
       if (!all.includes(id) && !L.timed.some(t => t.id === id)) continue;
+      if (r.company) { out.company = (out.company || 0) + 1; if ([...all].filter(c => r.company.of.includes(c)).length < r.company.least) errors.push(`${at}: ${id} has nobody to bring`); }
       if (r.from > depth) errors.push(`${at}: ${id} is too early`); if (r.lights && !L.lights.length) errors.push(`${at}: ${id} has no wall fires`); if (r.water && !L.under) errors.push(`${at}: ${id} has no water`);
     }
     const one = { ...data, levels: [L] }, first = play(one, { level: 0, seed, policy: 'person', maxSecs: 300 }); out.played++; out.won += first.won; out.hits += first.hits; out.time += first.time; if (!first.won) out.causes[first.cause] = (out.causes[first.cause] || 0) + 1;
@@ -33,5 +34,5 @@ if (!isMainThread) {
   const errors = res.flatMap(r => r.errors), win = r => r.won / r.played, half = res.length / 2, avg = a => a.reduce((s, r) => s + win(r), 0) / a.length;
   if (avg(res.slice(0, half)) <= avg(res.slice(half))) errors.push('deep levels are not harder than shallow ones');
   if (errors.length) { errors.slice(0, 30).forEach(e => console.error('generator: ' + e)); process.exit(1); }
-  const sum = k => res.reduce((n, r) => n + (r[k] || 0), 0); console.log(`generator OK: ${res.length * seeds} levels, ${sum('carts')} with a mine cart, ${sum('foul')} with bad air`);
+  const sum = k => res.reduce((n, r) => n + (r[k] || 0), 0); console.log(`generator OK: ${res.length * seeds} levels, ${sum('carts')} with a mine cart, ${sum('foul')} with bad air, ${sum('company')} with a Likeness and its company`);
 }

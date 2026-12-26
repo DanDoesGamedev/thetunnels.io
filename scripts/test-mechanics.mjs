@@ -288,8 +288,12 @@ test('a Warden attacks whatever is on its bones, one at a time, and nothing off 
   const map = ['##############', '#S....++++...#', '#.....++N+...#', '#.....++++.W.#', '##############'], rest = { torchOn: false };
   const off = scene(map); off.G.creatures.pop(); Object.assign(off.G, rest); off.G.p.x = 5.4; off.run(5); assert.equal(off.G.hp, 2, 'safe beside its ground');
   const on = scene(map); on.G.creatures.pop(); Object.assign(on.G, rest); on.G.p.x = 6.6; on.run(3); assert.ok(on.G.hp < 2, 'not on it'); assert.ok(on.G.creatures[0].x > 6 && on.G.creatures[0].x < 10, 'it stays');
-  const both = scene(map), [n, w] = both.G.creatures, { T } = both; both.G.p.x = 1.5; w.x = 9.4; w.y = 3.5; both.run(1.5); assert.ok(w.down && w.stun > 15 && n.busy > 0, 'it takes out the Weeper'); assert.ok(both.log.some(e => e[0] === 'maul'));
-  both.G.p.x = 8.5; both.G.p.y = 1.5; both.G.fear = 0; both.run(1); assert.equal(both.G.hp, T.healthMax, 'and is busy with it'); both.G.p.x = 1.5; both.run(20); assert.ok(!w.down, 'the Weeper gets up again');
+  const both = scene(map), [n, w] = both.G.creatures; both.G.p.x = 1.5; w.x = 9.4; w.y = 3.5; both.run(1.5); assert.equal(w.hp, 1, 'it wounds the Weeper'); assert.ok(n.busy > 0 || n.feed); assert.ok(both.log.some(e => e[0] === 'maul')); assert.ok(both.G.remains.length, 'and tears meat from it');
+});
+test('a monster has 2 health: the first wound makes it run from that one for good, the second is the end of it', () => {
+  const s = scene(['####################', '#S.................#', '#........W.N.......#', '#..................#', '####################']), { G, sim, run } = s, [w, n] = G.creatures; G.torchOn = false; n.def = { ...n.def, traits: [] , wanders: false, speed: 0 }; G.p.x = 1.5;
+  assert.equal(sim.wound(w, n), 'hurt'); assert.ok(!w.dead && G.remains.length === 1); run(5); assert.ok(dist(w, n) > 5, `it only got ${dist(w, n)} away`); w.x = n.x - 1; w.y = n.y; run(3); assert.ok(dist(w, n) > 4, 'and it never forgets');
+  assert.equal(sim.wound(w, n), 'dead'); assert.ok(!G.creatures.includes(w)); assert.equal(sim.wound(n, w), null, 'a heavy one cannot be hurt'); run(1);
 });
 test('monsters do not stroll onto bones by themselves; a level without any gets some', () => {
   const { G, run } = scene(['################', '#S.....+++++...#', '#......+++++.H.#', '#......+++++...#', '################']); G.torchOn = false; const h = G.creatures[0]; for (let i = 0; i < 300; i++) { run(.1); assert.notEqual(G.map[Math.floor(h.y)][Math.floor(h.x)], '+'); }
@@ -303,6 +307,34 @@ test('a Hoarder carries things home, also a burning flare, and drops them when s
 });
 test('a Hoarder screams when it sees you in its lair, and only then', () => {
   const at = x => { const s = scene(['##################', '#S............==.#', '#...........I.==.#', '#................#', '##################']); s.G.creatures[0].ground = new Set([1014, 1015, 2014, 2015]); s.G.p.x = x; s.G.p.y = 1.5; s.run(1); return s.log.some(e => e[0] === 'voice' && e[1].alert); }; assert.ok(at(14.5)); assert.ok(!at(10.5));
+});
+const loom = id => ['#'.repeat(30), '#S' + '.'.repeat(27) + '#', ...Array(7).fill('#' + '.'.repeat(28) + '#'), '#' + '.'.repeat(20) + id + '.'.repeat(7) + '#', '#'.repeat(30)];
+const lair = (px, py, webs) => { const s = scene(loom('V')), c = s.G.creatures[0]; s.G.torchOn = false; s.G.graceT = 0; c.spun = true; c.webCd = 0; s.G.webs = webs.map(([x, y]) => ({ x, y })); s.G.p.x = px; s.G.p.y = py; return { ...s, c }; };
+const strand = (a, b, y) => Array.from({ length: b - a + 1 }, (_, i) => [a + i + .5, y]);
+const bones = (w, ...rows) => ['#'.repeat(w), ...rows.map(r => '#' + r.padEnd(w - 2, '.') + '#'), '#'.repeat(w)];
+test('a Warden walks faster than you, and charges in one straight line faster than you can run', () => {
+  const s = scene(bones(24, 'S.++++++++++++++++++', '..++++++++++++++++++', '..++++++++++++++++++', '..++++++++++++++++++', '..+N++++++++++++++++')), { G, T, run } = s, c = G.creatures[0], D = c.def; G.torchOn = false; assert.ok(D.speed > T.playerSpeed && D.chargeSpeed > T.playerSpeed * T.sprintMult);
+  Object.assign(G.p, { x: 12.5, y: 5.5 }); Object.assign(c, { x: 4.5, y: 5.5 }); run(.1); assert.ok(c.rush && c.aimT > 0, 'it rears up'); G.p.y = 2.5; let top = 0, y = c.y; run(D.windSecs); for (let i = 0; i < 40 && c.rush; i++) { const x = c.x; run(1 / 60); top = Math.max(top, (c.x - x) * 60); }
+  assert.ok(Math.abs(top - D.chargeSpeed) < .1, `it charged at ${top}`); assert.ok(Math.abs(c.y - y) < .05, 'it does not turn'); assert.equal(G.hp, 2, 'you stepped aside');
+});
+test('a Warden that charges a wall stuns itself, and brings a crumbling one down', () => {
+  const s = scene(bones(16, 'S.++++++++.', '..+N++++++.', '..++++++++r', '..........r')), { G, run } = s, c = G.creatures[0]; G.p.x = 1.5; c.ground.add(2011); c.ground.add(2012); G.map[3][11] = G.map[2][11] = 'r'; G.walls = [{ tiles: [{ x: 11, y: 2 }, { x: 11, y: 3 }], hits: 3, of: 3 }]; c.y = 2.5; c.ang = 0; c.rush = { wind: 0, left: 20, noise: 0, you: true };
+  for (let i = 0; i < 90 && !(c.stun > 0); i++) run(1 / 60); assert.ok(c.stun > 1); assert.equal(G.map[2][11], '.', 'the wall fell');
+});
+test('a Warden goes for another monster before you, and stops to eat what it tears off either of you', () => {
+  const s = scene(bones(24, 'S.++++++++++++++++++', '..++++++++N+++++++++', '..+++++++++++++++W++')), { G, run } = s, [n, w] = G.creatures; G.torchOn = false; Object.assign(G.p, { x: 8.5, y: 2.5 }); w.x += 1; run(.02); assert.equal(n.foe?.def, w.def, 'the monster, though you are nearer');
+  G.creatures.pop(); n.rush = null; n.aimT = 0; G.hp = 2; let ate = 0; for (let i = 0; i < 400 && !ate; i++) { run(1 / 60); if (G.hp < 2) { for (let k = 0; k < 150; k++) { run(1 / 60); if (n.feed) ate++; } break; } } assert.ok(ate > 40, `it ate for ${ate} steps`); assert.equal(G.hp, 1);
+  const far = scene(bones(24, 'S.........++++++++++', '..........+++++N++++', '..........++++++++++')); far.G.torchOn = false; far.G.remains.push({ x: 4.5, y: 2.5, left: 9, kind: 'bait', eaters: 0 }); far.run(4); assert.ok(far.G.creatures[0].x > 10, 'but it will not leave its bones for meat');
+});
+test('a Hoarder makes its lair inside a bigger lair, and its owner leaves it alone', () => {
+  for (const id of 'NV') { const { G, run } = scene(loom(id).map((r, y) => (y === 3 ? r.slice(0, 5) + 'I' + r.slice(6) : r))), big = G.creatures.find(c => c.def.id === id), c = G.creatures.find(c => c.def.id === 'I'); G.torchOn = false; assert.ok(dist(c, big) < 5, `${dist(c, big)} from the ${big.def.name}`); assert.equal(G.map[Math.floor(c.y)][Math.floor(c.x)], '='); run(20); assert.ok(!c.dead && c.hp !== 1 && !(c.silk > 0)); }
+});
+test('a Hoarder with nothing new for 60 seconds goes and gets something, but never a key', () => {
+  const map = bones(40, 'S', '', '..s.k'.padEnd(34, '.') + 'I'), { G, run } = scene(map), c = G.creatures[0], at = () => G.items.find(i => i.ch === 's'); G.torchOn = false; G.p.y = 1.5; run(50); assert.ok(at()?.x < 5, 'not yet'); run(50); assert.ok(at() && at().x > 30, 'brought home'); run(100); assert.ok(G.items.find(i => i.ch === 'k').x < 7, 'the key stays');
+});
+test('the Weaver goes for a monster on its web and wraps it up, without wounding it', () => {
+  const s = scene(loom('V').map((r, y) => (y === 9 ? r.slice(0, 14) + 'W' + r.slice(15) : r))), { G, run } = s, c = G.creatures.find(q => q.def.id === 'V'), w = G.creatures.find(q => q.def.id === 'W'); G.torchOn = false; c.spun = true; G.webs = strand(12, 26, 9.5).map(([x, y]) => ({ x, y })); let go = false, got = 0; for (let i = 0; i < 1800 && !got; i++) { if (!(w.stun > 0)) { w.x += i % 120 < 60 ? .01 : -.01; } run(1 / 60); go ||= c.go; got = w.silk; }
+  assert.ok(got > 8, 'wrapped'); assert.ok(w.stun > 8 && w.hp !== 1); assert.ok(!go, 'it was never after you'); const x = w.x; run(4); assert.equal(w.x, x, 'and held');
 });
 test('a Likeness is silent, does no harm, and brings a monster to where you were', () => {
   const map = ['##########################', '#S.......................#', '#...J....................#', '#......................W.#', '##########################'], bring = id => {
@@ -336,9 +368,6 @@ test("a monster's own beam is a light: it holds a Weeper in front of it, not beh
   const { G, run } = scene(room('S...W.H.W.', '..........')); G.torchOn = false; const h = G.creatures.find(c => c.def.id === 'H'), [a, b] = G.creatures.filter(c => c.def.id === 'W'); h.stun = 9; h.beams = [{ x: h.x, y: h.y, r: 6, ang: 0, half: .4 }]; run(.1); assert.ok(b.lit && !a.lit && !h.lit);
 });
 
-const loom = id => ['#'.repeat(30), '#S' + '.'.repeat(27) + '#', ...Array(7).fill('#' + '.'.repeat(28) + '#'), '#' + '.'.repeat(20) + id + '.'.repeat(7) + '#', '#'.repeat(30)];
-const lair = (px, py, webs) => { const s = scene(loom('V')), c = s.G.creatures[0]; s.G.torchOn = false; s.G.graceT = 0; c.spun = true; c.webCd = 0; s.G.webs = webs.map(([x, y]) => ({ x, y })); s.G.p.x = px; s.G.p.y = py; return { ...s, c }; };
-const strand = (a, b, y) => Array.from({ length: b - a + 1 }, (_, i) => [a + i + .5, y]);
 test('web on you: 35% slower, for 10 seconds, or until you have sprinted for 2', () => {
   const step = input => { const s = scene(room('S.........', '..........')), x = s.G.p.x; s.G.webT = s.T.webSecs; s.run(.5, { ix: 1, ...input }); const slow = s.G.p.x - x; s.G.webT = 0; s.G.p.x = x; s.run(.5, { ix: 1, ...input }); return [slow * 2, slow / (s.G.p.x - x)]; };
   const [walk, w] = step({}), [run, r] = step({ sprint: true }); assert.ok(Math.abs(w - .65) < .05 && Math.abs(r - .65) < .05, `${w} ${r}`); assert.ok(Math.abs(walk - 2.2) < .15, `walks at ${walk}`); assert.ok(Math.abs(run - 3.4) < .25, `runs at ${run}`);
