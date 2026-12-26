@@ -3,7 +3,7 @@
   "monsters": {
     "W": { "from": 1, "weight": 4, "room": "any" },
     "H": { "from": 1, "weight": 4, "room": "big", "help": "f" },
-    "M": { "from": 2, "weight": 3, "room": "big", "lights": 2, "help": "f" },
+    "M": { "from": 2, "weight": 3, "room": "big", "help": "f" },
     "X": { "from": 2, "weight": 3, "room": "any" },
     "U": { "from": 3, "weight": 2, "room": "leaf" },
     "G": { "from": 3, "weight": 2, "room": "leaf" },

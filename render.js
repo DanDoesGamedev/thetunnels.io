@@ -285,7 +285,7 @@ function draw(view) {
   }
   // fog: darken everything, then cut out ambient glow + raycast torch cone
   fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
-  fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha - view.opts.brightness * T.brightnessMax})`; fctx.fillRect(0, 0, W, H);
+  fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha - view.opts.brightness * T.brightnessMax - .03 * ((G.L.biome?.light ?? 1) - 1)})`; fctx.fillRect(0, 0, W, H);
   fctx.globalCompositeOperation = 'destination-out';
   const cx = W / 2, cy = H / 2; let beam = null, beamR = 0;
   let g = fctx.createRadialGradient(cx, cy, 0, cx, cy, T.ambientRadius * (1 - G.torchDim * .5) * s);

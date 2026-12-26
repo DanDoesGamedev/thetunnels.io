@@ -296,30 +296,13 @@
     "x": 24.5,
     "y": 15.5,
     "r": 2,
-    "text": "Switch the torch off and they drift back to the wall fires."
+    "text": "Switch the torch off and they lose you."
    },
    {
     "x": 14.5,
     "y": 19.5,
     "r": 2,
     "text": "Crying again. Your light holds it, and your light calls the wings."
-   }
-  ],
-  "lights": [
-   {
-    "x": 11.5,
-    "y": 9.5,
-    "r": 3.2
-   },
-   {
-    "x": 21.5,
-    "y": 9.5,
-    "r": 3.2
-   },
-   {
-    "x": 33.5,
-    "y": 5.5,
-    "r": 3.2
    }
   ]
  },
@@ -958,18 +941,6 @@
   "spare": 1,
   "two": "Glowcaps grow where one player finds batteries.",
   "with": {"2": [[27, 3, "u"], [8, 15, "u"], [25, 24, "u"], [27, 33, "u"]]},
-  "lights": [
-   {
-    "x": 18.5,
-    "y": 3.5,
-    "r": 3.2
-   },
-   {
-    "x": 26.5,
-    "y": 1.5,
-    "r": 3.2
-   }
-  ],
   "music": {
    "root": 37,
    "notes": [
@@ -1119,23 +1090,6 @@
     "y": 27.5,
     "r": 2,
     "text": "A plate, far from its grate. Listen for it."
-   }
-  ],
-  "lights": [
-   {
-    "x": 19.5,
-    "y": 2.5,
-    "r": 3.2
-   },
-   {
-    "x": 22.5,
-    "y": 13.5,
-    "r": 3.2
-   },
-   {
-    "x": 20.5,
-    "y": 25.5,
-    "r": 3.2
    }
   ],
   "under": [
@@ -1985,13 +1939,6 @@
    "##############################################"
   ],
   "with": {"2": [[7, 7, "."], [14, 8, "u"], [13, 17, "W"], [8, 22, "u"], [31, 31, "u"]]},
-  "lights": [
-   {
-    "x": 17.5,
-    "y": 2.5,
-    "r": 3.2
-   }
-  ],
   "music": {
    "root": 36,
    "notes": [
