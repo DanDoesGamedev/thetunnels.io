@@ -25,7 +25,7 @@ export function tipOn(el, text) { // text(): the words, or nothing for no tip
 
 export function createTitle({ data, words, art, folder, on }) {
   // on: { sound(), depth(n), look(q), story(level, fresh), endless(), coop(), coopStart(level), leaveCoop(), progress() }. progress() -> what has been reached: see game.js
-  let page = 'pgMain', mode = 'story', chosen = 0, seat = 'pgSolo'; const from = {}; const pages = Object.keys(DEEP).map($), card = createCards(data, { ...art, folder }), drawn = new WeakMap();
+  let page = 'pgMain', mode = 'story', chosen = 0, part = null, seat = 'pgSolo'; const from = {}; const pages = Object.keys(DEEP).map($), card = createCards(data, { ...art, folder }), drawn = new WeakMap();
   function place() { for (const p of pages) { const d = DEEP[p.id] - DEEP[page], here = p.id === page && !document.body.classList.contains('away'); p.classList.toggle('behind', d < 0 || p.id === page && !here); p.classList.toggle('ahead', d > 0 || !d && p.id !== page); p.inert = !here; } }
   function go(id, back = false) {
     if (id === page) return; untip(); if (!back) from[page] = document.activeElement?.id; page = id; place(); on.depth(DEEP[id]); $(id).scrollTop = 0; const first = back && $(from[id]) || { pgMain: $('btnStory'), pgWho: $('btnSolo'), pgSolo: $('btnStart'), pgCoop: $('btnMake') }[id]; setTimeout(() => { if (page === id && !document.body.classList.contains('away')) first.focus({ preventScroll: true }); }, 80);
@@ -35,8 +35,8 @@ export function createTitle({ data, words, art, folder, on }) {
 
   // ---- first page ----
   function main() {
-    const P = on.progress(); $('btnStory').disabled = false; $('storyAt').textContent = P.save ? words('title.storyAt', { n: P.at + 1, name: data.levels[P.at].title }) : words('title.storyNew');
-    $('btnEndless').disabled = false; $('btnEndless').setAttribute('aria-disabled', !P.beaten); $('endlessAt').textContent = !P.beaten ? '' : P.best ? words('title.endlessBest', { n: P.best }) : words('title.endlessNew'); if (P.beaten) $('btnEndless').removeAttribute('aria-description'); else $('btnEndless').setAttribute('aria-description', words('title.endlessLocked'));
+    const P = on.progress(); $('btnStory').disabled = false; $('storyAt').textContent = P.save ? words('title.storyAt', { n: P.at + 1, name: data.levels[P.at].title }) : '';
+    $('btnEndless').disabled = false; $('btnEndless').setAttribute('aria-disabled', !P.beaten); $('endlessAt').textContent = !P.beaten ? '' : P.best ? words('title.endlessBest', { n: P.best }) : ''; if (P.beaten) $('btnEndless').removeAttribute('aria-description'); else $('btnEndless').setAttribute('aria-description', words('title.endlessLocked'));
   }
   tipOn($('btnEndless'), () => (on.progress().beaten ? '' : words('title.endlessLocked'))); tipOn($('btnCoop'), () => (on.progress().coop ? '' : words('title.coopOff')));
   const choose = m => { on.sound(); mode = m; $('whoHead').textContent = words('look.head'); $('btnCoop').setAttribute('aria-disabled', !on.progress().coop); go('pgWho'); };
@@ -59,14 +59,21 @@ export function createTitle({ data, words, art, folder, on }) {
 
   // ---- where to start: the difficulty, and once the first level is beaten, every level ----
   function seats(id) { // the same choices serve a player alone and the host of a room
-    seat = id; const home = id === 'pgCoop' ? $('coopWhere') : $('pgSolo').querySelector('.paper'); home.append($('difficulty'), $('levels')); levels();
+    seat = id; const home = id === 'pgCoop' ? $('coopWhere') : $('pgSolo').querySelector('.paper'); home.append($('difficulty'), $('parts'), $('levels')); part = null; levels();
   }
   function levels() {
-    const P = on.progress(seat === 'pgCoop'), few = mode === 'endless' || P.far < 1; $('title').classList.toggle('few', few); $('pgSolo').classList.toggle('few', few); $('levels').hidden = few; $('soloHead').textContent = words(few ? 'menu.difficulty' : 'levels.head'); chosen = few ? 0 : Math.min(chosen, P.far);
-    if (!few) $('levels').replaceChildren(...data.levels.map((L, i) => {
+    const P = on.progress(seat === 'pgCoop'), few = mode === 'endless' || P.far < 1; $('title').classList.toggle('few', few); $('pgSolo').classList.toggle('few', few); $('levels').hidden = $('parts').hidden = few; $('soloHead').textContent = words(few ? 'menu.difficulty' : 'levels.head'); chosen = few ? 0 : Math.min(chosen, P.far);
+    if (few) return mark(); const parts = [...new Set(data.levels.map(L => L.biome))]; part ??= data.levels[chosen].biome; // a part is a kind of place, in the order the story reaches them
+    $('parts').replaceChildren(...parts.map((q, i) => {
+      const mine = data.levels.map((L, n) => (L.biome === q ? n : -1)).filter(n => n >= 0), open = mine[0] <= P.far, b = make('button', { type: 'button', disabled: !open }, make('small', { textContent: words('levels.part', { n: i + 1 }) }), open ? q.name : words('levels.locked'));
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', q === part); if (!open) b.setAttribute('aria-label', words('levels.partLocked', { n: i + 1 }));
+      b.addEventListener('click', () => { if (q === part) return; on.sound(); part = q; chosen = mine.includes(P.at) ? P.at : mine.filter(n => n <= P.far).at(-1); levels(); $('parts').children[i].focus({ preventScroll: true }); }); return b;
+    }));
+    $('levels').replaceChildren(...data.levels.flatMap((L, i) => {
+      if (L.biome !== part) return [];
       const open = i <= P.far, c = make('canvas', { width: 344, height: 215 }), time = P.times[L.name], b = make('button', { className: 'level' + (open ? '' : ' locked')}, c, make('b', { textContent: open ? `${i + 1}. ${L.title}` : words('levels.locked') }));
       if (!open) { b.disabled = true; b.setAttribute('aria-label', words('levels.lockedSpoken', { n: i + 1 })); return b; }
-      b.append(make('small', { textContent: time ? words('levels.best', { time }) : L.biome.name })); if (P.save && i === P.at) b.append(make('span', { className: 'here', textContent: words('levels.here') })); b.setAttribute('role', 'radio'); b.dataset.level = i; b.addEventListener('click', () => { on.sound(); chosen = i; mark(); }); b.addEventListener('dblclick', () => { chosen = i; if (seat === 'pgSolo') begin(); }); picture.observe(b); return b;
+      b.append(make('small', { textContent: time ? words('levels.best', { time }) : '' })); if (P.save && i === P.at) b.append(make('span', { className: 'here', textContent: words('levels.here') })); b.setAttribute('role', 'radio'); b.dataset.level = i; b.addEventListener('click', () => { on.sound(); chosen = i; mark(); }); b.addEventListener('dblclick', () => { chosen = i; if (seat === 'pgSolo') begin(); }); picture.observe(b); return b;
     }));
     mark();
   }
