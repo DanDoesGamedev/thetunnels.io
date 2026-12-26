@@ -67,6 +67,7 @@ const on = {
   rustle: ({ x, y, floor, r }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), range = r + T.rustleHear; caption('rustle', x - G.p.x, d, range); if (d < range) A.footstep(floor, 1 - d / range, (x - G.p.x) / 6); },
   scream: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y); caption('scream', c.x - G.p.x, d, c.def.screamNoise * T.noiseRange); A.scream(c.x - G.p.x, d, c.def.screamNoise * T.noiseRange); if (G.shock > 0) { view.shake = 1; chatSay(words('think.frozen')); } },
   crash: ({ c, soft }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), k = Math.max(0, 1 - d / 12) * (soft ? .5 : 1); caption('crash', c.x - G.p.x, d, 12); A.thud(1.3 * k); if (!soft) { A.scrape(k); view.shake = Math.max(view.shake, k * .8); } },
+  carried: () => { A.whoosh(); view.shake = 1; },
   snatch: ({ c }) => { A.whoosh(); caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), 9); },
   strain: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); caption('strain', x - G.p.x, d, 12); A.strain(Math.max(.15, 1 - d / 12)); },
   planks: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), near = Math.max(.15, 1 - d / 14); caption('planks', x - G.p.x, d, 14); A.planks(near); view.shake = Math.max(view.shake, .4 * near); }, plank: ({ x, y }) => A.planks(.4 * Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14)),

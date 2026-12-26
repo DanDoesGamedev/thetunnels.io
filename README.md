@@ -20,10 +20,10 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; big and slow; feels a sprint from 22 tiles, and several swim ahead of you to box you in |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
-| Phanthom | Stalks whoever is not looking at it, between two false copies, one ahead and one behind. All three shimmer until light hits them; it waits while you face it, flees if you run at it or make a loud noise |
+| Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2 seconds it comes anyway. A sprint at it, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
 | Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
-| Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves |
-| Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles |
+| Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves. It hurts you and drops you at the start of the level. A monster goes back to its own zone, and the second time it is gone; heavy ones it cannot lift. It waits 6 seconds at the start of a level |
+| Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles. A loud noise, a flare or a stone sets it off from further away, and then it does not leap |
 | Warden | Owns the bones; attacks whatever stands on them, monsters before you, and never leaves them. Charges in a straight line, faster than a sprint. Stops to eat any meat on them |
 | Hoarder | A nuisance; carries things (flares and bait too, never keys) home to its lair, which lies inside a Warden's or a Weaver's if there is one, and screams if it sees you in there |
 | Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |

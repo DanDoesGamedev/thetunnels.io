@@ -32,7 +32,7 @@ for normals in (0, 1):
     for s, j in enumerate(jobs):
         im = Image.open(files[normals, j[0]]).convert('RGBA'); k = s if TEST else j[0]; sheet.paste(im, (k % cols * px, k // cols * px), im if normals else None)
     if extra.get('hangs') and not normals:  # it comes out of the dark overhead: the top of each frame fades away
-        a = np.array(sheet); a[..., 3] = (a[..., 3] * np.clip((np.arange(lines * px) % px) / px / .38, 0, 1)[:, None] ** 1.5).astype('uint8'); sheet = Image.fromarray(a)
+        a = np.array(sheet); a[..., 3] = (a[..., 3] * np.clip((np.arange(lines * px) % px) / px / extra['hangs'], 0, 1)[:, None] ** 1.5).astype('uint8'); sheet = Image.fromarray(a)
     if TEST: sheet.save(f'{OUT}/{WHO}{"-n" if normals else ""}.png')
     else: sheet.save(f'{OUT}/{WHO}{"-n" if normals else ""}.webp', quality=82, method=6)
 row = {'file': f'{WHO}.webp', 'normals': f'{WHO}-n.webp', 'px': spec['px'], 'cols': cols, 'rows': lines, 'units': spec['units'], 'foot': FOOT, **extra, 'anims': rows}

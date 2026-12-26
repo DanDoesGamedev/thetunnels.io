@@ -209,6 +209,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (retry) G.run.pages = G.startRun.pages; G.startRun = { ...G.run };
     mapChanged(); emitAll('level', { level: n, L }); for (const P of G.players) if (wasHurt[P.i] && n > 0) as(P.i, () => think('patchedUp'));
   }
+  function carryBack() { // the Snatcher has you: up, across the dark, and down where you came in
+    if (me.layer !== 'surf') return; const [x, y] = G.startPos; G.grab = null; G.cranking = false; G.kb = null; G.p = { x, y }; G.fade = 1; G.switchCd = T.layerSwitchCd; unstick(G.p); mapChanged(); emit('carried'); think('carried');
+  }
   function switchLayer(to) {
     const empty = l => { if (!G.players.some(P => P !== me && P.layer === l)) Object.assign(G.layers[l], { shots: [], flares: [], rings: [], trail: [], events: [], blobs: [], echoes: [] }); };
     empty(me.layer); empty(to); me.layer = to;
@@ -540,7 +543,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (c.def.heavy || untouchable(c) || c.within || c.dead) return null; if (c.carry) putDown(c);
     c.hp = (c.hp ?? c.def.health) - 1; const dead = c.hp <= 0, at = { x: c.x, y: c.y };
     if (chunk) { const a = by ? Math.atan2(c.y - by.y, c.x - by.x) + (rng() - .5) * 2 : rng() * 6.28; move(at, Math.cos(a) * .4, Math.sin(a) * .4, .2); G.remains.push({ ...at, left: dead ? T.wound.carcassSecs : T.devourSecs, kind: 'chunk', eaters: 0 }); }
-    emitNoise(c.x, c.y, noise, { from: by }); emit('maul', { c: by, x: c.x, y: c.y, dead });
+    emitNoise(c.x, c.y, noise, { from: by }); emit('maul', { c: by || c, x: c.x, y: c.y, dead });
     if (dead) { c.dead = true; c.beams = null; G.creatures = G.creatures.filter(o => o !== c); return 'dead'; }
     if (by) (c.fears ??= new Set()).add(by); Object.assign(c, { stun: Math.max(c.stun || 0, T.wound.stunSecs), go: false, near: false, bolt: null, target: null, search: null, stroll: null, feed: null, gape: null, charge: null, leap: null, sit: c.sit === undefined ? c.sit : false }); return 'hurt';
   }
@@ -557,7 +560,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (wall) { const s = alongWall(c, to.f), d = dist(c, s); if (d > .02) { c.ang = Math.atan2(s.y - c.y, s.x - c.x); c.x += (s.x - c.x) / d * Math.min(d, step); c.y += (s.y - c.y) / d * Math.min(d, step); } } else walkTowards(c, to.x, to.y, to.f, step);
     trail(c);
   }
-  function stagger(c, secs, a) { if (c.carry) putDown(c); const k = T.shoveKnock * c.def.knockMult; c.stun = Math.max(c.stun || 0, secs * c.def.stunMult); c.kb = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .16 }; c.target = c.gape = null; }
+  function stagger(c, secs, a) { c.struck = G.now; if (c.carry) putDown(c); const k = T.shoveKnock * c.def.knockMult; c.stun = Math.max(c.stun || 0, secs * c.def.stunMult); c.kb = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .16 }; c.target = c.gape = null; }
   function useHeld(aimDist) {
     const ch = G.held, it = itemDefs[ch], swimming = G.layer === 'under'; let used = true;
     if (it.use === 'throw') {
@@ -1037,7 +1040,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (there < 1) { c.led = null; c.rest = D.fetchEverySecs; if (!o.def.hearMult) o.search = { t: o.def.searchSecs, x: s.x, y: s.y, f: s.f }; } else if (d < D.beckon * 1.6) walkTowards(c, s.x, s.y, s.f, speed); // and it waits for the slow ones
     return false;
   }
-  const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
+  const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, lights, shinesOn, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
     lit: (x, y) => G.players.some(P => P.layer === me.layer && as(P.i, () => inBeam(x, y))) || lights().some(f => shinesOn(f, { x, y })), wall: (x, y) => strikeWall(x, y, 99) });
   const MINDS = [...HUNTERS, ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
   const slowed = c => (c.lit && c.dim && ['freezeWhenLit', 'fleeWhenLit'].some(k => c.def.traits.includes(k)) ? T.weakTorch.creep : 1); // what a bright light stops, a weak one only slows
@@ -1107,7 +1110,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const [i, P] of here.entries()) {
       me = P; if ((c.segs ? gapToBody(c, P.p) : away[i]) >= D.touchRange || c.ground && !owns(c, P.p)) continue;
       if (D.touch === 'bump') { if (!(c.cool > 0)) { const a = Math.atan2(P.p.y - c.y, P.p.x - c.x); G.kb = { vx: Math.cos(a) * D.bumpSpeed, vy: Math.sin(a) * D.bumpSpeed, t: T.bounceSecs }; c.cool = D.bumpEverySecs; c.hd = a + Math.PI; c.buzz = 1; flap(c); emit('bump'); } } // no harm done, except the noise
-      else if (hurt('creature', c)) return true; else { if (P.graceT === T.hitGraceSecs) swallow(c); if (c.gape != null) { c.gape = null; c.cool = D.gulpSecs; } }
+      else if (hurt('creature', c)) return true; else { if (P.graceT === T.hitGraceSecs) { swallow(c); if (tr.includes('hangsFromCeiling')) carryBack(); } if (c.gape != null) { c.gape = null; c.cool = D.gulpSecs; } }
     }
     return false;
   }

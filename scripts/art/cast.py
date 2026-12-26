@@ -512,21 +512,26 @@ def angler():  # one great mouth hauled along by two huge webbed paws, and two l
     def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.12 * e, 0, 0), 'top': (.55 * b + .1, 0, 0), 'jaw': (-.3 * b, 0, 0), 's1+': (-.5 * e, 0, 0), 's1-': (-.5 * e, 0, 0), 'arm+': (.5 * b, .1 * e, -.3 * e), 'arm-': (.5 * b, -.1 * e, .3 * e), 'fore+': (.7 * b, 0, 0), 'fore-': (.7 * b, 0, 0), 'tail': (-.1, 0, .2 * b)}
     return r, dict(px=224, units=3.2, foot=.28, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 7, walk, 8, .9), 'lunge': (5, 13, lunge, 8)}), {'units': 4.7}  # half as big again as it was modelled
 
-def snatcher():  # all you ever see of it: a stretched arm and a tongue, out of the dark overhead
+def snatcher():  # all you ever see of it: two stretched arms, and a thick tongue hanging between them, out of the dark overhead
     skin = mat('nskin', (.16, .1, .1), (.55, .4, .37), 9, .5, .2); wet = mat('nwet', (.2, .015, .03), (.52, .09, .12), 8, .4); claw = mat('nclaw', (.03, .025, .02), (.2, .16, .12), 16, .3)
-    J = {'a1': (None, (0, .06, 3.3), (0, .06, 2.4)), 'a2': ('a1', (0, .06, 2.4), (.03, .05, 1.65)), 'hand': ('a2', (.03, .05, 1.65), (.06, .04, 1.42)), 'g1': (None, (-.04, -.1, 3.3), (-.04, -.1, 2.5)), 'g2': ('g1', (-.04, -.1, 2.5), (-.05, -.12, 1.8)), 'g3': ('g2', (-.05, -.12, 1.8), (.04, -.13, 1.3))}
-    D = [(cos(a), sin(a)) for a in (-.9, -.3, .3, .9, 2.7)]
-    for i, (x, y) in enumerate(D): J[f'f{i}'] = ('hand', (.05 + x * .07, .04 + y * .07, 1.46), (.06 + x * .19, .04 + y * .19, 1.28)); J[f'n{i}'] = (f'f{i}', (.06 + x * .19, .04 + y * .19, 1.28), (.06 + x * .16, .04 + y * .16, 1.02))
-    r = Rig(J)
-    r.add([(chain([((0, .06, 3.4), .05), ((.02, .07, 2.9), .034), ((-.02, .05, 2.4), .028), ((.02, .06, 2.0), .032), ((.03, .05, 1.65), .04)]), ['a1', 'a2']), (ball((.05, .04, 1.5), .1, (1.05, 1.05, .8)), ['hand'])] + [(ball((.02 * sin(i * 2), .06, 2.9 - i * .17), .045, (1, 1, .55)), ['a1', 'a2']) for i in range(7)]
-          + [(chain([((.05 + x * .06, .04 + y * .06, 1.47), .035), ((.06 + x * .16, .04 + y * .16, 1.36), .026), ((.06 + x * .19, .04 + y * .19, 1.27), .028), ((.06 + x * .19, .04 + y * .19, 1.16), .02)]), [f'f{i}', f'n{i}']) for i, (x, y) in enumerate(D)], skin, .01, .006, .03, 3)
-    r.add([(chain([((.06 + x * .19, .04 + y * .19, 1.18), .022), ((.06 + x * .2, .04 + y * .2, 1.07), .015), ((.06 + x * .13, .04 + y * .13, .95), .002)]), [f'n{i}']) for i, (x, y) in enumerate(D)], claw, 0)
-    r.add([(chain([((-.04, -.1, 3.4), .05), ((-.05, -.1, 2.8), .036), ((-.03, -.11, 2.3), .032), ((-.05, -.12, 1.85), (.03, .045)), ((-.02, -.13, 1.5), (.024, .05)), ((.04, -.13, 1.3), (.012, .02))]), ['g1', 'g2', 'g3'])], wet, .009, .003, .03)
-    def dangle(t, k, reach=0, open_=0):  # reach: how far down it has stretched, 0..1
-        p = t * 2 * pi; d = {'_z': .95 - .75 * reach, 'a1': (.03 * k * sin(p), .03 * k * sin(p + 1), 0), 'a2': (.06 * k * sin(p - .7), .05 * k * sin(p + .4), 0), 'hand': (.1 * k * sin(p - 1.2), 0, .3 * k * sin(p)), 'g1': (.03 * k * sin(p + 2), .02 * k * sin(p), 0), 'g2': (.08 * k * sin(p + 1), .06 * k * sin(p - .5), 0), 'g3': (.3 * k * sin(p), .16 * k * sin(p - 1), 0)}
-        for i, (x, y) in enumerate(D): w = .14 * k * sin(p + i) + open_; d[f'f{i}'] = (x * w, y * w, 0); d[f'n{i}'] = (x * w * .6, y * w * .6, 0)
+    D = [(cos(a), sin(a)) for a in (-.9, -.3, .3, .9, 2.7)]; J = {'g1': (None, (-.06, 0, 6.2), (-.06, 0, 3.4)), 'g2': ('g1', (-.06, 0, 3.4), (-.06, 0, 2.3)), 'g3': ('g2', (-.06, 0, 2.3), (-.02, 0, 1.6)), 'g4': ('g3', (-.02, 0, 1.6), (.12, 0, 1.15))}
+    for q, k in SIDES:
+        y = q * .36; J |= {'a1' + k: (None, (0, q * .16, 6.2), (0, q * .3, 3.4)), 'a2' + k: ('a1' + k, (0, q * .3, 3.4), (.02, y, 2.5)), 'a3' + k: ('a2' + k, (.02, y, 2.5), (.04, y, 1.75)), 'hand' + k: ('a3' + k, (.04, y, 1.75), (.07, y, 1.45))}
+        for i, (u, v) in enumerate(D): J[f'f{i}{k}'] = ('hand' + k, (.06 + u * .1, y + v * .1, 1.52), (.07 + u * .27, y + v * .27, 1.28)); J[f'n{i}{k}'] = (f'f{i}{k}', (.07 + u * .27, y + v * .27, 1.28), (.07 + u * .2, y + v * .2, .9))
+    r = Rig(J); P, N = [], []
+    for q, k in SIDES:
+        y = q * .36; P += [(chain([((0, q * .1, 6.3), .1), ((-.03, q * .18, 5.0), .075), ((.03, q * .26, 3.8), .06), ((-.03, q * .32, 3.1), .046), ((.03, y, 2.5), .052), ((-.01, y, 2.1), .046), ((.04, y, 1.75), .066)]), ['a1' + k, 'a2' + k, 'a3' + k]), (ball((.06, y, 1.56), .15, (1.05, 1.05, .8)), ['hand' + k])] + [(ball((.02 * sin(i * 2), q * (.2 + .024 * min(i, 9) - .06), 5.4 - i * .24), .066, (1, 1, .5)), ['a1' + k, 'a2' + k, 'a3' + k]) for i in range(14)]
+        P += [(chain([((.06 + u * .09, y + v * .09, 1.52), .054), ((.07 + u * .23, y + v * .23, 1.38), .04), ((.07 + u * .28, y + v * .28, 1.26), .043), ((.07 + u * .28, y + v * .28, 1.1), .03)]), [f'f{i}{k}', f'n{i}{k}']) for i, (u, v) in enumerate(D)]
+        N += [(chain([((.07 + u * .28, y + v * .28, 1.13), .034), ((.07 + u * .3, y + v * .3, .98), .024), ((.07 + u * .17, y + v * .17, .78), .002)]), [f'n{i}{k}']) for i, (u, v) in enumerate(D)]
+    r.add(P, skin, .012, .007, .035, 3); r.add(N, claw, 0)
+    r.add([(chain([((-.05, 0, 6.3), .17), ((-.03, -.02, 5.0), .15), ((-.09, .02, 3.9), .125), ((-.04, -.02, 3.1), .115), ((-.08, .02, 2.4), .12), ((-.05, 0, 1.95), (.1, .135)), ((0, 0, 1.6), (.08, .14)), ((.08, 0, 1.3), (.055, .11)), ((.16, 0, 1.12), (.02, .035))]), ['g1', 'g2', 'g3', 'g4'])] + [(ball((.0 + .05 * (i % 2), .05 * sin(i * 2.3), 2.3 - i * .12), .034), ['g2', 'g3', 'g4']) for i in range(8)], wet, .012, .006, .03)
+    def dangle(t, k, reach=0, open_=0, grab=0):  # reach: how far down it has stretched, 0..1. grab: the arms swing together
+        p = t * 2 * pi; d = {'_z': .8 - .62 * reach, 'g1': (.03 * k * sin(p + 2), .02 * k * sin(p), 0), 'g2': (.06 * k * sin(p + 1), .06 * k * sin(p - .5), 0), 'g3': (.16 * k * sin(p), .12 * k * sin(p - 1), 0), 'g4': (.35 * k * sin(p - .8) + .3 * reach, .1 * k * sin(p - 1.6), 0)}
+        for q, k2 in SIDES:
+            a = p + (0 if q > 0 else 2.2); d |= {'a1' + k2: (.03 * k * sin(a), .02 * k * sin(a + 1) - .06 * q * open_ + .08 * q * grab, 0), 'a2' + k2: (.05 * k * sin(a - .7), .05 * k * sin(a + .4), 0), 'a3' + k2: (.08 * k * sin(a - 1.1), .07 * k * sin(a) - .1 * q * open_ + .14 * q * grab, 0), 'hand' + k2: (.1 * k * sin(a - 1.2), 0, .3 * k * sin(a))}
+            for i, (u, v) in enumerate(D): w = .14 * k * sin(a + i) + open_; d[f'f{i}{k2}'] = (u * w, v * w, 0); d[f'n{i}{k2}'] = (u * w * .6, v * w * .6, 0)
         return d
-    return r, dict(px=192, units=3.3, anims={'fly': (8, 6, lambda t: dangle(t, 1), 8), 'wind': (6, 6, lambda t: dangle(t * .5, 1 - t * .6, .75 * ease(t), .8 * ease(t)), 8), 'lunge': (5, 14, lambda t: dangle(0, .3, .75 + .25 * snap(t), .8 - 1.5 * ease(min(1, t * 1.6))), 8)}), {'hangs': True}
+    return r, dict(px=256, units=5.4, anims={'fly': (8, 6, lambda t: dangle(t, 1), 8), 'wind': (6, 6, lambda t: dangle(t * .5, 1 - t * .6, .75 * ease(t), .8 * ease(t)), 8), 'lunge': (5, 14, lambda t: dangle(0, .3, .75 + .25 * snap(t), .8 - 1.5 * ease(min(1, t * 1.6)), ease(min(1, t * 1.6))), 8)}), {'hangs': .22}
 
 def ghoulcub():  # a koala that died hungry: small, grey as ash, all head and claws, with somebody's blood down its front
     fur = mat('gfur', (.05, .053, .055), (.3, .31, .31), 24, 1.); hide = mat('ghide', (.1, .1, .085), (.36, .36, .31), 9, .9); nose = mat('gnose', (.004, .004, .005), (.03, .028, .03), 10, .5); blood = mat('gblood', (.05, .002, .002), (.3, .012, .01), 13, .4); claw = mat('gclaw', (.05, .04, .03), (.3, .26, .2), 14, .3); fang = mat('gfang', (.4, .34, .2), (.82, .74, .5), 12, .2); bone = mat('gbone', (.3, .26, .18), (.7, .64, .5), 16, .5); eye = mat('geye', (.5, .52, .46), (.8, .82, .74), 6, 0)
