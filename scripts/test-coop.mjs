@@ -49,8 +49,8 @@ test('one can dive while the other stays up: both layers live', () => {
 });
 
 // ---- two computers ----
-function line({ level = 0, delay = 4, seed = 3, map } = {}) { // delay: frames each way
-  const data = loadData(), far = loadData(), post = [[], []], heard = []; for (const d of [data, far]) applyDifficulty(d, 'normal', d.coop.tunables); if (map) for (const d of [data, far]) d.levels = [{ name: 'test', map, music: {} }];
+function line({ level = 0, delay = 4, seed = 3, map, under } = {}) { // delay: frames each way
+  const data = loadData(), far = loadData(), post = [[], []], heard = []; for (const d of [data, far]) applyDifficulty(d, 'normal', d.coop.tunables); if (map) for (const d of [data, far]) d.levels = [{ name: 'test', map, under, music: {} }];
   let host; const sim = createSim(data, { rng: seededRng(seed), emit: (t, v, who) => host?.event(t, v, who) }), away = createSim(far, { rng: seededRng(99) });
   sim.setPlayers(2, 0); away.setPlayers(2, 1); sim.load(level); host = createHost(sim, data); const guest = createGuest(away, far, (t, v, who) => heard.push([t, v, who])); let n = 0, most = 0, bytes = 0, sent = 0;
   const frame = (one, two) => {
@@ -96,4 +96,12 @@ test('nerve: fear climbs slower beside your partner, faster on your own', () => 
 test('the guest sees walls crack and fall, and glowcaps glow', () => {
   const data = loadData(); const q = line({ map: room('S....r.u.*', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.H.lamps[0].t = 5; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8); assert.ok(q.A.lamps[0].t > 4);
   q.sim.strikeWall(6.5, 1.5, 99); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.map[1][6], '.'); assert.equal(q.A.map[2][6], '.'); assert.ok(q.heard.some(e => e[0] === 'wall' && e[1].fell));
+});
+test('two on a bridge: the second one goes through, and the first can still run for it', () => {
+  const g = pair(['##############', '#S...&&&&....#', '#....&&&&....#', '##############'], { under: ['##############', '####x.....x###', '####x.....x###', '##############'] }); g.a.p = { x: 7.5, y: 1.5 }; g.b.p = { x: 4.6, y: 2.5 }; g.run(.1); assert.equal(g.G.bridges[0].by, g.a); g.run(.6, { ix: 1 }, { ix: 1 }); assert.ok(g.G.bridges[0].fall); g.run(1, { ix: 1 }); assert.ok(g.a.p.x > 9 && g.G.map[1][5] === 'w');
+});
+test('a guest sees the bridge go and the tide come in, whichever side of the water they are on', () => {
+  const map = ['##############', '#S.&&.zzzz...#', '#..&&.zzzz...#', '##############'], under = ['##############', '##x...x..x####', '##x...x..x####', '##############'].map((r, i) => (i % 3 ? '##x.x......x##' : r)); const q = line({ map, under }), T = q.H.L && loadData().tunables.flood;
+  q.sim.dropPlanks(q.H.bridges[0], 3.5, 1.5); for (let i = 0; i < 60 * (T.firstSecs + 1); i++) q.frame({}, {}); assert.equal(q.A.map[1][3], 'w'); assert.equal(q.A.flood.phase, 'rise'); assert.equal(q.A.map[1][7], '~'); assert.ok(q.away.tideHeight() > 0); assert.ok(q.heard.some(e => e[0] === 'planks') && q.heard.some(e => e[0] === 'tide'));
+  q.H.players[1].p = { x: 7.5, y: 1.5 }; for (let i = 0; i < 60 * T.riseSecs; i++) q.frame({}, {}); assert.equal(q.A.layer, 'under'); assert.equal(q.A.map[1][7], '.'); for (let i = 0; i < 60 * T.fullSecs; i++) q.frame({}, {}); assert.equal(q.A.layer, 'surf'); assert.equal(q.A.map.map(r => r.join('')).join(), q.H.map.map(r => r.join('')).join());
 });

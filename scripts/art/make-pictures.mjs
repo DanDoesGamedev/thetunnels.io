@@ -17,6 +17,7 @@ const LIBRARY = {
   stone: { map: room({ 5: '#....s....#' }), tiles: .7 }, flare: { map: room({ 5: '#....f....#' }), tiles: .7 }, bait: { map: room({ 5: '#....m....#' }), tiles: .7 }, tonic: { map: room({ 5: '#....t....#' }), tiles: .7, up: .08 }, airsack: { map: room({ 5: '#....a....#' }), tiles: .7, up: .08 }, bandage: { map: room({ 5: '#....b....#' }), tiles: .7 }, key: { map: room({ 5: '#....k....#' }), tiles: .7 },
   r: { map: room({ 1: wall, 4: '####rr#####' }), tiles: 3.2, up: .6 }, u: { map: room({ 5: '#....u....#' }), tiles: 1.5, up: .15 },
   '|': { map: room({ 1: wall, 2: wall, 3: '####.######', 4: '#####|#####', 5: '#####|#####', 6: '#####|#####' }), tiles: 4 }, '*': { map: room({ 5: '#....*....#' }), tiles: 2.6, up: .8 },
+  '&': { map: room({ 3: '#wwwwwwwww#', 4: '#wwwwwwwww#', 5: '#..&&&&&..#', 6: '#..&&&&&..#', 7: '#wwwwwwwww#' }), tiles: 5.4 }, z: { map: room({ 4: '#..zzzzz..#', 5: '#..zzzzz..#', 6: '#..zzzzz..#' }), under: room(), tide: .55, tiles: 4.6 },
   boulder: { map: room({ 5: '#....O....#' }), tiles: 3.6, up: .5 }, crate: { map: room({ 5: '#....c....#' }), tiles: 2, up: .35 }, log: { map: room({ 5: '#....l....#' }), tiles: 2.6, up: .25 },
 };
 
@@ -36,10 +37,10 @@ if (job === 'library') {
   await start(); await page.addStyleTag({ content: 'body > *:not(canvas), #game { visibility: hidden !important }' }); const order = Object.keys(LIBRARY);
   for (const [i, key] of order.entries()) {
     const shot = LIBRARY[key], { tiles = 3, up = 0 } = shot;
-    await page.evaluate(({ map, lights = [], tiles, dark, at = [5, 8.4] }) => {
+    await page.evaluate(({ map, under, tide, lights = [], tiles, dark, at = [5, 8.4] }) => {
       const { sim, G, view, data, data: { T } } = __tunnels, to = [5.5, 5.5]; view.opts.calm = true; view.opts.brightness = 1; T.coneAngleDeg = 84; __art.camera.viewTiles = tiles;
       Object.assign(T.iso, { grain: 0, motes: 0, haze: .02, fearZoom: 0, lookAhead: Math.hypot(to[0] - at[0], to[1] - at[1]) }); // the camera sits on the subject; whoever holds the torch is out of the picture
-      sim.setSource(() => ({ name: '', map: map.map((r, y) => (y === 8 ? r.slice(0, 5) + 'S' + r.slice(6) : r)), music: data.levels[0].music, lights, decor: [] })); sim.load(0);
+      sim.setSource(() => ({ name: '', map: map.map((r, y) => (y === 8 ? r.slice(0, 5) + 'S' + r.slice(6) : r)), music: data.levels[0].music, lights, under, decor: [] })); sim.load(0); if (tide) { G.flood.phase = 'rise'; G.flood.t = tide * T.flood.riseSecs; }
       G.p.x = at[0]; G.p.y = at[1]; G.face = Math.atan2(to[1] - at[1], to[0] - at[0]); if (dark) G.battery = 0;
     }, { ...shot, tiles });
     await frames(5); await page.screenshot({ path: `${tmp}/${i}.png`, clip: { x: 0, y: Math.round(128 - up * .82 * 256 / tiles), width: 256, height: 256 } });

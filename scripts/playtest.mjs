@@ -22,6 +22,15 @@ data.levels.forEach((L, level) => {
       if (!route(sim, data, { goal: isExit(sim), ...open })) errors.push(`${L.name}: diving at (${x},${y}) leaves no way to the exit`);
     }
   }));
+  if (L.map.join('').includes('&')) { // with the planks gone there is still a way: from the start to the key and the exit, and back from the far side
+    sim.load(level); for (const br of G.bridges) for (const q of br.tiles) G.map[q.y][q.x] = 'w';
+    if (!route(sim, data, { goal: isExit(sim), ...open })) errors.push(`${L.name}: with the bridge down there is no way to the exit`);
+    if (L.map.some(r => r.includes('k'))) { const k = G.items.find(i => i.ch === 'k'); if (!route(sim, data, { solved: true, goal: (l, x, y) => l === 'surf' && L.map[y][x] === 'k' })) errors.push(`${L.name}: with the bridge down the key is out of reach`); else { G.p = { x: k.x, y: k.y }; if (!route(sim, data, { goal: isExit(sim), ...open })) errors.push(`${L.name}: with the bridge down there is no way back with the key`); } }
+  }
+  sim.load(level); if (G.flood) { // wherever the water catches you, there is a way up near enough to reach on one breath and before it is gone
+    const F = G.flood, T = data.T; for (const q of F.tiles) { if (q.below === '#' || q.below === 'x') errors.push(`${L.name}: under the flood room, (${q.x},${q.y}) must be open water`); G.map[q.y][q.x] = 'w'; G.layers.under.map[q.y][q.x] = q.below; }
+    for (const q of F.tiles) { G.p = { x: q.x + .5, y: q.y + .5 }; const up = route(sim, data, { layer: 'under', goal: (l, x, y) => l === 'under' && G.layers.under.map[y][x] === 'x' }); if (!up || up.path.length / (T.playerSpeed * T.swimMult) > T.flood.fullSecs) errors.push(`${L.name}: no way up near (${q.x},${q.y})`); }
+  }
   let won = 0, time = 0;
   for (let seed = 1; seed <= runs; seed++) {
     const r = play(data, { level, seed }); won += r.won; time += r.time;
