@@ -155,6 +155,8 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | What the Library says about two players | `two` on the row of a monster, item, object, floor, hazard, gate, prop or level |
 | Kinds of place, and what lives there more often | `data/biomes.json`. A level belongs to the biome that names it |
 | Crank lamp | `crank` in `data/tunables.json` |
+| Rotten bridge, flood room | `&` and `z` on the map, always with an `under` map; `bridge`, `sunkSecs` and `flood` in `data/tunables.json`. Put a way up (`x`) under dry floor at every edge |
+| Levers, twin locks, winches, air valves, wired plates | `wires` in `data/levels.json`: `{ "by": [[x, y]], "opens": [[x, y]] }`, or `"air"` for pockets under water; `"1": {...}` changes a wire for one player. Times are `wire` in `data/tunables.json` |
 | Crumbling walls, glowcaps, nerve | `hits` in `data/gates.json`; `wall...`, `glowcap` and `nerve` in `data/tunables.json` |
 | How to play, diary, sound captions | `data/help.json`, `data/diary.json`, `captions` in `data/audio.json` |
 | One monster | Its row in `data/creatures.json`. Add any stat below to that row |

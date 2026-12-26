@@ -128,3 +128,12 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Crank lamp: 2 s to wind, 6 s of light, 9 tiles, heard from 8.8 tiles. You stand still while you turn it | Environment idea 2, which Dan approved | |
 | 2026-12-26 | Version 2.2 | Dan: "version increment yes" | |
 | 2026-12-26 | The Library says what a second player changes, in one line per entry (`two` on the row), and has a Places tab for the levels you have been to | Dan: entries should show how things change with player count | |
+| 2026-12-26 | Co-op puzzles built: two-key door, failing lever, relay gates, winch, breath line. One rule for all: a level's `wires` | Dan picked 1 to 4 and 8 | |
+| 2026-12-26 | Alone the valves stay open for good; the lever runs 11 s instead of 4; one lock and one key; the winch gate sinks slowly and a log can prop it; a crate holds the relay plate | Valves: Dan. The rest: the PDF he picked from | |
+| 2026-12-26 | New levels The Relay, The Winding Gear, Borrowed Air. The Siltclaw is now first met in Borrowed Air, with its page | The puzzles need a place; the PDF put a Siltclaw on the breath line | first met in The Deep Hollow |
+| 2026-12-26 | The puzzles are in story levels only, not in Endless | A made level would need its own two-player proof | |
+| 2026-12-26 | Rotten bridge: one body, one crossing. Stepping back at the edge does not use it up. Worn planks sag and gape; the fall spreads at 3 tiles a second, slower than you walk | Environment idea 3, which Dan approved. It must be seen to be spent, and you can outrun it | |
+| 2026-12-26 | A monster that falls in is not killed: it climbs out where it went in after 7 s. Walking monsters no longer cross deep water, in any level | A bridge means nothing if a Hound can walk on water. Nothing in this game dies | monsters walked over pools |
+| 2026-12-26 | Flood room: a steady beat with a 4 s warning you can see and hear. It never wounds; it is shorter than one breath | Environment idea 6. Its risk was players not seeing why it happened | |
+| 2026-12-26 | New levels The Rotten Span and The Tide Hall. For two, the first has a second Weeper, the second has no Clicker | Both pieces need a place. A pair of test bots never beat The Tide Hall with the Clicker in it | |
+| 2026-12-26 | In Endless both can appear, likelier in a flooded cave. Every made level is checked with its bridges down, from every way up | A fallen bridge must never shut you in | |

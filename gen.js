@@ -18,7 +18,8 @@ export function solvable(data, L) {
   if (narrowTiles(L.map).length || (L.under && narrowTiles(L.under).length)) return false;
   const sim = createSim({ ...data, levels: [L] }); sim.load(0); const surf = sim.G.map, at = ch => (l, x, y) => l === 'surf' && (ch === 'E' ? surf[y][x] === 'E' : L.map[y][x] === ch);
   if (!route(sim, data, { goal: at('E'), solved: true, keys: true })) return false;
-  if (sim.G.bridges.length) { const bare = createSim({ ...data, levels: [{ ...L, map: L.map.map(r => [...r].map(c => (data.floors[c]?.spans ? 'w' : c)).join('')) }] }); bare.load(0); if (!route(bare, data, { goal: at('E'), solved: true, keys: true })) return false; } // and with every bridge down
+  if (sim.G.bridges.length) { const bare = createSim({ ...data, levels: [{ ...L, map: L.map.map(r => [...r].map(c => (data.floors[c]?.spans ? 'w' : c)).join('')) }] }); bare.load(0); if (!route(bare, data, { goal: at('E'), solved: true, keys: true })) return false;
+    for (const [y, row] of L.under.entries()) for (let x = 0; x < row.length; x++) if (row[x] === 'x') { bare.G.p = { x: x + .5, y: y + .5 }; if (!route(bare, data, { goal: at('E'), solved: true, keys: true }) || (L.map.some(r => r.includes('k')) && !route(bare, data, { goal: at('k'), solved: true }))) return false; } } // and with every bridge down, from wherever you climb out
   return !L.map.some(r => r.includes('d')) || !!route(sim, data, { goal: at('k'), solved: true });
 }
 
@@ -70,7 +71,7 @@ function attempt(data, depth, rng) {
     const y = int(top, bottom), pa = l.x + l.w - 4, pb = r.x + 2; under = grid(W, H);
     for (let j = y - 1; j <= y + 2; j++) for (let i = pa - 2; i <= pb + 3; i++) under[j][i] = '.';
     for (const j of [y, y + 1]) { for (const p of [pa, pb]) g[j][p] = g[j][p + 1] = 'w'; for (const x of [pa - 1, pb + 2]) { g[j][x] = '.'; under[j][x] = 'x'; } }
-    if (rng() < R.bridge.chance) for (const j of [y, y + 1]) for (let i = pa; i <= pb + 1; i++) g[j][i] = '&'; // or planks over the top of it
+    if (rng() < R.bridge.chance) for (const j of [y, y + 1]) for (let i = pa; i <= pb + 1; i++) g[j][i] = i >= l.x + l.w && i < r.x ? '&' : '.'; // or planks over the top of it, through the rock only: a fallen bridge must not cut a room in two
     wet.mid = [Math.floor((pa + pb) / 2) + 1, y + 2];
   }
   fillNarrow(g);

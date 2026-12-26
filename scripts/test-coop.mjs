@@ -105,3 +105,11 @@ test('a guest sees the bridge go and the tide come in, whichever side of the wat
   q.sim.dropPlanks(q.H.bridges[0], 3.5, 1.5); for (let i = 0; i < 60 * (T.firstSecs + 1); i++) q.frame({}, {}); assert.equal(q.A.map[1][3], 'w'); assert.equal(q.A.flood.phase, 'rise'); assert.equal(q.A.map[1][7], '~'); assert.ok(q.away.tideHeight() > 0); assert.ok(q.heard.some(e => e[0] === 'planks') && q.heard.some(e => e[0] === 'tide'));
   q.H.players[1].p = { x: 7.5, y: 1.5 }; for (let i = 0; i < 60 * T.riseSecs; i++) q.frame({}, {}); assert.equal(q.A.layer, 'under'); assert.equal(q.A.map[1][7], '.'); for (let i = 0; i < 60 * T.fullSecs; i++) q.frame({}, {}); assert.equal(q.A.layer, 'surf'); assert.equal(q.A.map.map(r => r.join('')).join(), q.H.map.map(r => r.join('')).join());
 });
+test('twin locks: two keys, two people, two seconds. One person cannot turn both', () => {
+  const make = () => pair(room('S.(.(...[.', '........[.', '........[.'), { wires: [{ by: [[3, 1], [5, 1]], opens: [[9, 1], [9, 2], [9, 3]] }] }), q = make(); q.a.p = { x: 3.5, y: 2.4 }; q.b.p = { x: 5.5, y: 2.4 }; q.a.held = q.b.held = 'k';
+  q.run(.04, { act: true }); q.run(2.3); q.run(.04, {}, { act: true }); q.run(.1); assert.equal(q.G.layers.surf.map[1][9], '[', 'too late'); q.run(.04, { act: true }); q.run(.1); assert.equal(q.G.layers.surf.map[1][9], ']'); assert.ok(!q.a.held && !q.b.held);
+  const s = make(); s.a.held = 'k'; s.a.p = { x: 3.5, y: 2.4 }; s.run(.04, { act: true }); s.a.p = { x: 5.5, y: 2.4 }; s.run(.04, { act: true }); s.run(.2); assert.equal(s.G.layers.surf.map[1][9], '[');
+});
+test('the guest sees a wired gate lift and its lever move', () => {
+  const q = line({ level: loadData().levels.findIndex(L => L.name === 'The Relay') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.wires[2].devs[0].t = 4; for (let i = 0; i < 20; i++) q.frame({}, {}); assert.ok(q.A.wires[2].devs[0].t > 2); assert.equal(q.A.map[18][22], ']');
+});
