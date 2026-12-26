@@ -117,3 +117,6 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The wall in Winding Ways is a shortcut past the locked door, in the Clicker's own room | The noise is the price. The test bot that took it lost 11 of 16 |  |
 | 2026-12-26 | Glowcaps: 2 s to charge, 10 s of glow, range 4. They hold Weepers and draw Hounds and Mothrit; they do not charge each other | Dan likes glowcaps. Light is a signal, whatever makes it | the Lamplighter (Dan said no) |
 | 2026-12-26 | Nerve only for two players: 0.65 near, 1.4 apart. Alone in the solo game is 1 | Dan: "a good mechanic for 2player as a balancing system" |  |
+| 2026-12-26 | New level The Long Push: the plate holder can hold the Weeper through the grate, while the other goes alone past a Hound for the crate. Alone, the crate is on the near side | Dan likes "fetch the crate" | |
+| 2026-12-26 | New level The Split Dive: the key is under water behind a grate. Two players: one stays on the plate until the diver is back. Alone, a crate does it, pushed loudly past a Clicker | Dan likes "split dive" | |
+| 2026-12-26 | A `solve` step may be `{"hold":"key","players":2}`: the test pair keeps the plate held until the key door is open | The bots must be able to finish every level as a pair | |
