@@ -466,7 +466,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     for (const [n, x] of Object.entries({ uTime: calm ? 0 : now % 100, uFear: G.fear, uBreath: calm ? 0 : br, uHurt: hurt, uGrain: calm ? .02 : F.grain, uAspect: W / H, uDead: smooth(.3, 1.3, deadFor), uUnder: under ? 1 : 0 })) gl.uniform1f(post.u[n], x); gl.bindVertexArray(quad.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     overlay(cast);
   }
-  const tones = new Map(), tint = (u, pair, how) => { if (!pair?.[0]) return gl.uniform4f(u.uTone, 1, 1, 1, 0); const k = pair.join(); if (!tones.has(k)) tones.set(k, toneOf(...pair).map(v => v ** 2.2)); gl.uniform4f(u.uTone, ...tones.get(k), how); };
+  const tones = new Map(), tint = (u, pair, how) => { if (!pair?.[0]) return gl.uniform4f(u.uTone, 1, 1, 1, 0); const k = pair.join(); if (!tones.has(k)) tones.set(k, toneOf(...pair).map(v => v ** 2.2 * F.lookLight)); gl.uniform4f(u.uTone, ...tones.get(k), how); };
   function dressed(u, q) { // face, beard, hair and hat, each over the last
     const S = q.sheet, n = (S.wears || S.name).replace(/-f$/, ''), H = art.heads?.[n]; if (!H) return; const i = Math.round(q.f[1] * S.rows) * S.cols + Math.round(q.f[0] * S.cols), w = 1 / H.cols, h = 1 / H.rows; gl.uniform4f(u.uFrame, i % H.cols * w, Math.floor(i / H.cols) * h, w, h); gl.uniform3f(u.uWin, H.at[i * 2] / S.px, 1 - (H.at[i * 2 + 1] + H.px) / S.px, H.px / S.px); gl.uniform1f(u.uGlow, 0);
     layersOf(data, q.look, q.blank).forEach(([part, ...pair], k) => { const s = sheets[headFor(part, n)]; if (!s) return; bind(8, s.col); bind(9, s.nor); gl.uniform1f(u.uLift, k + 1); tint(u, pair, 2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
