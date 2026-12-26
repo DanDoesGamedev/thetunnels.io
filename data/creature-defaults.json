@@ -3,6 +3,7 @@
  "senseMult": 1, "hearMult": 0, "darkSight": 3, "lightSight": 9, "smellRange": 9, "trailReach": 2.4,
  "scare": 1, "scareGrow": 0, "scareSecs": 12, "scareFade": 2.5, "scaredAt": 0.9, "calmAt": 0.45, "standOff": 5,
  "rageSpeed": 4, "rageSecs": 1.2, "huntSecs": 8, "tireSecs": 26, "restSecs": 8, "strollMult": 0.7,
+ "wanders": true, "zone": 4, "prowlMult": 0.3, "idleSecs": [2, 6],
  "call": 0, "callEverySecs": 8, "wakes": true, "searchSecs": 7, "voiceRange": 9, "voiceEverySecs": [4, 9],
  "eats": true, "feedRange": 8, "feedReach": 0.6,
  "stunMult": 1, "knockMult": 1, "braceSecs": 5,

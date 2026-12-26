@@ -22,5 +22,6 @@ for (const c of J('creatures')) {
 }
 for (const k of Object.keys(D)) if (k !== 'text' && !new RegExp(`\\b(D|def)\\.${k}\\b`).test(code.sim + code.iso + code.game)) errors.push(`creature-defaults.json: nothing uses "${k}"`);
 for (const k of Object.keys(traits)) if (k !== 'amphibious' && k !== 'drawnToLight' && !all.includes(`'${k}'`)) errors.push(`traits.json: nothing uses "${k}"`);
+for (const L of J('levels')) for (const s of L.strays || []) { const c = J('creatures').find(q => q.id === s.id); if (!c?.traits?.includes('amphibious')) errors.push(`${L.name}: only an amphibious monster can crawl out of the water, not ${c?.name || s.id}`); if (L.map[s.y]?.[s.x] !== '.') errors.push(`${L.name}: the stray ${c?.name} is not on open floor`); }
 if (errors.length) { errors.forEach(e => console.error('data: ' + e)); process.exit(1); }
 console.log(`data OK: ${Object.values(text).reduce((n, g) => n + Object.keys(g).length, 0)} texts, ${Object.keys(D).length + 3} monster stats, none in the code`);
