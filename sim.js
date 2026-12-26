@@ -132,7 +132,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     }
   }
   let bandages = 0; // 'b' is a level's bandage, 'n' an extra one some difficulties add. T.bandageEvery: 2 = only every other level
-  function keepBandage(ch) { return bandages < (T.bandagesPerLevel ?? 1) && (ch === 'b' ? G.level % (T.bandageEvery ?? 1) === 0 : (T.bandagesPerLevel ?? 1) > 1) && !!++bandages; }
+  function keepBandage(ch) { return bandages < (T.bandagesPerLevel ?? 1) && (ch === 'b' ? G.level % (T.bandageEvery ?? 1) === 0 : (T.bandagesPerLevel ?? 1) > 1) && (bandages++, true); }
   function readMap(rows, diaryLines) { // map text -> grid + things standing on it
     const map = rows.map(r => [...r]), creatures = [], items = [], objects = [], caps = [], walls = [], lamps = [], seeds = [], bridges = []; let di = 0, start = null;
     rows.forEach((row, y) => [...row].forEach((c, x) => {
@@ -186,7 +186,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const place = q => ({ ...q, sunk: [], shots: [], flares: [], rings: [], trail: [], events: [], webs: [], blobs: [], echoes: [] });
   function load(n, retry = false, keep = false) {
     const wasHurt = G.players.map(P => P.hp < T.healthMax && !retry && !keep);
-    G.level = n; bandages = 0; const L = retry && G.L ? G.L : tailor(levelAt(n));
+    const L = retry && G.L ? G.L : tailor(levelAt(n)); G.level = n; bandages = -(L.spare || 0); // a long level can spare one more
     for (const c of L.creatures || []) defById[c.id] = fullCreature(c, data); // mixes made for this level only
     const { start, ...surf } = readMap(L.map, source ? [diary[Math.floor(rng() * diary.length)]] : diary.filter(d => d.level === n)), fresh = !G.run || (n === 0 && !retry && !keep);
     Object.assign(G, { state: 'play', L, loads: G.loads + 1, startPos: start, layers: { surf: place(surf), under: null }, trailN: 0, gateOpen: false, timed: (L.timed || []).map(t => ({ ...t })), remains: [], blood: [], levelTime: 0, deathNote: '', fallen: null });

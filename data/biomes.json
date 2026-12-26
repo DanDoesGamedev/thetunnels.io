@@ -3,7 +3,7 @@
  "rows": [
   { "id": "tunnels", "name": "Tunnels", "weight": 4, "from": 1, "tint": [1, 1, 1], "hue": 28, "prefers": { "W": 2, "H": 2, "X": 1.5, "N": 2, "A": 1.5, "Q": 1.5 }, "levels": [] },
   { "id": "mines", "name": "Old mines", "weight": 3, "from": 2, "tint": [1.12, 0.93, 0.72], "hue": 34, "props": 2.5, "stones": 2, "carts": 3, "foul": 3, "prefers": { "M": 2.5, "C": 2, "U": 2, "T": 2, "P": 2, "V": 2, "I": 2.5, "K": 2 }, "ambience": { "dripSecs": [9, 24] },
-    "levels": ["The Moth Hall", "Cold Lights", "The Long Push", "The Relay", "The Winding Gear", "The Ore Line", "The Lanterns", "The Low Ceiling", "The Long Wait"] },
+    "levels": ["The Moth Hall", "Cold Lights", "The Long Push", "The Relay", "The Winding Gear", "The Ore Line", "The Lanterns", "The Low Ceiling", "The Long Wait", "The Black Damp"] },
   { "id": "flooded", "name": "Flooded cave", "weight": 2, "from": 4, "tint": [0.7, 0.93, 0.98], "hue": 190, "wet": 0.16, "swim": 3, "tide": 4, "prefers": { "L": 4, "R": 4, "Z": 1.5, "G": 1.5, "Y": 2 }, "ambience": { "dripSecs": [0.8, 3.5], "level": 0.07 },
     "levels": ["Coils", "Drowned Passage", "The Rotten Span", "The Split Dive", "Borrowed Air", "The Tide Hall", "The Cold Throat"] },
   { "id": "crystal", "name": "Crystal cavern", "weight": 2, "from": 3, "tint": [0.86, 0.8, 1.2], "hue": 265, "gems": 0.3, "prefers": { "X": 2, "F": 2.5, "G": 2, "W": 1.5, "J": 2, "A": 2, "2": 2 }, "ambience": { "dripSecs": [5, 14] },

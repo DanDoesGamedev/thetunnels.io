@@ -1,6 +1,7 @@
 // Can a player read the situation? Limits in data/balance.json `pacing`. Run: node scripts/check-pacing.mjs [--table]
 // 1) A level brings in at most one new monster (a mix counts, and both its halves must be known), and few other new things.
 // 2) The new monster is met alone, before any other kind, and its diary page is nearer the start than it is.
+//    The page is on the way to it, or close to it.
 // 3) Few kinds in a level, and never more than two close together.
 // A monster that hoards is only a nuisance and lives in the lairs of others, so once it is known it counts for neither.
 import { readFileSync } from 'node:fs';
@@ -21,6 +22,10 @@ levels.forEach((L, i) => {
   const cap = i + 1 === levels.length ? P.kindsLast : P.kinds.findLast(([n]) => n <= i + 1)[1]; if (kinds.filter(k => !minor(k)).length > cap) say(`${kinds.length} kinds of monster, at most ${cap}`);
   for (const k of fresh) {
     for (const half of mixes[k] || []) if (!known.has(half)) say(`${name(k)} appears before ${name(half)}`);
+    // The page comes first, whether the monster waits on land, lives below the first pool, or arrives on a clock. It lies on the way: picking it up costs few steps
+    const first = here.filter(m => m.c === k).sort((a, b) => at(a) - at(b))[0] || (find(L.under || [], c => c === k).length ? find(L.map, c => data.floors[c]?.deep).sort((a, b) => at(a) - at(b))[0] : null), leaf = find(L.map, c => c === 'D')[diary.filter(d => d.level === i).findIndex(d => d.creature === k)];
+    if (!leaf) say(`no page about ${name(k)}`); else if (!first ? at(leaf) > P.pageTiles : at(leaf) >= at(first)) say(`the page about ${name(k)} is ${at(leaf)} steps in, too late`);
+    else if (first) { const off = at(leaf) + steps(L.map, leaf)[first.y][first.x] - at(first); if (off > P.pageDetour) say(`the page about ${name(k)} is ${off} steps out of the way`); }
     const mine = here.filter(m => m.c === k).sort((a, b) => at(a) - at(b))[0]; if (!mine) continue; // timed, or under water
     const near = steps(L.map, mine), page = diary.filter(d => d.level === i).findIndex(d => d.creature === k), spot = find(L.map, c => c === 'D')[page];
     for (const m of here) if (m.c !== k && !minor(m.c)) { if (at(m) < at(mine)) say(`${name(m.c)} is met before the new ${name(k)}`); if (near[m.y][m.x] < P.aloneTiles) say(`${name(m.c)} is ${near[m.y][m.x]} steps from the new ${name(k)}, needs ${P.aloneTiles}`); }
@@ -28,6 +33,7 @@ levels.forEach((L, i) => {
   }
   for (const m of here) { const d = steps(L.map, m), pack = new Set(here.filter(o => !minor(o.c) && d[o.y][o.x] <= P.groupTiles).map(o => o.c)); if (pack.size > P.together) say(`${[...pack].map(name).join(', ')} all wait within ${P.groupTiles} steps of each other`); }
   if (process.argv.includes('--table')) console.log(`${i + 1} ${L.name}`.padEnd(24), 'new:', (fresh.map(name).join(', ') || '-').padEnd(12), 'also:', kinds.filter(k => known.has(k)).map(name).join(', ') || '-', other.length ? `  other new: ${other.join(' ')}` : '');
+  for (const q of L.strays || []) if (!known.has(q.id) && !kinds.includes(q.id)) say(`${name(q.id)} may crawl out before its page`);
   kinds.forEach(k => known.add(k)); other.forEach(c => things.add(c));
 });
 for (const c of creatures) if (!known.has(c.id)) errors.push(`${c.name} is never met`);

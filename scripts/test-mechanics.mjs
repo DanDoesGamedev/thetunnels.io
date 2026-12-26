@@ -589,3 +589,6 @@ test('a valve lets air into the water below for as long as it is held, or for go
   const a = make(false); assert.equal(air(a.G), '.'); a.G.p.x = 2.6; a.run(.04, { act: true, hold: true }); a.run(1, { hold: true }); assert.equal(air(a.G), 'o'); a.run(a.T.wire.valveSecs + .2); assert.equal(air(a.G), '.');
   const b = make(true); b.G.p.x = 2.6; b.run(.04, { act: true, hold: true }); b.run(9); assert.equal(air(b.G), 'o');
 });
+test('a long level keeps one bandage more than the difficulty allows', () => {
+  const map = ['########', '#S.b.n.#', '#......#', '########'], count = spare => scene(map, { spare }).G.items.filter(i => i.ch === 'b').length; assert.equal(count(), 1); assert.equal(count(1), 1, 'an n is for easier difficulties'); assert.equal(scene(['########', '#S.b.b.#', '#......#', '########'], { spare: 1 }).G.items.length, 2);
+});
