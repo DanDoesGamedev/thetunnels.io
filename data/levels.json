@@ -1116,6 +1116,7 @@
  },
  {
   "name": "The Open Dark",
+  "with": { "2": [[39, 5, "u"], [12, 19, "u"]] },
   "music": {"root": 41, "notes": [1, 1.125, 1.5], "pingSecs": [3, 7]},
   "hints": [
    {"x": 11.5, "y": 7.5, "r": 2, "text": "Three pairs of eyes, and one animal. The real one is as far from one of the others as it is from the other."},
@@ -1156,6 +1157,7 @@
  },
  {
   "name": "The Sleepers",
+  "with": { "2": [[41, 3, "u"], [16, 17, "u"], [24, 24, "u"]] },
   "music": {"root": 40, "notes": [1, 1.067, 1.333], "pingSecs": [3, 7]},
   "hints": [
    {"x": 10.5, "y": 14.5, "r": 2, "text": "Something is sitting in the middle of the floor. It is not asleep. Stay five steps away."},
@@ -1195,6 +1197,7 @@
  },
  {
   "name": "The Lanterns",
+  "with": { "2": [[29, 3, "u"], [42, 8, "u"], [16, 18, "u"]] },
   "music": {"root": 39, "notes": [1, 1.125, 1.414], "pingSecs": [3, 7]},
   "hints": [
    {"x": 10.5, "y": 6.5, "r": 2, "text": "Two lights, moving on their own. Look past them, not at them."},
@@ -1265,6 +1268,7 @@
  },
  {
   "name": "The Low Ceiling",
+  "with": { "2": [[16, 10, "u"], [40, 23, "u"]] },
   "music": {"root": 38, "notes": [1, 1.067, 1.5], "pingSecs": [3, 7]},
   "hints": [
    {"x": 10.5, "y": 7.5, "r": 2, "text": "Grit is falling. There is a hand up there. Do not stop walking."},
