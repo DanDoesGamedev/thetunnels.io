@@ -58,7 +58,7 @@ flowchart LR
 - Undisturbed monsters amble slowly inside their own zone, and go back to it after a hunt. The Shade crosses the whole level, the Serpent goes where it goes, Patience always comes
 - The Weaver feels only what moves on its web, so the floor is the puzzle: bare floor hides you, and a stone on web sends it away. Settings > Arachnophobia makes it a beetle with glue. It hunts monsters on its web too: it webs them and wraps them up for 12 seconds, without a wound
 - A monster's first diary page lies before it or beside it, never after
-- Water monsters rarely crawl out on land (`strays` in `levels.json`, `land` in `generator.json`). A Siltclaw on land feels running feet
+- Water monsters rarely crawl out on land (`strays` in `levels.json`, `land` in `generator.json`). One that does is one of those below, not one more. A Siltclaw on land feels running feet
 - Sprinting and loud floors make noise; noise pulls hearers and leaves a trail. Hearers go to the loudest noise, so a stone beats a footstep
 - Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
 - Fear: each monster has a `scare`. More of it is felt sooner and from further off. A monster that is hunting you, up close, is by far the worst; one that is not after you frightens about half as much. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
@@ -152,6 +152,7 @@ flowchart LR
 - A careful person wins each level at least 60% (Easy), 40% (Normal), 15% (Hard) of the time
 - "Keep the torch on it" alone, and sprinting alone, must each lose most levels
 - One new monster per level, met alone and after its page; at most 2 kinds close together (`scripts/check-pacing.mjs`)
+- Few monsters, because running round several is too hard on a phone. What bites: 1 in the first two levels, 2 up to level 7, 3 after that, 5 in the last one; two players may meet 1 more. At most 2 of a new one in the level that brings it in, and never more than 2 within 7 steps of each other. What does not bite may come in greater numbers. Endless: 5 at most (`data/balance.json` `pacing`, `data/generator.json` `count`)
 - Each preset costs at least 1.2x the hits of the one below
 
 ## 6. Open questions

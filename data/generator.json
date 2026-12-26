@@ -1,5 +1,5 @@
 {
-  "note": "Rules for generated levels (gen.js). `monsters`: from = first depth it can appear, weight = how often, room = where it likes to be (leaf = dead end, big = largest rooms, any), lights = wall fires in its room, floors = noisy ground around it, water = needs a swim, land = how often it is out of the water instead, stray = how often it turns up in a level with no deep water, timed = arrives late, brings = who always comes with it, and how many of them at least, help = an item left somewhere that works against it, company = never without at least that many of these.",
+  "note": "Rules for generated levels (gen.js). `monsters`: from = first depth it can appear, weight = how often, room = where it likes to be (leaf = dead end, big = largest rooms, any), lights = wall fires in its room, floors = noisy ground around it, water = needs a swim, land = how often it is out of the water instead, stray = how often it turns up in a level with no deep water, timed = arrives late, brings = who always comes with it, and how many of them at least, help = an item left somewhere that works against it, company = never without at least that many of these. `count`: how many monsters in all, never more than max, and never more than perKind of one unless its row has its own max or it brings its own kind.",
   "monsters": {
     "W": { "from": 1, "weight": 4, "room": "any" },
     "H": { "from": 1, "weight": 4, "room": "big", "help": "f" },
@@ -28,7 +28,7 @@
   "mixes": { "from": 6, "chance": 0.6, "max": 1 },
   "kinds": { "base": 1.7, "perDepth": 0.3, "max": 5 },
   "rooms": { "base": 5, "perDepth": 0.6, "max": 14 },
-  "count": { "base": 1.5, "perDepth": 0.8, "maxPerRoom": 1.1 },
+  "count": { "base": 1, "perDepth": 0.3, "max": 5, "perKind": 2, "maxPerRoom": 1.1 },
   "loopChance": 0.35,
   "swim": { "from": 4, "chance": 0.25 },
   "bridge": { "chance": 0.4 },

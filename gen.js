@@ -30,19 +30,19 @@ function attempt(data, depth, rng) {
   // ---- what kind of place, and who lives here: some prefer it, none is shut out ----
   const biome = weighted(data.biomes.rows.filter(b => b.from <= depth).map(b => [b, b.weight])), likes = k => biome.prefers[k] ?? 1;
   const want = Math.round(R.count.base + depth * R.count.perDepth), nRooms = Math.min(R.rooms.max, Math.round(R.rooms.base + depth * R.rooms.perDepth));
-  const cast = [], made = [], count = {}, total = Math.min(want, Math.floor(nRooms * R.count.maxPerRoom)), base = Object.fromEntries(data.creatures.filter(c => !c.parts).map(c => [c.id, c]));
+  const cast = [], made = [], count = {}, total = Math.min(want, R.count.max, Math.floor(nRooms * R.count.maxPerRoom)), base = Object.fromEntries(data.creatures.filter(c => !c.parts).map(c => [c.id, c]));
   if (depth >= R.mixes.from) for (let i = 0; i < R.mixes.max; i++) if (rng() < R.mixes.chance) { // two monsters in one body
     const ids = Object.keys(R.monsters).filter(k => !R.monsters[k].timed && !R.monsters[k].water), a = pick(ids), b = pick(ids), m = a !== b && combine(base[a], base[b], data.traits, { id: 'αβγ'[made.length], name: data.t('endless.mixName', { a: base[a].name, b: base[b].name }), lore: data.t('endless.mixLore', { a: base[a].name, b: base[b].name }) });
     if (m && !made.some(q => q.name === m.name)) { made.push(m); cast.push({ id: m.id, rule: { ...R.monsters[a], floors: R.monsters[a].floors || R.monsters[b].floors, lights: R.monsters[a].lights || R.monsters[b].lights } }); }
   }
   const kinds = Math.min(R.kinds.max, Math.floor(R.kinds.base + depth * R.kinds.perDepth)), repeats = () => cast.length - new Set(cast.map(q => q.id)).size; // few kinds, so a level can be read; more of each as it gets deeper
+  const missing = r => (r.company ? Math.max(0, r.company.least - cast.filter(q => r.company.of.includes(q.id)).length) : 0), party = (k, r) => Object.entries(r.brings || {}).reduce((n, [b, least]) => n + Math.max(0, least - (count[b] || 0) - (b === k ? 1 : 0)), 1 + missing(r)); // how many come if this one does
   for (let i = 0; cast.length < total && i < 60; i++) {
-    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight * likes(k)]));
+    const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && cast.length + party(k, r) <= total && (count[k] ? count[k] < (r.max ?? R.count.perKind) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight * likes(k)]));
     if (!id) break; count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
     for (const [k, n] of Object.entries(R.monsters[id].brings || {})) while ((count[k] || 0) < n) { count[k] = (count[k] || 0) + 1; cast.push({ id: k, rule: R.monsters[k] }); } // some never come alone
-  }
-  for (const { rule } of [...cast]) if (rule.company) { // one that brings others needs others to bring
-    const { of, least } = rule.company, all = of.filter(k => R.monsters[k].from <= depth); while (cast.filter(q => of.includes(q.id)).length < least) { const known = all.filter(k => count[k]), id = pick(known.length ? known : all); count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] }); }
+    // One that brings others needs others to bring
+    const { of, least } = R.monsters[id].company || { of: [], least: 0 }, all = of.filter(k => R.monsters[k].from <= depth); while (cast.filter(q => of.includes(q.id)).length < least) { const known = all.filter(k => count[k]), id = pick(known.length ? known : all); count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] }); }
   }
   const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance * (biome.swim ?? 1));
 
@@ -116,7 +116,7 @@ function attempt(data, depth, rng) {
     const q = pick(rooms.filter(o => o !== start)), s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g[y + b][x + a] === '.')) s.push([x, y]);
     if (s.length) { const [x, y] = pick(s); g[y][x] = 'v'; }
   }
-  if (!wet) for (const [id, r] of Object.entries(R.monsters)) if (r.stray && r.from <= depth && rng() < r.stray) { const s = spot(pick(rooms.filter(q => q !== start)), (x, y) => Math.hypot(x - start.x, y - start.y) > 9); if (s) (L.strays ??= []).push({ id, x: s[0], y: s[1], chance: 1 }); } // far from any water, once in a long while
+  if (!wet) for (const [id, r] of Object.entries(R.monsters)) if (r.stray && cast.length + (L.strays?.length || 0) < R.count.max && r.from <= depth && rng() < r.stray) { const s = spot(pick(rooms.filter(q => q !== start)), (x, y) => Math.hypot(x - start.x, y - start.y) > 9); if (s) (L.strays ??= []).push({ id, x: s[0], y: s[1], chance: 1 }); } // far from any water, once in a long while
   for (let i = 0; i < Math.round(rooms.length * R.stonesPerRoom * (biome.stones ?? 1)); i++) { const s = spot(pick(rooms.filter(q => q !== start && q !== puzzle))), f = rng() < .7 ? ':' : ','; if (s) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (g[s[1] + b]?.[s[0] + a] === '.' && under?.[s[1] + b][s[0] + a] !== 'x') g[s[1] + b][s[0] + a] = f; }
   if (depth >= R.crank.from && rng() < R.crank.chance) { const s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle)), (x, y) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => g[y + b]?.[x + a] === '.')) && [-2, 2].every(k => g[y][x + k] === '.' && g[y + k]?.[x] === '.')); if (s) g[s[1]][s[0]] = '*'; } // in the open, so nobody is shut in
   const often = q => rng() < (q.chance[biome.id] ?? q.other), bare = (x, y) => g[y]?.[x] === '.';

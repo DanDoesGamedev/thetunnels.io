@@ -194,7 +194,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     G.flood = readFlood();
     G.wires = L.wires?.map(w => ({ ...w, open: 0, up: false, done: false, devs: w.by.map(([x, y]) => ({ x: x + .5, y: y + .5, use: gates[surf.map[y][x]]?.use || (gates[surf.map[y][x]]?.plate && 'plate'), t: 0, acc: 0 })).filter(q => q.use) })) || [];
     if (!retry) G.strays = (L.strays || []).filter(s => rng() < s.chance); // now and then something crawls out of the water. A retry meets the same ones
-    for (const s of G.strays || []) surf.creatures.push(mkCreature(defById[s.id], s.x + .5, s.y + .5));
+    for (const s of G.strays || []) { // it is one of those below, not one more
+      const deep = G.layers.under?.creatures || [], i = deep.findIndex(c => c.def.id === s.id); if (i >= 0) deep.splice(i, 1);
+      surf.creatures.push(mkCreature(defById[s.id], s.x + .5, s.y + .5));
+    }
     for (const P of G.players) {
       Object.assign(P, {
         layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, waitT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,

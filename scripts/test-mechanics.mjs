@@ -291,6 +291,7 @@ test('being hunted, up close, frightens far more than a monster that is not afte
 test('the water monsters crawl out only now and then, and a Siltclaw on land feels running feet', () => {
   const water = { under: room('..........', '..........') }, out = chance => { let n = 0; for (let s = 1; s <= 40; s++) n += scene(room('S.........', '..........'), { ...water, strays: [{ id: 'L', x: 9, y: 2, chance }] }, s).G.creatures.length; return n; };
   assert.equal(out(0), 0); assert.equal(out(1), 40); assert.ok(out(.2) > 0 && out(.2) < 20);
+  const below = room('..........', '.....L....'), both = scene(room('S.........', '..........'), { under: below, strays: [{ id: 'L', x: 9, y: 2, chance: 1 }] }).G; assert.deepEqual([both.layers.surf.creatures.length, both.layers.under.creatures.length], [1, 0], 'it is the one from below, not one more');
   const go = input => { const { G, run } = scene(room('S.........', '..........', '.....R....')), c = G.creatures[0], x = c.x; for (let i = 0; i < 8; i++) run(.1, { ix: i % 4 < 2 ? 1 : -1, ...input }); return x - c.x; }; assert.ok(go({ sprint: true }) > .8, 'running'); assert.ok(go({}) < .3, 'walking');
 });
 test('a Warden attacks whatever is on its bones, one at a time, and nothing off them', () => {

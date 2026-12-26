@@ -3,6 +3,9 @@
 // 2) The new monster is met alone, before any other kind, and its diary page is nearer the start than it is.
 //    The page is on the way to it, or close to it.
 // 3) Few kinds in a level, and never more than two close together.
+// 4) Few monsters in all (`count`: from which level, at most how many; `countLast`: the last level; two players may meet `extraForTwo` more),
+//    never more than two close together, and the first time a monster appears there are at most `firstMet` of it in the whole level.
+//    This counts what bites. What only gets in the way (touch is not "kill") has its own limit, `harmless`.
 // A monster that hoards is only a nuisance and lives in the lairs of others, so once it is known it counts for neither.
 import { readFileSync } from 'node:fs';
 import { loadData } from './lib/bot.mjs';
@@ -33,6 +36,16 @@ levels.forEach((L, i) => {
   }
   for (const m of here) { const d = steps(L.map, m), pack = new Set(here.filter(o => !minor(o.c) && d[o.y][o.x] <= P.groupTiles).map(o => o.c)); if (pack.size > P.together) say(`${[...pack].map(name).join(', ')} all wait within ${P.groupTiles} steps of each other`); }
   if (process.argv.includes('--table')) console.log(`${i + 1} ${L.name}`.padEnd(24), 'new:', (fresh.map(name).join(', ') || '-').padEnd(12), 'also:', kinds.filter(k => known.has(k)).map(name).join(', ') || '-', other.length ? `  other new: ${other.join(' ')}` : '');
+  const bites = id => creatures.find(c => c.id === id).touch === 'kill', most = i + 1 === levels.length ? P.countLast : P.count.findLast(([n]) => n <= i + 1)[1], below = find(L.under || [], c => ids.has(c)).map(m => m.c);
+  const outside = (L.strays || []).map(q => q.id).filter(id => !below.includes(id)), totals = [1, 2].map(players => { // one that crawls out of the water is one of those below
+    const rows = L.map.map(r => [...r]); for (const [x, y, c] of L.with?.[players] || []) rows[y][x] = c; const all = [...rows.flat().filter(c => ids.has(c)), ...below, ...(L.timed || []).map(t => t.id), ...outside], teeth = all.filter(bites), soft = all.length - teeth.length;
+    if (soft > P.harmless) say(`${soft} harmless monsters for ${players}, at most ${P.harmless}`);
+    if (teeth.length > most + (players - 1) * P.extraForTwo) say(`${teeth.length} biting monsters for ${players}, at most ${most + (players - 1) * P.extraForTwo}`);
+    for (const k of fresh.filter(bites)) { const n = all.filter(c => c === k).length; if (n > P.firstMet) say(`${n} of the new ${name(k)} for ${players}, at most ${P.firstMet}`); }
+    const biters = find(rows.map(r => r.join('')), c => ids.has(c) && bites(c)); for (const m of biters) { const d = steps(L.map, m), n = biters.filter(o => d[o.y][o.x] <= P.groupTiles).length; if (n > P.together) say(`${n} biting monsters wait within ${P.groupTiles} steps of each other`); }
+    return all.length;
+  });
+  if (process.argv.includes('--table')) console.log(`${' '.repeat(24)} monsters: ${totals[0]} alone, ${totals[1]} for two`);
   for (const q of L.strays || []) if (!known.has(q.id) && !kinds.includes(q.id)) say(`${name(q.id)} may crawl out before its page`);
   kinds.forEach(k => known.add(k)); other.forEach(c => things.add(c));
 });
