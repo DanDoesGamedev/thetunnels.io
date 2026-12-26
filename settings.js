@@ -19,7 +19,7 @@ export function createSettings({ data, words, store, view, A, BIND, G, sim, on }
     if (!$(id) || $(id).dataset.off) id = 'set-sound'; open = id; for (const s of sections()) s.hidden = s.id !== id; for (const b of $('setTabs').children) { b.setAttribute('aria-selected', b.dataset.id === id); b.tabIndex = b.dataset.id === id ? 0 : -1; } $('btnResetSection').hidden = !$(id).querySelector('[data-k], [data-o]'); if (id === 'set-dev') tools();
   }
   function show(id = open) {
-    $('set-dev').dataset.off = view.opts.dev ? '' : 1; $('setTabs').replaceChildren(...sections().filter(s => !s.dataset.off).map(s => { const b = make('button', { textContent: words(s.dataset.title) }); b.dataset.id = s.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', s.id); b.addEventListener('click', () => { A.ui(); tab(s.id); }); return b; })); for (const s of sections()) s.setAttribute('role', 'tabpanel'); tab(id);
+    on.prepare(); $('set-extras').dataset.off = $('set-extras').hidden ? 1 : ''; $('set-dev').dataset.off = view.opts.dev ? '' : 1; $('setTabs').replaceChildren(...sections().filter(s => !s.dataset.off).map(s => { const b = make('button', { textContent: words(s.dataset.title) }); b.dataset.id = s.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', s.id); b.addEventListener('click', () => { A.ui(); tab(s.id); }); return b; })); for (const s of sections()) s.setAttribute('role', 'tabpanel'); tab(id);
   }
   $('setTabs').addEventListener('keydown', e => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key], all = [...$('setTabs').children]; if (!n) return; e.preventDefault(); e.stopPropagation(); const to = all[(all.findIndex(b => b.dataset.id === open) + n + all.length) % all.length]; tab(to.dataset.id); to.focus(); });
 
@@ -37,7 +37,7 @@ export function createSettings({ data, words, store, view, A, BIND, G, sim, on }
 
   // ---- keys and mouse buttons: choose an action, then press what should do it ----
   let waiting = null;
-  const keyName = c => (isMouse(c) ? words('settings.mouse', { n: words('settings.mouse' + (['Left', 'Middle', 'Right'][c.slice(5)] || 'Other')) }) : c.replace(/^(Key|Digit|Arrow)/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^Control(Left|Right)$/, 'Ctrl').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]));
+  const keyName = c => (isMouse(c) ? words('settings.mouse', { n: words('settings.' + (['mouseLeft', 'mouseMiddle', 'mouseRight'][c.slice(5)] || 'mouseOther')) }) : c.replace(/^(Key|Digit|Arrow)/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^Control(Left|Right)$/, 'Ctrl').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]));
   function keys() {
     $('keys').replaceChildren(...Object.entries(data.text.controls).map(([a, label]) => { const b = make('button', { className: 'ink keybtn' + (waiting === a ? ' wait' : BIND[a].length ? '' : ' none'), textContent: waiting === a ? words('settings.pressKey') : [...new Set(BIND[a].map(keyName))].join(' / ') || words('settings.noKey') }); b.dataset.a = a; b.setAttribute('aria-label', `${label}: ${b.textContent}`); b.addEventListener('click', () => { if (skip) { skip = false; return; } waiting = a; keys(); $('keys').querySelector('.wait').focus(); }); return make('div', { className: 'keyrow' }, make('span', { textContent: label }), b); }));
   }

@@ -13,6 +13,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="library.css">
   <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="cinema.css">
   <script src="/ddgd-menu.js"></script>
 </head>
 <body>
@@ -23,17 +24,17 @@
   <p id="spoken" class="unseen" aria-live="polite"></p>
   <p id="loading">Loading…</p>
   <main id="title" data-spoken="title.pages" hidden>
-    <section class="page" id="pgMain">
+    <section class="leaf" id="pgMain">
       <h1 data-t="screens.title.head"></h1>
       <p class="lead" data-t="screens.title.sub"></p>
       <nav>
         <button id="btnStory" class="slip" disabled><b data-t="title.story"></b><small id="storyAt"></small></button>
         <button id="btnEndless" class="slip" disabled><b data-t="title.endless"></b><small id="endlessAt"></small></button>
       </nav>
-      <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="settings" data-t="menu.settings"></button><a class="ddgd-quit" href="/" data-t="menu.quit"></a></div>
+      <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="settings" data-t="menu.settings"></button><button data-panel="credits" data-t="credits.head"></button><a class="ddgd-quit" href="/" data-t="menu.quit"></a></div>
       <small id="audioCredit"></small>
     </section>
-    <section class="page" id="pgWho">
+    <section class="leaf" id="pgWho">
       <h2 id="whoHead"></h2>
       <div class="paper" id="look">
         <div id="lookPic"><canvas id="lookCanvas" width="400" height="600" role="img" data-spoken="look.picture"></canvas><div><button id="btnTurn" class="ink" data-t="look.turn"></button><button id="btnRandom" class="ink" data-t="look.random"></button></div></div>
@@ -42,13 +43,13 @@
       <nav class="pair"><button id="btnSolo" class="slip"><b data-t="title.solo"></b></button><button id="btnCoop" class="slip"><b data-t="title.coop"></b></button></nav>
       <button class="back" data-t="menu.back"></button>
     </section>
-    <section class="page" id="pgSolo">
+    <section class="leaf" id="pgSolo">
       <h2 data-t="levels.head" id="soloHead"></h2>
       <div class="paper"><div id="difficulty"><div class="tabs" id="diffButtons" role="group" data-spoken="menu.difficulty"></div><small id="diffBlurb"></small></div><div id="levels" role="group" data-spoken="levels.head"></div></div>
       <nav><button id="btnStart" class="slip"><b></b></button></nav>
       <button class="back" data-t="menu.back"></button>
     </section>
-    <section class="page" id="pgCoop">
+    <section class="leaf" id="pgCoop">
       <h2 data-t="title.coop"></h2>
       <div class="paper" id="coop">
         <p id="coopAbout" data-t="coop.about"></p>
@@ -73,7 +74,9 @@
     <h2 id="ovTitle"></h2>
     <p id="ovSub"></p>
     <dl id="stats" hidden></dl>
+    <section id="scores" class="paper" hidden></section>
     <button id="btnShare" class="ink" hidden data-t="share.button"></button>
+    <button id="btnDeeper" class="slip" hidden data-t="title.endless"></button>
     <button id="btnPlay" class="slip"></button>
     <button id="btnTitle" class="slip" hidden data-t="menu.toTitle"></button>
     <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="settings" data-t="menu.settings"></button></div>
@@ -122,8 +125,13 @@
         <small data-t="settings.keysAbout"></small>
         <div id="keys"></div>
       </section>
+      <section id="set-extras" data-title="settings.extras" hidden><div class="replay" id="replay"></div></section>
       <section id="set-dev" data-title="settings.dev" hidden></section>
       <div class="ends"><button id="btnResetSection" class="ink" data-t="settings.resetSection"></button><button id="btnBack" class="ink" data-t="menu.back"></button></div>
+    </div>
+    <div id="credits" class="paper" hidden>
+      <div id="creditList"></div>
+      <button id="btnCreditsBack" class="ink" data-t="menu.back"></button>
     </div>
     <div id="help" class="paper" hidden>
       <h2 data-t="menu.help"></h2>

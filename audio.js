@@ -3,8 +3,8 @@
 const KEY = 'tunnels.settings';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage blocked: use defaults */ }
 if ('sfx' in saved) { for (const k of ['breath', 'heart', 'acts', 'air', 'drips']) saved[k] ??= saved.sfx; saved.steps ??= saved.sfx * .5; delete saved.sfx; } // one slider before version 2.0
-const KINDS = ['steps', 'breath', 'heart', 'acts', 'monsters', 'air', 'drips', 'music']; // each has a bus, a level and a switch (settings `steps` and `stepsOn`)
-export const defaults = { ...{ master: .8, steps: .4, breath: .7, heart: .5, acts: .8, monsters: .8, air: .5, drips: .5, music: .6, mute: false }, ...Object.fromEntries(KINDS.map(k => [k + 'On', true])) }, settings = { ...defaults, ...saved };
+const KINDS = ['steps', 'breath', 'heart', 'acts', 'monsters', 'air', 'drips', 'music', 'speech']; // each has a bus, a level and a switch (settings `steps` and `stepsOn`)
+export const defaults = { ...{ master: .8, steps: .4, breath: .7, heart: .5, acts: .8, monsters: .8, air: .5, drips: .5, music: .6, speech: 1, mute: false }, ...Object.fromEntries(KINDS.map(k => [k + 'On', true])) }, settings = { ...defaults, ...saved };
 let ac, busMaster, busMusic, busMon, muffle, noiseBuf, music = null, musicT = 0, amb = null;
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* not saved */ } applyVolumes(); };
 function applyVolumes() {
@@ -78,6 +78,16 @@ export function tickAmbience(dt, cfg, under, muffled) {
     for (let i = 0; i < 3; i++) { const at = t + i * .19, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f0 * 1.9, at + .05); o.connect(g); g.connect(pan); env(g, at, .004, .05 / (1 + i * 1.8), .07); o.start(at); o.stop(at + .12); }
   }
 }
+// ---- the intro and outro (cinema.js): voices, and the storm ----
+export async function loadVoice(url) { if (!ac) return null; try { const r = await fetch(url); return r.ok ? await ac.decodeAudioData(await r.arrayBuffer()) : null; } catch { return null; } }
+export function playVoice(b) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.connect(g); g.connect(bus.speech); s.start(); return () => { g.gain.setTargetAtTime(0, ac.currentTime, .04); s.stop(ac.currentTime + .2); }; } // returns: be quiet
+let storm = null;
+export function rain(k) { // 0 to 1
+  if (!ac || (!k && !storm)) return; const t = ac.currentTime;
+  if (!storm) { const n = noise(), hiss = ac.createBiquadFilter(), low = noise(), wind = ac.createBiquadFilter(), w = ac.createGain(), sway = ac.createOscillator(), sg = ac.createGain(), g = ac.createGain(); hiss.type = 'highpass'; hiss.frequency.value = 2400; wind.type = 'bandpass'; wind.frequency.value = 320; wind.Q.value = 1.4; w.gain.value = 1.6; sway.frequency.value = .16; sg.gain.value = 140; sway.connect(sg); sg.connect(wind.frequency); g.gain.value = 0; n.connect(hiss); hiss.connect(g); low.connect(wind); wind.connect(w); w.connect(g); g.connect(bus.air); n.start(); low.start(); sway.start(); storm = { g, all: [n, low, sway] }; }
+  storm.g.gain.setTargetAtTime(k * .16, t, .5); if (!k) { const { all } = storm; storm = null; for (const o of all) o.stop(t + 3); }
+}
+export function thunder(k = 1) { burst('lowpass', 1400, 60, .6, 1 * k, .01, 2.4); burst('lowpass', 260, 40, .7, .9 * k, .25, 3); }
 // ---- player sounds ----
 export function click(on) { burst('bandpass', on ? 2600 : 1700, on ? 2200 : 1300, 3, .35, .002, .03); }
 export function lowBattery() { for (const w of [0, .16]) tone('triangle', 330, 240, .1, .01, .1, w); }

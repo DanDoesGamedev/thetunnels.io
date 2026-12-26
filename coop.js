@@ -7,7 +7,7 @@ import { packLook, unpackLook } from './hunters.js';
 
 const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'choke', 'rotT', 'webT', 'shock', 'cranking'];
 const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
-const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'tide', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // happens to the place, not to one player
+const WORLD = new Set(['texture', 'level', 'dead', 'win', 'left', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'tide', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // happens to the place, not to one player
 const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'lever', 'tick', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // only for those on the same layer
 export const isWorld = type => WORLD.has(type);
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);

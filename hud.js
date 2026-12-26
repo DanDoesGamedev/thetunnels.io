@@ -2,7 +2,7 @@
 // picture, health is the heartbeat, nothing moves or hides, and no text sits in a box. Reads sim.G and view, changes nothing.
 // Sizes are in u, one HUD pixel, which follows the "Text and meter size" setting.
 const BONE = '#e8dfc4', GOLD = '#f5c542', RED = '#ff5a4d', DARK = '#05070c', TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-export const hudFont = view => (view.opts.plainFont ? 'system-ui, sans-serif' : 'Alegreya, Georgia, serif'); // Settings > Accessibility > Plain letters
+export const hudFont = view => (view.opts.plainFont ? 'system-ui, sans-serif' : 'Alegreya,serif'); // Settings > Accessibility > Plain letters
 
 // ---- glyphs, each drawn in a 24 x 24 square ----
 const BOOT = () => new Path2D('M7 2h7v9.5c0 1.6 1.2 2.3 3 2.8l2.6.7c1.6.5 2.4 1.6 2.4 3.2V20H4.5v-4.5C5.7 13 7 10.5 7 7z M4.5 21.200h17.500v1.800H4.500z');

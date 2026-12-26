@@ -1,4 +1,4 @@
-// The title screen: Story or Endless, who goes in, alone or together, where to start. Pages are <section class="page"> in
+// The title screen: Story or Endless, who goes in, alone or together, where to start. Pages are <section class="leaf"> in
 // index.html and move past each other in ui.css: what you leave falls away down the tunnel, what comes next arrives from behind you.
 // What a choice does is up to game.js, through `on`.
 import { cleanLook, randomLook, createPreview } from './look.js';

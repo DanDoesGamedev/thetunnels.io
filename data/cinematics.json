@@ -1,0 +1,149 @@
+{
+  "note": [
+    "The intro and the outro. Each is one comic page: the camera moves from panel to panel over the dividers. Words are in text.json under cinema.lines.",
+    "image: a file in assets/cinema, without .webp. size: its pixels. box: x, y, width, height on the page. cut: how the corners are trimmed, in percent, clockwise from top left.",
+    "from, to: where the camera looks in the panel (0 to 1, across and down) and how close (1 shows the whole panel).",
+    "figures: cut-outs placed on the picture. at: the middle of the feet. h: height of the cut-out, as a share of the panel. move: how far it drifts across, down, and turns in degrees. who: you or partner.",
+    "only: 1 or 2, for something that is only in the one-player or the two-player story.",
+    "lines: secs is used until there is a voice. voice: { \"m\": \"assets/audio/voice/i1b-m.mp3\", \"f\": \"assets/audio/voice/i1b-f.mp3\" }, by the body type of who speaks.",
+    "veil: a colour the panel ends in. rain: how much falls. sound: thunder, blast, scrape, thud or glow, played as the panel opens. shake: 1 jolts the page."
+  ],
+  "fadeSecs": 0.9,
+  "moveSecs": 1.7,
+  "gapSecs": 0.4,
+  "endSecs": 1.2,
+  "gameFadeSecs": 1.4,
+  "dim": 0.3,
+  "partnerBody": {"m": "f", "f": "m"},
+  "poses": ["hike", "stand", "slip", "brace", "fall", "lie", "climb", "sob", "comfort"],
+  "scenes": {
+    "intro": {
+      "page": [2400,4960],
+      "panels": [
+        { "id": "i1", "image": "intro-1", "size": [1536,1024], "box": [60,60,1545,1030], "cut": [0,0,100,0,97,100,0,100], "from": [0.52,0.86,2], "to": [0.5,0.55,1], "rain": 0.6,
+          "figures": [
+            {"who": "partner", "pose": "hike", "at": [0.6,0.865], "h": 0.3},
+            {"who": "you", "pose": "hike", "at": [0.45,0.875], "h": 0.31}
+          ],
+          "lines": [
+            {"id": "i1a", "who": "partner", "secs": 2.6, "voice": null},
+            {"id": "i1b", "who": "you", "secs": 3.4, "voice": null}
+          ] },
+        { "id": "i2", "image": "intro-2", "size": [1024,1536], "box": [1653,60,687,1030], "cut": [4.5,0,100,0,100,100,-2,100], "from": [0.55,0.3,1.4], "to": [0.4,0.72,1.15], "rain": 0.5,
+          "figures": [
+            {"who": "partner", "pose": "stand", "at": [0.4,0.825], "h": 0.17},
+            {"who": "you", "pose": "stand", "at": [0.24,0.905], "h": 0.2}
+          ],
+          "lines": [
+            {"id": "i2a", "who": "partner", "secs": 4.2, "voice": null},
+            {"id": "i2b", "who": "you", "secs": 2.4, "voice": null}
+          ] },
+        { "id": "i3", "image": "intro-3", "size": [1024,1536], "box": [60,1138,687,1030], "cut": [0,0,100,0,96,100,0,100], "from": [0.35,0.36,1.7], "to": [0.45,0.55,1.1], "rain": 0.5, "sound": "scrape",
+          "figures": [
+            {"who": "partner", "pose": "comfort", "at": [0.2,0.4], "h": 0.25},
+            {"who": "you", "pose": "slip", "at": [0.415,0.5], "h": 0.27, "move": [0.012,0.018,5]}
+          ],
+          "lines": [
+            {"id": "i3a", "who": "you", "secs": 2, "voice": null},
+            {"id": "i3b", "who": "partner", "secs": 2.6, "voice": null}
+          ] },
+        { "id": "i4", "image": "intro-4", "size": [1536,1024], "box": [795,1138,1545,1030], "cut": [-1.2,0,100,0,100,100,-3,100], "from": [0.45,0.75,1.7], "to": [0.52,0.45,1], "rain": 1, "sound": "thunder",
+          "figures": [
+            {"who": "partner", "pose": "brace", "at": [0.62,0.9], "h": 0.33},
+            {"who": "you", "pose": "brace", "at": [0.4,0.92], "h": 0.35}
+          ],
+          "lines": [
+            {"id": "i4a", "who": "partner", "secs": 2.6, "voice": null},
+            {"id": "i4b", "who": "you", "secs": 3.8, "voice": null}
+          ] },
+        { "id": "i5", "image": "intro-5", "size": [1024,1024], "box": [60,2216,1116,1116], "cut": [0,0,98,0,100,100,0,100], "from": [0.5,0.3,1.5], "to": [0.5,0.55,1], "rain": 0.3, "sound": "blast", "shake": 1,
+          "figures": [
+            {"who": "partner", "pose": "fall", "at": [0.66,0.62], "h": 0.32, "flip": 1, "move": [0.02,0.2,-22]},
+            {"who": "you", "pose": "fall", "at": [0.4,0.56], "h": 0.34, "move": [-0.02,0.24,26]}
+          ],
+          "lines": [
+            {"id": "i5a", "who": "you", "secs": 2.4, "voice": null}
+          ] },
+        { "id": "i6", "image": "intro-6", "size": [1024,1024], "box": [1224,2216,1116,1116], "cut": [-1.8,0,100,0,100,100,0,100], "from": [0.52,0.4,1.6], "to": [0.5,0.5,1], "veil": "#000000",
+          "figures": [
+            {"who": "partner", "pose": "fall", "at": [0.66,0.6], "h": 0.17, "flip": 1, "move": [0.05,0.12,-50]},
+            {"who": "you", "pose": "fall", "at": [0.4,0.66], "h": 0.2, "move": [-0.04,0.14,60]}
+          ],
+          "lines": [
+            {"id": "i6a", "who": "partner", "secs": 2.2, "voice": null}
+          ] },
+        { "id": "i7", "image": "intro-7", "size": [1536,1024], "box": [60,3380,2280,1520], "cut": [0,0,100,0,100,100,0,100], "from": [0.34,0.78,1.7], "to": [0.36,0.6,1], "sound": "thud",
+          "figures": [
+            {"who": "you", "pose": "lie", "at": [0.3,0.875], "h": 0.4},
+            {"who": "partner", "pose": "lie", "at": [0.6,0.825], "h": 0.32, "only": 2, "flip": 1}
+          ],
+          "lines": [
+            {"id": "i7a", "who": "you", "secs": 4.4, "voice": null, "only": 1},
+            {"id": "i7b", "who": "partner", "secs": 2.4, "voice": null, "only": 2},
+            {"id": "i7c", "who": "you", "secs": 3, "voice": null, "only": 2}
+          ] }
+      ]
+    },
+    "outro": {
+      "page": [2400,5364],
+      "panels": [
+        { "id": "o1", "image": "outro-1", "size": [1024,1536], "box": [60,60,687,1030], "cut": [0,0,100,0,96,100,0,100], "from": [0.5,0.85,1.8], "to": [0.55,0.35,1.1],
+          "figures": [
+            {"who": "you", "pose": "stand", "at": [0.5,0.89], "h": 0.15, "only": 1},
+            {"who": "you", "pose": "stand", "at": [0.44,0.89], "h": 0.15, "only": 2},
+            {"who": "partner", "pose": "stand", "at": [0.58,0.885], "h": 0.15, "only": 2}
+          ],
+          "lines": [
+            {"id": "o1a", "who": "you", "secs": 3.4, "voice": null}
+          ] },
+        { "id": "o2", "image": "outro-2", "size": [1536,1024], "box": [795,60,1545,1030], "cut": [-1.2,0,100,0,100,100,-3,100], "from": [0.35,0.6,1.6], "to": [0.55,0.45,1], "sound": "scrape",
+          "figures": [
+            {"who": "you", "pose": "climb", "at": [0.5,0.55], "h": 0.34, "move": [0.05,-0.06,0]},
+            {"who": "partner", "pose": "climb", "at": [0.3,0.75], "h": 0.34, "only": 2, "move": [0.05,-0.05,0]}
+          ],
+          "lines": [
+            {"id": "o2a", "who": "you", "secs": 4, "voice": null, "only": 1},
+            {"id": "o2b", "who": "partner", "secs": 2.6, "voice": null, "only": 2}
+          ] },
+        { "id": "o3", "image": "outro-3", "size": [1536,1024], "box": [60,1138,2280,1520], "cut": [0,0,100,0,100,100,0,100], "from": [0.5,0.5,1], "to": [0.5,0.46,1.9], "veil": "#ffffff",
+          "figures": [
+            {"who": "you", "pose": "brace", "at": [0.5,1.02], "h": 0.58, "only": 1},
+            {"who": "you", "pose": "brace", "at": [0.4,1.02], "h": 0.58, "only": 2},
+            {"who": "partner", "pose": "brace", "at": [0.62,1.03], "h": 0.55, "only": 2}
+          ],
+          "lines": [
+            {"id": "o3a", "who": "you", "secs": 3.4, "voice": null},
+            {"id": "o3b", "who": "partner", "secs": 2.8, "voice": null, "only": 2}
+          ] },
+        { "id": "o4", "image": "outro-4", "size": [1536,1024], "box": [60,2706,2280,1520], "cut": [0,0,100,0,100,100,0,100], "from": [0.5,0.7,2], "to": [0.5,0.5,1], "sound": "glow",
+          "figures": [
+            {"who": "you", "pose": "stand", "at": [0.5,0.82], "h": 0.24, "only": 1},
+            {"who": "you", "pose": "stand", "at": [0.46,0.82], "h": 0.24, "only": 2},
+            {"who": "partner", "pose": "stand", "at": [0.54,0.815], "h": 0.235, "only": 2}
+          ],
+          "lines": [
+            {"id": "o4a", "who": "you", "secs": 2.6, "voice": null}
+          ] },
+        { "id": "o5", "image": "outro-5", "size": [1536,1024], "box": [60,4274,1545,1030], "cut": [0,0,100,0,97,100,0,100], "from": [0.5,0.5,1], "to": [0.5,0.72,1.4],
+          "figures": [
+            {"who": "you", "pose": "sob", "at": [0.5,0.92], "h": 0.72, "only": 1},
+            {"who": "partner", "pose": "comfort", "at": [0.4,0.92], "h": 0.72, "only": 2},
+            {"who": "you", "pose": "sob", "at": [0.53,0.92], "h": 0.72, "only": 2}
+          ],
+          "lines": [
+            {"id": "o5a", "who": "you", "secs": 3.6, "voice": null},
+            {"id": "o5b", "who": "partner", "secs": 3, "voice": null, "only": 2}
+          ] },
+        { "id": "o6", "image": "outro-6", "size": [1024,1536], "box": [1653,4274,687,1030], "cut": [4.5,0,100,0,100,100,-2,100], "from": [0.5,0.84,2.2], "to": [0.5,0.5,1], "veil": "#000000",
+          "figures": [
+            {"who": "you", "pose": "sob", "at": [0.5,0.9], "h": 0.13, "only": 1},
+            {"who": "partner", "pose": "comfort", "at": [0.47,0.9], "h": 0.13, "only": 2},
+            {"who": "you", "pose": "sob", "at": [0.52,0.9], "h": 0.13, "only": 2}
+          ],
+          "lines": [
+            {"id": "o6a", "who": "you", "secs": 4.6, "voice": null}
+          ] }
+      ]
+    }
+  }
+}

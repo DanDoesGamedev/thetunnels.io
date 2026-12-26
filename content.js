@@ -2,7 +2,7 @@
 import { translate } from './lang.js';
 
 // Every file in data/ that the game reads. The browser, the test bot and the translation script all use this list; a new file goes here. `creature-defaults` is read as data.creatureDefaults
-export const FILES = ['tunables', 'levels', 'level-order', 'creatures', 'creature-defaults', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia', 'looks', 'library', 'lang'];
+export const FILES = ['tunables', 'levels', 'level-order', 'creatures', 'creature-defaults', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia', 'looks', 'library', 'cinematics', 'credits', 'lang'];
 export const keyFor = file => (file === 'creature-defaults' ? 'creatureDefaults' : file);
 
 // A level's `name` is how other files find it, so it never changes. `title` is what the player reads: the same, unless translated. A diary page without an `id` is called after its level: "Footfalls/2"

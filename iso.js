@@ -175,7 +175,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   const known = name => (name.startsWith('head-') ? { file: name + '.webp', normals: name + '-n.webp' } : art.sprites[name]); // a head is one thing worn on it, drawn for every frame of a body
   function sheet(name) { // the sheet, or undefined while it is still on its way
     if (!known(name)?.file) return; // a cloud has none
-    if (!coming.has(name)) coming.set(name, (async () => { const s = known(name), [col, nor] = await Promise.all([texture(s.file, { sprite: true, maxLod: 2 }), texture(s.normals, { maxLod: 1 })]); if (needed.has(name)) sheets[name] = { ...s, name, col, nor }; else { gl.deleteTexture(col); gl.deleteTexture(nor); coming.delete(name); } })().catch(() => setTimeout(() => coming.delete(name), 3000))); // failed: try again in a moment
+    if (!coming.has(name)) coming.set(name, (async () => { const s = known(name), [col, nor] = await Promise.all([texture(s.file, { sprite: true, maxLod: 2 }), texture(s.normals, { maxLod: 1 })]); if (needed.has(name)) sheets[name] = { ...s, name, col, nor }; else { gl.deleteTexture(col); gl.deleteTexture(nor); coming.delete(name); } })().catch(e => { console.warn('Picture not loaded:', name, e); setTimeout(() => coming.delete(name), 3000); })); // failed: try again in a moment
     return sheets[name];
   }
   const spriteOf = def => art.creatures[tameShape(data, def)] || Object.values(art.creatures)[0];
