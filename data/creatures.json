@@ -129,19 +129,17 @@
   "treads": false,
   "call": 0,
   "speed": 3.4,
-  "traits": ["clingsToWalls", "dimsTorch"],
+  "traits": ["clingsToWalls"],
   "touch": "kill",
   "color": "#4a3a63",
   "rule": "Clings to the rock and races along it, as fast as you walk. It cannot leave the wall. Keep to the middle, or lure it off before you take a gap.",
-  "lore": "A knot of shadow with one pale eye. Your torch sags when it is near.",
+  "lore": "A knot of shadow with one pale eye. It never lets go of the rock.",
   "sound": {
    "voice": "drone",
    "pitch": 48
   },
   "shape": "gloom",
   "smoke": 26,
-  "range": 4,
-  "dim": 0.5,
   "wakes": false,
   "hearMult": 1,
   "darkSight": 3.5,
@@ -226,7 +224,7 @@
   "traits": ["smellsBlood", "amphibious", "bloodOnly"],
   "touch": "kill",
   "color": "#3d8f9a",
-  "rule": "Lives in deep water. Only comes for the bleeding.",
+  "rule": "Lives in deep water, and rarely crawls out. Only comes for the bleeding.",
   "lore": "It never leaves the water. It follows blood.",
   "sound": {
    "voice": "whine",
@@ -241,12 +239,12 @@
   "call": 0,
   "wakes": false,
   "speed": 3.0,
-  "traits": ["feelsMotion"],
+  "traits": ["feelsMotion", "amphibious"],
   "hearMult": 1,
   "eats": false,
   "touch": "kill",
   "color": "#a8937a",
-  "rule": "Lives in deep water. Blind: it feels you move. Fast strokes bring it from far off; still water hides you.",
+  "rule": "Lives in deep water, and almost never leaves it. Blind: it feels fast swimming, and running feet. Move slowly.",
   "lore": "One great claw, and bristles where the eyes should be.",
   "sound": {
    "voice": "snap",
@@ -282,6 +280,6 @@
   "cloudGrow": 0.022,
   "range": 3.5,
   "dim": 0.8,
-  "scare": 0.5
+  "scare": 0.3
  }
 ]

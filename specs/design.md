@@ -30,9 +30,11 @@ flowchart LR
 - One free hand, one held item; the other hand has the torch
 - Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clickers
 - Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings
+- Undisturbed monsters amble slowly inside their own zone, and go back to it after a hunt. The Shade crosses the whole level, the Serpent goes where it goes, Patience always comes
+- Water monsters rarely crawl out on land (`strays` in `levels.json`, `land` in `generator.json`). A Siltclaw on land feels running feet
 - Sprinting and loud floors make noise; noise pulls hearers and leaves a trail. Hearers go to the loudest noise, so a stone beats a footstep
 - Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
-- Fear: each monster has a `scare`. More of it is felt sooner and from further off. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
+- Fear: each monster has a `scare`. More of it is felt sooner and from further off. A monster that is hunting you, up close, is by far the worst; one that is not after you frightens about half as much. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
 - Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
 - First hit tears out a chunk and buys a bite of time (the pack eats); you bleed until bandaged or out
 - Exits are gated: key and door, crate on a plate, or something heavy in the way

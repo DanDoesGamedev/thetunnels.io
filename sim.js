@@ -141,6 +141,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const { start, ...surf } = readMap(L.map, source ? [diary[Math.floor(rng() * diary.length)]] : diary.filter(d => d.level === n)), fresh = !G.run || (n === 0 && !retry && !keep);
     Object.assign(G, { state: 'play', L, loads: G.loads + 1, startPos: start, layers: { surf: place(surf), under: null }, trailN: 0, gateOpen: false, timed: (L.timed || []).map(t => ({ ...t })), remains: [], blood: [], levelTime: 0, deathNote: '', fallen: null });
     if (L.under) { const { start: _, ...u } = readMap(L.under, []); G.layers.under = place(u); }
+    if (!retry) G.strays = (L.strays || []).filter(s => rng() < s.chance); // now and then something crawls out of the water. A retry meets the same ones
+    for (const s of G.strays || []) surf.creatures.push(mkCreature(defById[s.id], s.x + .5, s.y + .5));
     for (const P of G.players) {
       Object.assign(P, {
         layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, waitT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
@@ -331,7 +333,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const spots = (c, P) => sees(c, P.p, lamp(P) ? c.def.lightSight : c.def.darkSight); // a lit torch gives you away from further off
   function hears(c) { // the noise that is loudest where it stands: a stone far off can drown out your footsteps
     let best = null; if (!c.def.hearMult) return best; const water = c.def.traits.includes('feelsMotion');
-    for (const e of G.events) { if (e.from === c || !!e.ripple !== water || e.at <= c.heardAt) continue; const k = e.r * c.def.hearMult - dist(e, c); if (k > 0 && (!best || k > best.k)) best = { e, k }; }
+    for (const e of G.events) { if (e.from === c || (water ? !e.ripple && !e.fast : e.ripple) || e.at <= c.heardAt) continue; const k = e.r * c.def.hearMult - dist(e, c); if (k > 0 && (!best || k > best.k)) best = { e, k }; }
     return best;
   }
   function goTo(c, x, y, k = 0, field) { if (!c.target || Math.hypot(x - c.target.x, y - c.target.y) > .3) c.target = { x, y, k, f: field || flowField(x, y) }; else c.target.k = Math.max(c.target.k, k); }
@@ -397,9 +399,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     c.rest = Math.max(0, (c.rest || 0) - dt); const seen = !c.rest && spots(c, me);
     if (seen || noise && !c.rest) { c.hunt = D.huntSecs; const q = seen ? G.p : noise.e; if (!c.aim || Math.hypot(q.x - c.aim.x, q.y - c.aim.y) > .5) { c.aim = { x: q.x, y: q.y, f: flowField(q.x, q.y) }; c.stepT = 0; } }
     if (c.hunt > 0) { c.hunt -= dt; if ((c.tire = (c.tire || 0) + dt) > D.tireSecs) { c.hunt = c.tire = 0; c.rest = D.restSecs; } } else { c.tire = Math.max(0, (c.tire || 0) - dt); if (c.aim) { c.aim = null; c.stepT = 0; } }
-    const hunting = c.hunt > 0; field = hunting ? c.aim.f : (c.homeF ??= flowField(...c.home));
+    const hunting = c.hunt > 0; if (!hunting && (c.idle = (c.idle ?? 0) - dt) <= 0) { const [a, b] = D.idleSecs, s = zoneSpot(c); c.idle = a + b + rng() * b; c.beat = s && flowField(s.x, s.y); }
+    field = hunting ? c.aim.f : c.beat || (c.homeF ??= flowField(...c.home));
     if ((c.stepT = (c.stepT || 0) - dt) <= 0 || !c.step || dist(c, c.step) < .08) { c.stepT = .4; c.step = alongWall(c, field); }
-    const s = c.step, d = dist(c, s), go = Math.min(d, D.speed * pace_() * dt * (hunting ? 1 : .5)); if (d > .02) { c.ang = Math.atan2(s.y - c.y, s.x - c.x); c.x += (s.x - c.x) / d * go; c.y += (s.y - c.y) / d * go; }
+    const s = c.step, d = dist(c, s), go = Math.min(d, D.speed * pace_() * dt * (hunting ? 1 : D.prowlMult)); if (d > .02) { c.ang = Math.atan2(s.y - c.y, s.x - c.x); c.x += (s.x - c.x) / d * go; c.y += (s.y - c.y) / d * go; }
     return hunting;
   }
   // The Shade: walks through rock, in straight lines. In there it is blind and deaf; half out, it is awake. It never stops inside.
@@ -460,7 +463,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (G.rotWound >= R.woundSecs && !(G.graceT > 0)) { G.rotWound = 0; emit('lash'); hurt('env', { x: on.x + .5, y: on.y + .5, h: rotRow }); }
   }
   const rotRow = Object.values(hazards).find(h => h.kind === 'rot'), gripped = (t, least) => Math.max(least, 1 - T.rot.slowPerSec * t);
-  const scareOf = c => (c.within ? 0 : c.def.scare + c.def.scareGrow * (c.still || 0) / c.def.scareSecs); // how frightening it is right now
+  // Hunting this player: coming for them, not for a flare, a stone or their partner.
+  const hunts = (c, P) => { const q = c.target || c.aim || (c.def.traits.includes('crossesWalls') ? c.dest : null); return !!c.go && !(c.prey && c.prey !== P && c.prey.layer === P.layer) && !(q && dist(q, P.p) > T.fearHuntTiles); };
+  const scareOf = c => (c.within || c.down ? 0 : c.def.scare + c.def.scareGrow * (c.still || 0) / c.def.scareSecs); // how frightening it is right now
   function roam(c, dt) { // aimless: random-walk heading, ignores the player
     const sp = c.def.speed * (T.monsterSpeedMult ?? 1) * dt; c.ang += (rng() - .5) * dt * c.def.wanderTurn; const cx = Math.cos(c.ang), cy = Math.sin(c.ang);
     if (solid(c.x + cx * (sp + .4), c.y + cy * (sp + .4))) c.ang += 1.6 + rng() * 1.5; else { c.x += cx * sp; c.y += cy * sp; }
@@ -480,6 +485,19 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       if (o.def.hearMult) { o.woke = 1.2; woken++; } else if (o.def.wakes) { o.woke = 1.2; o.search = { t: o.def.searchSecs, x: c.x, y: c.y, f: flowField(c.x, c.y) }; woken++; }
     }
     return woken;
+  }
+  // Nothing on its mind: it ambles about its own area, a few steps at a time, and walks back there after a hunt.
+  function zoneSpot(c, ok = () => true) { // an open tile close to its home, on foot
+    const D = c.def, f = c.homeF ??= flowField(...c.home), wet = D.traits.includes('amphibious');
+    for (let i = 0; i < 24; i++) { const x = Math.floor(c.home[0] + (rng() * 2 - 1) * D.zone) + .5, y = Math.floor(c.home[1] + (rng() * 2 - 1) * D.zone) + .5; if (fieldAt(f, x, y) <= D.zone * 1.5 && !blockedAt(x, y, .3) && (wet || !floors[tile(x, y)]?.deep) && ok(x, y)) return { x, y }; }
+    return null;
+  }
+  function prowl(c, speed, dt) {
+    const D = c.def, [least, most] = D.idleSecs; if ((c.idle ??= rng() * most) > 0) { c.idle -= dt; return; }
+    if (!c.stroll) { const s = zoneSpot(c); if (!s) { c.idle = most; return; } c.stroll = { ...s, f: flowField(s.x, s.y) }; }
+    const s = c.stroll, x = c.x, y = c.y, shun = () => floors[tile(c.x, c.y)]?.shun, was = shun(); let on = Math.hypot(s.x - x, s.y - y) >= .2 && walkTowards(c, s.x, s.y, s.f, speed * D.prowlMult);
+    if (on && shun() && !was) { c.x = x; c.y = y; on = false; } // ground it will not enter of its own accord (floors.json `shun`)
+    if (!on) { c.stroll = null; c.idle = least + rng() * (most - least); }
   }
   function search(c, speed, dt) {
     const s = c.search; if ((s.t -= dt) <= 0) { c.search = null; return; }
@@ -535,7 +553,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       else if (!walkTowards(c, tx, ty, tf, speed)) { go = false; c.target = null; }
     }
     c.go = go; c.callCd = Math.max(0, (c.callCd || 0) - dt); c.woke = Math.max(0, (c.woke || 0) - dt);
-    if (go) c.search = null; else if (c.search && !mind) search(c, speed, dt);
+    if (go) c.search = c.stroll = null; else if (!mind) { if (c.search) search(c, speed, dt); else if (D.wanders && !held()) prowl(c, speed, dt); }
     // a monster that starts hunting you near by gives itself away, and calls the others
     c.vt -= dt; const near = d < D.voiceRange && go, [soon, late] = D.voiceEverySecs;
     if (near && !c.near) { emit('voice', { c, alert: true }); c.vt = soon; if (D.call && c.callCd <= 0) callOthers(c); }
@@ -602,8 +620,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
         let loud = T.stepNoise * (fl?.noise ?? 1) * (sprinting ? T.sprintNoiseMult : G.sneaking ? T.sneakNoiseMult : 1);
         if (fl?.snap) { loud = fl.snap * T.stepNoise; G.map[Math.floor(p.y)][Math.floor(p.x)] = '.'; emit('texture'); tell('snap'); emit('step', 'twig'); }
         else emit('step', fl?.sound || (rotAt(G.rot, p.x, p.y) ? 'rot' : 'stone'));
-        if (loud >= T.trailMinLoud) { G.trail.push({ x: p.x, y: p.y, t: T.trailSecs, n: ++G.trailN }); emitNoise(p.x, p.y, loud, { n: G.trailN }); } // loud steps leave a trail to follow
-        else if (loud > 0) emitNoise(p.x, p.y, loud);
+        if (loud >= T.trailMinLoud) { G.trail.push({ x: p.x, y: p.y, t: T.trailSecs, n: ++G.trailN }); emitNoise(p.x, p.y, loud, { n: G.trailN, fast: sprinting }); } // loud steps leave a trail to follow
+        else if (loud > 0) emitNoise(p.x, p.y, loud, { fast: sprinting });
       } else { const r = sprinting ? T.kickRipple : T.swimRipple; G.events.push({ x: p.x, y: p.y, r, t: T.noiseEventSecs, at: G.now, ripple: true }); if (sprinting) G.rings.push({ x: p.x, y: p.y, r, loud: .7, t: 0 }); } // under water nothing hears you, but it can feel you move
     }
     G.noiseLevel = Math.max(0, G.noiseLevel - T.noiseDecayPerSec * dt);
@@ -659,7 +677,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     G.remains = G.remains.filter(q => q.left > 0);
     for (const P of up) {
       me = P; let threat = 0; // each monster frightens by how fearsome it is, less with distance, and only as far as you could walk to it if you cannot see it
-      for (const c of G.creatures) { const s = scareOf(c), d = dist(c, P.p); if (s - d / T.fearRange > threat) threat = Math.max(threat, s - (hasLOS(P.p.x, P.p.y, c.x, c.y) ? d : Math.max(d, fieldAt(playerField(), c.x, c.y))) / T.fearRange); }
+      for (const c of G.creatures) {
+        const s = scareOf(c), hunting = hunts(c, P), feel = d => { const near = Math.max(0, 1 - d / (T.fearRange * s)); return s * near * (hunting ? 1 + T.fearHunted * near : T.fearIdle); }, d = dist(c, P.p); // being hunted, up close, is by far the worst
+        if (s > 0 && feel(d) > threat) threat = Math.max(threat, feel(hasLOS(P.p.x, P.p.y, c.x, c.y) ? d : Math.max(d, fieldAt(playerField(), c.x, c.y))));
+      }
       const most = Math.min(1, threat * T.fearCeiling); G.fear = most > G.fear ? Math.min(most, G.fear + T.fearRisePerSec * threat * dt) : Math.max(most, G.fear - T.fearFallPerSec * dt);
       if (G.calmT > 0) G.fear = 0;
     }

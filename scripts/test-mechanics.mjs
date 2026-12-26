@@ -122,7 +122,7 @@ test('every monster keeps its one rule', () => {
   const away = (id, on) => { // how far off it stays, averaged over 24 runs
      let sum = 0; for (let s = 1; s <= 24; s++) { const { G, run } = scene(room('S......' + id + '..', '..........', '..........'), {}, s); G.torchOn = on; for (let i = 0; i < 10; i++) { run(.3); sum += dist(G.creatures[0], G.p) / 240; } } return sum; };
   assert.ok(watch('M', DARK).moved > .3 && away('M', true) < away('M', false) - .8, 'Mothrit: never stops, and only a lit torch draws it');
-  assert.ok(watch('G', LIT).dim > watch('W', LIT).dim, 'Gloom: weakens the torch');
+  assert.equal(watch('G', LIT).dim, 0, 'Gloom: leaves the torch alone');
   assert.ok(watch('Z', DARK).moved > .5 && away('Z', false) > away('W', false) + 1.5, 'Serpent: wanders, but does not hunt you');
   assert.ok(watch('L', { ...DARK, hp: 2 }).moved < .1 && watch('L', { ...DARK, hp: 1 }).closer > 1.5, 'Bloodgill: only comes for the bleeding');
 });
@@ -265,4 +265,22 @@ test('a flare burns rot back to its first patch, wherever it touches', () => {
 test('rot holds a monster that treads on it, but not one that flies', () => {
   const go = (id, rot) => { const { G, run } = scene(hall('S........' + id, '..........' + (rot ? '%' : '.'), '')); if (rot) for (let x = 5; x < 20; x++) for (let y = 1; y < 4; y++) G.rot.cells.set(y * 4096 + x, { x, y, d: 1, i: 0 }); G.torchOn = false; const c = G.creatures[0], x = c.x; run(3); return x - c.x; };
   assert.ok(go('W', true) < go('W', false) * .9, `${go('W', true)} / ${go('W', false)}`); assert.equal(go('U', true), go('U', false), 'a Wick floats');
+});
+test('undisturbed monsters amble slowly about their own area, and go back there', () => {
+  const wide = id => ['#'.repeat(40), '#S' + '.'.repeat(37) + '#', ...Array(7).fill('#' + '.'.repeat(38) + '#'), '#' + '.'.repeat(30) + id + '.'.repeat(7) + '#', '#'.repeat(40)];
+  for (const id of ['W', 'H', 'C', 'G', 'U', 'L', 'R']) {
+    const { G, run } = scene(wide(id)), c = G.creatures[0]; G.torchOn = false; let far = 0, walked = 0, x = c.x, y = c.y; run(.1); x = c.x; y = c.y;
+    for (let i = 0; i < 400; i++) { run(.1); walked += Math.hypot(c.x - x, c.y - y); x = c.x; y = c.y; far = Math.max(far, Math.hypot(c.x - c.home[0], c.y - c.home[1])); assert.ok(!c.go, id + ' is not hunting'); }
+    assert.ok(walked > 1, `${id} walked ${walked}`); assert.ok(walked < 40 * c.def.speed * .5, `${id} is in no hurry: ${walked}`); assert.ok(far <= c.def.zone * 1.5 + 1, `${id} strayed ${far}`);
+    if (id === 'H') { c.x = 12.5; c.y = 5.5; c.stroll = null; run(60); assert.ok(Math.abs(c.x - c.home[0]) < 6, `back home, at ${c.x}`); }
+  }
+});
+test('being hunted, up close, frightens far more than a monster that is not after you', () => {
+  const at = (gap, go) => { const { G, run } = scene(['#'.repeat(22), '#S' + '.'.repeat(gap - 1) + 'W' + '.'.repeat(20 - gap - 1) + '.#', '#'.repeat(22)]); G.torchOn = !go; const c = G.creatures[0]; c.def = { ...c.def, speed: 0, touchRange: 0 }; run(4); assert.equal(!!c.go, go); return G.fear; };
+  const near = at(2, true), idle = at(2, false), off = at(5, true); assert.ok(near > idle * 1.8, `hunted ${near}, watched ${idle}`); assert.ok(near > off * 2, `close ${near}, far ${off}`);
+});
+test('the water monsters crawl out only now and then, and a Siltclaw on land feels running feet', () => {
+  const water = { under: room('..........', '..........') }, out = chance => { let n = 0; for (let s = 1; s <= 40; s++) n += scene(room('S.........', '..........'), { ...water, strays: [{ id: 'L', x: 9, y: 2, chance }] }, s).G.creatures.length; return n; };
+  assert.equal(out(0), 0); assert.equal(out(1), 40); assert.ok(out(.2) > 0 && out(.2) < 20);
+  const go = input => { const { G, run } = scene(room('S.........', '..........', '.....R....')), c = G.creatures[0], x = c.x; for (let i = 0; i < 8; i++) run(.1, { ix: i % 4 < 2 ? 1 : -1, ...input }); return x - c.x; }; assert.ok(go({ sprint: true }) > .8, 'running'); assert.ok(go({}) < .3, 'walking');
 });
