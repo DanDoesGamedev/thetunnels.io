@@ -15,14 +15,15 @@ const LIBRARY = {
   d: { map: room({ 1: wall, 5: '####dd#####' }), tiles: 3.6, up: .7 }, g: { map: room({ 5: '####gg#####', 1: '#p........#' }), tiles: 3.6, up: .6 }, p: { tiles: 1.9, map: room({ 5: '#....p....#' }) },
   torch: { map: room({ 1: wall, 2: wall, 3: wall, 4: wall }), lights: [{ x: 5.5, y: 5.5, r: 3.2 }], tiles: 2.6, up: .9, dark: true }, exit: { map: room({ 1: wall, 2: wall, 3: wall, 4: '####EE#####', 5: '#...EE....#' }), tiles: 5, up: .5 },
   stone: { map: room({ 5: '#....s....#' }), tiles: .7 }, flare: { map: room({ 5: '#....f....#' }), tiles: .7 }, bait: { map: room({ 5: '#....m....#' }), tiles: .7 }, tonic: { map: room({ 5: '#....t....#' }), tiles: .7, up: .08 }, airsack: { map: room({ 5: '#....a....#' }), tiles: .7, up: .08 }, bandage: { map: room({ 5: '#....b....#' }), tiles: .7 }, key: { map: room({ 5: '#....k....#' }), tiles: .7 },
+  r: { map: room({ 1: wall, 4: '####rr#####' }), tiles: 3.2, up: .6 }, u: { map: room({ 5: '#....u....#' }), tiles: 1.5, up: .15 },
   boulder: { map: room({ 5: '#....O....#' }), tiles: 3.6, up: .5 }, crate: { map: room({ 5: '#....c....#' }), tiles: 2, up: .35 }, log: { map: room({ 5: '#....l....#' }), tiles: 2.6, up: .25 },
 };
 
 // carousel moments, in the real levels: where you stand, what you point the torch at, and which monsters are moved into view
 const SHOTS = [
-  { level: 0, at: [14.2, 12.7], aim: [12.2, 9.8], cast: { W: [12.9, 10.7] } },
-  { level: 3, at: [21.6, 12.6], aim: [19.4, 9.8], cast: { M: [20.2, 10.7] } },
-  { level: 9, dive: [17, 18], at: [24.6, 20.4], aim: [21.6, 17.8], cast: { L: [22.2, 18.4] } },
+  { level: 'The East Tunnel', at: [14.2, 12.7], aim: [12.2, 9.8], cast: { W: [12.9, 10.7] } },
+  { level: 'The Moth Hall', at: [21.6, 12.6], aim: [19.4, 9.8], cast: { M: [20.2, 10.7] } },
+  { level: 'Drowned Passage', dive: [17, 18], at: [24.6, 20.4], aim: [21.6, 17.8], cast: { L: [22.2, 18.4] } },
 ];
 
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: job === 'shots' ? { width: 1280, height: 720 } : { width: 256, height: 512 } }), errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -50,10 +51,10 @@ out.save('assets/iso/library.webp',quality=84,method=6)`, tmp, String(order.leng
   const art = readFileSync('data/art.json', 'utf8'), line = ` "library": ${JSON.stringify({ file: 'library.webp', order })},\n`; writeFileSync('data/art.json', art.includes(' "library":') ? art.replace(/ "library":.*\n/, line) : art.replace(' "sprites": {', line + ' "sprites": {')); console.log('library:', order.join(' '));
 }
 if (job === 'shots') { // `shots 2` retakes only the second
-  mkdirSync('assets/shots', { recursive: true });
+  const J = f => JSON.parse(readFileSync(`data/${f}.json`, 'utf8')), made = J('levels').map(L => L.name), order = J('level-order').filter(n => made.includes(n)); mkdirSync('assets/shots', { recursive: true });
   for (const [i, shot] of SHOTS.entries()) {
     if (process.argv[3] && +process.argv[3] !== i + 1) continue;
-    await start('?level=' + shot.level);
+    await start('?level=' + order.indexOf(shot.level));
     if (shot.dive) { await page.evaluate(([x, y]) => { Object.assign(__tunnels.G.p, { x, y }); }, shot.dive); await page.waitForFunction(() => __tunnels.G.layer === 'under', null, { timeout: 20000 }); }
     const set = () => page.evaluate(({ at, aim, cast }) => {
       const { G, view, sim } = __tunnels; for (const [x, y] of [at, ...Object.values(cast)]) if (sim.solid(x, y)) throw new Error(`${x}, ${y} is inside a wall`); __art.camera.viewTiles = 7.5; G.switchCd = 9; view.bannerT = view.hintT = 0; view.chat = []; view.caps = []; G.graceT = 9; view.opts.calm = true; G.fade = 0; G.battery = 82; G.o2 = 70;

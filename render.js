@@ -39,6 +39,7 @@ function buildTexture() {
       g.addColorStop(0, up ? 'rgba(225,245,255,.95)' : 'rgba(120,210,255,.6)'); g.addColorStop(1, 'rgba(120,210,255,0)'); t.fillStyle = g; t.fillRect(px - 8, py - 8, TS + 16, TS + 16);
     }
     const gt = gates[G.map[y][x]];
+    if (gt?.opens === 'shove') { t.fillStyle = '#2a2521'; t.fillRect(px, py, TS, TS); for (let i = 0; i < 9; i++) { t.fillStyle = i % 2 ? gt.color : '#7d7166'; t.beginPath(); t.ellipse(px + (i % 3 + .5) * TS / 3, py + (Math.floor(i / 3) + .5) * TS / 3, TS * .18, TS * .15, hash(x, y, i) * 3, 0, 7); t.fill(); } }
     if (gt?.opens === 'key') { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.fillStyle = '#3c2814'; for (let i = 0; i < 4; i++) t.fillRect(px + i * 8 + 6, py, 2, TS); t.fillStyle = '#8d8f96'; t.fillRect(px, py + 5, TS, 4); t.fillRect(px, py + 23, TS, 4); t.fillStyle = '#d6a748'; t.beginPath(); t.arc(px + 16, py + 16, 4, 0, 7); t.fill(); }
     else if (gt?.opens === 'plate') { t.fillStyle = 'rgba(0,0,0,.45)'; t.fillRect(px, py, TS, TS); t.fillStyle = gt.color; for (let i = 0; i < 4; i++) G.gateOpen ? t.fillRect(px + i * 8 + 2, py + 13, 5, 5) : t.fillRect(px + i * 8 + 2, py, 4, TS); if (!G.gateOpen) { t.fillStyle = '#525a64'; t.fillRect(px, py + 14, TS, 4); } }
     else if (gt?.plate) { t.fillStyle = '#3b3626'; t.fillRect(px + 2, py + 2, TS - 4, TS - 4); t.fillStyle = G.gateOpen ? '#5d8a5c' : gt.color; t.fillRect(px + 5, py + 5, TS - 10, TS - 10); t.strokeStyle = 'rgba(0,0,0,.4)'; t.strokeRect(px + 9, py + 9, TS - 18, TS - 18); }
@@ -218,6 +219,8 @@ function draw(view) {
     ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .18, .4, 0, 7); ctx.fill();
     if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawChunk(s);
     ctx.restore(); }
+  for (const w of G.walls) if (w.hits > 0) for (const q of w.tiles) { ctx.strokeStyle = '#15110e'; ctx.lineWidth = s * .05; ctx.beginPath(); for (let i = 0; i < 1 + (1 - w.hits / w.of) * 6; i++) { const a = hash(q.x, q.y, i) * 6.28; ctx.moveTo(sx(q.x + .5), sy(q.y + .5)); ctx.lineTo(sx(q.x + .5 + Math.cos(a) * .25), sy(q.y + .5 + Math.sin(a) * .3)); ctx.lineTo(sx(q.x + .5 + Math.cos(a + .5) * .48), sy(q.y + .5 + Math.sin(a + .5) * .48)); } ctx.stroke(); } // cracks
+  for (const q of G.caps) if (q.t > 0) { ctx.fillStyle = T.iso.glowcap; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(sx(q.x + (hash(q.x, q.y, i) - .5) * .6), sy(q.y + (hash(q.x, q.y, i + 9) - .5) * .6), s * .09, 0, 7); ctx.fill(); } }
   for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || OBJECTS.crate)(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
   for (const f of G.flares) { const fl = 1 + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
   for (const c of G.creatures) drawCreature(c, sx(c.x), sy(c.y), s);
@@ -247,7 +250,7 @@ function draw(view) {
     if (on) for (let i = 0; i <= 32; i++) { const a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < far && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
     fctx.fill();
   }
-  for (const f of G.flares) {
+  for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 }))]) {
     const lx = sx(f.x), ly = sy(f.y), lr = f.r * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
     lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(.6, 'rgba(0,0,0,.7)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }

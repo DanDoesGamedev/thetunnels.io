@@ -1,7 +1,7 @@
 // The Tunnels: browser shell. Input, menus, sound and presentation around the rules in sim.js.
 // Content is in data/*.json, feel in data/tunables.json, drawing in iso.js (isometric) with render.js for the HUD and as the flat fallback.
 import * as A from './audio.js';
-import { createSim } from './sim.js';
+import { createSim, savedLevel } from './sim.js';
 import { createRenderer } from './render.js';
 import { createIsoRenderer } from './iso.js';
 import { createMap } from './map.js';
@@ -19,7 +19,7 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
   del(k) { try { localStorage.removeItem('tunnels.' + k); } catch { /* nothing to clear */ } },
 };
-const names = ['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop'];
+const names = ['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop'];
 const row = async (file, key = file) => [key, await fetch(`data/${file}.json`).then(r => r.json())];
 const data = prepareData(Object.fromEntries(await Promise.all([...names.map(n => row(n)), row('creature-defaults', 'creatureDefaults')]))), words = data.t;
 const T = data.T;
@@ -53,7 +53,8 @@ const on = {
   drain: ({ had }) => { view.drain = { had, at: view.now }; A.drained(); },
   voice: ({ c, alert, loud }) => { caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert, loud); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(words(woken > 1 ? 'think.calledMany' : 'think.calledOne')); },
-  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= (store.get('save', null)?.level ?? 0)) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name }) : L.name); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless && !Q.has('level') && level > 0 && level >= savedAt()) store.set('save', { ...sim.saveRun(), difficulty: data.currentDifficulty.id }); view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.name }) : L.name); if (G.endless && level + 1 > bestDepth()) store.set('best', { ...store.get('best', {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  wall: ({ x, y, fell }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 12); A.thud((fell ? 1.4 : .9) * near); A.scrape((fell ? 1 : .5) * near); if (fell) view.shake = Math.max(view.shake, .7 * near); }, glow: () => A.glow(),
   bump: () => { A.thud(.6); view.shake = Math.max(view.shake, .5); if (Math.random() < .5) chatSay(words('think.bumped')); },
   cough: () => { A.cough(); caption('cough', 0, 0, 1); view.shake = Math.max(view.shake, .25); }, creak: k => { A.creak(k); caption('creak', 0, 0, 1); }, lash: () => A.lash(),
   scatter: ({ c }) => A.whoosh(c.size), scorch: () => A.fizz(),
@@ -66,6 +67,7 @@ const on = {
 };
 A.useManifest(data.audio); $('audioCredit').textContent = data.audio.credit;
 const bestDepth = (id = data.currentDifficulty.id) => store.get('best', {})[id] || 0;
+const savedAt = () => { const s = store.get('save', null); return s ? savedLevel(data.levels, s) : 0; };
 const hintsSeen = new Set(); let exitSeen = false; // told about the stairs yet?
 let party = null; // the game you are playing with someone else, if you are: see "playing together"
 function show(type, v, who) { // who it happened to: yours, everyone's, or something you see your partner do
@@ -145,8 +147,8 @@ function setState(s) {
   $('ovSub').textContent = s === 'dead' ? (party && G.fallen !== sim.viewer ? words('coop.partnerDied') : G.deathNote) : says('sub'); $('btnCoop').hidden = s !== 'title' || !relay;
   $('difficulty').hidden = s !== 'title'; $('btnTitle').hidden = s !== 'dead' && s !== 'win';
   const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = words('share.button'); if (over) renderStats();
-  const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, ok = save && data.levels[save.level]; // furthest level reached
-  $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = words('menu.continue', { n: save.level + 1, name: data.levels[save.level].name }) + (save.difficulty && save.difficulty !== 'normal' ? words('menu.onDifficulty', { name: data.difficulty.find(d => d.id === save.difficulty)?.name }) : '');
+  const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, at = save && savedLevel(data.levels, save), ok = !!save; // furthest level reached
+  $('btnContinue').hidden = !ok; if (ok) $('btnContinue').textContent = words('menu.continue', { n: at + 1, name: data.levels[at].name }) + (save.difficulty && save.difficulty !== 'normal' ? words('menu.onDifficulty', { name: data.difficulty.find(d => d.id === save.difficulty)?.name }) : '');
   const open = store.get('finished', false); $('btnEndless').hidden = s !== 'title'; $('btnEndless').disabled = !open; $('btnEndless').textContent = words(!open ? 'menu.endlessLocked' : bestDepth(difficulty.id) ? 'menu.endlessBest' : 'menu.endless', { n: bestDepth(difficulty.id) });
   $('btnPlay').disabled = false; $('btnPlay').textContent = ok ? words('menu.newGame') : says('button'); $('btnPlay').classList.toggle('sec', !!ok);
   showPanel(null);
@@ -289,7 +291,7 @@ const dev = ['localhost', '127.0.0.1'].includes(location.hostname) && Q.get('rel
 const status = id => { $('coopStatus').textContent = id ? words('coop.' + id) : ''; };
 function renderCoop() {
   const room = party?.link.role === 'host'; $('coopDoor').hidden = !!party; $('coopRoom').hidden = !room; $('btnCoopStart').disabled = !party?.ready; if (!room) return; $('coopShown').textContent = party.link.code;
-  const far = store.get('finished', false) ? data.levels.length - 1 : Math.max(store.get('coopLevel', 0), store.get('save', null)?.level || 0), was = $('coopLevel').value;
+  const far = store.get('finished', false) ? data.levels.length - 1 : Math.max(store.get('coopLevel', 0), savedAt()), was = $('coopLevel').value;
   $('coopLevel').replaceChildren(...data.levels.slice(0, far + 1).map((L, i) => new Option(`${i + 1}. ${L.name}`, i))); $('coopLevel').value = was || Math.min(far, store.get('coopLevel', 0));
 }
 function openRoom(role, code) {
@@ -398,7 +400,7 @@ const keyLabel = a => (isTouch() ? words('hand.' + a) : keyName(BIND[a][0] || '?
 let btnSig = '';
 const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 72, 72); c.save(); c.translate(36, 36); draw(c); c.restore(); b.lastElementChild.textContent = text; };
 function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen
-  const held = itemDefs[G.held], drag = !held && G.objects.some(o => sim.gapTo(o) < T.grabReach), label = held ? held.verb : words(drag ? 'hand.hold' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
+  const held = itemDefs[G.held], wall = !held && G.p && !!sim.wallAhead(), drag = !held && G.objects.some(o => sim.gapTo(o) < T.grabReach), label = held ? held.verb : words(drag ? 'hand.hold' : wall ? 'hand.break' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
   view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), dropLabel]].filter(Boolean);
   const sig = [label, G.held, !!G.near, lit].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => glyph(c, n, -30, -30, 60, ...a);
   face('btnAct', drag ? words('hand.drag') : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit));

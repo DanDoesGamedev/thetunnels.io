@@ -192,6 +192,7 @@ export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16);
 export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
 export function scrape(k = 1) { if (ac && sample('scrape', { vol: k })) return; burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
 export function fizz() { burst('highpass', 2600, 4200, .7, .3, .03, .9); }
+export function glow() { tone('sine', 420, 640, .09, .15, .7); tone('triangle', 840, 1270, .04, .25, .8, .08); }
 export function door() { if (ac && sample('door')) return; burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
 export function splash(under) { if (ac && sample('splash', { rate: under ? 1 : 1.2 })) return; burst('lowpass', under ? 1800 : 900, under ? 300 : 2200, .8, .6, .02, .5); }
 export function pickup() { tone('triangle', 520, 700, .16, .01, .1); tone('triangle', 780, 1040, .13, .01, .16, .08); }

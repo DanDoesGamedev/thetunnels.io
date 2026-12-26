@@ -9,7 +9,7 @@ export { route };
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
 export function loadData(difficulty) {
-  const d = Object.fromEntries(['tunables', 'levels', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'difficulty', 'generator', 'text', 'coop'].map(n => [n, J(n)]));
+  const d = Object.fromEntries(['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'traits', 'difficulty', 'generator', 'text', 'coop'].map(n => [n, J(n)]));
   d.creatureDefaults = J('creature-defaults'); return prepareData(d, difficulty);
 }
 
@@ -19,7 +19,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
   const rng = seededRng(seed * 7919 + level * 101), T = data.T, log = [];
   let finished = false;
   const levels = data.levels, sim = createSim(data, { rng, emit: (t, v) => { if (trace) log.push([sim?.G.levelTime.toFixed(1), t, v?.t || v]); if (t === 'win') finished = true; } });
-  const { G } = sim, steps = []; if (mate) sim.setPlayers(2); G.battery = battery; sim.load(level); if (level === 0) G.battery = battery;
+  const { G } = sim, steps = []; if (mate) sim.setPlayers(2); sim.load(level); G.battery = battery;
   const human = policy === 'person', care = human || policy === 'careful', H = human && { react: .3, sight: 6.5, hear: 3.5, sway: .28, turn: 5, ...person }, seen = new Map(), res = { hits: 0 }; let solving = false; let path = null, planT = 0, stuckT = 0, actT = 0, lastPos = { x: 0, y: 0 }, aimT = 0, face = 0, minB = 100;
   const lightRule = c => c.def.traits.includes('freezeWhenLit') || c.def.traits.includes('fleeWhenLit');
   const sway = rng() * 6, detours = [];
@@ -83,6 +83,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       else if (use === 'drink' && G.fear > .5 && foe?.d < 6) act = true;
       else if (use === 'breathe' && G.layer === 'under' && G.o2 < 30) act = true;
     }
+    const wx = p.x + dx / d * .6, wy = p.y + dy / d * .6; if (data.gates[sim.tile(wx, wy)]?.opens === 'shove') { stuckT = 0; aim = face = Math.atan2(dy, dx); if (G.held) drop = true; else act = !(G.shoveT > 0) && G.stamina >= T.wallShoveCost && !G.tired; } // in the way: break it down
     if (ghost) for (const P of G.players) P.graceT = 9; // cannot be hurt: proves the map itself can be finished
     const sneak = care && !sprint && near.some(n => n.d < 7 && !n.c.go && n.c.def.hearMult > 1); // on tiptoe past the ones that listen
     const mine = { ix, iy, aim, sprint, sneak, torch: want !== G.torchOn, act, drop, hold: false };

@@ -1,6 +1,6 @@
 // Barnacle rot: a crust that creeps over the floor from its starter patches (`%` on a map). No drawing or DOM.
 // One simple rule each way: it grows on its own, faster while it is small, and faster still under someone who bleeds;
-// a bright flame (anything in `flares` at least `brightAt` wide) burns the whole patch back to where it started.
+// a bright flame (`flares`) burns the whole patch back to where it started.
 // Numbers: tunables.json `rot`. What it does to you is in sim.js (search for "rot").
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const key = (x, y) => y * 4096 + x;
@@ -33,7 +33,7 @@ function creep(rot, i, R, open, rng) { // one more tile. It likes thin ends, so 
 export function stepRot(rot, dt, { R, open, rng, flares, bled }) {
   const lit = [];
   rot.patches.forEach((p, i) => {
-    const cells = mine(rot, i), touched = flares.some(f => f.r >= R.brightAt && cells.some(q => Math.hypot(q.x + .5 - f.x, q.y + .5 - f.y) < R.catches));
+    const cells = mine(rot, i), touched = flares.some(f => cells.some(q => Math.hypot(q.x + .5 - f.x, q.y + .5 - f.y) < R.catches));
     if (touched) { if (!p.burning && cells.some(q => q.d > 1)) { p.burning = true; p.acc = 0; lit.push(p); } p.rest = R.restSecs; }
     if (p.burning) { // from the tips inwards
       const out = cells.filter(q => q.d > 1).sort((a, b) => b.d - a.d); p.acc += R.burnRate * dt;
