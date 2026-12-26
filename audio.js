@@ -94,8 +94,8 @@ export function creak(k = 0) { tone('sawtooth', 70 + 50 * k, 105 + 90 * k, .05 +
 export function lash() { whoosh(); burst('highpass', 1800, 900, .8, .8, .003, .12); thud(.9); }
 export function drained() { sample('voice.flutter', { vol: 1, rate: 1.25 }); tone('sawtooth', 460, 60, .13, .01, .55); tone('triangle', 920, 110, .12, .01, .45, .04); } // wings, then the torch sagging
 export function levelDone() { [196, 247, 294, 392].forEach((f, i) => tone('triangle', f, f, .11, .02, .5, i * .11)); }
-export function footstep(floor = 'stone', vol = 1) {
-  if (!ac || sample('step.' + floor, { to: 'steps', vol })) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
+export function footstep(floor = 'stone', vol = 1, pan = 0) {
+  if (!ac || sample('step.' + floor, { to: 'steps', vol, pan })) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
   if (floor === 'rot') { f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(260, t + .16); } else
   f.type = floor === 'twig' ? 'highpass' : 'lowpass'; if (floor !== 'rot') f.frequency.value = floor === 'water' ? 1400 : floor === 'twig' ? 1800 : floor === 'gravel' ? 2200 : 500;
   n.connect(f); f.connect(g); g.connect(bus.steps); env(g, t, 0.005, vol * (floor === 'twig' ? 0.8 : floor === 'gravel' ? 0.45 : floor === 'rot' ? 0.6 : 0.35), floor === 'twig' ? 0.2 : 0.11);

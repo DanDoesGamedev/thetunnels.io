@@ -122,3 +122,14 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The wall in Winding Ways is a shortcut past the locked door, in the Clicker's own room | The noise is the price. The test bot that took it lost 11 of 16 |  |
 | 2026-12-26 | Glowcaps: 2 s to charge, 10 s of glow, range 4. They hold Weepers and draw Hounds and Mothrit; they do not charge each other | Dan likes glowcaps. Light is a signal, whatever makes it | the Lamplighter (Dan said no) |
 | 2026-12-26 | Nerve only for two players: 0.65 near, 1.4 apart. Alone in the solo game is 1 | Dan: "a good mechanic for 2player as a balancing system" |  |
+| 2026-12-26 | New level The Long Push: the plate holder can hold the Weeper through the grate, while the other goes alone past a Hound for the crate. Alone, the crate is on the near side | Dan likes "fetch the crate" | |
+| 2026-12-26 | New level The Split Dive: the key is under water behind a grate. Two players: one stays on the plate until the diver is back. Alone, a crate does it, pushed loudly past a Clicker | Dan likes "split dive" | |
+| 2026-12-26 | A `solve` step may be `{"hold":"key","players":2}`: the test pair keeps the plate held until the key door is open | The bots must be able to finish every level as a pair | |
+| 2026-12-26 | The empty hand interacts with what is near; a monster within shoving distance, on any side, turns it back into a shove | Dan | dragging came before shoving |
+| 2026-12-26 | Loose stones, twigs and puddles sound under any monster with feet (`footless` ones are silent). Sneaking no longer snaps a twig | Dan: the hanging cans become loose stones and twigs, and cans were quiet when sneaking | "a twig still snaps at full loudness" of 2026-12-25 |
+| 2026-12-26 | Jagged rock in ten story levels, and from depth 2 in Endless | Dan: "remember the jagged walls from the original prototype" | five tiles in the whole story |
+| 2026-12-26 | Slim passages: one tile wide, no running, in four levels, always as a shortcut | Dan: rare, "careful not to get cornered", walking speed | "always two tiles wide" |
+| 2026-12-26 | Four biomes. They change colour, damp, crystals, timber, drips, and how likely each monster is, never which are possible. Water monsters appear in dry levels at 4% (Bloodgill) and 1.5% (Siltclaw, Endless only) | Dan: preferred, not exclusive; aquatic ones rarely elsewhere | |
+| 2026-12-26 | Crank lamp: 2 s to wind, 6 s of light, 9 tiles, heard from 8.8 tiles. You stand still while you turn it | Environment idea 2, which Dan approved | |
+| 2026-12-26 | Version 2.2 | Dan: "version increment yes" | |
+| 2026-12-26 | The Library says what a second player changes, in one line per entry (`two` on the row), and has a Places tab for the levels you have been to | Dan: entries should show how things change with player count | |

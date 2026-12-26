@@ -9,7 +9,7 @@
    "Great, now I'm leaking."
   ],
   "death": "Impaled on spikes.",
-  "rule": "Floor spikes. One bloody hit, then you bounce away."
+  "rule": "Floor spikes. One bloody hit, then you bounce away.", "two": "Your partner can roll a boulder over them while you wait."
  },
  "v": {
   "name": "sharp rock",
@@ -21,7 +21,7 @@
    "Ah! The wall bit me."
   ],
   "death": "Cut open on sharp rock.",
-  "rule": "Razor-sharp rock walls. Don't brush them."
+  "rule": "Razor-sharp rock walls. Don't brush them.", "two": "Give each other room. It does not care who bumped whom."
  },
  "%": {
   "name": "barnacle rot",
@@ -33,6 +33,7 @@
    "Vines! Get off, get off!"
   ],
   "death": "Rooted to the floor. The rot had you.",
-  "rule": "Creeps over the floor while you are here, faster if you bleed on it. Keep moving: it grips anything that treads on it, and after 4 seconds it stabs. A flare burns it back."
+  "rule": "Creeps over the floor while you are here, faster if you bleed on it. Keep moving: it grips anything that treads on it, and after 4 seconds it stabs. A flare burns it back.",
+  "two": "It grips each of you on your own count. If one of you bleeds, keep them off it, or it spreads three times as fast."
  }
 }

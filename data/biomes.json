@@ -1,0 +1,12 @@
+{
+ "note": "Kinds of place. levels: story levels that are one (any not named here is the first). weight and from: how often Endless picks it, and from which depth. prefers: how much likelier a monster is there; one that is not named is still found there. tint: colour of the stone. hue: the same for the flat view. wet, gems, props: how damp it is, how many crystals grow from the walls, how many timber frames. swim: how much likelier deep water is. ambience: changes to tunables `ambience`.",
+ "rows": [
+  { "id": "tunnels", "name": "Tunnels", "weight": 4, "from": 1, "tint": [1, 1, 1], "hue": 28, "prefers": { "W": 2, "H": 2, "X": 1.5 }, "levels": [] },
+  { "id": "mines", "name": "Old mines", "weight": 3, "from": 2, "tint": [1.12, 0.93, 0.72], "hue": 34, "props": 2.5, "stones": 2, "prefers": { "M": 2.5, "C": 2, "U": 2, "T": 2, "P": 2 }, "ambience": { "dripSecs": [9, 24] },
+    "levels": ["The Moth Hall", "The Hoard", "Cold Lights", "The Long Push", "The Lanterns", "The Low Ceiling", "The Long Wait"] },
+  { "id": "flooded", "name": "Flooded cave", "weight": 2, "from": 4, "tint": [0.7, 0.93, 0.98], "hue": 190, "wet": 0.16, "swim": 3, "prefers": { "L": 4, "R": 4, "Z": 1.5, "G": 1.5 }, "ambience": { "dripSecs": [0.8, 3.5], "level": 0.07 },
+    "levels": ["Coils", "Drowned Passage", "The Split Dive", "The Cold Throat"] },
+  { "id": "crystal", "name": "Crystal cavern", "weight": 2, "from": 3, "tint": [0.86, 0.8, 1.2], "hue": 265, "gems": 0.3, "prefers": { "X": 2, "F": 2.5, "G": 2, "W": 1.5 }, "ambience": { "dripSecs": [5, 14] },
+    "levels": ["The Hollow Dark", "The Open Dark", "The Other Voice", "The Vigil"] }
+ ]
+}

@@ -56,6 +56,11 @@ flowchart LR
 - Every level starts on a full torch, for one player and for two
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
+- The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
+- Crank lamp (`*`): hold to turn. It lights the hall (9 tiles) and runs on for 6 seconds, and everything with ears hears it
+- Loose stones, twigs and puddles sound under monsters too. Sneaking keeps you quiet on them
+- Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
+- Biomes (`biomes.json`): tunnels, old mines, flooded cave, crystal cavern. A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while
 - Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
 - First hit tears out a chunk and buys a bite of time (the pack eats); you bleed until bandaged or out
 - Exits are gated: key and door, crate on a plate, or something heavy in the way
@@ -72,6 +77,7 @@ flowchart LR
 - No batteries for two: the second player is the one who leaves them behind for the first
 - One map, two versions: a level's `with` changes single tiles for one or for two. Change light, monsters or hands, never the shape. Two get glowcaps where one gets batteries. An extra monster for two is one that clashes with what is there, never more of the same
 - Grate and crate: with the crate beyond the grate, one holds the plate, alone, while the other goes through and pushes the crate back
+- Split dive: one stays on the plate while the other dives for a key. Stepping off shuts the diver in
 - If one dies, both start the level again; both must stand at the exit to leave
 - **Kill if:** it is not more fun than solo after 3 or 4 levels with a friend
 
@@ -83,9 +89,10 @@ flowchart LR
 | `level-order.json` | the name of a level, in the order they are played. A name with no level yet is skipped |
 | `creatures.json`, `creature-defaults.json`, `traits.json` | a monster; stats it does not set itself; which traits conflict |
 | `text.json` | every word on screen that does not belong to a level, monster, item or page |
-| `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates, crumbling walls |
+| `items.json`, `objects.json`, `gates.json` | held items; pushables; doors, grates, plates, crumbling walls, crank lamps |
 | `floors.json`, `hazards.json`, `props.json` | tile types |
 | `diary.json`, `help.json` | a page, with the name of its level; a How to play card |
+| `biomes.json` | a kind of place: its levels, stone colour, sounds, and which monsters like it |
 | `difficulty.json`, `balance.json` | a preset (overrides of tunables); what the difficulty tests must find |
 | `generator.json` | where each monster may appear in a generated level |
 | `audio.json` | a recorded sound or a caption |
