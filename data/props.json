@@ -2,12 +2,12 @@
  "torch": {
   "name": "wall torch",
   "color": "#6a4a24",
-  "rule": "A dim fire on the wall. Mothrit are drawn to it."
+  "rule": "A dim fire on the wall. Mothrit are drawn to it.", "two": "It is a light for both of you, and for whatever loves light."
  },
  "exit": {
   "name": "stairs out",
   "color": "#9fdcff",
-  "rule": "Stone steps up into daylight. Climb them to leave the tunnel.",
+  "rule": "Stone steps up into daylight. Climb them to leave the tunnel.", "two": "You leave together: both of you must stand on the steps.",
   "goal": "Find the stairs up to daylight.",
   "seen": "Daylight! Get to the stairs.",
   "tag": "Stairs: the way out"

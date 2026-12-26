@@ -13,7 +13,7 @@ for (const m of all.matchAll(/data-(?:t|spoken)="([\w.]+)"/g)) need(m[1], 'index
 for (const [group, rows] of Object.entries(text)) if (!['controls', 'screens'].includes(group)) for (const k of Object.keys(rows)) if (!new RegExp(`['".]${k}['"]`).test(all)) errors.push(`text.json: nothing uses ${group}.${k}`);
 for (const [f, src] of Object.entries(code)) for (const line of src.split('\n')) if (!/console\.|new Error/.test(line)) for (const [q] of line.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g)) if (/^.[A-Z*][\w*']*[!.?,:]? .*[a-z]{2}/.test(q)) errors.push(`${f}.js has words in the code: ${q.slice(0, 50)}`);
 
-const D = J('creature-defaults'), REQUIRED = { id: 'string', name: 'string', color: 'string', shape: 'string', touch: 'string', rule: 'string', lore: 'string', speed: 'number', traits: 'object', sound: 'object' }, OTHER = ['mix', 'timed'], traits = J('traits'), kind = v => (Array.isArray(v) ? 'list' : typeof v);
+const D = J('creature-defaults'), REQUIRED = { id: 'string', name: 'string', color: 'string', shape: 'string', touch: 'string', rule: 'string', lore: 'string', speed: 'number', traits: 'object', sound: 'object' }, OTHER = ['mix', 'timed', 'two'], traits = J('traits'), kind = v => (Array.isArray(v) ? 'list' : typeof v);
 for (const c of J('creatures')) {
   if (!c.mix) for (const [k, t] of Object.entries(REQUIRED)) if (typeof c[k] !== t) errors.push(`${c.name}: "${k}" is missing or not a ${t}`);
   for (const [k, v] of Object.entries(c)) if (k in D) { if (D[k] !== null && kind(v) !== kind(D[k])) errors.push(`${c.name}: "${k}" should be a ${kind(D[k])}`); } else if (!(k in REQUIRED) && !OTHER.includes(k)) errors.push(`${c.name}: the game does not know a stat called "${k}"`);
