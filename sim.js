@@ -142,7 +142,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   // the second one is the one who leaves them behind for the first.
   function tailor(L) {
     const n = G.players.length, map = L.map.map(r => [...r]); for (const [x, y, ch] of L.with?.[n] || []) map[y][x] = ch;
-    const rows = m => m.map(r => (n > 1 ? [...r].map(c => (c === 'B' ? '.' : c)) : [...r]).join('')); return { ...L, map: rows(map), under: L.under && rows(L.under) };
+    const mine = list => list?.filter(q => (q.players ?? n) === n), rows = m => m.map(r => (n > 1 ? [...r].map(c => (c === 'B' ? '.' : c)) : [...r]).join('')); return { ...L, map: rows(map), under: L.under && rows(L.under), hints: mine(L.hints), solve: mine(L.solve) };
   }
   // A run is everything that carries over between levels. It is plain data, so it can be saved.
   const newRun = () => ({ time: 0, pages: 0, hits: 0, deaths: 0, used: 0 });
@@ -286,7 +286,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const gapTo = o => Math.hypot(Math.max(0, Math.abs(G.p.x - o.x) - o.def.w / 2), Math.max(0, Math.abs(G.p.y - o.y) - o.def.h / 2)) - T.playerRadius;
 
   // ---- the free hand: one item at a time (the other hand holds the torch) ----
-  const wallAhead = () => { for (const d of [.45, .75]) { const x = G.p.x + Math.cos(G.face) * d, y = G.p.y + Math.sin(G.face) * d, c = tile(x, y); if (gates[c]?.opens === 'shove') return { x, y }; if (tileSolid(c)) return null; } return null; };
+  const wallAhead = () => { for (const d of [.5, .85]) { const x = G.p.x + Math.cos(G.face) * d, y = G.p.y + Math.sin(G.face) * d, c = tile(x, y); if (gates[c]?.opens === 'shove') return { x, y }; if (tileSolid(c)) return null; } return null; };
   function shove() {
     const foes = G.creatures.filter(c => { const d = dist(c, G.p); return d <= T.shoveRange && hasLOS(G.p.x, G.p.y, c.x, c.y) && (d <= .3 || Math.abs(wrap(Math.atan2(c.y - G.p.y, c.x - G.p.x) - G.face)) <= T.shoveArcDeg * Math.PI / 360); });
     const wall = !foes.length && wallAhead(); if (wall) { // stone does not brace itself: shove again as soon as your arms are back
