@@ -33,7 +33,7 @@
   "deep": true,
   "rule": "Step in to dive and swim below. Watch your air."
  },
- "%": {
+ "+": {
   "name": "bones",
   "noise": 1.2,
   "speed": 1,

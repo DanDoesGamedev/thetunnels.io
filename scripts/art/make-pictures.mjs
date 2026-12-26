@@ -16,7 +16,7 @@ const LIBRARY = {
   torch: { map: room({ 1: wall, 2: wall, 3: wall, 4: wall }), lights: [{ x: 5.5, y: 5.5, r: 3.2 }], tiles: 2.6, up: .9, dark: true }, exit: { map: room({ 1: wall, 2: wall, 3: wall, 4: '####EE#####', 5: '#...EE....#' }), tiles: 5, up: .5 },
   stone: { map: room({ 5: '#....s....#' }), tiles: .7 }, flare: { map: room({ 5: '#....f....#' }), tiles: .7 }, bait: { map: room({ 5: '#....m....#' }), tiles: .7 }, tonic: { map: room({ 5: '#....t....#' }), tiles: .7, up: .08 }, airsack: { map: room({ 5: '#....a....#' }), tiles: .7, up: .08 }, bandage: { map: room({ 5: '#....b....#' }), tiles: .7 }, key: { map: room({ 5: '#....k....#' }), tiles: .7 },
   r: { map: room({ 1: wall, 4: '####rr#####' }), tiles: 3.2, up: .6 }, u: { map: room({ 5: '#....u....#' }), tiles: 1.5, up: .15 },
-  '%': { map: room({ 4: '#...%%%...#', 5: '#...%%%...#', 6: '#...%%%...#' }), tiles: 3.2 }, '=': { map: room({ 4: '#...===...#', 5: '#...===...#', 6: '#...===...#' }), tiles: 3.2 },
+  '+': { map: room({ 4: '#...+++...#', 5: '#...+++...#', 6: '#...+++...#' }), tiles: 3.2 }, '=': { map: room({ 4: '#...===...#', 5: '#...===...#', 6: '#...===...#' }), tiles: 3.2 },
   boulder: { map: room({ 5: '#....O....#' }), tiles: 3.6, up: .5 }, crate: { map: room({ 5: '#....c....#' }), tiles: 2, up: .35 }, log: { map: room({ 5: '#....l....#' }), tiles: 2.6, up: .25 },
 };
 

@@ -267,7 +267,7 @@
   "touchRange": 0.8,
   "zone": 9,
   "strollMult": 0.22,
-  "marks": "%",
+  "marks": "+",
   "gloatSecs": 1.1
  },
  {

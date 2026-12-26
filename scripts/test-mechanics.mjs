@@ -240,15 +240,15 @@ test('the water monsters crawl out only now and then, and a Siltclaw on land fee
   const go = input => { const { G, run } = scene(room('S.........', '..........', '.....R....')), c = G.creatures[0], x = c.x; for (let i = 0; i < 8; i++) run(.1, { ix: i % 4 < 2 ? 1 : -1, ...input }); return x - c.x; }; assert.ok(go({ sprint: true }) > .8, 'running'); assert.ok(go({}) < .3, 'walking');
 });
 test('a Warden attacks whatever is on its bones, one at a time, and nothing off them', () => {
-  const map = ['##############', '#S....%%%%...#', '#.....%%N%...#', '#.....%%%%.W.#', '##############'], rest = { torchOn: false };
+  const map = ['##############', '#S....++++...#', '#.....++N+...#', '#.....++++.W.#', '##############'], rest = { torchOn: false };
   const off = scene(map); off.G.creatures.pop(); Object.assign(off.G, rest); off.G.p.x = 5.4; off.run(5); assert.equal(off.G.hp, 2, 'safe beside its ground');
   const on = scene(map); on.G.creatures.pop(); Object.assign(on.G, rest); on.G.p.x = 6.6; on.run(3); assert.ok(on.G.hp < 2, 'not on it'); assert.ok(on.G.creatures[0].x > 6 && on.G.creatures[0].x < 10, 'it stays');
   const both = scene(map), [n, w] = both.G.creatures, { T } = both; both.G.p.x = 1.5; w.x = 9.4; w.y = 3.5; both.run(1.5); assert.ok(w.down && w.stun > 15 && n.busy > 0, 'it takes out the Weeper'); assert.ok(both.log.some(e => e[0] === 'maul'));
   both.G.p.x = 8.5; both.G.p.y = 1.5; both.G.fear = 0; both.run(1); assert.equal(both.G.hp, T.healthMax, 'and is busy with it'); both.G.p.x = 1.5; both.run(20); assert.ok(!w.down, 'the Weeper gets up again');
 });
 test('monsters do not stroll onto bones by themselves; a level without any gets some', () => {
-  const { G, run } = scene(['################', '#S.....%%%%%...#', '#......%%%%%.H.#', '#......%%%%%...#', '################']); G.torchOn = false; const h = G.creatures[0]; for (let i = 0; i < 300; i++) { run(.1); assert.notEqual(G.map[Math.floor(h.y)][Math.floor(h.x)], '%'); }
-  const bare = scene(room('S.........', '......N...', '..........')); assert.ok(bare.G.map.flat().filter(c => c === '%').length > 8); assert.equal(bare.G.map[1][1], '.');
+  const { G, run } = scene(['################', '#S.....+++++...#', '#......+++++.H.#', '#......+++++...#', '################']); G.torchOn = false; const h = G.creatures[0]; for (let i = 0; i < 300; i++) { run(.1); assert.notEqual(G.map[Math.floor(h.y)][Math.floor(h.x)], '+'); }
+  const bare = scene(room('S.........', '......N...', '..........')); assert.ok(bare.G.map.flat().filter(c => c === '+').length > 8); assert.equal(bare.G.map[1][1], '.');
 });
 test('a Hoarder carries things home, also a burning flare, and drops them when shoved', () => {
   const map = ['##################', '#S...s........==.#', '#.............=I.#', '#................#', '##################'], home = G => G.items.every(i => G.map[Math.floor(i.y)][Math.floor(i.x)] === '=');
