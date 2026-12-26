@@ -20,31 +20,39 @@ export function createHunters(q) {
     return best && { ...best, f: flowField(best.x, best.y) };
   }
 
-  // ---- the Phanthom: comes only while nobody looks. Two of the three you see are not there ----
+  // ---- the Phanthom: a coward. Look at it and it stops and growls, but not for long. Two of the three you see are not there ----
   function skulk(c, dt, { path, here }) {
     const D = c.def, P = q.me(), p = P.p, d = dist(c, p), step = v => v * pace() * dt; c.harmless = false;
-    const seen = here.some(o => looksAt(o, c, D.gazeDeg, D.gazeRange)), rushed = here.some(o => o.sprinting && closing(o, c) > T.playerSpeed && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)), noise = alarm(c, D.startleAt);
-    const near = path < T.creatureSense * D.senseMult; c.fleeT = Math.max(0, (c.fleeT || 0) - dt);
-    if (noise || rushed || c.bitAt > (c.wentAt ?? -1)) { // startled, run at, or it has had its bite
+    const looked = c.lit || here.some(o => looksAt(o, c, D.gazeDeg, D.gazeRange)), noise = alarm(c, D.startleAt), near = path < T.creatureSense * D.senseMult; c.fleeT = Math.max(0, (c.fleeT || 0) - dt);
+    c.rush = here.some(o => o.sprinting && closing(o, c) > T.playerSpeed && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)) ? (c.rush || 0) + dt : 0; // somebody is running at it
+    if (noise || c.rush >= D.rushSecs || Math.max(c.bitAt ?? -1, c.struck ?? -1) > (c.wentAt ?? -1)) { // startled, run at, shoved, hit by a stone, or it has had its bite
       if (!(c.fleeT > 0)) { c.away = spot(c, 4, 16, (x, y) => Math.min(...here.map(o => Math.hypot(x - o.p.x, y - o.p.y))) - .2 * Math.hypot(x - c.x, y - c.y)); emit('voice', { c }); }
-      c.fleeT = D.fleeSecs; c.wentAt = G.now; c.crouch = 0; c.calmAt = noise ? noise.at : c.calmAt;
+      c.fleeT = D.fleeSecs; c.wentAt = G.now; c.calmAt = noise ? noise.at : c.calmAt;
     }
+    const alert = () => { emit('voice', { c, alert: true }); loudly(c, D.snarlNoise); };
+    if (!near || c.fleeT > 0) { c.crouch = c.nerve = 0; c.bold = false; } else if (!looked) c.nerve = Math.max(0, (c.nerve || 0) - dt / 3); // looking away and back does not hold it for ever
     if (c.fleeT > 0) { c.harmless = true; c.stage = 'flee'; if (c.away && !walkTowards(c, c.away.x, c.away.y, c.away.f, step(D.speed))) c.away = null; else if (c.away && dist(c, c.away) < .3) c.away = null; }
-    else if (!near) { c.stage = null; c.crouch = 0; prowl(c, step(D.speed), dt); }
+    else if (!near) { c.stage = null; prowl(c, step(D.speed), dt); }
     else if (P.sprinting && closing(P, c) < -T.playerSpeed) { c.stage = 'shadow'; c.crouch = 0; if (path > D.standOff) walkTowards(c, p.x, p.y, playerField(), step(D.speed)); else c.ang = heading(c, p); } // you run, it lopes after you and waits for you to tire
-    else if (seen) { c.stage = 'held'; c.crouch = 0; c.ang = heading(c, p); if (d < D.standOff * .6) { const x = Math.cos(c.ang) * -step(T.playerSpeed), y = Math.sin(c.ang) * -step(T.playerSpeed); move(c, x, y, .28); } }
-    else if (c.crouch >= D.crouchSecs) { c.stage = 'pounce'; if (path > D.standOff * 1.5) c.crouch = 0; walkTowards(c, p.x, p.y, playerField(), step(D.speed)); }
-    else if (path < D.standOff && hasLOS(c.x, c.y, p.x, p.y)) { if (!(c.crouch > 0)) emit('voice', { c, alert: true }); c.crouch = (c.crouch || 0) + dt; c.stage = 'crouch'; c.ang = heading(c, p); }
+    else if (looked && !c.bold) {
+      if (c.stage !== 'held') alert(); c.stage = 'held'; c.crouch = 0; c.ang = heading(c, p); if ((c.nerve = (c.nerve || 0) + dt) >= D.nerveSecs) { c.bold = true; alert(); }
+      if (d < D.standOff * .6) { const x = Math.cos(c.ang) * -step(T.playerSpeed), y = Math.sin(c.ang) * -step(T.playerSpeed); move(c, x, y, .28); }
+    } else if (c.crouch >= D.crouchSecs || c.bold && path < D.standOff) { c.stage = 'pounce'; if (path > D.standOff * 1.5) c.crouch = 0; walkTowards(c, p.x, p.y, playerField(), step(D.speed)); }
+    else if (!c.bold && path < D.standOff && hasLOS(c.x, c.y, p.x, p.y)) { if (!(c.crouch > 0)) emit('voice', { c, alert: true }); c.crouch = (c.crouch || 0) + dt; c.stage = 'crouch'; c.ang = heading(c, p); }
     else { c.stage = 'creep'; walkTowards(c, p.x, p.y, playerField(), step(D.creepSpeed)); }
     c.intent = c.stage === 'pounce' || c.stage === 'flee'; // it does not stop to eat what it bit off. It comes back for it
-    haunt(c, dt, near && c.stage !== 'flee', near ? heading(c, p) : c.ang);
+    haunt(c, dt, near && c.stage !== 'flee' && !c.lit, near ? p : null);
     return ['pounce', 'crouch', 'creep', 'shadow'].includes(c.stage);
   }
-  function haunt(c, dt, on, towards) { // both apparitions are always exactly as far from the real one as each other: that is how you tell
-    const D = c.def, [least, most] = D.ghostGap, F = c.form ||= { t: 0, gap: least, open: [Math.PI / 2, Math.PI / 2], head: towards }, k = Math.min(1, dt * 1.5);
-    if ((F.t -= dt) <= 0) { F.t = D.ghostSecs * (.7 + .6 * rng()); F.toGap = least + rng() * (most - least); const one = rng() < .5, other = rng() < .75 ? !one : one; F.toOpen = [one, other].map(ahead => Math.PI * (ahead ? .24 : .74)); } // each stalks well ahead or well behind: mostly one of each, a slanted line, and sometimes a V
-    F.gap += (F.toGap - F.gap) * k; F.open = F.open.map((o, i) => o + (F.toOpen[i] - o) * k); F.head = wrap(F.head + wrap(towards - F.head) * Math.min(1, dt * 2.5)); c.veil = clamp((c.veil || 0) + (on ? dt : -dt * 3) / .8, 0, 1);
-    c.ghosts ||= [{ dim: 1 }, { dim: 1 }]; c.ghosts.forEach((g, i) => { const a = F.head + (i ? -F.open[1] : F.open[0]); g.x = c.x + Math.cos(a) * F.gap; g.y = c.y + Math.sin(a) * F.gap; g.dim += ((lit(g.x, g.y) ? D.ghostLit : 1) - g.dim) * Math.min(1, dt * 6); }); // light goes straight through them
+  function haunt(c, dt, on, prey) { // both apparitions are always exactly as far from the real one as each other: that is how you tell
+    const D = c.def, [least, most] = D.ghostGap, towards = prey ? heading(c, prey) : c.ang, F = c.form ||= { t: 0, gap: least, open: [Math.PI / 2, Math.PI / 2], head: towards }, k = Math.min(1, dt * 1.5);
+    if ((F.t -= dt) <= 0) { // each stalks well ahead or well behind: mostly one of each, a slanted line, and sometimes a V. Then one of them makes a run at you, and veers off
+      const one = rng() < .5, other = rng() < .75 ? !one : one; F.t = D.ghostSecs * (.7 + .6 * rng()); F.toGap = least + rng() * (most - least); F.toOpen = [one, other].map(ahead => Math.PI * (ahead ? .24 : .74)); F.run = rng() < .5 ? 0 : 1; F.runT = D.feintSecs;
+    }
+    if (c.stage === 'held' && F.t > D.ghostSecs / 3 && !(F.runT > 0)) F.t = D.ghostSecs / 3; // while it stands and growls, they do not
+    F.runT = Math.max(0, F.runT - dt); const all = c.stage === 'pounce', runs = i => prey && (all || F.runT > 0 && F.run === i), close = prey && (all || F.runT > 0) ? clamp(dist(c, prey) - .8, 1, most + 1) : F.toGap;
+    F.gap += (close - F.gap) * k; F.open = F.open.map((o, i) => o + ((runs(i) ? .12 : F.toOpen[i]) - o) * k); F.head = wrap(F.head + wrap(towards - F.head) * Math.min(1, dt * 2.5)); c.veil = clamp((c.veil || 0) + (on ? dt : -dt * 3) / .8, 0, 1);
+    c.ghosts ||= [{ dim: 1 }, { dim: 1 }]; c.ghosts.forEach((g, i) => { const a = F.head + (i ? -F.open[1] : F.open[0]); g.x = c.x + Math.cos(a) * F.gap; g.y = c.y + Math.sin(a) * F.gap; g.dim += ((lit(g.x, g.y) ? 0 : 1) - g.dim) * Math.min(1, dt * 9); }); // no light can touch what is not there
   }
 
   // ---- the Angler: carries its own light, and cannot bear to be looked at. Charges in a line and cannot turn ----
@@ -73,8 +81,8 @@ export function createHunters(q) {
   // ---- the Snatcher: follows overhead and drops on whatever stands still, you or not ----
   function dangle(c, dt, { path, here }) {
     const D = c.def, P = q.me(), step = D.speed * pace() * dt; c.harmless = true; c.wait = Math.max(0, (c.wait || 0) - dt); c.wind ??= 0;
-    const still = o => (o.p ? o.still >= D.stillSecs : o.stay >= D.stillSecs * 3), at = o => o.p || o, near = path < T.creatureSense * D.senseMult;
-    let prey = here.filter(o => still(o) && dist(c, o.p) < 1.5)[0] || G.creatures.filter(o => o !== c && !o.def.heavy && !o.within && !untouchable(o) && still(o) && !(o.stun > 0) && !(o.snatched > G.now) && dist(o, c) < D.stealRange && hasLOS(o.x, o.y, c.x, c.y)).sort((a, b) => dist(a, c) - dist(b, c))[0] || (near ? P : null);
+    const still = o => (o.p ? o.still >= D.stillSecs : o.stay >= D.stillSecs * 3), at = o => o.p || o, up = G.levelTime > D.wakeSecs, near = up && path < T.creatureSense * D.senseMult; // it leaves you a moment at the start of a level
+    let prey = here.filter(o => up && still(o) && dist(c, o.p) < 1.5)[0] || G.creatures.filter(o => o !== c && !o.def.heavy && !o.within && !untouchable(o) && still(o) && !(o.stun > 0) && !(o.snatched > G.now) && dist(o, c) < D.stealRange && hasLOS(o.x, o.y, c.x, c.y)).sort((a, b) => dist(a, c) - dist(b, c))[0] || (near ? P : null);
     if (c.wind > 0 && c.prey2 && here.includes(c.prey2) && still(c.prey2)) prey = c.prey2; // it does not change its mind halfway down
     if (c.wait > 0 || !prey) { c.wind = Math.max(0, c.wind - dt * 2); if (!prey) prowl(c, step, dt); return false; }
     const t = at(prey), d = dist(c, t), over = d < D.dropRange;
@@ -89,8 +97,9 @@ export function createHunters(q) {
     const D = c.def, P = q.me(), step = v => v * pace() * dt, close = (r) => here.filter(o => dist(o.p, c) < r && hasLOS(c.x, c.y, o.p.x, o.p.y)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0]; c.sit ??= true; c.harmless = false; c.intent = false; c.rest = Math.max(0, (c.rest || 0) - dt);
     if (c.leap) { c.intent = true; const k = Math.min(dt, c.leap.t); move(c, Math.cos(c.ang) * c.leap.v * k, Math.sin(c.ang) * c.leap.v * k, .28); if ((c.leap.t -= dt) <= 0) { c.leap = null; c.rest = D.restSecs; c.lost = 0; } return true; }
     if (c.sit) {
-      const prey = close(D.wakeRange), din = !prey && !c.poked && G.events.find(e => e.from !== c && !e.ripple && e.at > (c.satAt ?? -1) && e.r >= D.startleAt * T.noiseRange && dist(e, c) < D.startleRange);
-      if (!prey && !din && !c.poked) return false; c.sit = c.poked = false; c.hunting = !!prey; c.seat = null;
+      const prey = close(D.wakeRange), flare = q.lights().find(f => f.strong && f.by !== c.flare && q.shinesOn(f, c)), din = !prey && !c.poked && (flare || G.events.find(e => e.from !== c && !e.ripple && e.at > (c.satAt ?? -1) && e.r >= D.startleAt * T.noiseRange && dist(e, c) < Math.min(e.r, D.startleRange)));
+      if (c.struck > (c.satAt ?? -1)) c.poked = true; if (!prey && !din && !c.poked) return false; c.sit = c.poked = false; if (flare) c.flare = flare.by; // one flare, one scream
+      c.hunting = !!prey; c.seat = null;
       for (const o of here) if (dist(o.p, c) < D.wakeRange && hasLOS(c.x, c.y, o.p.x, o.p.y) && !(o.calmT > 0)) { o.fear = 1; o.shock = D.shockSecs; } // all the fear there is, and your legs stop. A tonic holds
       loudly(c, D.screamNoise); emit('scream', { c }); const to = prey?.p || din; if (to) c.ang = heading(c, to); const far = prey ? Math.min(D.leapTiles, Math.max(0, dist(c, prey.p) - .3)) : 0; c.leap = { t: D.leapSecs, v: far / D.leapSecs }; c.intent = true; return !!prey;
     }
@@ -110,5 +119,5 @@ export function createHunters(q) {
 export const packLook = c => (c.ghosts ? [1, c.veil, ...c.ghosts.flatMap(g => [g.x, g.y, g.dim])] : c.beams ? [2, c.focus, c.beams[0].r, c.beams[0].half, ...c.beams.map(b => b.ang)] : c.wind !== undefined ? [3, c.wind] : c.sit !== undefined ? [4, c.sit ? 1 : 0, c.leap ? 1 : 0] : 0);
 export function unpackLook(c, v) {
   if (!v) return; const [k, a, ...r] = v;
-  if (k === 1) { c.veil = a; c.ghosts = [0, 3].map(i => ({ x: r[i], y: r[i + 1], dim: r[i + 2] })); } else if (k === 2) { c.focus = a; c.beams = r.slice(2).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
+  if (k === 1) { c.veil = a; c.ghosts ||= [{}, {}]; c.ghosts.forEach((g, i) => Object.assign(g, { x: r[i * 3], y: r[i * 3 + 1], dim: r[i * 3 + 2] })); } else if (k === 2) { c.focus = a; c.beams = r.slice(2).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
 }
