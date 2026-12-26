@@ -75,6 +75,9 @@ flowchart LR
 - Wires tie a device to a gate `[` or to air: lever `)` (runs out, ticks faster near the end), twin locks `(` (two keys, two people, 2 s), winch `{` (hold, sinks when let go, a log or crate props it), valve `?` (air below while held), plate `p` (its own gate only). Nothing closes on a body. A held item keeps the hand busy, except a key at a lock
 - Alone, every wire has an easier version: a longer lever, one lock, a slow winch, a crate for the plate, valves that stay open
 - Loose stones, twigs and puddles sound under monsters too. Sneaking keeps you quiet on them
+- Later levels have two halves: an easy first meeting, then a harder one with the same monster. A long level may keep one more bandage
+- A monster's diary page lies before it and near the way (`pageDetour`, `pageTiles` in `balance.json`)
+- Bodies dim the light behind them, bigger ones more. Drawing only: nothing shields a monster from your torch
 - Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
 - Biomes (`biomes.json`): tunnels, old mines, flooded cave, crystal cavern. A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while
 - Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
@@ -101,7 +104,7 @@ flowchart LR
 
 | File | One row is |
 |---|---|
-| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `with` (tiles for one or two players), `hints`, `wires` (what a lever, lock, winch, valve or plate works), `solve` (for the bot; `first` and `second` are errands for a pair). A hint or a solve step can be for `players` 1 or 2 |
+| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `with` (tiles for one or two players), `hints`, `wires` (what a lever, lock, winch, valve or plate works), `spare` (one more bandage than the difficulty allows), `solve` (for the bot; `first` and `second` are errands for a pair). A hint or a solve step can be for `players` 1 or 2 |
 | `level-order.json` | the name of a level, in the order they are played. A name with no level yet is skipped |
 | `creatures.json`, `creature-defaults.json`, `traits.json` | a monster; stats it does not set itself; which traits conflict |
 | `text.json` | every word on screen that does not belong to a level, monster, item or page |
