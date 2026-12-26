@@ -35,7 +35,7 @@ function buildTexture() {
     const px = x * TS, py = y * TS;
     if (wall(x, y)) { t.fillStyle = G.layer === 'under' ? '#0b1820' : '#17151a'; t.fillRect(px, py, TS, TS); continue; }
     const exit = G.map[y][x] === 'E', v = hash(x, y), U = G.layer === 'under';
-    t.fillStyle = exit ? '#3a6b44' : `hsl(${G.L.biome?.hue ?? 28} ${10 + v * 8}% ${22 + v * 7}%)`; t.fillRect(px, py, TS, TS);
+    t.fillStyle = exit ? '#3a6b44' : `hsl(${G.L.biome?.hue ?? 28} ${10 + v * 8}% ${(22 + v * 7) * (G.L.biome?.shade ?? 1)}%)`; t.fillRect(px, py, TS, TS);
     for (let i = 0; i < 9; i++) { // pebbles, cracks, stains
       const a = hash(x, y, i + 1), b = hash(x, y, i + 20), r = 1 + hash(x, y, i + 40) * 3;
       t.fillStyle = U ? (i % 2 ? 'rgba(150,210,255,.12)' : 'rgba(0,0,0,.25)') : i % 3 === 0 ? 'rgba(0,0,0,.25)' : i % 3 === 1 ? 'rgba(160,140,110,.28)' : 'rgba(70,55,40,.4)';
@@ -285,7 +285,7 @@ function draw(view) {
   }
   // fog: darken everything, then cut out ambient glow + raycast torch cone
   fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
-  fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha - view.opts.brightness * T.brightnessMax})`; fctx.fillRect(0, 0, W, H);
+  fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha - view.opts.brightness * T.brightnessMax - .03 * ((G.L.biome?.light ?? 1) - 1)})`; fctx.fillRect(0, 0, W, H);
   fctx.globalCompositeOperation = 'destination-out';
   const cx = W / 2, cy = H / 2; let beam = null, beamR = 0;
   let g = fctx.createRadialGradient(cx, cy, 0, cx, cy, T.ambientRadius * (1 - G.torchDim * .5) * s);
