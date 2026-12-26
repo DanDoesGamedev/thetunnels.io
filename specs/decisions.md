@@ -210,5 +210,5 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | A player is a body and up to four layers over it (face, beard, hair, hat), tinted | Every choice for every body would be 1,728 sheets. This is 6 bodies and 21 small ones | one sheet per choice |
 | 2026-12-26 | The Likeness copies your partner (yourself when alone), with no face, no beard and pale skin | Dan: mimic an active player with its own eyeless face. Each of you sees the other one in it, so the doubt is about your partner | |
 | 2026-12-26 | Levels open as they are reached, for any difficulty | Going back to practise should not need a second run | per difficulty |
-| 2026-12-26 | Starting from the grid does not replace the saved run until the next level is reached | One tap on a picture must not cost a run | asking first |
+| 2026-12-26 | A level started from the grid becomes the run that Continue goes on with. The furthest level reached is kept apart, so the grid never loses one | Continue should mean the last thing you played | two saved runs |
 | 2026-12-26 | Developer tools are a switch in Settings, and mark the run so that it sets no record | As in The Snowmen, Dan's current standard | an address flag only |
