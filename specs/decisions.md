@@ -176,3 +176,8 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The Vigil shows its teeth for 0.45 s before it lunges, and its wail is noise that draws Clickers | Players must see and understand; monsters should clash. Claude's choice, not asked for by Dan | a bite on touch |
 | 2026-12-26 | Glowcaps are not one of the Vigil's two lights | Dan named torches and flares only. Glowcaps would make it free to beat | any two lights |
 | 2026-12-26 | The Vigil's goop trail fades in 2.5 s and is drawing only | Dan: no gameplay effect |  |
+| 2026-12-26 | Rotten bridge: one body, one crossing. Stepping back at the edge does not use it up. Worn planks sag and gape; the fall spreads at 3 tiles a second, slower than you walk | Environment idea 3, which Dan approved. It must be seen to be spent, and you can outrun it | |
+| 2026-12-26 | A monster that falls in is not killed: it climbs out where it went in after 7 s. Walking monsters no longer cross deep water, in any level | A bridge means nothing if a Hound can walk on water. Nothing in this game dies | monsters walked over pools |
+| 2026-12-26 | Flood room: a steady beat with a 4 s warning you can see and hear. It never wounds; it is shorter than one breath | Environment idea 6. Its risk was players not seeing why it happened | |
+| 2026-12-26 | New levels The Rotten Span and The Tide Hall. For two, the first has a second Weeper, the second has no Clicker | Both pieces need a place. A pair of test bots never beat The Tide Hall with the Clicker in it | |
+| 2026-12-26 | In Endless both can appear, likelier in a flooded cave. Every made level is checked with its bridges down, from every way up | A fallen bridge must never shut you in | |

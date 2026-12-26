@@ -30,6 +30,8 @@
   "count": { "base": 1.5, "perDepth": 0.8, "maxPerRoom": 1.1 },
   "loopChance": 0.35,
   "swim": { "from": 4, "chance": 0.25 },
+  "bridge": { "chance": 0.4 },
+  "flood": { "from": 5, "chance": 0.12 },
   "gates": { "key": 3, "plate": 1, "plateFrom": 2 },
   "batteryPerRoom": 0.45,
   "sharpRock": { "from": 2, "perDepth": 1.8, "max": 18 },

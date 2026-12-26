@@ -83,7 +83,7 @@ export function buildCave({ map, tileSolid, data, F, SE, CE }) {
     let b = new Float32Array(N); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; for (let k = -R; k <= R; k++) s += ker[k + R] * a[j * nx + Math.min(nx - 1, Math.max(0, i + k))]; b[j * nx + i] = s; }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; for (let k = -R; k <= R; k++) s += ker[k + R] * b[Math.min(ny - 1, Math.max(0, j + k)) * nx + i]; a[j * nx + i] = s; } return a;
   };
-  const raw = spread(c => (tileSolid(c) && !data.gates[c] ? 1 : 0)), wet = spread(c => (data.floors[c]?.sound === 'water' ? 1 : 0)), deep = spread(c => (data.floors[c]?.deep ? 1 : 0)), gravel = spread(c => (data.floors[c]?.sound === 'gravel' && !data.floors[c].look ? 1 : 0));
+  const raw = spread(c => (tileSolid(c) && !data.gates[c] ? 1 : 0)), wet = spread(c => (data.floors[c]?.sound === 'water' ? 1 : 0)), deep = spread(c => (data.floors[c]?.deep || data.floors[c]?.spans ? 1 : 0)), gravel = spread(c => (data.floors[c]?.sound === 'gravel' && !data.floors[c].look ? 1 : data.floors[c]?.floods ? -1 : 0)); // below 0: a room that floods. How high the water stands is up to iso.js
   const far = new Float32Array(N).fill(99); for (let n = 0; n < N; n++) if (raw[n] < .5) far[n] = 0; // distance from open floor, in tiles
   const st = 1 / K, dg = Math.SQRT2 / K; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const n = j * nx + i; if (i) far[n] = Math.min(far[n], far[n - 1] + st); if (j) { far[n] = Math.min(far[n], far[n - nx] + st, i ? far[n - nx - 1] + dg : 99, i < nx - 1 ? far[n - nx + 1] + dg : 99); } }
   for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const n = j * nx + i; if (i < nx - 1) far[n] = Math.min(far[n], far[n + 1] + st); if (j < ny - 1) { far[n] = Math.min(far[n], far[n + nx] + st, i ? far[n + nx - 1] + dg : 99, i < nx - 1 ? far[n + nx + 1] + dg : 99); } }
@@ -93,7 +93,7 @@ export function buildCave({ map, tileSolid, data, F, SE, CE }) {
     const n = j * nx + i, x = i / K, y = j / K, t = smooth(.48, .84, rock[n]); if (far[n] > EDGE + .3) { high[n] = F.wallHeight; continue; }
     let h = 0; if (t > 0) { const r = fbm(x * 1.1, y * 1.1, 11, 4); let top = F.wallHeight + .7 * r;
       for (let d = .08; d < 3; d += .1) { const a = Math.round((x - d * Q2) * K), c = Math.round((y - d * Q2) * K); if (a < 0 || c < 0) break; if (rock[c * nx + a] < .5) { top = Math.min(top, F.lip + .1 * r + d * tan * .95); break; } } h = t * top; }
-    high[n] = h + (1 - t) * (.05 * fbm(x * 2.3, y * 2.3, 21, 3) * (1 - deep[n]) - .05 * smooth(.3, .7, wet[n]) - .06 * smooth(.35, .65, deep[n]) + .035 * gravel[n]);
+    high[n] = h + (1 - t) * (.05 * fbm(x * 2.3, y * 2.3, 21, 3) * (1 - deep[n]) - .05 * smooth(.3, .7, wet[n]) - .06 * smooth(.35, .65, deep[n]) + .035 * Math.max(0, gravel[n]) + .09 * Math.min(0, gravel[n]));
   }
   const verts = new Float32Array(N * 12); let k = 0;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, k += 12) {
@@ -155,6 +155,7 @@ export function buildStill({ G, L, layer, data, tileSolid, F }) {
     if (fl?.sound === 'gravel' && !fl.look) for (let i = 0; i < 9; i++) blob(out, x + rnd(x, y, i), y + rnd(x, y, i + 20), .03, .035 + .06 * rnd(x, y, i + 40), STONE, { flat: .65, seed: i + x, n: 3 });
     if (fl?.glows) for (let i = 0; i < 8; i++) { const a = i * 2.4, d = .07 + .045 * i, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d, h = .3 - .025 * i + .08 * rnd(x, y, i), r = .15 - .009 * i; tube(out, [px, py, 0], [px, py, h], .03, .025, paint([.62, .66, .56], .3), { n: 5, cap: false }); blob(out, px, py, h, r, paint(i % 3 ? [.2, .52, .46] : [.34, .66, .52], .9), { flat: .5, seed: i + x, n: 5, rough: .1 }); }
     if (fl?.echoes) { const h = G.halls.find(h => x >= h.x && y >= h.y && x < h.x + h.w && y < h.y + h.h); box(out, cx, cy, .006, h?.long ? .5 : .018, h?.long ? .018 : .5, .012, paint([.5, .44, .66], .9)); } // grooves across the floor, like ripples
+    if (G.flood?.at.has(y * 1000 + x) && layer === 'surf' && !fl?.deep) for (let i = 0; i < 5; i++) { const px = x + rnd(x, y, i), py = y + rnd(x, y, i + 20), k = rnd(x, y, i + 40); if (k > .72) blob(out, px, py, .0, .06 + .05 * k, paint([.5, .52, .46], .8), { flat: .7, seed: i + x, n: 3 }); else if (k < .4) for (let j = 0; j < 3; j++) { const a = rnd(x, y, i * 3 + j) * TAU, l = .12 + .2 * k; tube(out, [px, py, -.08], [px + Math.cos(a) * l, py + Math.sin(a) * l, -.05], .025, .006, paint([.12, .3, .2], 1.1), { n: 4, cap: false }); } } // weed and shells: this floor is under water half the time
     if (hz?.kind === 'floor') for (let i = 0; i < 7; i++) { const px = x + .2 + .3 * (i % 3) + (i > 2 && i < 5 ? .15 : 0) + (rnd(x, y, i) - .5) * .1, py = y + .2 + .3 * Math.floor(i / 2.5) + (rnd(x, y, i + 9) - .5) * .1, h = .34 + .2 * rnd(x, y, i + 18); tube(out, [px, py, -.02], [px + (rnd(x, y, i + 27) - .5) * .1, py + (rnd(x, y, i + 36) - .5) * .1, h], .055, .004, RUST, { n: 6, tip: i % 3 ? [.62, .6, .58] : [.45, .06, .05], cap: false }); }
     if (hz?.kind === 'wall') for (const [dx, dy] of DIRS) if (!tileSolid(tile(x + dx, y + dy)) || gates[tile(x + dx, y + dy)]) for (let i = 0; i < 9; i++) { const al = (rnd(x, y, i + dx * 5 + dy * 11) - .5) * .95, z = .12 + 1. * rnd(x, y, i + 50 + dx) * (i % 3 ? .55 : 1), l = .26 + .3 * rnd(x, y, i + 70 + dy), bx = cx + dx * .3 + (dy ? al : 0), by = cy + dy * .3 + (dx ? al : 0); tube(out, [bx, by, z * .75], [bx + dx * l + (rnd(x, y, i + 90) - .5) * .2, by + dy * l + (rnd(x, y, i + 95) - .5) * .2, z + .16], .075, .003, paint([.4, .37, .38], .9), { n: 4, tip: [.8, .42, .38], cap: false }); }
     if (ch === '#' && L.biome?.gems && rnd(x, y, 7) < L.biome.gems) for (const [dx, dy] of DIRS) if (tile(x + dx, y + dy) !== undefined && !tileSolid(tile(x + dx, y + dy))) for (let i = 0; i < 6; i++) { // crystals growing out of the rock
@@ -196,6 +197,17 @@ export function rubble(out, tiles, whole) { // a wall of loose stones. whole: 1 
   for (const { x, y } of tiles) for (let i = 0; i < 27; i++) {
     const layer = Math.floor(i / 9), k = hash(x * 31 + i, y * 17, 5), gone = layer === 2 && k > whole || layer === 1 && k > whole * 2; if (gone) continue; const loose = (1 - whole) * .12;
     blob(out, x + 1 / 6 + (i % 3) / 3 + (hash(x, y, i) - .5) * (.12 + loose), y + 1 / 6 + Math.floor(i % 9 / 3) / 3 + (hash(x, y, i + 30) - .5) * (.12 + loose), .24 + layer * .44, .27 + .06 * hash(x, y, i + 60), STONE, { flat: .95, seed: i + x * 3 + y, n: 4, rough: .5 });
+  }
+}
+export function planks(out, br, still) { // a footbridge: two beams, posts at the ends and boards across. still(x, y): is that tile up? Worn, it sags and gapes
+  const X = br.along === 'x', at = (s, d) => (X ? [s, d] : [d, s]), S = br.tiles.map(q => (X ? q.x : q.y)), D = br.tiles.map(q => (X ? q.y : q.x)), s0 = Math.min(...S), s1 = Math.max(...S) + 1, d0 = Math.min(...D), d1 = Math.max(...D) + 1, up = (s, d) => still(...at(Math.floor(s), Math.floor(d))), sag = s => (br.worn ? -.1 : -.03) * Math.sin((s - s0) / (s1 - s0) * Math.PI);
+  for (const d of [d0 + .14, d1 - .14]) {
+    for (let s = s0; s < s1; s++) if (up(s, d)) tube(out, [...at(s, d), -.02 + sag(s)], [...at(s + 1, d), -.02 + sag(s + 1)], .05, .05, WOOD, { n: 5 });
+    for (const s of [s0 - .06, s1 + .06]) tube(out, [...at(s, d), -.1], [...at(s, d), .5 + .1 * hash(s | 0, d | 0, 3)], .07, .055, WOOD, { n: 6 });
+  }
+  for (let i = 0, n = Math.round((s1 - s0) * 4.2); i < n; i++) for (let d = d0; d < d1; d++) {
+    const s = s0 + (i + .5) / n * (s1 - s0), k = hash(i, d, 11), split = hash(i, 0, 5) > .55; if (!up(s, d) || k < (br.worn ? .3 : .07)) continue; // a missing board shows the water
+    const tilt = (hash(i, split ? d : 0, 7) - .5) * (br.worn ? .32 : .1), [x, y] = at(s, d + .5), half = split ? .46 : .5; box(out, x, y, .045 + sag(s) + (br.worn ? .03 * (k - .5) : 0), X ? .1 : half, X ? half : .1, .022, WOOD, tilt, X ? 1 : 0);
   }
 }
 export function device(out, x, y, use, on, turn) { // levers, locks, winches and valves, each on its own post. on: 0..1

@@ -456,6 +456,48 @@ test('an echo hall answers a loud sound a second later from the far end, louder;
 test('a Clicker beside the noise leaves it for the echo', () => {
   const { G, run } = scene(HALL.map((r, y) => (y === 3 ? r.slice(0, 9) + 'C' + r.slice(10) : r))), c = G.creatures[0]; G.torchOn = false; G.events.push({ x: 5.5, y: 3.5, r: 8.8, t: .9, at: G.now }); run(.4); assert.ok(c.x < 9.5); run(2.6); assert.ok(c.x > 11, String(c.x));
 });
+// ---- water: rotten bridges and rooms that flood ----
+const CHASM = { map: ['##############', '#S...&&&&....#', '#....&&&&....#', '##############'], under: ['##############', '####x.....x###', '####x.....x###', '##############'] };
+test('a rotten bridge carries one across, once; whoever comes second swims', () => {
+  const { G, run, log } = scene(CHASM.map, { under: CHASM.under }), br = G.bridges[0]; assert.equal(br.along, 'x'); run(2.8, { ix: 1 }); assert.ok(G.p.x > 9.5 && G.layer === 'surf'); assert.ok(!br.fall && br.worn, 'it held, once');
+  G.creatures = []; run(1.2, { ix: -1 }); assert.equal(G.layer, 'under'); run(1); assert.ok(br.gone); assert.ok(!G.layers.surf.map.flat().includes('&')); assert.ok(log.some(([t]) => t === 'planks'));
+  run(2.5, { ix: -1 }); assert.equal(G.layer, 'surf', 'there is always a swim'); assert.ok(G.p.x < 5.5);
+});
+test('standing at the edge and stepping back does not use a bridge up', () => {
+  const { G, run } = scene(CHASM.map, { under: CHASM.under }); G.p.x = 4.7; run(.2, { ix: 1 }); run(.2, { ix: -1 }); assert.ok(G.bridges[0].by && !G.bridges[0].worn); run(2.2, { ix: 1 }); assert.equal(G.layer, 'surf'); assert.ok(G.p.x > 9);
+});
+test('what chases you over a bridge goes in, and climbs out on its own side later', () => {
+  const { G, run, T } = scene(['##############', '#H.S.&&&&....#', '#....&&&&....#', '##############'], { under: CHASM.under }), h = G.creatures[0]; G.p.x = 4.8; h.x = 2.2; G.graceT = 99; run(2.6, { ix: 1 }); assert.equal(G.layer, 'surf'); run(1.5);
+  assert.ok(!G.creatures.includes(h) && G.sunk.length === 1, 'in the water'); run(T.sunkSecs); assert.ok(G.creatures.includes(h)); assert.ok(h.x < 5.3, `out at ${h.x}`); G.graceT = 99; run(4); assert.ok(h.x < 5.3, 'and cannot get over');
+});
+test('a Shade weighs nothing; a crate is not taken; two on it at once and it goes', () => {
+  const a = scene(CHASM.map, { under: CHASM.under }); a.G.creatures = [{ ...a.G.creatures[0], def: a.sim.defById.X, x: 6.5, y: 1.5, home: [6.5, 1.5], ang: 0, vt: 9 }]; a.run(.1); assert.equal(a.G.bridges[0].by, null);
+  const b = scene(['##############', '#S.c.&&&&....#', '#....&&&&....#', '##############'], { under: CHASM.under }); b.run(6, { ix: 1 }); assert.ok(b.G.objects[0].x < 5, `crate at ${b.G.objects[0].x}`);
+});
+test('a key left on a bridge is not lost with it', () => {
+  const { G, run, sim } = scene(['##############', '#S...&k&&....#', '#....&&&&....#', '##############'], { under: CHASM.under }); G.held = null; const k = G.items[0]; sim.dropPlanks(G.bridges[0], 6.5, 1.5); run(2); assert.ok(!['w', '&'].includes(G.map[Math.floor(k.y)][Math.floor(k.x)]), `${k.x},${k.y}`);
+});
+test('what walks goes round deep water; you can shove it in', () => {
+  const { G, run } = scene(['############', '#S..ww....H#', '#...ww.....#', '#...ww.....#', '#..........#', '#..........#', '############'], { under: Array(7).fill('############') }), h = G.creatures[0]; let wet = false; for (let i = 0; i < 60; i++) { G.graceT = 9; run(.1, { aim: 0 }); wet ||= G.map[Math.floor(h.y)][Math.floor(h.x)] === 'w'; } assert.ok(!wet); assert.ok(h.x < 4, `it got to ${h.x}`);
+  const b = scene(['############', '#S.X.www...#', '#....www...#', '############'], { under: Array(4).fill('############') }), w = b.G.creatures[0]; w.def = b.sim.defById.W; w.x = 4.3; b.G.p.x = 3.3; b.run(.4, { act: true, aim: 0 }); assert.equal(b.G.sunk.length, 1);
+});
+const TIDE = { map: ['##############', '#S..zzzzzz...#', '#...zzzzzz...#', '#...zzzzzz...#', '##############'], under: ['##############', '###x......x###', '###x......x###', '###x......x###', '##############'] };
+test('a flood room: dry, rising, full, draining, and round again', () => {
+  const { G, run, T, log, sim } = scene(TIDE.map, { under: TIDE.under }), F = T.flood; assert.equal(G.layers.under.map[1][5], '#', 'no way in while it is dry'); run(F.firstSecs + .1); assert.equal(G.flood.phase, 'rise'); assert.equal(G.map[1][5], '~'); assert.ok(log.some(([t, v]) => t === 'say' && /Water/.test(v.t)));
+  run(F.riseSecs); assert.equal(G.flood.phase, 'full'); assert.equal(G.map[1][5], 'w'); assert.equal(G.layers.under.map[1][5], '.'); assert.equal(sim.tideHeight(), 1); run(F.fullSecs + F.drainSecs); assert.equal(G.map[1][5], 'z'); assert.equal(G.layer, 'surf');
+});
+test('the tide covers you and you swim; when it goes you are back on the floor', () => {
+  const { G, run, T } = scene(TIDE.map, { under: TIDE.under }), F = T.flood; G.p.x = 6.5; run(F.firstSecs + F.riseSecs + .2); assert.equal(G.layer, 'under'); assert.equal(G.hp, T.healthMax); run(F.fullSecs); assert.equal(G.layer, 'surf'); assert.ok(Math.abs(G.p.x - 6.5) < .4); assert.equal(G.state, 'play');
+  const b = scene(TIDE.map, { under: TIDE.under }); b.G.p.x = 8.5; b.run(F.firstSecs + F.riseSecs + .2); b.run(2, { ix: 1 }); assert.equal(b.G.layer, 'surf', 'or swim to the ledge'); assert.ok(b.G.p.x > 10);
+});
+test('land monsters leave before the water does its work; one held in place is swept in', () => {
+  const { G, run, T } = scene(['##############', '#S..zzzzWz...#', '#...zzzzzz...#', '#...zzzzzz...#', '##############'], { under: TIDE.under }), F = T.flood, w = G.creatures[0]; assert.equal(G.map[1][8], 'z', 'the ground under it floods too'); G.torchOn = false; w.stun = F.firstSecs; run(F.firstSecs + F.riseSecs + .5); assert.ok(G.creatures.includes(w)); assert.ok(w.x > 10 || w.x < 4, `at ${w.x}`);
+  const b = scene(['##############', '#S..zzzWzz...#', '#...zzzzzz...#', '#...zzzzzz...#', '##############'], { under: TIDE.under }); b.G.p.x = 3.2; b.run(F.firstSecs + F.riseSecs + .3, { aim: 0 }); assert.equal(b.G.sunk.length, 1);
+});
+test('a Bloodgill comes in with the tide and is left on the floor, slow', () => {
+  const { G, run, T } = scene([...TIDE.map.slice(0, 4), '##############', '##############', '##############'], { under: [...TIDE.under.slice(0, 4), '#####..#######', '#####.L#######', '##############'] }), F = T.flood, l = G.layers.under.creatures[0]; run(F.firstSecs + F.riseSecs + F.fullSecs + .2); assert.ok(G.creatures.includes(l), 'stranded'); assert.ok(l.stranded); G.graceT = 99; run(F.drainSecs + F.drySecs + F.riseSecs + .3); assert.ok(!G.layers.surf.creatures.includes(l) && !l.stranded, 'and back in the water');
+});
+
 // ---- wires: what a lever, lock, winch, valve or plate works ----
 const wired = (map, wires, more) => scene(map, { wires, ...more });
 test('a lever opens its gate for a few seconds, and it does not close on you', () => {

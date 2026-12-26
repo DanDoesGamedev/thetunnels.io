@@ -18,6 +18,8 @@ export function solvable(data, L) {
   if (narrowTiles(L.map).length || (L.under && narrowTiles(L.under).length)) return false;
   const sim = createSim({ ...data, levels: [L] }); sim.load(0); const surf = sim.G.map, at = ch => (l, x, y) => l === 'surf' && (ch === 'E' ? surf[y][x] === 'E' : L.map[y][x] === ch);
   if (!route(sim, data, { goal: at('E'), solved: true, keys: true })) return false;
+  if (sim.G.bridges.length) { const bare = createSim({ ...data, levels: [{ ...L, map: L.map.map(r => [...r].map(c => (data.floors[c]?.spans ? 'w' : c)).join('')) }] }); bare.load(0); if (!route(bare, data, { goal: at('E'), solved: true, keys: true })) return false;
+    for (const [y, row] of L.under.entries()) for (let x = 0; x < row.length; x++) if (row[x] === 'x') { bare.G.p = { x: x + .5, y: y + .5 }; if (!route(bare, data, { goal: at('E'), solved: true, keys: true }) || (L.map.some(r => r.includes('k')) && !route(bare, data, { goal: at('k'), solved: true }))) return false; } } // and with every bridge down, from wherever you climb out
   return !L.map.some(r => r.includes('d')) || !!route(sim, data, { goal: at('k'), solved: true });
 }
 
@@ -69,9 +71,15 @@ function attempt(data, depth, rng) {
     const y = int(top, bottom), pa = l.x + l.w - 4, pb = r.x + 2; under = grid(W, H);
     for (let j = y - 1; j <= y + 2; j++) for (let i = pa - 2; i <= pb + 3; i++) under[j][i] = '.';
     for (const j of [y, y + 1]) { for (const p of [pa, pb]) g[j][p] = g[j][p + 1] = 'w'; for (const x of [pa - 1, pb + 2]) { g[j][x] = '.'; under[j][x] = 'x'; } }
+    if (rng() < R.bridge.chance) for (const j of [y, y + 1]) for (let i = pa; i <= pb + 1; i++) g[j][i] = i >= l.x + l.w && i < r.x ? '&' : '.'; // or planks over the top of it, through the rock only: a fallen bridge must not cut a room in two
     wet.mid = [Math.floor((pa + pb) / 2) + 1, y + 2];
   }
   fillNarrow(g);
+  const low = depth >= R.flood.from && rng() < R.flood.chance * (biome.tide ?? 1) && pick(rooms.filter(q => ![start, exit, exit.from, wet?.a, wet?.b].includes(q))); // a room that floods, with a way up in the mouth of every tunnel
+  if (low) {
+    under ||= grid(W, H); for (let y = low.y; y < low.y + low.h; y++) for (let x = low.x; x < low.x + low.w; x++) if (g[y][x] === '.') under[y][x] = '.';
+    for (const { a, b, t } of edges) if (t && (a === low || b === low)) for (let i = 0; i < (t.horiz ? t.h : t.w); i++) { const x = t.horiz ? (t.x > low.x ? t.x : t.x + t.w - 1) : t.x + i, y = t.horiz ? t.y + i : t.y > low.y ? t.y : t.y + t.h - 1; if (g[y][x] === '.') under[y][x] = 'x'; }
+  }
 
   // ---- things ----
   const spot = (q, ok = () => true) => { const s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '.' && under?.[y][x] !== 'x' && ok(x, y)) s.push([x, y]); return s.length ? pick(s) : null; };
@@ -115,6 +123,7 @@ function attempt(data, depth, rng) {
   }
   const hall = depth >= R.echo.from && often(R.echo) && pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle && q !== wet?.a && q !== wet?.b && Math.max(q.w, q.h) >= R.echo.least)); // one whole room that gives sounds back
   if (hall) for (let y = hall.y; y < hall.y + hall.h; y++) for (let x = hall.x; x < hall.x + hall.w; x++) if (bare(x, y)) g[y][x] = 'h';
+  if (low) for (let y = low.y; y < low.y + low.h; y++) for (let x = low.x; x < low.x + low.w; x++) if (g[y][x] === '.') g[y][x] = 'z';
   if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: data.t('endless.mixes', { list: made.map(m => `${m.name}: ${m.rule}`).join(' ') }) }]; }
   // cut away empty rock around the edges
   const solidRow = y => g[y].every(c => c === '#') && (!under || under[y].every(c => c === '#')), solidCol = x => g.every((r, y) => r[x] === '#' && (!under || under[y][x] === '#'));

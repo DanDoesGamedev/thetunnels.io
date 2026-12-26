@@ -28,6 +28,7 @@
   "calledMany": "It called the others...",
   "tornFree": "Off me!",
   "partnerHurt": "Something got your partner!",
+  "planks": "Those planks will not hold again.",
   "bumped": ["It flew right into me!", "Shoo! Get off!", "Quiet! Be quiet!"],
   "scared": ["no no no...", "don't look, don't look...", "it's still there...", "please, please, please...", "just keep walking...", "breathe. breathe.", "I want to go home...", "not like this...", "it's nothing. it's nothing.", "oh god oh god..."]
  },
@@ -39,7 +40,8 @@
   "locked": { "text": "Locked. The key must be somewhere near.", "secs": 3 },
   "waitAtExit": { "text": "You leave together. Wait here for your partner.", "secs": 4 },
   "webbed": { "text": "Webbed! Sprint to tear free.", "secs": 4 },
-  "snap": { "text": "*SNAP*", "secs": 1 }
+  "snap": { "text": "*SNAP*", "secs": 1 },
+  "tide": { "text": "Water, and it is coming up. Get to dry ground, or be ready to swim.", "secs": 5 }
  },
  "death": {
   "drowned": "You drowned. Bubbles rise where there is air.",

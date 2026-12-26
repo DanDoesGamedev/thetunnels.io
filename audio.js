@@ -229,6 +229,11 @@ export function echo(k = 1, pan = 0) { // a long, hollow note through stone pipe
 }
 export function door() { if (ac && sample('door')) return; burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
 export function splash(under) { if (ac && sample('splash', { rate: under ? 1 : 1.2 })) return; burst('lowpass', under ? 1800 : 900, under ? 300 : 2200, .8, .6, .02, .5); }
+export function strain(k = 1) { burst('bandpass', 300, 190, 9, .5 * k, .12, .5); tone('sawtooth', 96, 70, .07 * k, .1, .45); }
+export function planks(k = 1) { burst('highpass', 1500, 700, .8, .55 * k, .003, .16); burst('lowpass', 700, 160, .9, .5 * k, .005, .3); }
+export function tide(phase) { // the room filling: a long swell from far off. Draining: it is pulled away
+  if (phase === 'rise') { burst('lowpass', 130, 900, .8, .75, 3.6, 1.4); tone('sine', 46, 72, .3, 2.6, 2); } else if (phase === 'full') { burst('lowpass', 900, 260, .8, .6, .3, 1.4); tone('sine', 70, 40, .3, .1, 1.2); } else if (phase === 'drain') { burst('bandpass', 700, 180, 1.6, .5, .5, 2.6); }
+}
 export function pickup() { tone('triangle', 520, 700, .16, .01, .1); tone('triangle', 780, 1040, .13, .01, .16, .08); }
 // A call to the others: the monster's own voice, twice, with a long echo so it reads as "that one is telling them".
 export function monsterCall(snd, dx, dist, range) {

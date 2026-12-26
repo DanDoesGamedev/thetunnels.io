@@ -81,6 +81,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       } else solving = false;
       if (!path && fetched && G.walls.some(w => w.hits)) path = route(sim, data, { danger, walls: true, goal: (l, x, y) => l === 'surf' && (G.layer === 'surf' ? G.map : G.layers.surf.map)[y][x] === 'E' })?.path; // nothing else for it
       if (!path && !fetched) path = [{ layer: G.layer, x: p.x, y: p.y }]; // wait for the grate
+      if (!path && G.flood && G.flood.phase !== 'dry') path = route(sim, data, { goal: (l, x, y) => l === 'surf' && !G.flood.at.has(y * 1000 + x) && !data.floors[G.layers.surf.map[y][x]]?.deep })?.path || [{ layer: G.layer, x: p.x, y: p.y }]; // what it needs is under water: wait for it on dry ground
       if (!path) { res.stuck = 'no route to the exit'; break; }
     }
     // follow: aim for the furthest visible point of the path
