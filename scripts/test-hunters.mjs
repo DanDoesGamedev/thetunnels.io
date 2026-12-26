@@ -1,4 +1,4 @@
-// The Prowler, the Angler, the Snatcher and the Shrieker: one test per rule, on tiny maps. Run: node --test scripts/test-hunters.mjs
+// The Phanthom, the Angler, the Snatcher and the Ghoulcub: one test per rule, on tiny maps. Run: node --test scripts/test-hunters.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scene } from './lib/scene.mjs';
@@ -7,8 +7,8 @@ import { packLook, unpackLook } from '../hunters.js';
 const W = 24, hall = (n, ...rows) => ['#'.repeat(W), ...Array.from({ length: n }, (_, i) => '#' + (rows[i] || '').padEnd(W - 2, '.') + '#'), '#'.repeat(W)];
 const loud = (G, x, y, r) => G.events.push({ x, y, r, t: .9, at: G.now });
 
-// ---- Prowler ----
-test('a Prowler keeps still while you look its way, with or without a torch, and comes when you look away', () => {
+// ---- Phanthom ----
+test('a Phanthom keeps still while you look its way, with or without a torch, and comes when you look away', () => {
   for (const torch of [true, false]) { const { G, run } = scene(hall(5, '', '', 'S.......A')), c = G.creatures[0]; G.torchOn = torch; const d = dist(c, G.p); run(2, { aim: 0 }); assert.ok(Math.abs(dist(c, G.p) - d) < .1, `moved ${dist(c, G.p) - d}`); run(6, { aim: Math.PI }); assert.equal(G.hp, 1, 'bitten from behind'); }
 });
 test('it crouches and growls before it pounces: turn round in time and it stops', () => {
@@ -70,8 +70,8 @@ test('it takes a monster that stands still too', () => {
   const { G, run } = scene(hall(5, '', '', 'S........WK')), w = G.creatures.find(q => q.def.id === 'W'); G.flares.push({ x: w.x, y: w.y - 1, r: 3.6, t: 30 }); G.torchOn = false; let hit = false; for (let i = 0; i < 500; i++) { run(1 / 60, { ix: Math.sin(i / 20) * .9 }); hit ||= w.stun > 0; } assert.ok(hit, 'a lit Weeper is a still Weeper');
 });
 
-// ---- Shrieker ----
-test('a Shrieker sits until you are four tiles away, then screams: full fear, and your legs stop for a second', () => {
+// ---- Ghoulcub ----
+test('a Ghoulcub sits until you are four tiles away, then screams: full fear, and your legs stop for a second', () => {
   const { G, run, log } = scene(hall(5, '', '', 'S.......Q')), c = G.creatures[0]; run(3); assert.ok(c.sit && !log.some(q => q[0] === 'scream')); for (let i = 0; i < 300 && c.sit; i++) run(1 / 60, { ix: 1 }); assert.ok(Math.abs(dist(c, G.p) - 4) < .2); assert.ok(log.some(q => q[0] === 'scream')); assert.ok(G.fear > .95);
   const x = G.p.x; run(.8, { ix: 1, sprint: true }); assert.ok(Math.abs(G.p.x - x) < .1); run(.6, { ix: -1, sprint: true }); assert.ok(G.p.x < x - .5);
 });

@@ -18,10 +18,10 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; comes for fast swimming |
-| Prowler | Stalks whoever is not looking at it, between two false copies; waits while you face it, flees if you run at it or make a loud noise |
+| Phanthom | Stalks whoever is not looking at it, between two false copies, one ahead and one behind. All three shimmer until light hits them; it waits while you face it, flees if you run at it or make a loud noise |
 | Angler | Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
 | Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves |
-| Shrieker | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles |
+| Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles |
 | Lamplicker | Hound + Wick |
 
 **Modes:** twenty story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
@@ -80,7 +80,7 @@ If it covers something of yours:
 | `index.html` | Page shell; loads the hub pause menu (Resume / Settings / Return to title / Quit) |
 | `game.js` | Entry point: input, menus, sound and presentation |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
-| `hunters.js` | The Prowler, Angler, Snatcher and Shrieker, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
+| `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
 | `hud.js` | Everything pinned to the screen, in both views: body, meters, torch cells, hand, messages. Draws pictures, not labels |

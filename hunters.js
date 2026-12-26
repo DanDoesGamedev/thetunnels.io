@@ -1,4 +1,4 @@
-// The minds of the Prowler, the Angler, the Snatcher and the Shrieker. Like sim.js: no drawing, sound or DOM.
+// The minds of the Phanthom, the Angler, the Snatcher and the Ghoulcub. Like sim.js: no drawing, sound or DOM.
 // Each mind moves its monster for one step and returns true while it is hunting someone. `q` is what sim.js lends them (see the call there).
 // They mark a monster `harmless` when touching it does nothing, and `busy` when nothing may distract it (bait, for one).
 
@@ -19,7 +19,7 @@ export function createHunters(q) {
     return best && { ...best, f: flowField(best.x, best.y) };
   }
 
-  // ---- the Prowler: comes only while nobody looks. Two of the three you see are not there ----
+  // ---- the Phanthom: comes only while nobody looks. Two of the three you see are not there ----
   function skulk(c, dt, { path, here }) {
     const D = c.def, P = q.me(), p = P.p, d = dist(c, p), step = v => v * pace() * dt; c.harmless = false;
     const seen = here.some(o => looksAt(o, c, D.gazeDeg, D.gazeRange)), rushed = here.some(o => o.sprinting && closing(o, c) > T.playerSpeed && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)), noise = alarm(c, D.startleAt);
@@ -40,10 +40,10 @@ export function createHunters(q) {
     return ['pounce', 'crouch', 'creep', 'shadow'].includes(c.stage);
   }
   function haunt(c, dt, on, towards) { // both apparitions are always exactly as far from the real one as each other: that is how you tell
-    const D = c.def, [least, most] = D.ghostGap, F = c.form ||= { t: 0, gap: least, open: Math.PI / 2, head: towards }, k = Math.min(1, dt * 1.5);
-    if ((F.t -= dt) <= 0) { F.t = D.ghostSecs * (.7 + .6 * rng()); F.toGap = least + rng() * (most - least); F.toOpen = [Math.PI / 2, Math.PI * .28, Math.PI * .72][Math.floor(rng() * 3)]; } // side by side, or a V with the real one in front or behind
-    F.gap += (F.toGap - F.gap) * k; F.open += (F.toOpen - F.open) * k; F.head = wrap(F.head + wrap(towards - F.head) * Math.min(1, dt * 2.5)); c.veil = clamp((c.veil || 0) + (on ? dt : -dt * 3) / .8, 0, 1);
-    c.ghosts ||= [{ dim: 1 }, { dim: 1 }]; c.ghosts.forEach((g, i) => { const a = F.head + (i ? -F.open : F.open); g.x = c.x + Math.cos(a) * F.gap; g.y = c.y + Math.sin(a) * F.gap; g.dim += ((lit(g.x, g.y) ? D.ghostLit : 1) - g.dim) * Math.min(1, dt * 6); }); // light goes straight through them
+    const D = c.def, [least, most] = D.ghostGap, F = c.form ||= { t: 0, gap: least, open: [Math.PI / 2, Math.PI / 2], head: towards }, k = Math.min(1, dt * 1.5);
+    if ((F.t -= dt) <= 0) { F.t = D.ghostSecs * (.7 + .6 * rng()); F.toGap = least + rng() * (most - least); const one = rng() < .5, other = rng() < .75 ? !one : one; F.toOpen = [one, other].map(ahead => Math.PI * (ahead ? .24 : .74)); } // each stalks well ahead or well behind: mostly one of each, a slanted line, and sometimes a V
+    F.gap += (F.toGap - F.gap) * k; F.open = F.open.map((o, i) => o + (F.toOpen[i] - o) * k); F.head = wrap(F.head + wrap(towards - F.head) * Math.min(1, dt * 2.5)); c.veil = clamp((c.veil || 0) + (on ? dt : -dt * 3) / .8, 0, 1);
+    c.ghosts ||= [{ dim: 1 }, { dim: 1 }]; c.ghosts.forEach((g, i) => { const a = F.head + (i ? -F.open[1] : F.open[0]); g.x = c.x + Math.cos(a) * F.gap; g.y = c.y + Math.sin(a) * F.gap; g.dim += ((lit(g.x, g.y) ? D.ghostLit : 1) - g.dim) * Math.min(1, dt * 6); }); // light goes straight through them
   }
 
   // ---- the Angler: carries its own light, and cannot bear to be looked at. Charges in a line and cannot turn ----
@@ -83,7 +83,7 @@ export function createHunters(q) {
     return !!prey.p;
   }
 
-  // ---- the Shrieker: sits and waits. Come within reach and it screams, and you cannot move ----
+  // ---- the Ghoulcub: sits and waits. Come within reach and it screams, and you cannot move ----
   function ambush(c, dt, { path, here }) {
     const D = c.def, P = q.me(), step = v => v * pace() * dt, close = (r) => here.filter(o => dist(o.p, c) < r && hasLOS(c.x, c.y, o.p.x, o.p.y)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0]; c.sit ??= true; c.harmless = false; c.busy = false; c.rest = Math.max(0, (c.rest || 0) - dt);
     if (c.leap) { c.busy = true; const k = Math.min(dt, c.leap.t); move(c, Math.cos(c.ang) * c.leap.v * k, Math.sin(c.ang) * c.leap.v * k, .28); if ((c.leap.t -= dt) <= 0) { c.leap = null; c.rest = D.restSecs; c.lost = 0; } return true; }

@@ -20,7 +20,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
   const { G } = sim, steps = []; if (mate) sim.setPlayers(2); sim.load(level); G.battery = battery;
   const human = policy === 'person', care = human || policy === 'careful', H = human && { react: .3, sight: 6.5, hear: 3.5, sway: .28, turn: 5, ...person }, seen = new Map(), res = { hits: 0 }; let solving = false; let path = null, planT = 0, stuckT = 0, actT = 0, lastPos = { x: 0, y: 0 }, aimT = 0, face = 0, minB = 100;
   const lightRule = c => c.def.traits.includes('freezeWhenLit') || c.def.traits.includes('fleeWhenLit');
-  // The ones that care where you look: a Prowler waits while you face it, an Angler charges if you do. And how wide a berth each one wants.
+  // The ones that care where you look: a Phanthom waits while you face it, an Angler charges if you do. And how wide a berth each one wants.
   const watch = c => c.def.traits.includes('stalksUnseen'), shy = c => c.def.traits.includes('chargesWhenSeen'), berth = c => (c.def.traits.includes('screams') && c.sit !== false ? c.def.wakeRange + 1 : 3.2);
   const sway = rng() * 6, detours = [];
   if (human) { // rooms looked into before finding the way

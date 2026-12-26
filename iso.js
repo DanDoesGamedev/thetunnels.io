@@ -84,15 +84,21 @@ void main() {
 }`;
 const SPR_V = COMMON + `layout(location=0) in vec2 aQ; uniform vec3 uFoot; uniform vec2 uSize; uniform vec4 uFrame; uniform vec2 uLean; out vec2 vT; out vec3 vP; // uLean: how far a shoved body rocks back at the top
 void main() { float v = (aQ.y - uSize.y) * uSize.x; vP = vec3(uFoot.xy + uLean * max(0., aQ.y - uSize.y) + RT * (aQ.x - .5) * uSize.x, uFoot.z + v / uElev.y); vT = uFrame.xy + vec2(aQ.x, 1. - aQ.y) * uFrame.zw; gl_Position = proj(vP); gl_Position.z -= .42 / 40.; }`;
-const SPR_F = COMMON + LIGHT + `in vec2 vT; in vec3 vP; out vec4 o; uniform sampler2D tCol, tNor; uniform vec4 uTint; uniform vec3 uFoot; uniform vec2 uKind; uniform float uGlow, uPower, uFade, uDusk;
+const SPR_F = COMMON + LIGHT + `in vec2 vT; in vec3 vP; out vec4 o; uniform sampler2D tCol, tNor; uniform vec4 uTint; uniform vec3 uFoot; uniform vec2 uKind; uniform float uGlow, uPower, uFade, uDusk, uShim; uniform vec4 uFrame;
 void main() {
-  vec4 t = texture(tCol, vT, -.6); if (t.a < .3) discard; vec3 c = pow(t.rgb / t.a, vec3(2.2)), n = texture(tNor, vT, -.4).xyz * 2. - 1.;
+  vec2 at = vT; float ghostly = 1.;
+  if (uShim > .01) { // heat haze: rows slide about, a second faint image trails, and bands of it thin out to nothing
+    vec2 q = (vT - uFrame.xy) / uFrame.zw; float k = uFoot.x * 3.1 + uFoot.y * 1.7; at.x += uFrame.z * uShim * ((vn(vec2(q.y * 22., uTime * 2.6 + k)) - .5) * .11 + sin(q.y * 34. + uTime * 4. + k) * .008);
+    ghostly = mix(1., .25 + 1.1 * smoothstep(.2, .75, vn(vec2(q.x * 7. + uTime * .5, q.y * 15. - uTime * 1.9 + k))), uShim);
+  }
+  vec4 t = texture(tCol, at, -.6); if (uShim > .01) { vec4 e = texture(tCol, at + vec2(uFrame.z * .07 * sin(uTime * 1.1 + uFoot.x + uFoot.y), 0.), -.6); if (t.a < .3 && e.a > .3) { t = e; ghostly *= .5 * uShim; } }
+  if (t.a < .3) discard; vec3 c = pow(t.rgb / t.a, vec3(2.2)), n = texture(tNor, at, -.4).xyz * 2. - 1.;
   vec3 N = normalize(RT.x * vec3(1., -1., 0.) * n.x + vec3(FW * uElev.x, uElev.y) * n.y + vec3(-FW * uElev.y, uElev.x) * max(n.z, .05)), P = vec3(vP.xy, max(.02, vP.z)) + N * .16;
   vec3 l = uKind.x > .5 ? vec3(0.) : lit(P, N, .5, .12, uKind.y) * uPower; // you are not lit by your own beam, only by its spill
   if (uKind.x > .5) { for (int i = 0; i < uNp; i++) { vec3 q = uPt[i].xyz - P; float r = length(q) / uPt[i].w; if (r > 1.) continue; l += uPc[i] * (1. - r) * (1. - r) * (max(0., dot(N, normalize(q))) * .95 + .09); } l += uMoon * 2.; }
   l += uTint.a * vec3(.03, .035, .045) * (.4 + .6 * max(0., N.z));
   float lamp = uKind.x > .5 ? smoothstep(.86, .97, min(c.r, c.g)) * uGlow : 0.;
-  c = mix(c, uTint.rgb, step(1.5, uTint.a) * .5); o = vec4(tone(c * l * 2.3 + lamp * vec3(4., 3., 1.8) + uDusk * vec3(.7, .66, 1.) * (.12 + pow(1. - max(0., n.z), 2.))), smoothstep(.3, .75, t.a) * uFade);
+  c = mix(c, uTint.rgb, step(1.5, uTint.a) * .5); o = vec4(tone(c * l * 2.3 + lamp * vec3(4., 3., 1.8) + uDusk * vec3(.7, .66, 1.) * (.12 + pow(1. - max(0., n.z), 2.))), smoothstep(.3, .75, t.a) * uFade * ghostly);
 }`;
 const FAN_V = COMMON + `layout(location=0) in vec4 aP; out vec3 vP; out float vK; void main() { vP = aP.xyz; vK = aP.w; gl_Position = proj(aP.xyz); }`;
 const FAN_F = COMMON + LIGHT + `in vec3 vP; in float vK; out vec4 o; uniform float uHaze; void main() { // haze drifting through the beam
@@ -249,7 +255,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
 
   // ---- who is doing what: turns movement into animation frames ----
   const track = new Map(), wrap = a => mod(a + Math.PI, TAU) - Math.PI;
-  function state(o) { let s = track.get(o); if (!s) track.set(o, s = { x: o.x, y: o.y, ang: Math.atan2(G.p.y - o.y, G.p.x - o.x), step: 0, moving: 0, lunge: -1, lean: 0, turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], seed: Math.random() * 99 }); return s; }
+  function state(o) { let s = track.get(o); if (!s) track.set(o, s = { x: o.x, y: o.y, ang: Math.atan2(G.p.y - o.y, G.p.x - o.x), step: 0, moving: 0, lunge: -1, lean: 0, solid: 0, turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], seed: Math.random() * 99 }); return s; }
   function pose(sheet, anim, frame, ang, from = Math.PI * .75) { // `from`: direction the viewer looks in. Returns the frame's corner on the sheet
     const a = sheet.anims[anim], d = mod(Math.round((-ang + .75 * Math.PI - from) / TAU * a.dirs), a.dirs), n = a.at + d * a.frames + clamp(frame, 0, a.frames - 1), w = 1 / sheet.cols, h = 1 / sheet.rows; return [n % sheet.cols * w, Math.floor(n / sheet.cols) * h, w, h];
   }
@@ -257,7 +263,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheets[spriteOf(c.def)]; s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
     const toYou = Math.atan2(G.p.y - c.y, G.p.x - c.x), want = c.stun > 0 || c.lit && s.moving < .3 ? toYou : c.feed ? Math.atan2(c.feed.y - c.y, c.feed.x - c.x) : d > .002 ? Math.atan2(dy, dx) : c.def.traits.includes('hearsNoise') && !c.go ? c.ang : toYou; s.ang += wrap(want - s.ang) * Math.min(1, dt * (c.lit ? 3 : 9));
     s.lean += ((c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
-    if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
+    s.solid += ((c.lit ? 1 : 0) - s.solid) * Math.min(1, dt * 7); if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
     if (c.wind > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.wind * A.wind.frames); }
     else if (s.lunge >= 0 && A.lunge) { s.lunge += dt * A.lunge.fps; f = Math.floor(s.lunge); if (!c.beams) s.ang = toYou; anim = 'lunge'; if (f >= A.lunge.frames + 4 && G.state !== 'dead') s.lunge = -1; }
     else if (A.fly) { anim = 'fly'; f = Math.floor((now + s.seed) * A.fly.fps * (c.stun > 0 ? .3 : 1)) % A.fly.frames; }
@@ -269,7 +275,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     else { anim = still; f = Math.floor((now + s.seed) * A[still].fps) % A[still].frames; }
     return { c, s, sheet: S, anim, f };
   }
-  function withGhosts(q) { // a Prowler's apparitions: the same sprite a little out of step, with no shadow of their own
+  function withGhosts(q) { // a Phanthom's apparitions: the same sprite a little out of step, with no shadow of their own
     const { c, s } = q; return !c.ghosts || !(c.veil > .02) ? [q] : [q, ...c.ghosts.map((g, i) => ({ ...q, ghost: true, c: { def: c.def, x: g.x, y: g.y, lit: g.dim < .6 }, s: { ...s, lean: 0, seed: s.seed + 3 + i * 5 }, f: (q.f + 2 + i * 3) % q.sheet.anims[q.anim].frames, fade: c.veil * g.dim }))];
   }
   const stalks = q => { // where an Angler's lights hang: its sheet says where they are drawn in each frame
@@ -355,11 +361,11 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     if (st.length) { use(gore); stains.set(st); gl.bindVertexArray(stains.a); gl.drawArrays(gl.TRIANGLES, 0, stains.count); }
     // people and monsters, far to near
     const body = q => { // most are one sprite; the serpent is a head, lumps and a tail
-      const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, faint: q.c.within, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean], fade: q.fade }; if (!q.c.segs) return [one];
+      const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, faint: q.c.within, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean], fade: q.fade, shimmer: q.sheet.name === art.shimmers ? (q.ghost ? 1 : 1 - q.s.solid) : 0 }; if (!q.c.segs) return [one];
       let from = q.c; return [one, ...q.c.segs.map((g, i) => { const a = Math.hypot(from.x - g.x, from.y - g.y) < .02 ? q.s.ang : Math.atan2(from.y - g.y, from.x - g.x); from = g; return { ...one, x: g.x, y: g.y, k: 1.04 - i * .045, f: pose(q.sheet, i === q.c.segs.length - 1 ? 'end' : 'body', 0, a) }; })];
     };
     const who = [...cast.flatMap(body), { x: p.x, y: p.y, sheet: me.S, f: pose(me.S, me.anim, me.f, G.face), you: true, blink: G.graceT > 0 && !calm && !dead && Math.floor(now * 14) % 2 }, ...(mate ? [{ x: mate.p.x, y: mate.p.y, sheet: mate.S, f: pose(mate.S, mate.anim, mate.f, mate.face), mate: true, gloss: .2, blink: mate.blink }] : [])].sort((a, b) => a.x + a.y - b.x - b.y);
-    u = use(spr); gl.depthMask(true); gl.bindVertexArray(quad.a); for (const q of who) { bind(8, q.sheet.col); bind(9, q.sheet.nor); gl.uniform3f(u.uFoot, q.x, q.y, 0); gl.uniform2f(u.uSize, q.sheet.units * (q.k || 1), q.sheet.foot); gl.uniform2f(u.uLean, ...(q.lean || [0, 0])); gl.uniform4fv(u.uFrame, q.f); gl.uniform2f(u.uKind, q.you ? 1 : 0, q.gloss || 0); gl.uniform4f(u.uTint, .5, 0, 0, q.blink ? 2 : q.you || q.mate ? 1 : 0); gl.uniform1f(u.uGlow, power); gl.uniform1f(u.uPower, F.monsterLight * (art.gain[q.sheet.name] || 1) * (q.faint ? .35 : 1)); gl.uniform1f(u.uFade, q.fade ?? 1); gl.uniform1f(u.uDusk, art.dusk[q.sheet.name] || 0); gl.uniform1i(u.uSelf, q.self ?? -1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(false);
+    u = use(spr); gl.depthMask(true); gl.bindVertexArray(quad.a); for (const q of who) { bind(8, q.sheet.col); bind(9, q.sheet.nor); gl.uniform3f(u.uFoot, q.x, q.y, 0); gl.uniform2f(u.uSize, q.sheet.units * (q.k || 1), q.sheet.foot); gl.uniform2f(u.uLean, ...(q.lean || [0, 0])); gl.uniform4fv(u.uFrame, q.f); gl.uniform2f(u.uKind, q.you ? 1 : 0, q.gloss || 0); gl.uniform4f(u.uTint, .5, 0, 0, q.blink ? 2 : q.you || q.mate ? 1 : 0); gl.uniform1f(u.uGlow, power); gl.uniform1f(u.uPower, F.monsterLight * (art.gain[q.sheet.name] || 1) * (q.faint ? .35 : 1)); gl.uniform1f(u.uFade, q.fade ?? 1); gl.uniform1f(u.uDusk, art.dusk[q.sheet.name] || 0); gl.uniform1f(u.uShim, q.shimmer || 0); gl.uniform1i(u.uSelf, q.self ?? -1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(false);
     if (scene.shafts.length) { const h = []; for (const q of scene.shafts) if (Math.hypot(q.x - cam.x, q.y - cam.y) < 14) { const C = q.c.map(k => k * (q.day ? F.shaft : F.shaft * .6)), at = (a, b) => { const r = q.r * (1 - .3 * b) * a; return [q.x + Q2 * r, q.y - Q2 * r, .02 + q.top * b, a, b, ...C]; }; h.push(...at(-1, 0), ...at(1, 0), ...at(1, 1), ...at(-1, 0), ...at(1, 1), ...at(-1, 1)); } if (h.length) { use(shaft); gl.blendFunc(gl.ONE, gl.ONE); sky.set(h); gl.bindVertexArray(sky.a); gl.drawArrays(gl.TRIANGLES, 0, sky.count); } }
     // haze in the beam, then everything drifting in the air
     const beamHaze = (p, face, rays, reach, half, lx, ly, lz, set) => { const h = [], pt = (i, k) => { const a = face + ((i / 48) * 2 - 1) * (half + .02), d = Math.min(rays[Math.round(i / 48 * (RAYS - 1))] + .1, reach) * k; return [p.x + Math.cos(a) * d + (lx - p.x) * (1 - k) * .6, p.y + Math.sin(a) * d + (ly - p.y) * (1 - k) * .6, lz * (1 - .45 * k), d / reach]; };

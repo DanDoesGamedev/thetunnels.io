@@ -12,7 +12,7 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/art.j
 rig, spec, extra = CAST[WHO]()
 AZ, EL = math.radians(-45), math.radians(ELEV); d = Vector((cos(AZ) * cos(EL), sin(AZ) * cos(EL), sin(EL)))
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = spec['units']; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
-FOOT = .2  # the feet stand this far up the frame
+FOOT = spec.get('foot', .2)  # the feet stand this far up the frame
 up = Vector((-cos(AZ) * sin(EL), -sin(AZ) * sin(EL), cos(EL))); co.location = up * spec['units'] * (.5 - FOOT) + d * 20; co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 sc.render.resolution_x = sc.render.resolution_y = spec['px']; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 tmp = tempfile.mkdtemp(); jobs, rows, n = [], {}, 0
