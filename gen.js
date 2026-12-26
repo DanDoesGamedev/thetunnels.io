@@ -39,6 +39,10 @@ function attempt(data, depth, rng) {
   for (let i = 0; cast.length < total && i < 60; i++) {
     const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight * likes(k)]));
     if (!id) break; count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
+    for (const [k, n] of Object.entries(R.monsters[id].brings || {})) while ((count[k] || 0) < n) { count[k] = (count[k] || 0) + 1; cast.push({ id: k, rule: R.monsters[k] }); } // some never come alone
+  }
+  for (const { rule } of [...cast]) if (rule.company) { // one that brings others needs others to bring
+    const { of, least } = rule.company, all = of.filter(k => R.monsters[k].from <= depth); while (cast.filter(q => of.includes(q.id)).length < least) { const known = all.filter(k => count[k]), id = pick(known.length ? known : all); count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] }); }
   }
   const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance * (biome.swim ?? 1));
 
@@ -84,7 +88,7 @@ function attempt(data, depth, rng) {
   // ---- things ----
   const spot = (q, ok = () => true) => { const s = []; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (g[y][x] === '.' && under?.[y][x] !== 'x' && ok(x, y)) s.push([x, y]); return s.length ? pick(s) : null; };
   const put = (q, ch, ok) => { const s = spot(q, ok); if (s) g[s[1]][s[0]] = ch; return !!s; };
-  const L = { biome, name: data.t('endless.place', { first: pick(R.names.first), second: pick(R.names.second) }), lights: [], timed: [], music: { root: int(36, 52), notes: [1, pick([1.067, 1.125, 1.2]), pick([1.333, 1.4, 1.5])], pingSecs: [4, 8] } };
+  const place = data.t('endless.place', { first: pick(R.names.first), second: pick(R.names.second) }), L = { biome, name: place, title: place, lights: [], timed: [], music: { root: int(36, 52), notes: [1, pick([1.067, 1.125, 1.2]), pick([1.333, 1.4, 1.5])], pingSecs: [4, 8] } };
   if (!put(start, 'S') || !put(exit, 'E')) return null;
   { const t = edges.find(e => e.b === exit).t, ch = gate === 'key' ? 'd' : 'g'; for (let i = 0; i < (t.horiz ? t.h : t.w); i++) { const x = t.horiz ? t.x + 1 : t.x + i, y = t.horiz ? t.y + i : t.y + 1; if (g[y][x] !== '.') return null; g[y][x] = ch; } }
   if (puzzle) { // a straight free row: plate, a gap, crate, room to stand behind it
@@ -96,7 +100,7 @@ function attempt(data, depth, rng) {
     if (rule.timed) { const A = R.patienceAfter; L.timed.push({ id, after: Math.max(A.min, A.base + depth * A.perDepth) }); continue; }
     const clear = (x, y) => Math.hypot(x - start.x - start.w / 2, y - start.y - start.h / 2) > 7;
     if (rule.water && rng() < (rule.land || 0) && put(pick([wet.a, wet.b]), id, clear)) continue;
-    if (rule.water) { const [x, y] = wet.mid; under[y][under[y][x] === '.' ? x : x + 1] = id; continue; }
+    if (rule.water) { const [mx, my] = wet.mid, free = under.flatMap((r, y) => r.flatMap((c, x) => (c === '.' ? [[x, y]] : []))), gap = ([x, y]) => Math.hypot(x - mx, y - my), apart = ([x, y]) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => !data.creatures.some(c => c.id === under[y + b]?.[x + a]))), [x, y] = (free.filter(apart).length ? free.filter(apart) : free).sort((a, b) => gap(a) - gap(b))[0]; under[y][x] = id; continue; }
     const pool = rooms.filter(q => q !== start && (rule.room !== 'leaf' || q.links.length === 1)), list = (pool.length ? pool : rooms.filter(q => q !== start)).sort((a, b) => a.n - b.n || (rule.room === 'big' ? b.w * b.h - a.w * a.h : 0) || a.dist - b.dist);
     const q = rule.room === 'big' ? list[Math.min(list.length - 1, int(0, 1))] : pick(list.filter(o => o.n === list[0].n));
     for (const f of rule.floors || []) { const s = spot(q); if (s) for (let y = s[1]; y < s[1] + 2; y++) for (let x = s[0]; x < s[0] + 3; x++) if (g[y]?.[x] === '.' && under?.[y][x] !== 'x') g[y][x] = f; }

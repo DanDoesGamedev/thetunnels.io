@@ -44,10 +44,19 @@ flowchart LR
 
 ### Every frame
 - One free hand, one held item; the other hand has the torch
-- Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clickers
-- Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings
+- Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clicker Hunters
+- Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings. A Clicker Scout's rattle reaches Clicker Hunters and nobody else
+- Every hit stuns: a shove, a stone, a flare, bait. Heavy ones (Serpent, Angler and the other big ones) are not stunned or moved, and the Library says so. After a shove a monster braces for a while, so nobody can be held for ever. A cart or an explosion still knocks a heavy one
+- The bite rule: whatever bites tears out meat and stops to eat it (`devourSecs`). Nothing bites again before that, so being bitten buys time to get away. Patience does not eat: one touch is the end
+- The Clicker Hunter is the fast one and the usual one. The Scout is slow, hears three times as well, and rattles about what it hears; a Hunter hears the rattle and runs to the sound, not to the Scout. Each is met alone first, and together only later
+- The Hound has good ears and bad eyes. In the dark it walks to sounds; only light makes it charge
+- The Wick feeds on electricity: more the closer it is, faint sparks showing which way they go. Wall fires mean nothing to it. With no torch near it drifts without a home
+- The Serpent is a moving obstacle: 1 tile thick, 13 long, slow, and random. Give it a wide berth, or put bait down
+- The Gloom's arms lie on the wall behind it; only the front two reach into the room
+- Siltclaws are big and slow, and feel only a sprint from far off (`kickRipple`). Several plan ahead: some follow, some swim to where you will be. Quiet water sends them home
 - Undisturbed monsters amble slowly inside their own zone, and go back to it after a hunt. The Shade crosses the whole level, the Serpent goes where it goes, Patience always comes
-- The Weaver feels only what moves on its web, so the floor is the puzzle: bare floor hides you, and a stone on web sends it away. Settings > Arachnophobia makes it a beetle with glue
+- The Weaver feels only what moves on its web, so the floor is the puzzle: bare floor hides you, and a stone on web sends it away. Settings > Arachnophobia makes it a beetle with glue. It hunts monsters on its web too: it webs them and wraps them up for 12 seconds, without a wound
+- A monster's first diary page lies before it or beside it, never after
 - Water monsters rarely crawl out on land (`strays` in `levels.json`, `land` in `generator.json`). A Siltclaw on land feels running feet
 - Sprinting and loud floors make noise; noise pulls hearers and leaves a trail. Hearers go to the loudest noise, so a stone beats a footstep
 - Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
@@ -55,11 +64,12 @@ flowchart LR
 - Nightsmog: comes to a lit torch, dim lights and wall fires; blind to you in the dark; deaf. A strong light (`lights()`) burns it down to its first size and holds it. It has no teeth: put it near things that do
 - Barnacle rot: grows on the level clock, faster while small, three times as fast under someone who bleeds. It grips every monster that walks, too (`treads`)
 - Every level starts on a full torch, for one player and for two
-- The Warden owns its bones (`+`): it attacks the nearest thing on them, player or monster, and nothing off them. A monster it takes out lies still for 20 seconds. The fight is loud. Heavy monsters it leaves alone
-- The Hoarder ambles the whole level and carries things home, one at a time, to its lair (`=`). Shove it and it drops them. It never hurts anybody; its scream calls the ones that do
-- The Likeness never bites. It fetches a monster and leads it to where you were when it left: be somewhere else. With a partner it wears their name tag until you are close
+- A monster has 2 health, as you do, but hardly anything can harm one: only what calls `wound` in sim.js. The first wound tears out meat, and the monster flees whatever did it for as long as it lives. The second kills it. Heavy monsters cannot be harmed
+- The Warden owns its bones (`+`), a sizeable lair: it attacks what stands on them, other monsters before players, and nothing off them. Far off, it rears up and charges in one straight line, faster than a sprint, to the edge of the bones; into a wall it stuns itself, and a crumbling wall falls. What it tears off anybody it stops to eat, and any other meat on its bones too, so meat, a monster or your own flesh buys you the way across. Heavy monsters and Hoarders it leaves alone
+- The Hoarder is a nuisance, never what a level is about. It carries things home, one at a time, to its lair (`=`), which lies inside a Warden's or a Weaver's lair if the level has one; both ignore it. With nothing new for 60 seconds it sets out for the nearest thing there is. It never takes a key. Shove it and it drops what it has. It never hurts anybody; its scream calls the ones that do
+- The Likeness never bites. It fetches a monster and leads it to where you were when it left: be somewhere else. With a partner it wears their name tag until you are close. In Endless it never comes without at least two monsters it can fetch
 - A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
-- The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clickers. It stops and opens up before it bites, so step aside
+- The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clicker Hunters. It stops and opens up before it bites, so step aside
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
@@ -74,6 +84,9 @@ flowchart LR
 - Wires tie a device to a gate `[` or to air: lever `)` (runs out, ticks faster near the end), twin locks `(` (two keys, two people, 2 s), winch `{` (hold, sinks when let go, a log or crate props it), valve `?` (air below while held), plate `p` (its own gate only). Nothing closes on a body. A held item keeps the hand busy, except a key at a lock
 - Alone, every wire has an easier version: a longer lever, one lock, a slow winch, a crate for the plate, valves that stay open
 - Loose stones, twigs and puddles sound under monsters too. Sneaking keeps you quiet on them
+- Later levels have two halves: an easy first meeting, then a harder one with the same monster. A long level may keep one more bandage
+- A monster's diary page lies before it and near the way (`pageDetour`, `pageTiles` in `balance.json`)
+- Bodies dim the light behind them, bigger ones more. Drawing only: nothing shields a monster from your torch
 - Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
 - Biomes (`biomes.json`): tunnels, old mines, flooded cave, crystal cavern. A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while
 - Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
@@ -100,7 +113,7 @@ flowchart LR
 
 | File | One row is |
 |---|---|
-| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `with` (tiles for one or two players), `hints`, `wires` (what a lever, lock, winch, valve or plate works), `solve` (for the bot; `first` and `second` are errands for a pair). A hint or a solve step can be for `players` 1 or 2 |
+| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `with` (tiles for one or two players), `hints`, `wires` (what a lever, lock, winch, valve or plate works), `spare` (one more bandage than the difficulty allows), `solve` (for the bot; `first` and `second` are errands for a pair). A hint or a solve step can be for `players` 1 or 2 |
 | `level-order.json` | the name of a level, in the order they are played. A name with no level yet is skipped |
 | `creatures.json`, `creature-defaults.json`, `traits.json` | a monster; stats it does not set itself; which traits conflict |
 | `text.json` | every word on screen that does not belong to a level, monster, item or page |

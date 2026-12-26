@@ -7,26 +7,27 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Creature | Rule |
 |---|---|
 | Weeper | Freezes when the torch is on it |
-| Hound | Charges any torch or flare it sees; half blind in the dark; howls for the others |
+| Hound | Charges any torch or flare it sees; hears well; nearly blind in the dark, where it only walks to sounds; howls for the others |
 | Mothrit | Drawn to light; the brighter it is, the faster and louder it flies; bumps you |
 | Shade | Walks through rock, blind and harmless inside it; backs away from light |
-| Wick | Drains your torch from a distance, and gulps it on touch |
-| Clicker | Blind; runs to the loudest noise, faster than you walk |
+| Wick | Drains your torch, faster the closer it is; wanders aimlessly without a torch near; no use for fire, it wants electricity |
+| Clicker Hunter | Blind and rather deaf; runs to the loudest noise, faster than you walk; always hears a Scout |
+| Clicker Scout | Blind and slow, with the best ears; rattles, which calls every Hunter to what it heard |
 | Gloom | Never leaves the wall; as fast as you walk |
-| Serpent | Many segments, roams randomly |
+| Serpent | A giant: one tile thick, 13 long. Slow, goes where it likes, fills a passage. Goes for bait. Heavy |
 | Dread | Follows and stands off; the longer it stands, the more it frightens you; attacks when you break |
-| Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
+| Patience | No head, arms out in front. Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
-| Siltclaw | Lives in deep water; blind; comes for fast swimming |
+| Siltclaw | Lives in deep water; blind; big and slow; feels a sprint from 22 tiles, and several swim ahead of you to box you in |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
 | Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2 seconds it comes anyway. A sprint at it, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
-| Angler | Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
+| Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
 | Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves. It hurts you and drops you at the start of the level. A monster goes back to its own zone, and the second time it is gone; heavy ones it cannot lift. It waits 6 seconds at the start of a level |
 | Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles. A loud noise, a flare or a stone sets it off from further away, and then it does not leap |
-| Warden | Owns the bones; attacks whatever stands on them, you or a monster, and never leaves them |
-| Hoarder | Harmless; carries things (flares and bait too) home to its lair, and screams if it sees you in there |
+| Warden | Owns the bones; attacks whatever stands on them, monsters before you, and never leaves them. Charges in a straight line, faster than a sprint. Stops to eat any meat on them |
+| Hoarder | A nuisance; carries things (flares and bait too, never keys) home to its lair, which lies inside a Warden's or a Weaver's if there is one, and screams if it sees you in there |
 | Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
-| Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on. Webs you to slow you down, then walks over |
+| Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on, yours or a monster's. Webs you to slow you down, then walks over. A monster it wraps up for a while |
 | Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you to 2.4 and makes you cough aloud. Harmless alone. A flare shrinks it |
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
@@ -155,12 +156,32 @@ Two players, online, on the normal levels. One makes a room, the other joins wit
 
 **Try it at home:** run `npx wrangler dev --var ORIGINS:http://localhost:8080` in `relay/` and `python3 -m http.server 8080` in the repo, then open `http://localhost:8080/?relay=ws://localhost:8787` twice.
 
+## Data format and translations
+
+Everything a designer or a translator changes is a row in `data/*.json`. Words stay in English on the row they describe.
+
+| File | What it does |
+|---|---|
+| `content.js` | `FILES` lists every data file the game reads. A new file goes there, and nowhere else |
+| `data/lang.json` | Says where the words are in each file, and which languages exist. A new kind of text gets a line there |
+| `data/library.json` | What the Library rates, its sections, and the hint on each greyed-out entry |
+| `library.js`, `library.css` | The Library: its tabs, and what an entry shows at each stage |
+| `lang.js` | Puts a translation over the English |
+
+- **Add a language:** add it to `languages` in `data/lang.json`, run `node scripts/make-lang.mjs fr`, and fill in each empty `to` in `data/lang/fr.json`. Run the script again after the English changes: it keeps what still fits, and shows the old translation of what does not.
+- **What is not translated yet shows in English.** So does a line whose English has changed since.
+- **`?lang=test`** puts accents on every word that can be translated. Plain English on the screen is a word somebody left in the code.
+- A level's `name` is how other files find it, so do not translate or change it. `title` is what the player reads, and is the same unless you set it.
+- `data/phobia.json` swaps English words. Another language needs its own list there.
+
 ## Changing words and monsters
 
 No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos and missing words.
 
 | To change | Edit |
 |---|---|
+| What a greyed-out Library entry hints at | `hint` on the row of the monster, item or tile, or `hints` in `data/library.json` |
+| When a stat counts as low, medium or high | `bands` in `data/library.json`. The rating follows the real numbers |
 | Any message, button, label or menu line | `data/text.json`. `{name}` and the like are filled in by the game. A list of lines means one is picked at random |
 | Hints in a level | `hints` in `data/levels.json` |
 | The order of the levels | `data/level-order.json`, by name |
@@ -185,7 +206,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `size` | How big it is drawn (1: as modelled). Set `touchRange` to match |
 | `health` | How many wounds it survives (2, like you). Only another monster can wound it: code calls `wound(c, by)`, and the wounded one runs from `by` for the rest of the level |
 | `damage`, `touchRange` | Wounds per bite (you have 2), how close counts as touching |
-| `heavy`, `stunMult`, `knockMult`, `braceSecs` | Cannot be shoved; how long and how far a shove works; how long until it can be shoved again |
+| `heavy`, `stunMult`, `knockMult`, `braceSecs` | Hits do not stun it and shoves do not move it; for the others, how long and how far a hit works, and how long until a shove works again |
 | `senseMult`, `hearMult`, `smellRange`, `trailReach` | How far it notices you, hears and smells blood; how far it reaches for the next footprint |
 | `darkSight`, `lightSight` | How far it sees you with your torch off, and with it on |
 | `scare`, `scareGrow`, `scareSecs`, `scareFade` | How frightening it is: more scare is felt sooner and from further off. How much that grows, over how many seconds of standing still, and how much faster it fades when it moves |
@@ -197,14 +218,16 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `call`, `callEverySecs`, `wakes`, `searchSecs` | How far its call carries (0: never), how often; whether calls wake it, and how long it then looks |
 | `voiceRange`, `voiceEverySecs` | How far you hear it, and the shortest and longest gap |
 | `eats`, `feedRange`, `feedReach` | Whether, from how far, and how close it goes for flesh and bait |
-| `steal`, `stealEverySecs` | Charge taken by a `drain` touch, and the gap between two |
-| `range`, `drain`, `dim` | For `drainsTorch` and `dimsTorch`: how far it works, charge per second, how much it dims (0 to 1) |
+| `range`, `drain`, `sip`, `dim` | For `drainsTorch` and `dimsTorch`: how far it works, charge per second right beside it and at the edge, how much it dims (0 to 1) |
+| `homeless` | It has no zone: it drifts anywhere until something draws it |
+| `signal` | For `signals`: how far its rattle carries to those with `heedsSignals` (0: never), every `callEverySecs` |
+| `flankTiles` | For `boxesIn`: how far ahead of a fast swimmer the pack aims |
 | `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
 | `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). How wide a patch is: `webSize` (tiles each way) in `tunables.json`. What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
-| `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
+| `segments`, `segmentGap` | For `roamsRandomly`: a body of many parts that follow the head's exact path |
 | `marks`, `marksTiles` | The floor that is its own ground (`+` bones, `=` lair), and how far around it that floor is laid where a map draws none |
-| `grudge`, `maulSecs`, `maulNoise`, `gloatSecs` | For `guardsGround`: how much nearer another trespasser must be before it switches, how long it is busy with a monster and how loud that is, how long it stops after biting you |
+| `grudge`, `maulSecs`, `maulNoise` | For `guardsGround`: how much nearer another trespasser must be before it switches, how long it is busy with a monster and how loud that is |
 | `findRange`, `shriek`, `shriekSecs` | For `hoards`: how far it spots things to take, how loud it screams, and the gap between two screams |
 | `fetchTiles`, `fetchEverySecs`, `beckon`, `giveUpSecs`, `tapSecs`, `tapNoise`, `disguiseTiles` | For `leadsOthers`: how far it goes for a monster, how long between two, how close it leads it, when it gives up, how often and how loud it taps for the ones that listen, and how close you must be before it stops wearing your partner's name |
 | `biteRange`, `gapeSecs`, `lungeSecs`, `lungeSpeed`, `gulpSecs` | For `fearsTwoLights`: how close it stops to open up, how long it shows its teeth, then how long and how fast it lunges, and how long it stays shut after |

@@ -126,19 +126,27 @@ Object.assign(SHAPES, {
   likeness(c, s) { ctx.fillStyle = '#5b5f4c'; ctx.beginPath(); ctx.arc(0, 0, s * .22, 0, 7); ctx.fill(); ctx.fillStyle = c.def.color; ctx.beginPath(); ctx.arc(0, 0, s * .11, 0, 7); ctx.fill(); }, // the coat and the head of a survivor, and nothing on it
   clicker(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .2, 0, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .04;
     for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .08 * k, sd * s * .15); ctx.lineTo(s * (.12 * k + .05), sd * s * (.32 + .04 * Math.sin(now * 12 + k))); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(s * .22, -s * .1); ctx.lineTo(s * .45, -s * .22); ctx.lineTo(s * .36, -s * .04); ctx.moveTo(s * .22, s * .1); ctx.lineTo(s * .45, s * .22); ctx.lineTo(s * .36, s * .04); ctx.fill(); },
+    ctx.lineWidth = s * .06; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .2, k * s * .1); ctx.quadraticCurveTo(s * .4, k * s * .3, s * .54, k * s * .04); ctx.stroke(); } }, // two pincers, curving in
+  scout(c, s) { ctx.rotate(c.ang); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .035; // an ant: three beads, six legs, two feelers
+    for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s * .16 * k, sd * s * .2); ctx.lineTo(s * (.28 * k + .03 * Math.sin(now * 6 + k)), sd * s * .36); ctx.stroke(); }
+    for (const [x, a, b] of [[-.26, .2, .15], [0, .11, .08], [.2, .12, .11]]) { ctx.beginPath(); ctx.ellipse(s * x, 0, s * a, s * b, 0, 0, 7); ctx.fill(); }
+    for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .28, k * s * .05); ctx.lineTo(s * .4, k * s * .18); ctx.lineTo(s * .6, k * s * (.16 + .04 * Math.sin(now * 5 + k))); ctx.moveTo(s * .3, k * s * .06); ctx.lineTo(s * .4, k * s * .02); ctx.stroke(); } },
   gloom(c, s) { ctx.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * 6.283, r = s * (.3 + .08 * Math.sin(a * 3 + now * 2) + .05 * Math.sin(a * 7 - now * 3)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-    ctx.fill(); ctx.strokeStyle = '#8a77b5'; ctx.lineWidth = s * .02; ctx.stroke(); ctx.fillStyle = '#f0f0ff'; ctx.beginPath(); ctx.ellipse(0, 0, s * .09, s * .05, 0, 0, 7); ctx.fill(); },
-  serpent(c, s) { const pts = [{ x: c.x, y: c.y }, ...c.segs], sc = s; ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fill(); ctx.strokeStyle = '#8a77b5'; ctx.lineWidth = s * .02; ctx.stroke(); ctx.rotate(c.ang); ctx.lineCap = 'round'; ctx.lineWidth = s * .05; // it faces the room: arms along the rock behind it, two reaching out
+    for (const sd of [-1, 1]) { for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-s * .12, sd * s * .1); ctx.quadraticCurveTo(-s * (.2 + .05 * i), sd * s * .3, -s * (.3 + .03 * Math.sin(now * 2 + i)), sd * s * (.66 - .15 * i)); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(s * .15, sd * s * .12); ctx.quadraticCurveTo(s * .4, sd * s * .3, s * .62, sd * s * (.14 + .06 * Math.sin(now * 2 + sd))); ctx.stroke(); }
+    ctx.fillStyle = '#f0f0ff'; ctx.beginPath(); ctx.ellipse(s * .08, 0, s * .05, s * .09, 0, 0, 7); ctx.fill(); },
+  serpent(c, s) { const pts = [{ x: c.x, y: c.y }, ...c.segs], sc = s, tile = s / c.def.size; ctx.setTransform(1, 0, 0, 1, 0, 0);
     // draw in screen space: translate back using the offsets stored by drawCreature
-    const ox = c._sx - c.x * sc, oy = c._sy - c.y * sc;
-    pts.forEach((q, i) => { const r = sc * (.16 - i * .009); ctx.fillStyle = i % 2 ? c.def.color : '#7aa85c'; ctx.beginPath(); ctx.arc(ox + q.x * sc, oy + q.y * sc, Math.max(r, sc * .06), 0, 7); ctx.fill(); });
-    ctx.fillStyle = '#e8d34a'; const h = pts[0]; ctx.beginPath(); ctx.arc(ox + h.x * sc + Math.cos(c.ang) * sc * .08, oy + h.y * sc + Math.sin(c.ang) * sc * .08, sc * .04, 0, 7); ctx.fill(); },
+    const ox = c._sx - c.x * tile, oy = c._sy - c.y * tile;
+    pts.forEach((q, i) => { const r = sc * .17 * (1.04 - .4 * (i / (pts.length - 1)) ** 2); ctx.fillStyle = i % 2 ? c.def.color : '#7aa85c'; ctx.beginPath(); ctx.arc(ox + q.x * tile, oy + q.y * tile, r, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#e8d34a'; const h = pts[0]; ctx.beginPath(); ctx.arc(ox + h.x * tile + Math.cos(c.ang) * sc * .08, oy + h.y * tile + Math.sin(c.ang) * sc * .08, sc * .04, 0, 7); ctx.fill(); },
   dread(c, s) { ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .05; ctx.lineCap = 'round'; const sw = Math.sin(now * 3) * s * .05;
     ctx.beginPath(); ctx.moveTo(0, -s * .38); ctx.lineTo(0, s * .12); ctx.moveTo(0, -s * .22); ctx.quadraticCurveTo(-s * .3, -s * .02 + sw, -s * .38, s * .3); ctx.moveTo(0, -s * .22); ctx.quadraticCurveTo(s * .3, -s * .02 - sw, s * .38, s * .3);
     ctx.moveTo(0, s * .12); ctx.lineTo(-s * .12, s * .4); ctx.moveTo(0, s * .12); ctx.lineTo(s * .12, s * .4); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -s * .44, s * .07, s * .11, 0, 0, 7); ctx.fill(); },
-  hollow(c, s) { ctx.beginPath(); ctx.moveTo(-s * .2, -s * .32); ctx.lineTo(s * .2, -s * .32); ctx.lineTo(s * .03, 0); ctx.lineTo(s * .2, s * .32); ctx.lineTo(-s * .2, s * .32); ctx.lineTo(-s * .03, 0); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#000'; ctx.lineWidth = s * .02; ctx.beginPath(); ctx.arc(0, 0, s * .1, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(now * 2) * s * .08, Math.sin(now * 2) * s * .08); ctx.stroke(); },
+  hollow(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .13, s * .27, 0, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineCap = 'round'; ctx.lineWidth = s * .06; // from above: shoulders, no head, both arms held out in front
+    for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, k * s * .22); ctx.lineTo(s * .5, k * s * (.15 + .02 * Math.sin(now * 2 + k))); ctx.stroke(); }
+    ctx.fillStyle = '#1a0d0c'; ctx.beginPath(); ctx.arc(0, 0, s * .07, 0, 7); ctx.fill(); },
   panther(c, s) { const one = (x, y, k) => { ctx.save(); ctx.translate(x, y); ctx.rotate(c.ang); ctx.globalAlpha *= k; ctx.beginPath(); ctx.ellipse(0, 0, s * .34, s * .11, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(s * .32, 0, s * .1, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .035;
       ctx.beginPath(); ctx.moveTo(-s * .3, 0); ctx.quadraticCurveTo(-s * .5, s * .12 * Math.sin(now * 3), -s * .62, 0); for (const k2 of [-1, 1]) { ctx.moveTo(s * .1, k2 * s * .08); ctx.quadraticCurveTo(s * .1, k2 * s * .42, s * .4, k2 * s * (.34 + .05 * Math.sin(now * 4 + k2))); } ctx.stroke(); ctx.restore(); };
     one(0, 0, 1); if (c.veil > 0) for (const g of c.ghosts) one((g.x - c.x) * s, (g.y - c.y) * s, c.veil * g.dim); },
@@ -294,7 +302,7 @@ function draw(view) {
     fctx.fill();
   }
   for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 })), ...G.lamps.filter(q => q.t > 0).map(q => ({ ...q, r: T.crank.range * .9 }))]) {
-    const lx = sx(f.x), ly = sy(f.y), lr = f.r * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
+    const lx = sx(f.x), ly = sy(f.y), lr = f.r * 1.5 * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
     lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(.6, 'rgba(0,0,0,.7)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   if (G.layer === 'under') for (const m of waterMarks()) {
@@ -364,7 +372,7 @@ const hudUnit = view => Math.max(1, Math.min(view.opts.hud, W / dpr / 300, H / d
 const paint = createHud({ T, itemDefs, G, drawItem, words: (id, v) => words('hud.' + id, v) }), hud = (view, cx = W / 2, cy = H / 2, s = scale) => paint(ctx, W, H, hudUnit(view), view, cx, cy, s); // everything pinned to the screen (hud.js); iso.js draws it too
 // a creature portrait for the library
 function portrait(c2, def, size) {
-  ctx = c2; try { drawCreature({ def, ang: 0, lit: true, x: 0, y: 0, segs: Array.from({ length: def.segments || 0 }, (_, i) => ({ x: -.3 * (i + 1), y: 0 })) }, size / 2, size / 2, size * .86); } finally { ctx = mainCtx; }
+  ctx = c2; try { drawCreature({ def, ang: 0, lit: true, x: 0, y: 0, segs: Array.from({ length: def.segments || 0 }, (_, i) => ({ x: -def.segmentGap * (i + 1), y: 0 })) }, size / 2, size / 2, size * .86 / def.size); } finally { ctx = mainCtx; }
 }
 function helpIcon(c, id, n) { // simple pictures for the how-to-play cards
   c.fillStyle = '#14161c'; c.fillRect(0, 0, n, n); c.save(); c.translate(n / 2, n / 2); c.scale(n / 128, n / 128); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#e6ecff'; c.fillStyle = '#e6ecff';

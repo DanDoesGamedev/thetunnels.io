@@ -23,16 +23,16 @@
   "traits": ["angeredByLight"],
   "touch": "kill",
   "color": "#b0715a",
-  "rule": "Light enrages it: it charges any torch or flare it can see. In the dark it is half blind. Switch off and slip away.", "two": "It charges whichever light is nearer. One lights up to draw it off while the other goes by in the dark.",
+  "rule": "Light enrages it: it charges any torch or flare it can see. It hears well, but its eyes are terrible. In the dark it only walks to where a sound was. Switch off, go quietly, and be somewhere else.", "two": "It charges whichever light is nearer. One lights up to draw it off while the other goes by in the dark.",
   "sound": {
    "voice": "growl",
    "pitch": 70
   },
   "shape": "hound",
-  "lore": "It howls at the light, and others come. In the dark it noses about like an old dog.",
+  "lore": "It howls at the light, and others come. In the dark it noses about like an old dog, ears up.",
   "rageSpeed": 3.8,
-  "hearMult": 0.8,
-  "darkSight": 2.6,
+  "hearMult": 1.6,
+  "darkSight": 1.2,
   "lightSight": 9,
   "scare": 1.1
  },
@@ -96,28 +96,33 @@
   "touch": "drain",
   "eats": false,
   "color": "#bfe3ff",
-  "rule": "Drinks your torch from a distance, and gulps it if it touches you. Slow. It forgets a torch that is off.", "two": "It drinks every lit torch in range, and you find no batteries. Keep one torch off.",
-  "lore": "A cold wisp that sips light.",
+  "rule": "Pulls the charge out of your torch: a trickle far off, a torrent close up. Slow. Switch off and it has nothing to steer by, and drifts away. It wants electricity, so fires and flares mean nothing to it.", "two": "It drinks every lit torch in range, and you find no batteries. Keep one torch off.",
+  "lore": "A cold wisp, lost without a lamp. Watch the sparks leave your torch: they show you where it is.",
   "sound": {
    "voice": "whine",
    "pitch": 1100
   },
   "shape": "wick",
-  "drain": 16,
-  "range": 3.6,
+  "drain": 34,
+  "sip": 3,
+  "range": 5,
+  "homeless": true,
+  "zone": 8,
+  "prowlMult": 0.7,
+  "idleSecs": [0, 1],
   "scare": 0.3
  },
  {
   "id": "C",
-  "name": "Clicker",
+  "name": "Clicker Hunter",
   "call": 0,
-  "speed": 4.1,
-  "traits": ["hearsNoise", "followsTrail"],
-  "hearMult": 2,
+  "speed": 4.2,
+  "traits": ["hearsNoise", "followsTrail", "heedsSignals"],
+  "hearMult": 1.5,
   "touch": "kill",
   "color": "#c98f5a",
-  "rule": "Blind, and it hears everything. Runs faster than you walk, to the loudest noise. Stand still, or make a louder noise somewhere else.", "two": "It runs to the louder of you. One makes noise so the other can move.",
-  "lore": "Armoured and eyeless. Clicks as it listens.",
+  "rule": "Blind. It runs faster than you walk, to the loudest noise, but its hearing is only fair: walk softly and it may not notice. When a Clicker Scout signals, it comes from anywhere.", "two": "It runs to the louder of you. One makes noise so the other can move.",
+  "lore": "Armoured and eyeless, all legs and pincers. It clicks as it listens.",
   "sound": {
    "voice": "click",
    "pitch": 1800
@@ -125,6 +130,28 @@
   "shape": "clicker",
   "wakes": false,
   "scare": 1.3
+ },
+ {
+  "id": "e",
+  "hint": "It lifts its feelers and rattles. Something else comes running.",
+  "name": "Clicker Scout",
+  "call": 0,
+  "speed": 2.1,
+  "traits": ["hearsNoise", "signals"],
+  "hearMult": 3,
+  "signal": 24,
+  "callEverySecs": 3,
+  "touch": "kill",
+  "color": "#b5503a",
+  "rule": "Blind and slow, and it hears nearly everything. It rattles out where the noise was, and every Clicker Hunter in earshot runs there. Alone it is easy to outwalk. Sneak past, or let it hear a stone.", "two": "It tells the Hunters about whichever of you is louder. One can lie to it with a stone while the other sneaks.",
+  "lore": "Built like an ant, feelers first. It does not chase you. It has others for that.",
+  "sound": {
+   "voice": "click",
+   "pitch": 2700
+  },
+  "shape": "scout",
+  "wakes": false,
+  "scare": 0.9
  },
  {
   "id": "G",
@@ -137,7 +164,8 @@
   "touch": "kill",
   "color": "#4a3a63",
   "rule": "Clings to the rock and races along it, as fast as you walk. It cannot leave the wall. Keep to the middle, or lure it off before you take a gap.", "two": "It races for the nearer of you. One can keep it busy on its wall while the other takes the gap.",
-  "lore": "A knot of shadow with one pale eye. It never lets go of the rock.",
+  "feedReach": 1.4,
+  "lore": "A knot of shadow with one pale eye. Most of its arms grip the rock. The front two are for you.",
   "sound": {
    "voice": "drone",
    "pitch": 48
@@ -157,18 +185,23 @@
   "call": 0,
   "wakes": false,
   "speed": 1.9,
+  "size": 3,
+  "heavy": true,
+  "touchRange": 0.8,
+  "zone": 14,
   "traits": ["roamsRandomly"],
   "touch": "kill",
   "color": "#5e8f4a",
-  "rule": "Long and aimless. Never touch any part of it.", "two": "It cares for neither of you. Agree which way to step before it turns.",
-  "lore": "Many segments, no plan. It goes where it goes.",
+  "rule": "As thick as the tunnel is wide, and slow. It goes nowhere in particular and it does not care about you, but every part of it bites. Give it room, wait for the tail, or lead it off with bait.", "two": "It can lie between you for a long time. Agree which side to wait on before it turns.",
+  "lore": "Four people long, and no plan. It goes where it goes.",
   "sound": {
    "voice": "rattle",
    "pitch": 260
   },
   "shape": "serpent",
-  "eats": false,
-  "segments": 9
+  "segments": 13,
+  "segmentGap": 0.96,
+  "feedReach": 1
  },
  {
   "id": "F",
@@ -201,8 +234,8 @@
   "traits": ["relentless"],
   "touch": "kill",
   "color": "#a89c7a",
-  "rule": "Arrives as time passes. Slow. Nothing stops it, and one touch is the end.", "two": "It follows the nearer of you. Whoever it reaches ends the level for both.",
-  "lore": "It was always coming. Now it is here.",
+  "rule": "Arrives as time passes, arms out. Slow. Nothing stops it, and one touch is the end.", "two": "It follows the nearer of you. Whoever it reaches ends the level for both.",
+  "lore": "It has no head, so there is nothing to reason with. It was always coming.",
   "sound": {
    "voice": "tick",
    "pitch": 1400
@@ -228,8 +261,8 @@
   "traits": ["smellsBlood", "amphibious", "bloodOnly"],
   "touch": "kill",
   "color": "#3d8f9a",
-  "rule": "Lives in deep water, and rarely crawls out. Only comes for the bleeding.", "two": "It only comes for the one who is bleeding. The other can keep it off.",
-  "lore": "It never leaves the water. It follows blood.",
+  "rule": "Lives in deep water, and rarely crawls out. It wants blood and nothing else. Unhurt, you can swim right past it. Bleeding, it finds you from across the pool. Bandage before you dive.", "two": "It only comes for the one who is bleeding. The other can keep it off.",
+  "lore": "Long, grey and patient, with gills that open like cuts. It tastes one drop from the far bank.",
   "sound": {
    "voice": "whine",
    "pitch": 380
@@ -242,14 +275,16 @@
   "treads": false,
   "call": 0,
   "wakes": false,
-  "speed": 3.0,
-  "traits": ["feelsMotion", "amphibious"],
+  "speed": 2.25,
+  "size": 2,
+  "touchRange": 0.9,
+  "traits": ["feelsMotion", "boxesIn", "amphibious"],
   "hearMult": 1,
   "eats": false,
   "touch": "kill",
   "color": "#a8937a",
-  "rule": "Lives in deep water, and almost never leaves it. Blind: it feels fast swimming, and running feet. Move slowly.", "two": "It feels the faster swimmer first. One can draw it while the other glides by.",
-  "lore": "One great claw, and bristles where the eyes should be.",
+  "rule": "Lives in deep water, and almost never leaves it. Blind, slow, and never alone. They feel fast swimming from very far away, and they do not chase: one comes behind you and the rest close the way ahead. Swim slowly and they drift home.", "two": "They all close in on the faster swimmer. One can splash and draw them, while the other glides by.",
+  "lore": "As wide as a cart, with one great claw, and bristles where the eyes should be.",
   "sound": {
    "voice": "snap",
    "pitch": 900
@@ -264,14 +299,16 @@
   "speed": 3.0,
   "traits": ["fearsTwoLights"],
   "touch": "kill",
-  "touchRange": 0.65,
+  "size": 2,
+  "touchRange": 1.0,
+  "biteRange": 2.4,
   "darkSight": 5,
   "lightSight": 9,
   "searchSecs": 5,
-  "goop": 0.13,
+  "goop": 0.24,
   "color": "#e4d2b4",
   "rule": "One light is nothing to it. Two bright ones at once, or a flare and a torch, and it rolls into a corner and never comes back. When it opens, step aside.", "two": "Both your torches together break it, no flare needed. If either is on its last pip, they will not.",
-  "lore": "An eye as big as a barrel. What it sees, it wants to bite.",
+  "lore": "An eye as big as a mine cart. What it sees, it wants to bite.",
   "sound": {
    "voice": "squelch",
    "pitch": 330
@@ -311,6 +348,7 @@
   "wakes": false,
   "speed": 1.1,
   "traits": ["chargesWhenSeen", "amphibious"],
+  "heavy": true,
   "touch": "kill",
   "color": "#9fd0b4",
   "rule": "Cannot bear to be looked at. Hold your eyes on it and it charges in a straight line, and it cannot turn. Its two lights work on everything your torch works on.", "two": "It charges whoever stares. One of you can aim it, at a cracked wall or a monster, while the other keeps clear.",
@@ -373,13 +411,16 @@
   "name": "Warden",
   "call": 0,
   "wakes": false,
-  "speed": 4.1,
+  "speed": 4.2,
+  "chargeSpeed": 6.8,
+  "chargeTiles": 10,
+  "windSecs": 0.6,
   "traits": ["guardsGround"],
   "touch": "kill",
-  "eats": false,
+  "feedRange": 12,
   "heavy": true,
   "color": "#d8c9a0",
-  "rule": "Attacks whatever stands on its bones, you or another monster, and never leaves them. While it is busy with one, it does not mind the other.", "two": "It bites one of you at a time, and goes for the nearer. One draws it off while the other crosses.",
+  "rule": "Attacks whatever stands on its bones, other monsters before you, and never leaves them. It rears up, then charges in a straight line, faster than you can run: step aside. Any meat on its bones it stops to eat.", "two": "It bites one of you, then stops to eat what it tore off. The other crosses in that time.",
   "lore": "It wears what it has killed. Every floor it owns is paved with the rest.",
   "sound": {
    "voice": "snort",
@@ -390,8 +431,7 @@
   "touchRange": 0.8,
   "zone": 9,
   "strollMult": 0.22,
-  "marks": "+",
-  "gloatSecs": 1.1
+  "marks": "+"
  },
  {
   "id": "I",
@@ -403,7 +443,7 @@
   "touch": "none",
   "eats": false,
   "color": "#c9b27a",
-  "rule": "Harmless. Carries whatever lies on the floor back to its lair, even a burning flare. It screams if it sees you in there. Drop something, and rob it while it is out.", "two": "It takes what either of you leaves lying. One lures it out with a stone while the other goes into its lair.",
+  "rule": "Harmless, and a nuisance. Carries what lies on the floor back to its lair, even a burning flare, but never a key. It lives inside a bigger monster's lair if there is one, and screams if it sees you in its own.", "two": "It takes what either of you leaves lying. Shove it and it drops the thing.",
   "lore": "It does not want you. It wants what you put down.",
   "sound": {
    "voice": "mumble",
@@ -413,7 +453,7 @@
   "scare": 0.2,
   "hearMult": 1.4,
   "lightSight": 8,
-  "zone": 26,
+  "zone": 10,
   "strollMult": 0.45,
   "marks": "=",
   "marksTiles": 1
@@ -438,6 +478,7 @@
   "shape": "likeness",
   "scare": 0.3,
   "senseMult": 2,
+  "fetchTiles": 40,
   "standOff": 3.5,
   "disguiseTiles": 3,
   "text": {
@@ -460,7 +501,7 @@
   "searchSecs": 3,
   "scare": 1.5,
   "color": "#8d7466",
-  "rule": "Blind and deaf. It feels every step on the web it stands on, and spits more web to slow you. Keep to bare floor, turn when it rears up, and run to tear free.", "two": "It feels both of you, and goes for the nearer one on its web. One can draw it away while the other crosses.",
+  "rule": "Blind and deaf. It feels every step on the web it stands on, yours or a monster's, and spits more web to slow it. Keep to bare floor, turn when it rears up, and run to tear free.", "two": "It goes for the nearest thing that walks on its web. One can draw it away while the other crosses.",
   "lore": "A spider as wide as the tunnel. It covers the floor and waits to be told where you are.",
   "sound": {
    "voice": "skitter",

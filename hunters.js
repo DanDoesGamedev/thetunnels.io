@@ -13,7 +13,7 @@ export function createHunters(q) {
   const looksAt = (P, c, deg, range) => dist(P.p, c) < range * eyes() && facing(P, c, deg) && hasLOS(P.p.x, P.p.y, c.x, c.y);
   const closing = (P, c) => { const d = dist(P.p, c) || 1; return (P.vx * (c.x - P.p.x) + P.vy * (c.y - P.p.y)) / d; }; // how fast this player is coming nearer, in tiles a second
   function loudly(c, loud) { const r = loud * T.noiseRange; G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); if (loud >= T.ringMinLoud) G.rings.push({ x: c.x, y: c.y, r, loud, t: 0 }); }
-  const alarm = (c, least) => G.events.find(e => e.from !== c && !e.ripple && e.at > (c.calmAt || -1) && e.r >= least * T.noiseRange && dist(e, c) < e.r); // a noise that is loud, and close enough to hear
+  const alarm = (c, least) => G.events.find(e => e.from !== c && !e.ripple && !e.signal && e.at > (c.calmAt || -1) && e.r >= least * T.noiseRange && dist(e, c) < e.r); // a noise that is loud, and close enough to hear
   function spot(c, near, far, score) { // the best of some random open tiles it can walk to
     const f = flowField(c.x, c.y), H = G.map.length, W = G.map[0].length; let best = null, bv = -Infinity;
     for (let i = 0; i < 90; i++) { const x = Math.floor(rng() * W) + .5, y = Math.floor(rng() * H) + .5, v = fieldAt(f, x, y); if (v < near || v > far || blockedAt(x, y, .3) || q.deep(x, y)) continue; const s = score(x, y); if (s > bv) { bv = s; best = { x, y }; } }
@@ -24,8 +24,8 @@ export function createHunters(q) {
   function skulk(c, dt, { path, here }) {
     const D = c.def, P = q.me(), p = P.p, d = dist(c, p), step = v => v * pace() * dt; c.harmless = false;
     const looked = c.lit || here.some(o => looksAt(o, c, D.gazeDeg, D.gazeRange)), noise = alarm(c, D.startleAt), near = path < T.creatureSense * D.senseMult; c.fleeT = Math.max(0, (c.fleeT || 0) - dt);
-    c.rush = here.some(o => o.sprinting && closing(o, c) > T.playerSpeed && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)) ? (c.rush || 0) + dt : 0; // somebody is running at it
-    if (noise || c.rush >= D.rushSecs || Math.max(c.bitAt ?? -1, c.struck ?? -1) > (c.wentAt ?? -1)) { // startled, run at, shoved, hit by a stone, or it has had its bite
+    c.runAt = here.some(o => o.sprinting && closing(o, c) > T.playerSpeed && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)) ? (c.runAt || 0) + dt : 0; // somebody is running at it
+    if (noise || c.runAt >= D.rushSecs || Math.max(c.bitAt ?? -1, c.struck ?? -1) > (c.wentAt ?? -1)) { // startled, run at, shoved, hit by a stone, or it has had its bite
       if (!(c.fleeT > 0)) { c.away = spot(c, 4, 16, (x, y) => Math.min(...here.map(o => Math.hypot(x - o.p.x, y - o.p.y))) - .2 * Math.hypot(x - c.x, y - c.y)); emit('voice', { c }); }
       c.fleeT = D.fleeSecs; c.wentAt = G.now; c.calmAt = noise ? noise.at : c.calmAt;
     }
@@ -102,7 +102,7 @@ export function createHunters(q) {
     const D = c.def, P = q.me(), step = v => v * pace() * dt, close = (r) => here.filter(o => dist(o.p, c) < r && hasLOS(c.x, c.y, o.p.x, o.p.y)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0]; c.sit ??= true; c.harmless = false; c.intent = false; c.rest = Math.max(0, (c.rest || 0) - dt);
     if (c.leap) { c.intent = true; const k = Math.min(dt, c.leap.t); move(c, Math.cos(c.ang) * c.leap.v * k, Math.sin(c.ang) * c.leap.v * k, .28); if ((c.leap.t -= dt) <= 0) { c.leap = null; c.rest = D.restSecs; c.lost = 0; } return true; }
     if (c.sit) {
-      const prey = close(D.wakeRange), flare = q.lights().find(f => f.strong && f.by !== c.flare && q.shinesOn(f, c)), din = !prey && !c.poked && (flare || G.events.find(e => e.from !== c && !e.ripple && e.at > (c.satAt ?? -1) && e.r >= D.startleAt * T.noiseRange && dist(e, c) < Math.min(e.r, D.startleRange)));
+      const prey = close(D.wakeRange), flare = q.lights().find(f => f.strong && f.by !== c.flare && q.shinesOn(f, c)), din = !prey && !c.poked && (flare || G.events.find(e => e.from !== c && !e.ripple && !e.signal && e.at > (c.satAt ?? -1) && e.r >= D.startleAt * T.noiseRange && dist(e, c) < Math.min(e.r, D.startleRange)));
       if (c.struck > (c.satAt ?? -1)) c.poked = true; if (!prey && !din && !c.poked) return false; c.sit = c.poked = false; if (flare) c.flare = flare.by; // one flare, one scream
       c.hunting = !!prey; c.seat = null;
       for (const o of here) if (dist(o.p, c) < D.wakeRange && hasLOS(c.x, c.y, o.p.x, o.p.y) && !(o.calmT > 0)) { o.fear = 1; o.shock = D.shockSecs; } // all the fear there is, and your legs stop. A tonic holds

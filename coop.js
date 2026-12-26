@@ -7,13 +7,13 @@ import { packLook, unpackLook } from './hunters.js';
 
 const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'choke', 'rotT', 'webT', 'shock', 'cranking'];
 const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
-const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'tide', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // happens to the place, not to one player
-const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'lever', 'tick', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // only for those on the same layer
+const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'signal', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'tide', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // happens to the place, not to one player
+const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'signal', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'lever', 'tick', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // only for those on the same layer
 export const isWorld = type => WORLD.has(type);
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
 // Both computers must have the same levels and rules. A cached old page would not.
-export function fingerprint(data) { let h = 5381; for (const c of JSON.stringify([data.tunables, data.levels, data.creatures, data.creatureDefaults, data.items, data.objects, data.floors, data.gates, data.biomes, data.coop])) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); }
+export function fingerprint(all) { const data = all.plain || all; let h = 5381; for (const c of JSON.stringify([data.tunables, data.levels, data.creatures, data.creatureDefaults, data.items, data.objects, data.floors, data.gates, data.biomes, data.coop])) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); }
 
 const ids = new WeakMap(); let lastId = 0;
 const idOf = o => { if (!ids.has(o)) ids.set(o, ++lastId); return ids.get(o); };
@@ -23,7 +23,7 @@ export function createHost(sim, data) {
   const pack = (type, v) => { // things in the game travel as their number or name
     if (v?.c) return { ...v, c: G.creatures.indexOf(v.c) };
     if (type === 'scorch') return { x: v.x, y: v.y };
-    if (type === 'pickup') return { kind: v.kind, creature: v.creature };
+    if (type === 'pickup') return { kind: v.kind, creature: v.creature, id: v.id };
     if (type === 'hitCreature') return null;
     if (type === 'land') return { def: v.def.id, x: num(v.x), y: num(v.y), wet: !!v.wet };
     return v?.id ? { id: v.id } : v; // grab, throw, scrape
@@ -44,7 +44,7 @@ export function createHost(sim, data) {
         return {
           a: seen, A: num(age), n: G.loads, l: G.level, s: G.state, t: num(G.levelTime), g: G.gateOpen, f: G.fallen, d: G.deathNote, r: G.run, w, m, K, webs: spun, blobs: list(G.blobs, q => [q.x, q.y]),
           P: G.players.map(P => [num(P.p.x), num(P.p.y), P.near ? idOf(P.near) : 0, P.grab ? G.layers[P.layer].objects.indexOf(P.grab) : -1, ...FIELDS.map(k => num(P[k]))]),
-          c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0) + (c.aimT > 0 ? 8 : 0) + (c.hp < c.def.health ? 64 : 0) + (c.busy > 0 ? 128 : 0) + (c.gape != null ? 16 : 0) + (c.broken ? 32 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0, num(c.size || 0), num(c.settle || 0), c.carry && !c.carry.loose ? c.carry.q.ch || c.carry.q.kind : 0, packLook(c) && packLook(c).map(num)]),
+          c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0) + (c.aimT > 0 ? 8 : 0) + (c.hp < c.def.health ? 64 : 0) + (c.busy > 0 ? 128 : 0) + (c.gape != null ? 16 : 0) + (c.broken ? 32 : 0) + (c.webT > 0 || c.silk > 0 ? 256 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0, num(c.size || 0), num(c.settle || 0), c.carry && !c.carry.loose ? c.carry.q.ch || c.carry.q.kind : 0, packLook(c) && packLook(c).map(num)]),
           o: G.objects.map(o => [num(o.x), num(o.y)]), W: G.walls.map(w => w.hits), C: G.caps.map(q => [num(q.warm), num(q.t)]), M: G.lamps.map(q => num(q.t)), B: G.bridges.map(b => (b.worn ? 1 : 0)), z: G.flood && [G.flood.phase, num(G.flood.t)], V: G.wires.map(q => [num(q.open), q.done ? 1 : 0, ...q.devs.map(d => num(d.t))]), i: list(G.items, q => [q.kind, q.ch ?? 0, q.x, q.y]), h: list(G.shots, q => [q.ch, q.x, q.y, q.left]), F: list(G.flares, q => [q.x, q.y, q.r, q.t, q.held ? 1 : 0, q.flame ? 1 : q.on ? 2 : 0]),
           T: list(G.trail, q => [q.x, q.y, q.t]), R: list(G.rings, q => [q.x, q.y, q.r, q.loud, q.t, q.call ? 1 : q.echo ? 2 : 0]), q: list(G.remains, q => [q.x, q.y, q.left, q.kind]), e: events,
         };
@@ -81,7 +81,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
       G.creatures.length = Math.min(G.creatures.length, m.c.length);
       m.c.forEach(([id, x, y, ang, bits, stun, woke, feed, segs, size, settle, carry, look], i) => {
         let c = G.creatures[i]; if (c?.def.id !== id) c = G.creatures[i] = { def: sim.defById[id], x, y }; if (fresh || moved) { c.x = x; c.y = y; }
-        glide(c, x, y); Object.assign(c, { ang, size, settle, lit: !!(bits & 1), go: !!(bits & 2), within: !!(bits & 4), aimT: bits & 8 ? 1 : 0, hp: bits & 64 ? 1 : undefined, busy: bits & 128 ? 1 : 0, carry: carry ? { q: data.items[carry] ? { kind: 'item', ch: carry, def: data.items[carry] } : { kind: carry } } : null, gape: bits & 16 ? 1 : null, broken: !!(bits & 32), stun, woke, feed: known.get(feed) || null }); unpackLook(c, look); if (segs) { c.segs ??= []; for (let k = 0; k * 2 < segs.length; k++) { const s = c.segs[k] ??= { x: segs[k * 2], y: segs[k * 2 + 1] }; glide(s, segs[k * 2], segs[k * 2 + 1]); } }
+        glide(c, x, y); Object.assign(c, { ang, size, settle, lit: !!(bits & 1), go: !!(bits & 2), within: !!(bits & 4), aimT: bits & 8 ? 1 : 0, hp: bits & 64 ? 1 : undefined, busy: bits & 128 ? 1 : 0, carry: carry ? { q: data.items[carry] ? { kind: 'item', ch: carry, def: data.items[carry] } : { kind: carry } } : null, gape: bits & 16 ? 1 : null, broken: !!(bits & 32), webT: bits & 256 ? 1 : 0, stun, woke, feed: known.get(feed) || null }); unpackLook(c, look); if (segs) { c.segs ??= []; for (let k = 0; k * 2 < segs.length; k++) { const s = c.segs[k] ??= { x: segs[k * 2], y: segs[k * 2 + 1] }; glide(s, segs[k * 2], segs[k * 2 + 1]); } }
       });
       m.W.forEach((hits, i) => { G.walls[i].hits = hits; }); m.C.forEach(([warm, t], i) => Object.assign(G.caps[i], { warm, t })); m.M.forEach((t, i) => { G.lamps[i].t = t; }); m.B.forEach((worn, i) => { G.bridges[i].worn = !!worn; }); if (m.z) [G.flood.phase, G.flood.t] = m.z; m.V.forEach(([open, done, ...ts], i) => { const q = G.wires[i]; q.open = open; q.done = !!done; ts.forEach((t, k) => { q.devs[k].t = t; }); });
       m.o.forEach(([x, y], i) => glide(G.objects[i], x, y));
