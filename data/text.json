@@ -61,6 +61,15 @@
   "torch": "Torch", "stamina": "Stamina", "tired": "Tired", "noise": "Noise", "loud": "Loud", "fear": "Fear", "afraid": "Afraid",
   "swapKey": "‹{key}› swap for {item}", "swapTouch": "Swap for {item}"
  },
+ "readouts": {
+  "torch": { "name": "Torch", "tip": "Torch: {n}% charge", "text": "Runs down while it is lit. Near empty, the beam shrinks and flickers, and it no longer counts as a bright light. Turn it off to save it." },
+  "stamina": { "name": "Stamina", "tip": "Stamina: {n}%", "text": "Running and shoving use it up. Empty, you are tired: you can't run or shove until some of it comes back." },
+  "noise": { "name": "Noise", "tip": "Noise you make: {n}%", "text": "How loud you are. Some monsters hunt by sound. Sneaking is almost silent, and running carries furthest." },
+  "fear": { "name": "Fear", "tip": "Fear: {n}%", "text": "Rises while something hunts you, faster when it is close. Past half you are afraid: your torch hand shakes and you no longer walk straight." },
+  "life": { "name": "Heartbeat", "tip": "Health: {n}%", "text": "Green and steady is unhurt. Red and fast means you are bleeding, and the next hit kills. A bandage stops it." },
+  "air": { "name": "Air", "tip": "Air: {n}%", "text": "Runs out under water. Bubbles mark air pockets, and the bright shaft is the way up." },
+  "close": "The level waits. Press anything to go on.", "closeCoop": "Your partner is still playing. Press anything to go on."
+ },
  "hand": { "shove": "Shove", "break": "Break", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
  "tags": { "battery": "Battery", "diary": "Diary page", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner" },
  "screens": {

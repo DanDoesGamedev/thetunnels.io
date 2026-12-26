@@ -155,6 +155,6 @@
     "width": 165, "height": 125, "widthTouch": 112, "heightTouch": 80, "topTouch": 78, "foot": 16, "alpha": 0.72, "seeTiles": 9, "nearTiles": 2.6,
     "wall": "#e8dfc4", "grid": "#e8dfc424", "door": "#f5c542", "exit": "#9fdcff", "monster": "#ff5a4d", "you": "#ffffff", "partner": "#7fe0b0"
   },
-  "goalSecs": 6, "hudTeachSecs": 14, "hudIdle": 0.55, "drainFlashSecs": 1.1, "exitSeenTiles": 9,
+  "goalSecs": 6, "hudTeachSecs": 14, "long_press_ms": 400, "hudIdle": 0.55, "drainFlashSecs": 1.1, "exitSeenTiles": 9,
   "ambience": { "level": 0.05, "dripSecs": [3, 11], "underMuffleHz": 520 }
 }

@@ -18,6 +18,7 @@ import { createCavern } from './title.js';
 import { createTitle, arrows } from './menu.js';
 import { createSettings, optionDefaults, loadKeys } from './settings.js';
 import { cleanLook } from './look.js';
+import { createReadouts } from './readouts.js';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search); // dev flags: ?level=N, ?flat=1 (the flat view), ?nofog (flat view only)
@@ -127,6 +128,7 @@ function press(code, repeat) { // a key or a mouse button went down in play
 const pause = () => { if (window.DDGDMenu) window.DDGDMenu.open(); else setState('pause'); };
 addEventListener('keydown', e => {
   if (settings.waiting || film.on) return; const typing = e.target.matches?.('input:not([type=checkbox], [type=range]), select');
+  if (readouts.open && !e.repeat) { readouts.close(); if (e.key === 'Escape') return; }
   if (state === 'play') { if (Object.values(BIND).flat().includes(e.code) && (e.ctrlKey || BIND.torch.includes(e.code))) e.preventDefault(); if (e.code === 'Backquote' && view.opts.dev) return tools(); return press(e.code, e.repeat); } // sneaking with Ctrl: no bookmarks or save dialogs
   if (e.key === 'Escape') { if (panelUp) closePanel(); else if (state === 'title') title.back(); else if (state === 'pause') setState('play'); return; }
   if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey && arrows(e, state === 'title' && !panelUp ? $(title.page) : $('overlay'))) e.preventDefault();
@@ -137,12 +139,17 @@ canvas.addEventListener('contextmenu', e => e.preventDefault()); // Ctrl+click o
 canvas.addEventListener('mousemove', e => { mouse = [e.offsetX * devicePixelRatio, e.offsetY * devicePixelRatio]; mouseAt = view.now; });
 const freshStick = e => ({ id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
 canvas.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse' && state === 'play') { press('Mouse' + e.button); return; }
-  if (e.pointerType === 'mouse' || state !== 'play') return;
+  if (state !== 'play' || readouts.press(e)) return;
+  if (e.pointerType === 'mouse') { press('Mouse' + e.button); return; }
+  startStick(e);
+});
+function startStick(e) {
   // one half steers, the other aims the torch (Settings: which); further fingers are ignored
   if (view.opts.touchAim && (e.clientX > innerWidth / 2) !== view.opts.lefty) { if (aimStick) return; aimStick = freshStick(e); } else { if (stick) return; stick = freshStick(e); }
   canvas.setPointerCapture(e.pointerId);
-});
+}
+const reads = { torch: () => G.battery / T.batteryMax, stamina: () => G.stamina / T.staminaMax, noise: () => G.noiseLevel, fear: () => G.fear, life: () => G.hp / T.healthMax, air: () => G.o2 / T.o2Max };
+const readouts = createReadouts({ canvas, view, T, words, speak, value: name => reads[name](), waits: () => !party, live: () => state === 'play' && !film.on && !window.DDGDMenu?.isOpen, swiped: (e, from) => startStick(from) });
 canvas.addEventListener('pointermove', e => {
   const s = [stick, aimStick].find(q => q?.id === e.pointerId); if (!s) return;
   const dx = e.clientX - s.ox, dy = e.clientY - s.oy, m = Math.hypot(dx, dy), S = T.stick, r = S.radius;
@@ -431,9 +438,9 @@ function rate(dt) { // developer tools: frames per second
 }
 function frame(t) {
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)), wall = Math.min(.5, Math.max(0, (t - last) / 1000)); last = t;
-  const showing = film.on; film.step(wall);
+  const showing = film.on; film.step(wall); readouts.step(dt);
   if (party?.running) stepParty(dt);
-  else if (showing) { /* the level waits */ }
+  else if (showing || readouts.open) { /* the level waits */ }
   else if (state === 'play') { const slow = view.stop > 0 ? .06 : 1; view.stop = Math.max(0, (view.stop || 0) - dt); view.now += dt * slow; const k = slow * view.opts.speed * (G.cheat?.speed || 1), n = Math.ceil(k), input = readInput(); if (G.cheat?.torch) G.battery = T.batteryMax; for (let i = 0; i < n && state === 'play'; i++) { sim.step(dt * k / n, i ? { ...input, torch: false, act: false, drop: false } : input); } present(dt * slow); }
   view.title = state === 'title'; view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; rate(dt); if (view.title) cavern?.draw(dt, view.opts.calm); else { handUi(); if (!film.covers) R.draw(view); }
   requestAnimationFrame(frame);
@@ -445,7 +452,7 @@ window.__tunnels = { start: (level, saved) => startStory(level, saved, true), fi
 // a wedged boulder or crate must never end a run: start the level again (Endless has one life, so there it ends the run)
 const restartLevel = () => { if (party) again(); else if (G.endless) { G.deathNote = words('death.gaveUp'); setState('dead'); } else sim.load(G.level, true); };
 window.DDGDMenu?.setup({
-  playing: () => state === 'play' && !film.on,
+  playing: () => state === 'play' && !film.on && !readouts.open,
   get pausable() { return !party; }, // the other player carries on
   onPause: letGo, toTitle: () => (party ? location.assign(location.pathname) : setState('title')),
   // the game's own settings screen sits on its pause card

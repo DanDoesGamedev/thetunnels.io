@@ -39,6 +39,7 @@ button { cursor: pointer; }
 .paper small { color: var(--ink-soft); }
 .paper input:not([type=range], [type=checkbox]), .paper select { min-height: 44px; box-sizing: border-box; padding: 4px 8px; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; background: #fff3; color: var(--ink); font: 19px/1.2 var(--body); -webkit-user-select: text; user-select: text; }
 .paper select option { background: #e6d5ae; color: #2a1a0e; }
+.readout { position: fixed; z-index: 40; width: min(330px, calc(100% - 16px)); font: 18px/1.35 var(--body); } .readout h3 { margin-top: 0; } .readout p { margin: 6px 0; } .readout p:first-of-type { font-weight: 700; }
 .tip { position: fixed; z-index: 40; max-width: 240px; padding: 8px 14px; pointer-events: none; color: var(--ink); font: italic 17px/1.25 var(--body); text-align: center; border: 10px solid transparent; border-image: url(assets/ui/slip.webp) 26 fill / 14px / 4px stretch; filter: drop-shadow(0 4px 8px #000c); }
 
 /* ---- title screen: each page falls away down the tunnel as the next arrives from behind you ---- */
