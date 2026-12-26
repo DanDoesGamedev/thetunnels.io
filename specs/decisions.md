@@ -266,3 +266,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Darker ambient light and no wall torches, so the torch matters more. Crystal caverns lighter. More barnacle rot and Nightsmogs | Dan | wall torches and the earlier light levels |
 | 2026-12-26 | Version 2.4 | Claude (coordinator's pick), then Dan: "Yes" | |
 | 2026-12-26 | Blackstone floors and walls are black and darker than other stone | Dan asked for blackened, darker stone; applying it to Blackstone only is Claude's reading | the slate tint |
+| 2026-12-26 | The Tunnels biome has more ambient light than the other dark biomes | Dan: slightly brighter away from the torch. Reading "tunnels" as the biome is Claude's | |
