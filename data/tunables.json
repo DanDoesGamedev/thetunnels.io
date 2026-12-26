@@ -106,6 +106,7 @@
   "wallFallNoise": 1.4,
   "glowcap": { "chargeSecs": 2, "glowSecs": 10, "range": 4 },
   "crank": { "reach": 1.15, "range": 9, "windSecs": 2, "glowSecs": 6, "noise": 1.1, "noiseEverySecs": 0.45 },
+  "wire": { "lockSecs": 2, "lockNoise": 1.1, "leverSecs": 5, "leverNoise": 0.6, "windSecs": 3, "fallSecs": 3.5, "passAt": 0.6, "winchNoise": 1, "valveSecs": 1.5 },
   "rustleHunting": 1.5,
   "rustleHear": 4,
   "nerve": { "near": 3, "apart": 12, "calm": 0.65, "alone": 1.4 },

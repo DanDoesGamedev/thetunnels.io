@@ -56,6 +56,8 @@ flowchart LR
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
 - Crank lamp (`*`): hold to turn. It lights the hall (9 tiles) and runs on for 6 seconds, and everything with ears hears it
+- Wires tie a device to a gate `[` or to air: lever `)` (runs out, ticks faster near the end), twin locks `(` (two keys, two people, 2 s), winch `{` (hold, sinks when let go, a log or crate props it), valve `?` (air below while held), plate `p` (its own gate only). Nothing closes on a body. A held item keeps the hand busy, except a key at a lock
+- Alone, every wire has an easier version: a longer lever, one lock, a slow winch, a crate for the plate, valves that stay open
 - Loose stones, twigs and puddles sound under monsters too. Sneaking keeps you quiet on them
 - Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
 - Biomes (`biomes.json`): tunnels, old mines, flooded cave, crystal cavern. A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while
@@ -83,7 +85,7 @@ flowchart LR
 
 | File | One row is |
 |---|---|
-| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `with` (tiles for one or two players), `hints`, `solve` (for the bot). A hint or a solve step can be for `players` 1 or 2 |
+| `levels.json` | a hand-made level: `map`, `under`, `lights`, `timed`, `with` (tiles for one or two players), `hints`, `wires` (what a lever, lock, winch, valve or plate works), `solve` (for the bot; `first` and `second` are errands for a pair). A hint or a solve step can be for `players` 1 or 2 |
 | `level-order.json` | the name of a level, in the order they are played. A name with no level yet is skipped |
 | `creatures.json`, `creature-defaults.json`, `traits.json` | a monster; stats it does not set itself; which traits conflict |
 | `text.json` | every word on screen that does not belong to a level, monster, item or page |
