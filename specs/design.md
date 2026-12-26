@@ -56,6 +56,8 @@ flowchart LR
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
 - Crank lamp (`*`): hold to turn. It lights the hall (9 tiles) and runs on for 6 seconds, and everything with ears hears it
+- Mirror crystal (`@`): a beam that hits it goes on for 7.5 tiles, off up to three crystals. A flat face is a plain mirror; one that fills the corner of a bend is cut slantwise and turns the beam round it. Thrown light is light to every monster, and a lit crystal is itself a light, so Hounds and Mothrit go to it and not to you. A monster's beam is thrown too
+- Echo hall (floor `h`): any sound loud enough to draw a ring, whoever makes it, comes back a second later from the further end, 1.6 times as loud. Stone pipes mark the two ends
 - Loose stones, twigs and puddles sound under monsters too. Sneaking keeps you quiet on them
 - Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
 - Biomes (`biomes.json`): tunnels, old mines, flooded cave, crystal cavern. A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while

@@ -128,3 +128,8 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Crank lamp: 2 s to wind, 6 s of light, 9 tiles, heard from 8.8 tiles. You stand still while you turn it | Environment idea 2, which Dan approved | |
 | 2026-12-26 | Version 2.2 | Dan: "version increment yes" | |
 | 2026-12-26 | The Library says what a second player changes, in one line per entry (`two` on the row), and has a Places tab for the levels you have been to | Dan: entries should show how things change with player count | |
+| 2026-12-26 | Mirror crystal is a wall that reflects beams as a mirror does; in the corner of a bend it is cut at 45 degrees | Dan: "make the crystal a reflective wall, a gemstone environs". A square face cannot turn a beam round a bend | a prism on the floor |
+| 2026-12-26 | Crystal throws beams only (torches, a monster's eyestalk). Lamps, flares and glowcaps already light all round them | One rule, and one a player can see | mirroring every light |
+| 2026-12-26 | A lit crystal draws what loves light, in place of the torch holder | Light is a signal, wherever it comes from. It makes the crystal a tool and a risk | |
+| 2026-12-26 | An echo is 1.6 times as loud as the sound, and comes from one of two marked ends | At equal loudness a Clicker near the noise never turned. The idea Dan approved says it runs to the echo, not to you | the sound's mirror point on the far wall |
+| 2026-12-26 | New levels The Mirror Gallery (after The Open Dark) and The Echo Hall (after Winding Ways, where the Clicker is met) | Each new piece gets a level with monsters you already know | |

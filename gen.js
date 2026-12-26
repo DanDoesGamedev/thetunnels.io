@@ -107,6 +107,14 @@ function attempt(data, depth, rng) {
   if (!wet) for (const [id, r] of Object.entries(R.monsters)) if (r.stray && r.from <= depth && rng() < r.stray) { const s = spot(pick(rooms.filter(q => q !== start)), (x, y) => Math.hypot(x - start.x, y - start.y) > 9); if (s) (L.strays ??= []).push({ id, x: s[0], y: s[1], chance: 1 }); } // far from any water, once in a long while
   for (let i = 0; i < Math.round(rooms.length * R.stonesPerRoom * (biome.stones ?? 1)); i++) { const s = spot(pick(rooms.filter(q => q !== start && q !== puzzle))), f = rng() < .7 ? ':' : ','; if (s) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (g[s[1] + b]?.[s[0] + a] === '.' && under?.[s[1] + b][s[0] + a] !== 'x') g[s[1] + b][s[0] + a] = f; }
   if (depth >= R.crank.from && rng() < R.crank.chance) { const s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle)), (x, y) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => g[y + b]?.[x + a] === '.')) && [-2, 2].every(k => g[y][x + k] === '.' && g[y + k]?.[x] === '.')); if (s) g[s[1]][s[0]] = '*'; } // in the open, so nobody is shut in
+  const often = q => rng() < (q.chance[biome.id] ?? q.other), bare = (x, y) => g[y]?.[x] === '.';
+  if (depth >= R.crystal.from && often(R.crystal)) { // mirror crystal in place of rock, so no passage gets narrower: corners first, where it is cut slantwise and turns a beam, then flat in a wall
+    const sites = [], set = [], most = biome.id in R.crystal.chance ? int(2, R.crystal.max) : 1;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (g[y][x] === '#') { const open = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => bare(x + a, y + b)), n = open.filter(Boolean).length; if (n === 1 || n === 2 && open[0] !== open[2]) sites.push({ x, y, k: rng() + n / 2 }); }
+    for (const q of sites.sort((a, b) => b.k - a.k)) if (set.length < most && set.every(o => Math.hypot(o.x - q.x, o.y - q.y) > 5)) { g[q.y][q.x] = '@'; set.push(q); }
+  }
+  const hall = depth >= R.echo.from && often(R.echo) && pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle && q !== wet?.a && q !== wet?.b && Math.max(q.w, q.h) >= R.echo.least)); // one whole room that gives sounds back
+  if (hall) for (let y = hall.y; y < hall.y + hall.h; y++) for (let x = hall.x; x < hall.x + hall.w; x++) if (bare(x, y)) g[y][x] = 'h';
   if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: data.t('endless.mixes', { list: made.map(m => `${m.name}: ${m.rule}`).join(' ') }) }]; }
   // cut away empty rock around the edges
   const solidRow = y => g[y].every(c => c === '#') && (!under || under[y].every(c => c === '#')), solidCol = x => g.every((r, y) => r[x] === '#' && (!under || under[y][x] === '#'));

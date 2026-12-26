@@ -103,9 +103,9 @@ function crystal(out, q, k) { // flat faces, or cut across the corner it stands 
   const back = cut ? [-cut[0] * .2, -cut[1] * .2] : [0, 0]; for (let i = 0; i < 6; i++) { const a = i * 1.05 + hash(k, i, 5), d = .1 + .2 * hash(k, i, 6), px = x + back[0] + Math.cos(a) * d, py = y + back[1] + Math.sin(a) * d, h = .25 + .4 * hash(k, i, 7); tube(out, [px, py, 1.1], [px + Math.cos(a) * h * .35, py + Math.sin(a) * h * .35, 1.2 + h], .1, .012, GEM, { n: 5, tip: [.78, .68, 1], cap: false }); }
 }
 function pipes(out, h, solid) { // stone pipes along both ends of an echo hall, where the sound comes back from
-  const dull = paint([.5, .46, .58], .5), side = h.long ? h.w : h.h;
+  const dull = paint([.27, .24, .32], .12), side = h.long ? h.w : h.h;
   for (const e of [0, 1]) for (let i = 0; i < side; i++) { const along = h.long ? h.x + i : h.y + i, at = (h.long ? h.y : h.x) + (e ? (h.long ? h.h : h.w) - 1 : 0), out1 = at + (e ? 1 : -1), T = h.long ? [along, out1] : [out1, along], I = h.long ? [along, at] : [at, along]; if (!solid(...T) || solid(...I)) continue;
-    for (let j = 0; j < 4; j++) { const a = along + .13 + j * .25, w = (e ? out1 : at) + (e ? -.02 : .02), z = (e ? .55 : 1.25) + .45 * Math.sin((i + j / 4) / side * Math.PI) * (e ? .4 : 1), [x, y] = h.long ? [a, w] : [w, a]; tube(out, [x, y, 0], [x, y, z], .1, .085, dull, { n: 8, tip: [.68, .62, .8] }); tube(out, [x, y, z], [x, y, z + .02], .06, .06, paint([.03, .02, .05], .1), { n: 8 }); }
+    for (let j = 0; j < 4; j++) { const a = along + .13 + j * .25, w = (e ? out1 : at) + (e ? -.02 : .02), z = (e ? .55 : 1.25) + .45 * Math.sin((i + j / 4) / side * Math.PI) * (e ? .4 : 1), [x, y] = h.long ? [a, w] : [w, a]; tube(out, [x, y, 0], [x, y, z], .1, .085, dull, { n: 8, tip: [.4, .36, .47] }); tube(out, [x, y, z], [x, y, z + .02], .06, .06, paint([.03, .02, .05], .1), { n: 8 }); }
   }
 }
 
