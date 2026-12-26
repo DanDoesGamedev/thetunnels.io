@@ -38,7 +38,7 @@
  },
  {
   "id": "M",
-  "footless": true,
+  "floats": true,
   "name": "Mothrit",
   "treads": false,
   "call": 0,
@@ -62,7 +62,7 @@
  },
  {
   "id": "X",
-  "footless": true,
+  "floats": true,
   "name": "Shade",
   "treads": false,
   "call": 0,
@@ -86,7 +86,7 @@
  },
  {
   "id": "U",
-  "footless": true,
+  "floats": true,
   "name": "Wick",
   "treads": false,
   "call": 0,
@@ -155,7 +155,7 @@
  },
  {
   "id": "G",
-  "footless": true,
+  "floats": true,
   "name": "Gloom",
   "treads": false,
   "call": 0,
@@ -367,7 +367,7 @@
  {
   "id": "K",
   "name": "Snatcher",
-  "footless": true,
+  "floats": true,
   "call": 0,
   "wakes": false,
   "speed": 3,
@@ -521,7 +521,7 @@
   "wakes": false,
   "speed": 1.2,
   "traits": ["engulfs", "dimsTorch"],
-  "footless": true,
+  "floats": true,
   "touch": "none",
   "eats": false,
   "treads": false,

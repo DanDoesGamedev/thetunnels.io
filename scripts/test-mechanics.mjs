@@ -634,3 +634,15 @@ test('a Gloom turns its back to the rock, and stays on it to eat', () => {
 test('a long level keeps one bandage more than the difficulty allows', () => {
   const map = ['########', '#S.b.n.#', '#......#', '########'], count = spare => scene(map, { spare }).G.items.filter(i => i.ch === 'b').length; assert.equal(count(), 1); assert.equal(count(1), 1, 'an n is for easier difficulties'); assert.equal(scene(['########', '#S.b.b.#', '#......#', '########'], { spare: 1 }).G.items.length, 2);
 });
+test('nothing walks on deep water: every monster goes round it, floats over it, or lives in it', () => {
+  const map = ['##############', '#S...www.....#', '#....www.++++#', '#....www.++++#', '#........====#', '#........====#', '##############'], under = Array(7).fill('#'.repeat(14)), over = [];
+  for (const def of loadData().creatures) {
+    if (def.floats || def.traits.includes('amphibious')) continue;
+    const rows = map.map((r, y) => (y === 2 ? r.slice(0, 10) + (def.id) + r.slice(11) : r)), { G, run } = scene(rows, { under }), c = G.creatures.find(q => q.def.name === def.name); assert.ok(c, def.name);
+    for (let i = 0; i < 120; i++) { G.graceT = 9; G.p.x = 3.5; G.p.y = i % 60 < 30 ? 1.5 : 3.5; run(.1, { aim: i % 40 < 20 ? 0 : Math.PI }); if (G.creatures.includes(c) && G.map[Math.floor(c.y)][Math.floor(c.x)] === 'w') { over.push(def.name); break; } }
+  }
+  assert.deepEqual(over, []);
+});
+test('a Phanthom and a Likeness make no sound, but they weigh as much as any other on a bridge', () => {
+  for (const id of ['A', 'J']) { const a = scene(CHASM.map, { under: CHASM.under }); a.G.creatures = [{ ...a.G.creatures[0], def: a.sim.defById[id], x: 6.5, y: 1.5, home: [6.5, 1.5], ang: 0, vt: 9 }]; a.run(.1); assert.ok(a.G.bridges[0].by, id); }
+});
