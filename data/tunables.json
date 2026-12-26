@@ -1,6 +1,7 @@
 {
   "background": "#05070c",
   "accent": "#f5c542",
+  "title": { "step": 7, "travelSecs": 1.5, "maxDpr": 1.5, "light": 1.7, "teeth": 170, "torches": [[4.9, -1, 1.1], [5.7, 1, 1], [9.2, -1, 0.7], [12.2, 1, 0.95], [13.4, -1, 0.8], [18.4, 1, 0.6], [20, -1, 0.45], [26, 1, 0.5], [31, -1, 0.35]] },
   "tileSize": 48,
   "viewTiles": 11,
   "playerSpeed": 3.4,
@@ -146,7 +147,7 @@
   "iso": {
     "meshPerTile": 12, "wallHeight": 1.75, "lip": 0.24, "dayRange": 7, "dayLight": [3.4, 3.9, 4.3], "shaft": 0.11, "exitTagTiles": 9,
     "crystalLow": 0.7, "poolDepth": 0.17, "flare": { "reach": 2.2, "light": [9, 3.6, 1.9] }, "block": { "wide": 0.2, "least": 0.3, "perTile": 0.7, "most": 0.94 },
-    "beamPower": 1.0, "darkness": 0.014, "haze": 0.12, "partnerBeam": [[1.3, 2.2, 1.1], [3, 2.9, 1.3], [5, 3.2, 0.9]], "partnerHaze": 1.6, "stalkHaze": 3.2, "stalkBeam": [[1.1, 2, 2.4], [2.8, 2.6, 2.4], [4.7, 2.6, 1.8]], "monsterLight": 0.17, "slowFrameMs": 26, "motes": 260, "grain": 0.05, "breathFog": 0.1,
+    "beamPower": 1.0, "darkness": 0.014, "haze": 0.12, "partnerBeam": [[1.3, 2.2, 1.1], [3, 2.9, 1.3], [5, 3.2, 0.9]], "partnerHaze": 1.6, "stalkHaze": 3.2, "stalkBeam": [[1.1, 2, 2.4], [2.8, 2.6, 2.4], [4.7, 2.6, 1.8]], "monsterLight": 0.17, "lookLight": 0.55, "slowFrameMs": 26, "motes": 260, "grain": 0.05, "breathFog": 0.1,
     "lookAhead": 1.1, "cameraEase": 3.5, "fearZoom": 0.16, "threatRange": 6, "shakeTiles": 0.12,
     "glowcap": "#66e0b8", "crystal": "#a98cff", "hitStopSecs": 0.14, "deathSecs": 1.9
   },

@@ -4,7 +4,7 @@ const KEY = 'tunnels.settings';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage blocked: use defaults */ }
 if ('sfx' in saved) { for (const k of ['breath', 'heart', 'acts', 'air', 'drips']) saved[k] ??= saved.sfx; saved.steps ??= saved.sfx * .5; delete saved.sfx; } // one slider before version 2.0
 const KINDS = ['steps', 'breath', 'heart', 'acts', 'monsters', 'air', 'drips', 'music', 'speech']; // each has a bus, a level and a switch (settings `steps` and `stepsOn`)
-export const settings = Object.assign({ master: .8, steps: .4, breath: .7, heart: .5, acts: .8, monsters: .8, air: .5, drips: .5, music: .6, speech: 1, mute: false }, Object.fromEntries(KINDS.map(k => [k + 'On', true])), saved);
+export const defaults = { ...{ master: .8, steps: .4, breath: .7, heart: .5, acts: .8, monsters: .8, air: .5, drips: .5, music: .6, speech: 1, mute: false }, ...Object.fromEntries(KINDS.map(k => [k + 'On', true])) }, settings = { ...defaults, ...saved };
 let ac, busMaster, busMusic, busMon, muffle, noiseBuf, music = null, musicT = 0, amb = null;
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* not saved */ } applyVolumes(); };
 function applyVolumes() {

@@ -237,3 +237,12 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Licence: CC BY-NC 4.0 | The licence of The Snowmen, Dan's current standard. The ElevenLabs sounds are non-commercial too | |
 | 2026-12-26 | The 13 intro and outro backgrounds are Dan's pictures. The figures are still stand-ins. The rain the game draws on top is lighter now | The pictures already have rain in them | |
 | 2026-12-26 | The last monster distances, times and shares that a designer would want to change are now stats in `creature-defaults.json` (22 of them). Easing, step sizes and body widths stay in the code | Dan: monster data in JSON. A replay of all levels with three kinds of bot was the same before and after | numbers in `sim.js` and `hunters.js` |
+| 2026-12-26 | Title: Story or Endless, then who is playing, then difficulty or levels. Each step goes deeper into the cavern | Dan's brief. One question a page | one long page |
+| 2026-12-26 | The cavern is its own small scene, not a picture, and stops when the game starts | Light has to move over the rock, and the view has to travel | a painted picture, the game's own renderer |
+| 2026-12-26 | Parchment, IM Fell English and Alegreya for every menu; plain letters are a setting | Dan: weathered parchment, like an old diary. Fell types are from the 1600s, Alegreya was made for long reading | a handwriting font: hard to read when small |
+| 2026-12-26 | No paper during play | The dark is the game, and paper would light it up. The words in play use the diary's letters | paper meters |
+| 2026-12-26 | A player is a body and up to four layers over it (face, beard, hair, hat), tinted | Every choice for every body would be 1,728 sheets. This is 6 bodies and 21 small ones | one sheet per choice |
+| 2026-12-26 | The Likeness copies your partner (yourself when alone), with no face, no beard and pale skin | Dan: mimic an active player with its own eyeless face. Each of you sees the other one in it, so the doubt is about your partner | |
+| 2026-12-26 | Levels open as they are reached, for any difficulty | Going back to practise should not need a second run | per difficulty |
+| 2026-12-26 | A level started from the grid becomes the run that Continue goes on with. The furthest level reached is kept apart, so the grid never loses one | Continue should mean the last thing you played | two saved runs |
+| 2026-12-26 | Developer tools are a switch in Settings, and mark the run so that it sets no record | As in The Snowmen, Dan's current standard | an address flag only |

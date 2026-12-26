@@ -3,7 +3,7 @@
 // Colours and sizes are in data/tunables.json `minimap`. Reads sim.G and never changes it.
 export function createMap(data, sim) {
   const G = sim.G, T = data.T, seen = new Map(); let sheet = null, box = null, sig = '', wait = 0; // seen: level map -> tiles looked at. Kept when you retry a level
-  const rules = () => data.currentDifficulty, plan = () => (G.layer === 'under' ? G.L.under : G.L.map), floor = (x, y) => { const c = G.map[y]?.[x]; return c !== undefined && (!sim.tileSolid(c) || !!data.gates[c]); };
+  const rules = () => (G.cheat?.map ? { map: 'full', mapEntities: true } : data.currentDifficulty), plan = () => (G.layer === 'under' ? G.L.under : G.L.map), floor = (x, y) => { const c = G.map[y]?.[x]; return c !== undefined && (!sim.tileSolid(c) || !!data.gates[c]); };
   const known = () => { const k = plan(); if (!seen.has(k)) seen.set(k, { n: 0, at: new Uint8Array(G.map.length * G.map[0].length) }); return seen.get(k); };
   function look(dt) { // what the torch or your eyes have reached
     if (rules().map !== 'explored' || (wait -= dt) > 0) return; wait = .15;

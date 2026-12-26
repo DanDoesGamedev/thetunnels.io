@@ -2,7 +2,7 @@
 // picture, health is the heartbeat, nothing moves or hides, and no text sits in a box. Reads sim.G and view, changes nothing.
 // Sizes are in u, one HUD pixel, which follows the "Text and meter size" setting.
 const BONE = '#e8dfc4', GOLD = '#f5c542', RED = '#ff5a4d', DARK = '#05070c', TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const FONT = 'system-ui, sans-serif';
+export const hudFont = view => (view.opts.plainFont ? 'system-ui, sans-serif' : 'Alegreya,serif'); // Settings > Accessibility > Plain letters
 
 // ---- glyphs, each drawn in a 24 x 24 square ----
 const BOOT = () => new Path2D('M7 2h7v9.5c0 1.6 1.2 2.3 3 2.8l2.6.7c1.6.5 2.4 1.6 2.4 3.2V20H4.5v-4.5C5.7 13 7 10.5 7 7z M4.5 21.200h17.500v1.800H4.500z');
@@ -38,7 +38,7 @@ export const ringAlpha = (T, q) => { const [a, b] = T.ringAlpha, k = clamp((q.lo
 
 export function createHud({ T, itemDefs, G, drawItem, words }) {
   // text that can be read on anything: a dark edge round the letters in place of a box
-  const say = (c, t, x, y, col, u) => { c.lineJoin = 'round'; c.lineWidth = 3.5 * u; c.strokeStyle = DARK + 'd0'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
+  let bold = false; const say = (c, t, x, y, col, u) => { c.lineJoin = 'round'; c.lineWidth = (bold ? 6 : 3.5) * u; c.strokeStyle = bold ? '#000' : DARK + 'd0'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
   const capW = (c, k, fs) => Math.max(fs * 1.35, c.measureText(k).width + fs * .7);
   function cap(c, k, x, y, fs, u) { // a key, drawn as a key. x is its left edge, y the text baseline
     const w = capW(c, k, fs), h = fs * 1.35, top = y - fs * 1.02; c.fillStyle = DARK + 'cc'; c.strokeStyle = BONE + 'aa'; c.lineWidth = 1.2 * u; c.beginPath(); c.roundRect(x, top, w, h, 3 * u); c.fill(); c.stroke(); const al = c.textAlign; c.textAlign = 'center'; c.fillStyle = BONE; c.fillText(k, x + w / 2, y); c.textAlign = al; return w;
@@ -53,7 +53,7 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
   const ease = { noise: 0, fear: 0, stamina: 0, air: 0, torch: 0 }; let was = 0;
 
   return function hud(ctx, W, H, u, view, cx, cy, s) { // cx, cy: your feet on screen. s: about how tall you are
-    if (view.title) return; // nothing to read behind the title screen
+    const FONT = hudFont(view); bold = view.opts.contrast;
     const dpr = devicePixelRatio || 1, pad = 14 * dpr, still = view.opts.calm, blink = still ? 1 : .55 + .45 * Math.sin(view.now * 9);
     if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
     if (view.aimStick) { const st = view.aimStick, x = st.ox * dpr, y = st.oy * dpr, r = T.stick.radius * dpr; ring(ctx, x, y, r, GOLD, .33, dpr); knob(ctx, x + st.x * r, y + st.y * r, 12 * dpr, GOLD); } // right thumb: aims
@@ -67,7 +67,7 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     // Left, your life: the heartbeat, and your air under water. Right, what runs out, as bars. Under them the two warnings, as pictures.
     // Nothing moves or hides: what is not changing is dimmer, in the same place. Names show at the start of a game, then only as a warning.
     const teach = view.opts.hints && !G.endless && G.level === 0 && G.levelTime < T.hudTeachSecs, near = 1 - Math.exp(-clamp(view.now - was) * 8); was = view.now;
-    const lit = (name, on, alarm) => { ease[name] += ((on || alarm || teach ? 1 : T.hudIdle) - ease[name]) * near; ctx.globalAlpha = ease[name] * (alarm ? .7 + .3 * blink : 1); };
+    const lit = (name, on, alarm) => { ease[name] += ((on || alarm || teach || bold ? 1 : T.hudIdle) - ease[name]) * near; ctx.globalAlpha = ease[name] * (alarm ? .7 + .3 * blink : 1); };
     const cells = 5, gap = 2 * u, tw = 57 * u, tx = W - pad - tw - 3 * u, small = `600 ${10 * u}px ${FONT}`;
     const trough = (x, y, h, alarm) => { ctx.fillStyle = DARK + 'b0'; ctx.strokeStyle = alarm ? RED : BONE; ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.roundRect(x, y, tw, h, 2.5 * u); ctx.fill(); ctx.stroke(); };
     const bar = (icon, x, y, v, col, alarm, text) => { trough(x, y, 10 * u, alarm); ctx.fillStyle = col; ctx.fillRect(x + gap, y + gap, (tw - gap * 2) * clamp(v), 6 * u); glyph(ctx, icon, x - 24 * u, y - 4 * u, 18 * u, alarm); if (text) { ctx.font = small; ctx.textAlign = 'right'; say(ctx, text, x - 29 * u, y + 8.5 * u, alarm ? '#ffb0a6' : BONE, u); } };
