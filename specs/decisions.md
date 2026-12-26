@@ -128,3 +128,8 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Crank lamp: 2 s to wind, 6 s of light, 9 tiles, heard from 8.8 tiles. You stand still while you turn it | Environment idea 2, which Dan approved | |
 | 2026-12-26 | Version 2.2 | Dan: "version increment yes" | |
 | 2026-12-26 | The Library says what a second player changes, in one line per entry (`two` on the row), and has a Places tab for the levels you have been to | Dan: entries should show how things change with player count | |
+| 2026-12-26 | Mine cart: 5.2 tiles a second, heard from 8 tiles and 10 when it stops. It staggers monsters for 1.6 s and throws players aside, no wound. An empty hand sends it; it cannot be pushed or dragged | Environment idea 5, which Dan approved | |
+| 2026-12-26 | Bad air: a flare sets the whole pocket off after 0.3 s. A player in the haze takes a wound, one beside it is only thrown | Environment idea 7, which Dan approved. The wound is Claude's reading of "fire is not safe": without one, a blast on top of you would cost nothing | |
+| 2026-12-26 | The blast's flames are entries in `flares`, not a new kind of thing | Rot, smog, moths and glowcaps then react without knowing about bad air | |
+| 2026-12-26 | New level The Ore Line, after Winding Ways: flare in the cart, the Clicker chases it, the bad air at the end opens the way out. Seven shoves on the wall do it too | Teaches both, and cannot be lost by wasting the flares | |
+| 2026-12-26 | Endless: a cart from depth 2 and bad air from depth 3, 20% each, 60% in old mines | Dan: preferred, not exclusive | |

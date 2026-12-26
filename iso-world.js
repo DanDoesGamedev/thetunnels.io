@@ -2,6 +2,7 @@
 // No drawing and no DOM, so scripts/check-iso.mjs can build every level. Reads sim.G and never changes it.
 // One vertex is 12 numbers: position 3, normal 3, then open sky (AO), a, b, material, u, v. Materials (see SURF_F in iso.js):
 // 0 cave (a rock, b wet, u deep water, v gravel) · 1 wood · 3 paper · 4 plain colour (a, b, u = red, green, blue; v shine) · 5 stone
+import { railSides } from './mine.js';
 export const Q2 = Math.SQRT1_2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mod = (a, n) => ((a % n) + n) % n;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const hash = (x, y = 0, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
@@ -11,7 +12,7 @@ const fbm = (x, y, k, n = 4) => { let s = 0, a = .5; for (let i = 0; i < n; i++)
 // ---- shapes ----
 export const WOOD = { m: 1 }, STONE = { m: 5 }, PAPER = { m: 3 }, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 export const paint = (c, shine = .1) => ({ m: 4, c: typeof c === 'string' ? hex(c) : c, shine });
-const IRON = paint([.36, .34, .33], .8), RUST = paint([.38, .27, .2], .35), BRASS = paint([.72, .54, .24], 1.1), BONE = paint([.78, .72, .58], .2), FLESH = paint([.52, .13, .11], .7);
+const IRON = paint([.36, .34, .33], .8), RUST = paint([.38, .27, .2], .35), BRASS = paint([.72, .54, .24], 1.1), RAIL = paint([.5, .46, .42], 1.4), TUB = paint([.4, .25, .17], .5), BONE = paint([.78, .72, .58], .2), FLESH = paint([.52, .13, .11], .7);
 function put(out, x, y, z, nx, ny, nz, mat, u = 0, v = 0, c = mat.c) {
   const ao = .55 + .45 * smooth(0, .5, z); if (mat.m === 4) out.push(x, y, z, nx, ny, nz, ao, c[0], c[1], 4, c[2], mat.shine); else out.push(x, y, z, nx, ny, nz, ao, .35, 0, mat.m, u, v);
 }
@@ -95,7 +96,7 @@ export function runs(map, ch) { // neighbouring tiles of one kind, as rectangles
 }
 export const across = (map, r, solid) => (r.h > r.w || (r.h === r.w && solid(map[r.y - 1]?.[r.x]) && solid(map[r.y + r.h]?.[r.x])) ? 'y' : 'x'); // which way a door or grate spans
 export function buildStill({ G, L, layer, data, tileSolid, F }) {
-  const out = [], lights = [], beams = [], shafts = [], water = [], map = G.map, tile = (x, y) => map[y]?.[x], { floors, hazards, gates } = data;
+  const out = [], lights = [], beams = [], shafts = [], water = [], fumes = [], map = G.map, tile = (x, y) => map[y]?.[x], { floors, hazards, gates } = data;
   const casts = (x, y, hx, hy, lo, hi) => beams.push([x, y, hx, hy, lo, hi]), rnd = (x, y, k) => hash(x, y, k + 300);
   if (layer === 'surf') for (const d of L.decor || timber(map, tileSolid, L.biome?.props)) if (d.type === 'frame') { const s = d.axis === 'x' ? [1, 0] : [0, 1], w = d.width / 2 - .1; for (const q of [-1, 1]) { box(out, d.x + s[0] * w * q, d.y + s[1] * w * q, .8, .09, .09, .82, WOOD, .04 * q, 2); casts(d.x + s[0] * w * q, d.y + s[1] * w * q, .09, .09, 0, 1.6); } box(out, d.x, d.y, 1.62, s[0] ? w + .25 : .1, s[0] ? .1 : w + .25, .1, WOOD, .02, s[0] ? 0 : 1); }
   map.forEach((row, y) => row.forEach((ch, x) => {
@@ -108,6 +109,8 @@ export function buildStill({ G, L, layer, data, tileSolid, F }) {
     if (ch === '#' && L.biome?.gems && rnd(x, y, 7) < L.biome.gems) for (const [dx, dy] of DIRS) if (tile(x + dx, y + dy) !== undefined && !tileSolid(tile(x + dx, y + dy))) for (let i = 0; i < 6; i++) { // crystals growing out of the rock
       const al = (rnd(x, y, i + dx * 5 + dy * 11) - .5) * .7, l = .2 + .34 * rnd(x, y, i + 70 + dy), bx = cx + dx * .34 + (dy ? al : 0), by = cy + dy * .34 + (dx ? al : 0), tone = rnd(x, y, i + 30); tube(out, [bx, by, .05 + .1 * i], [bx + dx * l * .7 + al * .3, by + dy * l * .7 + al * .3, .1 + .1 * i + l], .085, .012, paint([.42 + .2 * tone, .3 + .1 * tone, .72], 2.6), { n: 5, tip: [.72, .62, .95], cap: false });
     }
+    if (fl?.rail) rails(out, x, y, railSides(map, x, y, ch), rnd);
+    if (fl?.foul) { foul(out, x, y, rnd); fumes.push([cx, cy]); }
     if (fl?.deep) water.push([cx, cy]);
     if (layer === 'under' && ch === 'x' && tile(x - 1, y) !== 'x' && tile(x, y - 1) !== 'x') { let h = 1; while (tile(x, y + h) === 'x') h++; lights.push({ x: cx, y: y + h / 2, z: 1.9, r: 4.6, c: [.55, .95, 1.15], up: true }); shafts.push({ x: cx, y: y + h / 2, r: .5 + h * .22, top: 3.4, c: [.5, .85, 1] }); }
     if (layer === 'under' && ch === 'o' && tile(x - 1, y) !== 'o' && tile(x, y - 1) !== 'o') lights.push({ x: cx, y: cy, z: .8, r: 2.2, c: [.12, .42, .62], air: true });
@@ -118,7 +121,7 @@ export function buildStill({ G, L, layer, data, tileSolid, F }) {
     const tx = mx + dx * .6, ty = my + dy * .6; lights.push({ x: tx, y: ty, z: 2.3, r: F.dayRange, c: F.dayLight, day: true }); shafts.push({ x: tx - dx * .3, y: ty - dy * .3, r: .55 + wide * .24, top: 4.6, c: F.dayLight, day: true });
   }
   if (layer === 'surf') for (const l of L.lights || []) { let ox = 0, oy = 0; for (const [dx, dy] of DIRS) if (!ox && !oy && tile(Math.floor(l.x) + dx, Math.floor(l.y) + dy) === '#') { ox = dx * .42; oy = dy * .42; } tube(out, [l.x + ox * 1.15, l.y + oy * 1.15, .86], [l.x + ox * .8, l.y + oy * .8, 1.16], .028, .038, WOOD); tube(out, [l.x + ox * .82, l.y + oy * .82, 1.12], [l.x + ox * .78, l.y + oy * .78, 1.24], .05, .065, IRON); lights.push({ x: l.x + ox * .78, y: l.y + oy * .78, z: 1.32, r: l.r * 1.25, c: [1.5, .72, .26], fire: true }); }
-  return { verts: new Float32Array(out), lights, beams, shafts, water };
+  return { verts: new Float32Array(out), lights, beams, shafts, water, fumes };
 }
 
 // ---- things that move or change: doors, grates, plates, objects, items ----
@@ -145,6 +148,24 @@ export function rubble(out, tiles, whole) { // a wall of loose stones. whole: 1 
     blob(out, x + 1 / 6 + (i % 3) / 3 + (hash(x, y, i) - .5) * (.12 + loose), y + 1 / 6 + Math.floor(i % 9 / 3) / 3 + (hash(x, y, i + 30) - .5) * (.12 + loose), .24 + layer * .44, .27 + .06 * hash(x, y, i + 60), STONE, { flat: .95, seed: i + x * 3 + y, n: 4, rough: .5 });
   }
 }
+// Rails over one tile, joined to the ones next to it. sides: which ways they go on
+function rails(out, x, y, sides, rnd) {
+  const cx = x + .5, cy = y + .5, [a, b] = sides.length > 1 ? sides : [sides[0] || [1, 0], (sides[0] || [1, 0]).map(q => -q)], end = sides.length < 2, k1 = end ? .42 : .5;
+  const at = t => { const p = (1 - t) * (1 - t) * .5, q = t * t * k1; return [cx + a[0] * p + b[0] * q, cy + a[1] * p + b[1] * q]; }, way = t => Math.atan2(at(t + .01)[1] - at(t - .01)[1], at(t + .01)[0] - at(t - .01)[0]);
+  const side = (t, d) => { const [px, py] = at(t), w = way(t); return [px - Math.sin(w) * d, py + Math.cos(w) * d]; }, n = a[0] === -b[0] && a[1] === -b[1] ? 1 : 6;
+  for (const t of [.17, .5, .83]) { const [px, py] = at(t); box(out, px, py, .025, .07, .43, .03, WOOD, way(t) + (rnd(x, y, t * 90 | 0) - .5) * .14, 1); }
+  for (const d of [-.29, .29]) for (let i = 0; i < n; i++) tube(out, [...side(i / n, d), .085], [...side((i + 1) / n, d), .085], .032, .032, RAIL, { n: 6, cap: i === 0 || i === n - 1 });
+  if (end) { const w = way(1), [px, py] = at(1); for (const d of [-.29, .29]) { const [qx, qy] = side(1, d); box(out, qx, qy, .16, .05, .05, .17, WOOD, w, 2); } box(out, px, py, .3, .05, .4, .06, WOOD, w, 1); } // a stop, so you can see where it ends
+}
+function foul(out, x, y, rnd) { // cracks in the floor with yellow crusts, where the bad air seeps out
+  for (let i = 0; i < 3; i++) { let px = x + .15 + .7 * rnd(x, y, i), py = y + .15 + .7 * rnd(x, y, i + 9), a = rnd(x, y, i + 18) * TAU; for (let j = 0; j < 3; j++) { const l = .13 + .1 * rnd(x, y, i * 3 + j + 27), qx = px + Math.cos(a) * l, qy = py + Math.sin(a) * l; tube(out, [px, py, .012], [qx, qy, .012], .02, .014, paint([.03, .03, .015], .1), { n: 4, cap: false }); px = qx; py = qy; a += (rnd(x, y, i * 3 + j + 40) - .5) * 1.6; } }
+  for (let i = 0; i < 9; i++) blob(out, x + rnd(x, y, i + 50), y + rnd(x, y, i + 60), .01, .03 + .05 * rnd(x, y, i + 70), paint(i % 3 ? [.62, .56, .12] : [.78, .74, .3], .3), { flat: .5, seed: i + x, n: 3, rough: .6 });
+}
+export function cart(out, x, y, rot) { // an iron tub on four wheels, open at the top
+  const c = Math.cos(rot), s = Math.sin(rot), at = (a, b, z) => [x + a * c - b * s, y + a * s + b * c, z], part = (a, b, z, hx, hy, hz, m) => { const p = at(a, b, z); box(out, p[0], p[1], z, hx, hy, hz, m, rot, 0); };
+  part(0, 0, .26, .4, .3, .035, WOOD); part(0, 0, .36, .38, .33, .03, TUB); for (const q of [-1, 1]) { part(0, q * .36, .56, .42, .03, .22, TUB); part(q * .42, 0, .56, .03, .38, .22, TUB); part(0, q * .38, .79, .46, .035, .025, IRON); part(q * .44, 0, .79, .035, .4, .025, IRON); part(q * .22, .395, .56, .025, .012, .22, IRON); part(q * .22, -.395, .56, .025, .012, .22, IRON); part(q * .5, 0, .28, .06, .05, .04, IRON); }
+  for (const q of [-1, 1]) for (const w of [-1, 1]) tube(out, at(q * .25, w * .25, .2), at(q * .25, w * .33, .2), .12, .12, IRON, { n: 10 });
+}
 export function crankLamp(out, x, y, lit, turn) { // a lamp on an iron post, with a handle at the side
   tube(out, [x, y, 0], [x, y, .1], .3, .26, IRON, { n: 10 }); tube(out, [x, y, .1], [x, y, 1.15], .055, .045, IRON); box(out, x, y, .62, .13, .13, .15, RUST);
   const a = turn * TAU, hx = x + .2, hy = y + .2, px = Math.cos(a) * .17, pz = .62 + Math.sin(a) * .17; tube(out, [x, y, .62], [hx, hy, .62], .025, .025, BRASS); tube(out, [hx, hy, .62], [hx + px * Q2, hy - px * Q2, pz], .022, .022, BRASS); tube(out, [hx + px * Q2, hy - px * Q2, pz], [hx + px * Q2 + .1, hy - px * Q2 + .1, pz], .032, .032, WOOD);
@@ -153,7 +174,8 @@ export function crankLamp(out, x, y, lit, turn) { // a lamp on an iron post, wit
 export function plate(out, x, y, down, lit) { box(out, x, y, .02, .44, .44, .03, paint([.13, .12, .11], .2)); box(out, x, y, .075 - .055 * down, .36, .36, .03, STONE); for (const q of [-1, 1]) for (const v of [0, 1]) box(out, x + (v ? 0 : q * .33), y + (v ? q * .33 : 0), .1 - .055 * down, v ? .36 : .03, v ? .03 : .36, .014, lit ? paint([.35, .62, .36], .6) : BRASS); }
 export function thing(out, o, turn) { // boulder, crate or log
   const { id, w, h } = o.def;
-  if (id === 'boulder') blob(out, o.x, o.y, w * .46, w * .49, STONE, { rough: .26, n: 11, seed: 4.2, turn });
+  if (id === 'cart') cart(out, o.x, o.y, turn);
+  else if (id === 'boulder') blob(out, o.x, o.y, w * .46, w * .49, STONE, { rough: .26, n: 11, seed: 4.2, turn });
   else if (id === 'log') { const v = h > w, l = Math.max(w, h) / 2, r = Math.min(w, h) * .44, e = v ? [0, 1] : [1, 0]; tube(out, [o.x - e[0] * l, o.y - e[1] * l, r], [o.x + e[0] * l, o.y + e[1] * l, r], r * 1.04, r * .94, WOOD, { n: 12 }); for (const [k, s] of [[-.4, 1], [.35, -1]]) tube(out, [o.x + e[0] * l * k, o.y + e[1] * l * k, r * 1.6], [o.x + e[0] * l * (k + .2) + e[1] * .16 * s, o.y + e[1] * l * (k + .2) + e[0] * .16 * s, r * 2.7], .05, .02, WOOD, { n: 5 }); }
   else { box(out, o.x, o.y, .42, w / 2, h / 2, .42, WOOD, 0, h > w ? 1 : 0); for (const q of [-1, 1]) box(out, o.x + q * (w / 2 - .07), o.y, .44, .075, h / 2 + .025, .435, WOOD, 0, 1); }
 }

@@ -21,6 +21,7 @@
   "calledMany": "It called the others...",
   "partnerHurt": "Something got your partner!",
   "bumped": ["It flew right into me!", "Shoo! Get off!", "Quiet! Be quiet!"],
+  "knocked": ["Oof!", "That hit me!", "My ribs..."],
   "scared": ["no no no...", "don't look, don't look...", "it's still there...", "please, please, please...", "just keep walking...", "breathe. breathe.", "I want to go home...", "not like this...", "it's nothing. it's nothing.", "oh god oh god..."]
  },
  "tell": {
@@ -47,7 +48,7 @@
   "torch": "Torch", "stamina": "Stamina", "tired": "Tired", "noise": "Noise", "loud": "Loud", "fear": "Fear", "afraid": "Afraid",
   "swapKey": "‹{key}› swap for {item}", "swapTouch": "Swap for {item}"
  },
- "hand": { "shove": "Shove", "break": "Break", "crank": "Hold to crank", "turn": "Crank", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
+ "hand": { "shove": "Shove", "break": "Break", "cart": "Shove the cart", "push": "Cart", "crank": "Hold to crank", "turn": "Crank", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
  "tags": { "battery": "Battery", "diary": "Diary page", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner" },
  "screens": {
   "title": { "head": "THE TUNNELS", "sub": "Your torch is dying. Every creature has a rule. Learn it.", "button": "Play" },

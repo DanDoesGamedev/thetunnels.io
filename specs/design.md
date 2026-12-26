@@ -56,6 +56,8 @@ flowchart LR
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
 - Crank lamp (`*`): hold to turn. It lights the hall (9 tiles) and runs on for 6 seconds, and everything with ears hears it
+- Mine cart (`j` on rails `_`): shove it and it rolls to the end of its rails, rattling. It knocks aside whatever is on them, monsters and players, without a wound. A flare thrown into it rides along. At the end it hits a crumbling wall with all its weight. One line of rails, no forks, and always a way round the cart
+- Bad air (`$`): safe with a torch. Any flare in or right beside it sets the whole pocket off, once. In the haze you are wounded; beside it you are thrown; monsters stagger for 3.5 seconds; crumbling walls within reach fall; everything near wakes. The flames are flares that last under a second, so whatever reacts to fire reacts to them
 - Loose stones, twigs and puddles sound under monsters too. Sneaking keeps you quiet on them
 - Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
 - Biomes (`biomes.json`): tunnels, old mines, flooded cave, crystal cavern. A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while

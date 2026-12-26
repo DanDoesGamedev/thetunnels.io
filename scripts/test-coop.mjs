@@ -97,3 +97,7 @@ test('the guest sees walls crack and fall, and glowcaps glow', () => {
   const data = loadData(); const q = line({ map: room('S....r.u.*', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.H.lamps[0].t = 5; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8); assert.ok(q.A.lamps[0].t > 4);
   q.sim.strikeWall(6.5, 1.5, 99); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.map[1][6], '.'); assert.equal(q.A.map[2][6], '.'); assert.ok(q.heard.some(e => e[0] === 'wall' && e[1].fell));
 });
+test('the guest sees a cart roll with a flare in it, and the bad air go off', () => {
+  const q = line({ map: room('S.j____$$.', '.......$$.') }), o = q.H.objects[0], frames = n => { for (let i = 0; i < n; i++) q.frame({}, {}); }; frames(20); q.H.flares.push({ x: 3.5, y: 1.5, r: 3.6, t: 9, on: o }); Object.assign(o, { path: [4.5, 5.5, 6.5, 7.5].map(x => ({ x, y: 1.5 })), v: 0, far: 0, rattle: 0, hit: new Set() });
+  frames(30); assert.ok(q.A.flares[0]?.on); assert.ok(q.A.objects[0].x > 3.6); frames(200); assert.ok(Math.abs(q.A.objects[0].x - 7.5) < .1); assert.ok(!q.A.map.some(r => r.includes('$')), 'burnt away'); for (const k of ['cart', 'blast']) assert.ok(q.heard.some(e => e[0] === k), k);
+});

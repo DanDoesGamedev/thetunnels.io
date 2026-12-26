@@ -24,6 +24,8 @@
   "batteryPerRoom": 0.45,
   "sharpRock": { "from": 2, "perDepth": 1.8, "max": 18 },
   "stonesPerRoom": 0.25,
+  "cart": { "from": 2, "chance": 0.2, "rails": [6, 12] },
+  "badAir": { "from": 3, "chance": 0.2, "help": 0.8 },
   "crank": { "from": 3, "chance": 0.3 },
   "patienceAfter": { "base": 100, "perDepth": -4, "min": 45 },
   "names": { "first": ["Broken", "Silent", "Weeping", "Sunken", "Blind", "Hungry", "Crooked", "Patient", "Cold", "Forgotten"], "second": ["Gallery", "Hall", "Shaft", "Passage", "Warren", "Hollow", "Seam", "Vault", "Throat", "Drift"] }

@@ -1,5 +1,6 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
+import { railSides } from './mine.js';
 import { createHud, glyph, ringAlpha, drained } from './hud.js';
 export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates, t: words }, sim) {
 const G = sim.G, mainCtx = canvas.getContext('2d'), fog = document.createElement('canvas'), fctx = fog.getContext('2d');
@@ -44,7 +45,8 @@ function buildTexture() {
     else if (gt?.opens === 'plate') { t.fillStyle = 'rgba(0,0,0,.45)'; t.fillRect(px, py, TS, TS); t.fillStyle = gt.color; for (let i = 0; i < 4; i++) G.gateOpen ? t.fillRect(px + i * 8 + 2, py + 13, 5, 5) : t.fillRect(px + i * 8 + 2, py, 4, TS); if (!G.gateOpen) { t.fillStyle = '#525a64'; t.fillRect(px, py + 14, TS, 4); } }
     else if (gt?.plate) { t.fillStyle = '#3b3626'; t.fillRect(px + 2, py + 2, TS - 4, TS - 4); t.fillStyle = G.gateOpen ? '#5d8a5c' : gt.color; t.fillRect(px + 5, py + 5, TS - 10, TS - 10); t.strokeStyle = 'rgba(0,0,0,.4)'; t.strokeRect(px + 9, py + 9, TS - 18, TS - 18); }
     const fl = floors[G.map[y][x]];
-    if (fl) { t.fillStyle = fl.color + 'cc'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .46, TS * .4, hash(x, y, 70) * 3, 0, 7); t.fill();
+    if (fl?.rail) { const on = railSides(G.map, x, y, G.map[y][x]), mx = px + TS / 2, my = py + TS / 2; for (const [a, b] of on.length ? on : [[1, 0]]) { t.fillStyle = '#4a3520'; for (const k of [4, 12]) t.fillRect(mx + a * k - (a ? 2 : 11), my + b * k - (b ? 2 : 11), a ? 4 : 22, b ? 4 : 22); t.fillStyle = '#8d857a'; for (const q of [-8, 6]) t.fillRect(a ? Math.min(mx, mx + a * TS / 2) : mx + q, b ? Math.min(my, my + b * TS / 2) : my + q, a ? TS / 2 : 2, b ? TS / 2 : 2); } }
+    else if (fl) { t.fillStyle = fl.color + 'cc'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .46, TS * .4, hash(x, y, 70) * 3, 0, 7); t.fill();
       t.strokeStyle = 'rgba(255,255,255,.15)'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .3, TS * .22, 0, 0, 7); t.stroke(); }
     t.strokeStyle = 'rgba(0,0,0,.3)'; t.lineWidth = 1; t.beginPath();
     const cx = px + hash(x, y, 60) * TS, cy = py + hash(x, y, 61) * TS; t.moveTo(cx, cy); t.lineTo(cx + (hash(x, y, 62) - .5) * 18, cy + (hash(x, y, 63) - .5) * 18); t.stroke();
@@ -150,6 +152,7 @@ const OBJECTS = {
   boulder(o, s) { const w = o.def.w * s / 2; ctx.fillStyle = '#4c4740'; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283, r = w * (.93 + .07 * Math.sin(i * 2.7)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill();
     ctx.fillStyle = o.def.color; ctx.beginPath(); ctx.ellipse(-w * .08, -w * .1, w * .76, w * .72, 0, 0, 7); ctx.fill(); const roll = (o.x + o.y) * 1.2; ctx.strokeStyle = '#3f3a34'; ctx.lineWidth = s * .04;
     for (let i = 0; i < 3; i++) { const a = roll + i * 2.1; ctx.beginPath(); ctx.moveTo(Math.cos(a) * w * .2, Math.sin(a) * w * .2); ctx.lineTo(Math.cos(a + .3) * w * .62, Math.sin(a + .3) * w * .62); ctx.stroke(); } },
+  cart(o, s) { const w = o.def.w * s / 2; ctx.fillStyle = '#2f2a28'; ctx.fillRect(-w, -w, w * 2, w * 2); ctx.fillStyle = o.def.color; ctx.fillRect(-w * .92, -w * .92, w * 1.84, w * 1.84); ctx.fillStyle = '#1d1613'; ctx.fillRect(-w * .72, -w * .72, w * 1.44, w * 1.44); },
   crate(o, s) { const w = o.def.w * s / 2; ctx.fillStyle = '#4a3519'; ctx.fillRect(-w, -w, w * 2, w * 2); ctx.fillStyle = o.def.color; for (let i = 0; i < 3; i++) ctx.fillRect(-w * .9, -w * .88 + i * w * .62, w * 1.8, w * .52); ctx.strokeStyle = '#a37d4a'; ctx.lineWidth = s * .05; ctx.strokeRect(-w * .9, -w * .9, w * 1.8, w * 1.8); ctx.beginPath(); ctx.moveTo(-w * .85, -w * .85); ctx.lineTo(w * .85, w * .85); ctx.stroke(); },
   log(o, s) { const v = o.def.h > o.def.w; if (v) ctx.rotate(Math.PI / 2); const w = Math.max(o.def.w, o.def.h) * s / 2, h = Math.min(o.def.w, o.def.h) * s / 2; ctx.fillStyle = '#3f2a16'; ctx.fillRect(-w, -h, w * 2, h * 2); ctx.fillStyle = o.def.color; ctx.fillRect(-w, -h * .8, w * 2, h * 1.4); ctx.strokeStyle = '#4f361d'; ctx.lineWidth = s * .03; for (let i = -1; i < 2; i++) { ctx.beginPath(); ctx.moveTo(-w * .9, i * h * .4); ctx.lineTo(w * .7, i * h * .4 + h * .1); ctx.stroke(); }
     ctx.fillStyle = '#b58a55'; ctx.beginPath(); ctx.ellipse(w * .95, 0, h * .35, h * .85, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#7d5a30'; ctx.beginPath(); ctx.ellipse(w * .95, 0, h * .17, h * .45, 0, 0, 7); ctx.stroke(); }
@@ -214,7 +217,7 @@ function draw(view) {
   for (const q of G.caps) if (q.t > 0) { ctx.fillStyle = T.iso.glowcap; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(sx(q.x + (hash(q.x, q.y, i) - .5) * .6), sy(q.y + (hash(q.x, q.y, i + 9) - .5) * .6), s * .09, 0, 7); ctx.fill(); } }
   for (const q of G.lamps) { const X = sx(q.x), Y = sy(q.y); ctx.fillStyle = '#4b4238'; ctx.beginPath(); ctx.arc(X, Y, s * .36, 0, 7); ctx.fill(); ctx.fillStyle = q.t > 0 ? '#ffe2a0' : '#8a7a58'; ctx.beginPath(); ctx.arc(X, Y, s * .2, 0, 7); ctx.fill(); const a = q.t * 5; ctx.strokeStyle = '#d6a748'; ctx.lineWidth = s * .07; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * s * .42, Y + Math.sin(a) * s * .42); ctx.stroke(); }
   for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || OBJECTS.crate)(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
-  for (const f of G.flares) { const fl = 1 + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
+  for (const f of G.flares) { const fl = (f.flame ? 3 : 1) + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
   for (const c of G.creatures) drawCreature(c, sx(c.x), sy(c.y), s);
   for (const q of G.shots) { ctx.save(); ctx.translate(sx(q.x), sy(q.y) - s * .15 * Math.sin(Math.min(1, q.left / 3) * Math.PI)); ctx.rotate(now * 14); drawItem(ctx, q.def, 0, 0, s * .16); ctx.restore(); }
   for (const P of G.players) if (P.i !== G.i && P.layer === G.layer) sim.as(P.i, () => drawPlayer(view, sx(P.p.x), sy(P.p.y), s));

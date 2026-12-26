@@ -178,6 +178,10 @@ export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16);
 export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
 export function scrape(k = 1) { if (ac && sample('scrape', { vol: k })) return; burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
 export function fizz() { burst('highpass', 2600, 4200, .7, .3, .03, .9); }
+export function rattle(k = 1, pan = 0) { // iron wheels over the joints of the rails
+  if (!ac) return; for (let i = 0; i < 3; i++) { const t = ac.currentTime + i * .1, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(), p = panner(pan); f.type = 'bandpass'; f.Q.value = 4; f.frequency.value = rnd(700, 1500); n.connect(f); f.connect(g); g.connect(p); p.connect(bus.acts); env(g, t, .003, .5 * k, .07); n.start(t, Math.random()); n.stop(t + .1); }
+}
+export function blast(k = 1) { burst('lowpass', 900, 60, .7, 1.1 * k, .005, 1.3); tone('sine', 95, 28, .9 * k, .005, 1); burst('bandpass', 1800, 300, .8, .4 * k, .02, .5); }
 export function glow() { tone('sine', 420, 640, .09, .15, .7); tone('triangle', 840, 1270, .04, .25, .8, .08); }
 export function door() { if (ac && sample('door')) return; burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
 export function splash(under) { if (ac && sample('splash', { rate: under ? 1 : 1.2 })) return; burst('lowpass', under ? 1800 : 900, under ? 300 : 2200, .8, .6, .02, .5); }
