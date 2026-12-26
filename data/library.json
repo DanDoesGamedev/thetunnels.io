@@ -62,6 +62,6 @@
    "stone": "Something to throw.", "flare": "A red stick with a paper cap.", "bait": "It has gone off, and something will love it.", "tonic": "A green bottle with a steady hand on the label.",
    "airsack": "A bladder, tied shut and full.", "bandage": "A clean strip of cloth.", "key": "It is rusty, and it fits something."
   },
-  "props": { "torch": "Somebody lit this. Recently.", "exit": "A little daylight, a long way up." }
+  "props": { "exit": "A little daylight, a long way up." }
  }
 }
