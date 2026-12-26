@@ -124,6 +124,15 @@ function attempt(data, depth, rng) {
   const hall = depth >= R.echo.from && often(R.echo) && pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle && q !== wet?.a && q !== wet?.b && Math.max(q.w, q.h) >= R.echo.least)); // one whole room that gives sounds back
   if (hall) for (let y = hall.y; y < hall.y + hall.h; y++) for (let x = hall.x; x < hall.x + hall.w; x++) if (bare(x, y)) g[y][x] = 'h';
   if (low) for (let y = low.y; y < low.y + low.h; y++) for (let x = low.x; x < low.x + low.w; x++) if (g[y][x] === '.') g[y][x] = 'z';
+  if (depth >= R.cart.from && rng() < R.cart.chance * (biome.carts ?? 1)) { // rails down the middle of a room, with floor on both sides, so a cart shuts nobody in
+    const runs = [], ok = (x, y) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => g[y + b]?.[x + a] === '.' && under?.[y + b][x + a] !== 'x'));
+    for (const q of rooms.filter(q => q !== start && q !== exit && q !== puzzle)) for (const [a, b] of [[1, 0], [0, 1]]) for (let i = 0; i < (a ? q.h : q.w); i++) { let n = 0; for (let k = 0; k <= (a ? q.w : q.h); k++) { const x = q.x + (a ? k : i), y = q.y + (a ? i : k); if (k < (a ? q.w : q.h) && ok(x, y)) { n++; continue; } if (n >= R.cart.rails[0]) runs.push({ x: x - a * n, y: y - b * n, a, b, n: Math.min(n, R.cart.rails[1]) }); n = 0; } }
+    if (runs.length) { const { x, y, a, b, n } = pick(runs); for (let k = 0; k < n; k++) g[y + b * k][x + a * k] = '_'; const k = rng() < .5 ? 0 : n - 1; g[y + b * k][x + a * k] = 'j'; }
+  }
+  if (depth >= R.badAir.from && rng() < R.badAir.chance * (biome.foul ?? 1)) { // a pocket away from any fire on the wall
+    const w = int(2, 4), h = int(2, 3), s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle)), (x, y) => !L.lights.some(l => Math.hypot(l.x - x - w / 2, l.y - y - h / 2) < w + 2));
+    if (s) { for (let y = s[1]; y < s[1] + h; y++) for (let x = s[0]; x < s[0] + w; x++) if (g[y]?.[x] === '.' && under?.[y][x] !== 'x') g[y][x] = '$'; if (rng() < R.badAir.help) put(pick(others), 'f'); }
+  }
   if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: data.t('endless.mixes', { list: made.map(m => `${m.name}: ${m.rule}`).join(' ') }) }]; }
   // cut away empty rock around the edges
   const solidRow = y => g[y].every(c => c === '#') && (!under || under[y].every(c => c === '#')), solidCol = x => g.every((r, y) => r[x] === '#' && (!under || under[y][x] === '#'));

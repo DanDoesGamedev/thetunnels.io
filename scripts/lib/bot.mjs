@@ -37,6 +37,8 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     const p = G.p; if (!forKey && crateAt() < 1.4) { const o = G.objects.find(o => dist(o, plate) < 1.4), side = p.y >= o.y ? 1 : -1; return Math.abs(p.y - o.y) < 1.1 ? { iy: side } : {}; }
     if (dist(p, plate) < .15) return {}; walk = route(sim, data, { goal: (l, x, y) => l === 'surf' && x + .5 === plate.x && y + .5 === plate.y })?.path; if (!walk) return null; const q = walk[1] || plate, d = dist(q, p) || 1; return { ix: (q.x - p.x) / d, iy: (q.y - p.y) / d };
   });
+  // `solve` step {"send": "f"}: put a flare in the mine cart and shove it, to set off what waits at the end of the rails
+  const load = care && (G.L.solve || []).find(q => q.send), cart = load && G.layers.surf.objects.find(o => o.def.rides); let sent = !cart; const loaded = () => G.flares.some(f => f.on);
   // A level's `solve` for two that need each other: a list of errands for each. `until`: how many errands the other one must have finished first
   let idle = false; const errands = mate && G.L.solve?.find(q => q.first), done = [0, 0], ripe = (i, e) => !(done[1 - i] < e.until);
   const errand = i => { // what player i presses, or null once the list is finished. While the first one still has to walk there, { go } for the usual careful walk
@@ -66,6 +68,8 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       if (todo) { path = todo.go && route(sim, data, { danger, goal: todo.go })?.path; if (!path) path = [{ layer: G.layer, x: p.x, y: p.y }]; }
       if (care && G.battery < 60 && G.layer === 'surf') { const r = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && G.items.some(i => i.kind === 'battery' && Math.floor(i.x) === x && Math.floor(i.y) === y) }); if (r && r.cost < 14 && r.path.every(q => q.layer === 'surf')) path = r.path; }
       if (!path && detours.length && G.layer === 'surf') { const [tx, ty] = detours[0].at; path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && x === tx && y === ty })?.path; if (!path || path.length > 45 || Math.hypot(tx + .5 - p.x, ty + .5 - p.y) < 1 || (detours[0].secs -= planT) < 0) { detours.shift(); path = null; } }
+      if (!path && !sent && (G.held === load.send || loaded())) path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && Math.abs(x + .5 - cart.x) + Math.abs(y + .5 - cart.y) < 1.1 })?.path;
+      else if (!path && !sent) { path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && G.items.some(i => i.ch === load.send && Math.floor(i.x) === x && Math.floor(i.y) === y) })?.path; if (!path) sent = true; } // none left: by hand, then
       path ??= route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && (G.layer === 'surf' ? G.map : G.layers.surf.map)[y][x] === 'E' })?.path;
       if (!fetched && !forKey && cleared()) path = null;
       if (!path && !(data.items[G.held]?.use === 'key')) { // locked in: fetch the key
@@ -75,7 +79,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       for (const lift of (G.L.solve || []).filter(q => q.wire != null && !G.wires[q.wire].up)) if (path || !lift.use) break; else path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && x === lift.use[0] && y === lift.use[1] })?.path; // the first thing on a wire that is shut and can be reached
       if (!path) { // something heavy has to move: do the level's first unfinished `solve` step
         const surf = G.layer === 'surf' ? G : G.layers.surf, down = surf.objects.some(q => data.gates[surf.map[Math.floor(q.y)][Math.floor(q.x)]]?.plate);
-        const st = (G.L.solve || []).filter(q => !q.hold && !q.use && !q.first).find(q => q.wire != null ? !G.wires[q.wire].up : q.clears ? surf.map.slice(q.clears[1], q.clears[1] + q.clears[3]).some(r => r.slice(q.clears[0], q.clears[0] + q.clears[2]).some(c => data.hazards[c])) : !down || !G.gateOpen), o = st && surf.objects.find(q => q.def.id === (st.push || 'crate'));
+        const st = (G.L.solve || []).filter(q => !q.hold && !q.send && !q.use && !q.first).find(q => q.wire != null ? !G.wires[q.wire].up : q.clears ? surf.map.slice(q.clears[1], q.clears[1] + q.clears[3]).some(r => r.slice(q.clears[0], q.clears[0] + q.clears[2]).some(c => data.hazards[c])) : !down || !G.gateOpen), o = st && surf.objects.find(q => q.def.id === (st.push || 'crate'));
         if (o) { const [vx, vy] = st.dir, bx = o.x - vx * (o.def.w / 2 + .5), by = o.y - vy * (o.def.h / 2 + .5); if (G.layer === 'surf' && (Math.hypot(bx - p.x, by - p.y) < .35 || solving === st)) { solving = st; path = [{ layer: 'surf', x: p.x + vx, y: vy ? p.y + vy : o.y }, { layer: 'surf', x: p.x + vx, y: vy ? p.y + vy : o.y }]; planT = .05; }
           else path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && Math.floor(bx) === x && Math.floor(by) === y })?.path.concat({ layer: 'surf', x: bx, y: by }); }
       } else solving = false;
@@ -105,15 +109,16 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     const sprint = policy === 'rush' || (care && !!chased && G.stamina > 5);
     // the free hand
     let act = false, drop = false, aim = face; const foe = near.find(n => !harmless(n.c) && !(n.c.stun > 0) && !n.c.feed), use = data.items[G.held]?.use;
-    if (G.near?.def.use === 'key' && use !== 'key') drop = true;
+    if (G.near?.def.use === 'key' && use !== 'key' || !sent && G.near?.ch === load.send && G.held !== load.send) drop = true;
     if (care && (actT -= dt) <= 0) {
       if (!G.held && foe && foe.d < 1.15 && !foe.c.def.heavy && !(foe.c.shoveCd > 0) && G.stamina >= T.shoveCost && !G.tired) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
       else if (G.held === 's' && foe && foe.d < 3.5 && !(lightRule(foe.c) && foe.c.lit)) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
-      else if ((G.held === 'f' || G.held === 'm') && foe?.c.go && foe.d < 4) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
+      else if ((G.held === 'm' || G.held === 'f' && sent && !G.airs.some(q => q.tiles.some(k => Math.hypot(k.x + .5 - p.x, k.y + .5 - p.y) < 3))) && foe?.c.go && foe.d < 4) { act = true; aim = Math.atan2(foe.c.y - p.y, foe.c.x - p.x); actT = .5; }
       else if (use === 'heal' && G.hp < T.healthMax) act = true;
       else if (use === 'drink' && G.fear > .5 && foe?.d < 6) act = true;
       else if (use === 'breathe' && G.layer === 'under' && G.o2 < 30) act = true;
     }
+    if (!sent && !act && sim.gapTo(cart) < T.grabReach && (loaded() ? !G.held : G.held === load.send)) { if (!sprint) { act = true; aim = Math.atan2(cart.y - p.y, cart.x - p.x); } } if (cart?.path) sent = true;
     const wx = p.x + dx / d * .6, wy = p.y + dy / d * .6; if (data.gates[sim.tile(wx, wy)]?.opens === 'shove') { stuckT = 0; aim = face = Math.atan2(dy, dx); if (G.held) drop = true; else act = !(G.shoveT > 0) && G.stamina >= T.wallShoveCost && !G.tired; } // in the way: break it down
     if (ghost) for (const P of G.players) P.graceT = 9; // cannot be hurt: proves the map itself can be finished
     const sneak = care && !sprint && near.some(n => n.d < 7 && !n.c.go && n.c.def.hearMult > 1); // on tiptoe past the ones that listen

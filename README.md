@@ -31,7 +31,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
 
-**Modes:** fifteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+**Modes:** thirty-three story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
 
 | Action | Keys (remappable) | Touch |
@@ -170,6 +170,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Crank lamp | `crank` in `data/tunables.json` |
 | Mirror crystal (`@`), echo hall (floor `h`) | `crystal` and `echo` in `data/tunables.json`; how often Endless has them, in `data/generator.json`. How light is thrown: `mirror.js` |
 | Rotten bridge, flood room | `&` and `z` on the map, always with an `under` map; `bridge`, `sunkSecs` and `flood` in `data/tunables.json`. Put a way up (`x`) under dry floor at every edge |
+| Mine cart and bad air | `cart` and `badAir` in `data/tunables.json`. On a map: `_` rails (one line, no forks), `j` a cart standing on them, `$` bad air |
 | Levers, twin locks, winches, air valves, wired plates | `wires` in `data/levels.json`: `{ "by": [[x, y]], "opens": [[x, y]] }`, or `"air"` for pockets under water; `"1": {...}` changes a wire for one player. Times are `wire` in `data/tunables.json` |
 | Crumbling walls, glowcaps, nerve | `hits` in `data/gates.json`; `wall...`, `glowcap` and `nerve` in `data/tunables.json` |
 | How to play, diary, sound captions | `data/help.json`, `data/diary.json`, `captions` in `data/audio.json` |

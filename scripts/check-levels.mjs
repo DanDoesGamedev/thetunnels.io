@@ -1,6 +1,7 @@
 // Every walkable tile must sit inside a fully clear 2x2 block, so player and monster can always squeeze past.
 // Spikes (^), sharp rock (v) and solid rock (#) count as blocked. Run: node scripts/check-levels.mjs
 import { readFileSync } from 'node:fs';
+import { checkMine } from './lib/mine-check.mjs';
 const levels = JSON.parse(readFileSync('data/levels.json', 'utf8'));
 const blocked = new Set(['#', 'v', '^', '*', '@', '(', ')', '{', '?']), slim = '|'; // slim passages are the exception: one tile wide, and you cannot run in them
 const errors = [];
@@ -16,6 +17,6 @@ function check(name, rows) {
     }
   }
 }
-for (const l of levels) { check(l.name, l.map); if (l.under) check(l.name + ' (under)', l.under); }
+for (const l of levels) { check(l.name, l.map); checkMine(l.name, l, errors); if (l.under) check(l.name + ' (under)', l.under); }
 if (errors.length) { console.error(errors.slice(0, 25).join('\n')); if (errors.length > 25) console.error(`...and ${errors.length - 25} more`); process.exit(1); }
 console.log(`levels OK: ${levels.length} levels, all passages at least 2 tiles wide, or marked slim`);

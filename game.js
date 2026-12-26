@@ -67,6 +67,10 @@ const on = {
   strain: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); caption('strain', x - G.p.x, d, 12); A.strain(Math.max(.15, 1 - d / 12)); },
   planks: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), near = Math.max(.15, 1 - d / 14); caption('planks', x - G.p.x, d, 14); A.planks(near); view.shake = Math.max(view.shake, .4 * near); }, plank: ({ x, y }) => A.planks(.4 * Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14)),
   fellIn: ({ x, y, out }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); caption(out ? 'crawlsOut' : 'fellIn', x - G.p.x, d, 14); if (d < 14) A.splash(!out); }, tide: phase => { caption({ rise: 'tideRise', full: 'tideFull', drain: 'tideDrain' }[phase], 0, 0, 1); A.tide(phase); },
+  cart: ({ x, y, end }) => { const near = Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); caption('cart', x - G.p.x, 0, 1); if (end) { A.thud(1.3 * near); view.shake = Math.max(view.shake, .5 * near * near); } else A.rattle(near, (x - G.p.x) / 6); },
+  hiss: ({ x }) => { caption('air', x - G.p.x, 0, 1); A.fizz(); },
+  blast: ({ x, y }) => { const near = Math.max(.25, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 16); caption('blast', x - G.p.x, 0, 1); A.blast(near); view.shake = Math.max(view.shake, near); },
+  knocked: () => { A.thud(1); view.shake = Math.max(view.shake, .6); chatSay(words('think.knocked')); },
   bump: () => { A.thud(.6); view.shake = Math.max(view.shake, .5); if (Math.random() < .5) chatSay(words('think.bumped')); },
   cough: () => { A.cough(); caption('cough', 0, 0, 1); view.shake = Math.max(view.shake, .25); }, creak: k => { A.creak(k); caption('creak', 0, 0, 1); }, lash: () => A.lash(),
   scatter: ({ c }) => A.whoosh(c.size), scorch: () => A.fizz(),
@@ -422,10 +426,10 @@ const keyLabel = a => (isTouch() ? words('hand.' + a) : keyName(BIND[a][0] || '?
 let btnSig = '';
 const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 72, 72); c.save(); c.translate(36, 36); draw(c); c.restore(); b.lastElementChild.textContent = text; };
 function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen
-  const held = itemDefs[G.held], at = G.p && G.state === 'play' && sim.handAt(), locks = at?.do === 'lock' && (!held || held.use === 'key'), can = (!held || locks) && at?.do, dev = can && at.gate, label = held && !locks ? held.verb : dev ? (['crank', 'winch', 'valve'].includes(can) ? words('hand.holdTo', { verb: dev.verb }) : dev.verb) : words(can === 'drag' ? 'hand.hold' : can === 'break' ? 'hand.break' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
+  const held = itemDefs[G.held], at = G.p && G.state === 'play' && sim.handAt(), locks = at?.do === 'lock' && (!held || held.use === 'key'), can = (!held || locks) && at?.do, dev = can && at.gate, label = held && !locks ? held.verb : dev ? (['crank', 'winch', 'valve'].includes(can) ? words('hand.holdTo', { verb: dev.verb }) : dev.verb) : words(can === 'cart' ? 'hand.cart' : can === 'drag' ? 'hand.hold' : can === 'break' ? 'hand.break' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
   view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), dropLabel]].filter(Boolean);
   const sig = [label, G.held, !!G.near, lit].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => glyph(c, n, -30, -30, 60, ...a);
-  face('btnAct', can === 'drag' ? words('hand.drag') : dev ? dev.verb : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit));
+  face('btnAct', can === 'drag' ? words('hand.drag') : can === 'cart' ? words('hand.push') : dev ? dev.verb : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit));
   $('btnDrop').classList.toggle('off', !held); $('btnTorch').classList.toggle('lit', lit);
 }
 let last = performance.now();

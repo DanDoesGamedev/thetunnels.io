@@ -98,5 +98,25 @@
   "floods": true,
   "color": "#33525a",
   "rule": "It fills and drains on a steady beat. When you hear the water, get to dry ground, or let it cover you and swim. What walks runs from it. What swims comes in with it, and is left lying when it drains.", "two": "Cross on the same beat, or the water parts you and fear climbs. One can wait on each side."
+ },
+ "_": {
+  "name": "mine rails",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "rail": true,
+  "color": "#5b4a3a",
+  "rule": "A cart rolls along them to the end. Do not stand on them when it does.", "two": "Whoever stands on them gets hit, whichever of you sent the cart."
+ },
+ "$": {
+  "name": "bad air",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "foul": true,
+  "color": "#8a8432",
+  "quips": ["The air is on fire!", "Aah! My coat! My coat!", "Never. Again."],
+  "death": "The bad air went up, with you in it.",
+  "rule": "A low yellow haze. A torch is safe in it. A flare is not: the whole pocket goes off at once, wounds you if you are in it, staggers everything beside it, brings down crumbling walls, and is gone.", "two": "One lures, the other throws. Agree on when."
  }
 }

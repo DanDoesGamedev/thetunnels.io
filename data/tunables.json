@@ -115,6 +115,8 @@
   "bridge": { "offTiles": 1.2, "fallPerSec": 3, "noise": 1.2, "splashNoise": 0.9 },
   "sunkSecs": 7,
   "flood": { "firstSecs": 5, "drySecs": 10, "riseSecs": 4, "fullSecs": 8, "drainSecs": 3, "strandedMult": 0.5, "swimTiles": 16 },
+  "cart": { "speed": 5.2, "startSecs": 0.35, "cost": 10, "noise": 1.0, "noiseEverySecs": 0.3, "bang": 1.3, "stun": 1.6, "knock": 7, "reach": 0.35, "ram": 7 },
+  "badAir": { "fuseSecs": 0.3, "spread": 14, "catches": 0.6, "reach": 1.7, "stun": 3.5, "knock": 9, "light": 3, "burnSecs": 0.9, "noise": 1.8 },
   "wire": { "lockSecs": 2, "lockNoise": 1.1, "leverSecs": 5, "leverNoise": 0.6, "windSecs": 3, "fallSecs": 3.5, "passAt": 0.6, "winchNoise": 1, "valveSecs": 1.5 },
   "rustleHunting": 1.5,
   "rustleHear": 4,

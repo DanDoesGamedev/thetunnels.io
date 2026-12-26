@@ -498,6 +498,47 @@ test('a Bloodgill comes in with the tide and is left on the floor, slow', () => 
   const { G, run, T } = scene([...TIDE.map.slice(0, 4), '##############', '##############', '##############'], { under: [...TIDE.under.slice(0, 4), '#####..#######', '#####.L#######', '##############'] }), F = T.flood, l = G.layers.under.creatures[0]; run(F.firstSecs + F.riseSecs + F.fullSecs + .2); assert.ok(G.creatures.includes(l), 'stranded'); assert.ok(l.stranded); G.graceT = 99; run(F.drainSecs + F.drySecs + F.riseSecs + .3); assert.ok(!G.layers.surf.creatures.includes(l) && !l.stranded, 'and back in the water');
 });
 
+// ---- the old mines ----
+const send = (s, aim = 0) => s.run(.02, { act: true, aim });
+test('a mine cart: shove it and it rolls to the end of its rails, loudly, round corners, and back again', () => {
+  const s = scene(['############', '#Sj_____...#', '#......_...#', '#......_...#', '############']), { G, sim, run, T } = s, o = G.objects[0]; assert.equal(G.map[1][2], '_', 'rails under the cart');
+  assert.equal(sim.handAt().do, 'cart'); send(s); assert.ok(o.path); assert.equal(sim.handAt(), null, 'not while it rolls'); let loud = 0; for (let i = 0; i < 25; i++) { run(.1); loud = Math.max(loud, ...G.events.map(e => e.r)); }
+  assert.ok(!o.path); assert.deepEqual([o.x, o.y], [7.5, 3.5]); assert.ok(loud >= T.cart.noise * T.noiseRange); G.p.x = 7.5; G.p.y = 2.4; G.graceT = 9; run(.5); send(s, Math.PI / 2); run(3); assert.deepEqual([o.x, o.y], [2.5, 1.5], 'at an end there is only one way to go');
+});
+test('a cart cannot be walked along or dragged, and a full hand cannot send it', () => {
+  const s = scene(room('S.j_____..', '..........')), { G, run } = s, o = G.objects[0]; run(1, { ix: 1, aim: 0 }); assert.equal(o.x, 3.5); assert.ok(G.p.x < 3); G.held = 't'; run(.02, { act: true, aim: 0 }); assert.ok(!o.path);
+});
+test('a cart knocks aside whatever is on the rails, monsters and players alike, and never sits on top of them', () => {
+  for (const id of ['W', 'H', 'C', 'Z']) {
+    const s = scene(room('Sj_______.', '..........', '..........')), { G, sim, run } = s, o = G.objects[0]; G.torchOn = false; const c = Object.assign({ def: sim.defById[id], x: 6.5, y: 1.5, home: [6.5, 1.5], ang: 0, vt: 9, stun: .95 }, id === 'Z' && { segs: [] }); send(s); G.creatures.push(c); G.graceT = 99; let hit = false;
+    for (let i = 0; i < 120; i++) { sim.step(1 / 60, {}); hit ||= c.stun > 1; if (id !== 'Z') assert.ok(Math.abs(c.x - o.x) > .7 || Math.abs(c.y - o.y) > .7, `${id} under the cart`); } assert.ok(hit, id); assert.equal(o.x, 9.5);
+  }
+  const s = scene(room('Sj_______.', '..........')), { G, run, T, log } = s; send(s); G.p.x = 7.5; run(2); assert.ok(G.p.y > 2.1, `you at ${G.p.y}`); assert.equal(G.hp, T.healthMax, 'no wound'); assert.ok(log.some(e => e[0] === 'knocked'));
+});
+test('a Clicker chases the cart, not you', () => {
+  const s = scene(['#'.repeat(24), '#' + '.'.repeat(22) + '#', '#S.j' + '_'.repeat(16) + '..C#', '#' + '.'.repeat(22) + '#', '#'.repeat(24)]), { G, run } = s; G.torchOn = false; const c = G.creatures[0]; c.x = 12.5; c.y = 3.5; run(.6, { ix: 1, sneak: true }); send(s); run(4.5); assert.ok(c.x > 16, `clicker at ${c.x}`);
+});
+test('a cart stops against a crate, and brings down a crumbling wall at the end of its rails', () => {
+  const a = scene(room('Sj____c_..', '..........')); send(a); a.run(3); assert.ok(a.G.objects[0].x < 6.7 && !a.G.objects[0].path);
+  const b = scene(room('Sj_____r..', '.......r..')); send(b); b.run(3); assert.equal(b.G.walls[0].hits, 0);
+});
+test('a flare thrown into a cart rides with it', () => {
+  const s = scene(room('S.j______.', '..........')), { G, run } = s; G.held = 'f'; run(.6, { act: true, aim: 0, aimDist: 1.6 }); assert.ok(G.flares[0]?.on); G.p.x = 2.6; send(s); run(2.5); assert.ok(G.flares[0].x > 8, `flare at ${G.flares[0].x}`);
+});
+test('bad air: a torch is safe, a flare sets the whole pocket off, once', () => {
+  const s = scene(room('S...$$$...', '....$$$...')), { G, run, log } = s; assert.equal(G.airs.length, 1); assert.equal(G.airs[0].tiles.length, 6); G.p.x = 6.5; run(2); assert.equal(G.hp, 2, 'torch on, and no harm');
+  G.p.x = 1.5; G.held = 'f'; run(2, { act: true, aim: 0, aimDist: 5 }); assert.equal(G.airs.length, 0); assert.ok(!G.map.some(r => r.includes('$'))); assert.equal(G.hp, 2, 'far enough away'); assert.equal(log.filter(e => e[0] === 'blast').length, 1); assert.ok(!G.flares.some(f => f.flame), 'the flames are gone'); assert.equal(G.flares.length, 1, 'the flare still burns');
+});
+test('the blast wounds whoever is in the haze, only throws whoever is beside it, and staggers monsters', () => {
+  const at = x => { const s = scene(room('S...$$$...', '....$$$...')); s.G.p.x = x; s.G.flares.push({ x: 7.5, y: 1.5, r: 3, t: 3 }); s.run(1); return s; };
+  assert.equal(at(6.5).G.hp, 1); const near = at(3.9).G; assert.equal(near.hp, 2); assert.ok(near.p.x < 3.7, `thrown to ${near.p.x}`);
+  const s = scene(room('S...$$$W..', '....$$$...')), w = s.G.creatures[0]; s.G.flares.push({ x: 5.5, y: 1.5, r: 3, t: 3 }); s.run(.8); assert.ok(w.stun > 2);
+  const dead = scene(room('S...$$$...', '....$$$...')); dead.G.hp = 1; dead.G.p.x = 6.5; dead.G.flares.push({ x: 7.5, y: 1.5, r: 3, t: 3 }); dead.run(1); assert.equal(dead.G.state, 'dead'); assert.equal(dead.G.killer, 'bad air');
+});
+test('the blast breaks a crumbling wall, and a burning cart can set it off', () => {
+  const s = scene(room('Sj____$$r.', '......$$r.')), { G, run } = s; send(s); run(3); assert.equal(G.airs.length, 1, 'a cart alone does nothing'); assert.ok(G.walls[0].hits > 0);
+  const b = scene(room('Sj___$$r..', '.....$$r..')); b.G.flares.push({ x: 2.5, y: 1.5, r: 3.6, t: 9, on: b.G.objects[0] }); send(b); b.run(3); assert.equal(b.G.airs.length, 0); assert.equal(b.G.walls[0].hits, 0);
+});
 // ---- wires: what a lever, lock, winch, valve or plate works ----
 const wired = (map, wires, more) => scene(map, { wires, ...more });
 test('a lever opens its gate for a few seconds, and it does not close on you', () => {

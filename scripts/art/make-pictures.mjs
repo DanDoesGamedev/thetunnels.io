@@ -23,7 +23,8 @@ const LIBRARY = {
   '[': { map: room({ 1: wall, 5: '####[[#####' }), tiles: 3.6, up: .7 }, '(': { map: room({ 5: '#....(....#' }), wires: [{ by: [[5, 5]] }], tiles: 2, up: .6 }, ')': { map: room({ 5: '#....)....#' }), wires: [{ by: [[5, 5]] }], tiles: 2.2, up: .7 },
   '{': { map: room({ 5: '#....{....#' }), wires: [{ by: [[5, 5]] }], tiles: 2.4, up: .7 }, '?': { map: room({ 5: '#....?....#' }), wires: [{ by: [[5, 5]] }], tiles: 2.3, up: .75 },
   '+': { map: room({ 4: '#...+++...#', 5: '#...+++...#', 6: '#...+++...#' }), tiles: 3.2 }, '=': { map: room({ 4: '#...===...#', 5: '#...===...#', 6: '#...===...#' }), tiles: 3.2 },
-  boulder: { map: room({ 5: '#....O....#' }), tiles: 3.6, up: .5 }, crate: { map: room({ 5: '#....c....#' }), tiles: 2, up: .35 }, log: { map: room({ 5: '#....l....#' }), tiles: 2.6, up: .25 },
+  _: { map: room({ 5: '#.._____..#', 6: '#......_..#', 7: '#......_..#' }), tiles: 4 }, $: { map: room({ 4: '#...$$$...#', 5: '#...$$$...#', 6: '#...$$$...#' }), tiles: 3.4 },
+  cart: { map: room({ 5: '#.___j___.#' }), tiles: 2.4, up: .35 }, boulder: { map: room({ 5: '#....O....#' }), tiles: 3.6, up: .5 }, crate: { map: room({ 5: '#....c....#' }), tiles: 2, up: .35 }, log: { map: room({ 5: '#....l....#' }), tiles: 2.6, up: .25 },
 };
 
 // monsters without a sprite sheet, photographed for their portrait
