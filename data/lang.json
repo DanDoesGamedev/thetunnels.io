@@ -1,0 +1,26 @@
+{
+ "note": "Which data holds words, so the game can be translated. `words`: per file, where its words are; * is any row or key, ** is everything below. A new kind of text gets a line here; scripts/check-data.mjs says so if you forget. `languages`: add one here, run `node scripts/make-lang.mjs <id>`, then fill in data/lang/<id>.json.",
+ "languages": [{ "id": "en", "name": "English" }],
+ "words": {
+  "text": ["**"],
+  "creatures": ["*.name", "*.rule", "*.two", "*.lore", "*.hint", "*.text.**"],
+  "creatureDefaults": ["text.**"],
+  "traits": ["*.text"],
+  "floors": ["*.name", "*.rule", "*.two", "*.hint", "*.quips.*", "*.death"],
+  "hazards": ["*.name", "*.rule", "*.two", "*.hint", "*.quips.*", "*.death"],
+  "gates": ["*.name", "*.rule", "*.two", "*.hint", "*.verb"],
+  "items": ["*.name", "*.rule", "*.two", "*.hint", "*.verb"],
+  "objects": ["*.name", "*.rule", "*.two", "*.hint"],
+  "props": ["*.name", "*.rule", "*.two", "*.hint", "*.goal", "*.seen", "*.tag"],
+  "levels": ["*.title", "*.two", "*.hints.*.text", "*.hints.*.touch"],
+  "diary": ["*.text"],
+  "help": ["*.title", "*.text", "*.touch", "*.more"],
+  "difficulty": ["*.name", "*.blurb"],
+  "biomes": ["rows.*.name"],
+  "generator": ["names.first.*", "names.second.*"],
+  "audio": ["credit", "captions.*", "mix.sounds.*.1", "mix.ambience.*.1"],
+  "phobia": ["words.*"],
+  "credits": ["*.head", "*.lines.*.text"],
+  "library": ["stats.*.name", "bands.*", "tags.*.name", "sections.*.name", "hints.*.*"]
+ }
+}

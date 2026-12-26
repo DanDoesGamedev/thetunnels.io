@@ -1,5 +1,5 @@
 {
-  "about": [
+  "note": [
     "The intro and the outro. Each is one comic page: the camera moves from panel to panel over the dividers. Words are in text.json under cinema.lines.",
     "image: a file in assets/cinema, without .webp. size: its pixels. box: x, y, width, height on the page. cut: how the corners are trimmed, in percent, clockwise from top left.",
     "from, to: where the camera looks in the panel (0 to 1, across and down) and how close (1 shows the whole panel).",

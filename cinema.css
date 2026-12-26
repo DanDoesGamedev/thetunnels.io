@@ -18,6 +18,7 @@
 @media (max-width: 900px) { #cinema .subs { bottom: calc(88px + env(safe-area-inset-bottom)); } }
 
 #overlay.won > * { order: 1; } #overlay.won > :is(#ovTitle, #ovSub, #btnEndless) { order: 0; }
+#overlay.won #ovTitle { letter-spacing: .05em; }
 #scores { width: min(760px, 94vw); text-align: left; } #scores[hidden] { display: none; }
 #scores h2, #credits h2 { margin: 0 0 8px; font-size: 18px; color: var(--rust, #f5c542); }
 #scores ol { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 36px; }

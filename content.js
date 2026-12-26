@@ -1,4 +1,14 @@
 // Turns the raw data/*.json rows into what the rules use. Shared by the browser and the test bot.
+import { translate } from './lang.js';
+
+// Every file in data/ that the game reads. The browser, the test bot and the translation script all use this list; a new file goes here. `creature-defaults` is read as data.creatureDefaults
+export const FILES = ['tunables', 'levels', 'level-order', 'creatures', 'creature-defaults', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia', 'library', 'cinematics', 'credits', 'lang'];
+export const keyFor = file => (file === 'creature-defaults' ? 'creatureDefaults' : file);
+
+// A level's `name` is how other files find it, so it never changes. `title` is what the player reads: the same, unless translated. A diary page without an `id` is called after its level: "Footfalls/2"
+export function titled(raw) {
+  const n = {}; return { ...raw, levels: raw.levels.map(L => ({ ...L, title: L.title ?? L.name })), diary: raw.diary.map(d => { n[d.level] = (n[d.level] || 0) + 1; return { ...d, id: d.id ?? `${d.level}/${n[d.level]}` }; }) };
+}
 
 export const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m); // "{name} drained you" + { name } -> words
 export function talker(data) { // t('think.air') -> the words in data/text.json. A list there means: pick one at random
@@ -10,7 +20,7 @@ export const fullCreature = (c, data) => ({ ...data.creatureDefaults, ...c, text
 export const tameShape = (data, def) => (data.tame && data.phobia.shapes[def.shape]) || def.shape;
 export function tameWords(data, text) {
   if (!data.tame || !text) return text; const W = data.phobia.words;
-  return text.replace(/[a-z]+/gi, w => { const to = W[w.toLowerCase()]; return !to ? w : w[0] === w[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to; });
+  return text.replace(/\p{L}+/gu, w => { const to = W[w.toLowerCase()]; return !to ? w : w[0] === w[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to; });
 }
 
 export function traitConflicts(traits, table) { // pairs that cannot live in one body
@@ -41,7 +51,8 @@ export function applyDifficulty(data, id, extra) { // extra: more overrides on t
   Object.assign(data.T, data.tunables, d.tunables, extra); data.currentDifficulty = d; return d;
 }
 
-export function prepareData(raw, difficulty) {
+export function prepareData(raw, difficulty, words) { // words: a translation (lang.js)
+  raw = titled(raw); if (words) { const plain = prepareData(raw, difficulty), data = prepareData(translate(raw, words), difficulty); data.plain = plain; return data; } // `plain`: what two players in different languages have in common
   const data = { ...raw, T: { ...raw.tunables } }; data.t = talker(data); const base = Object.fromEntries(raw.creatures.map(c => [c.id, c]));
   data.creatures = raw.creatures.map(c => {
     if (!c.mix) return c;
