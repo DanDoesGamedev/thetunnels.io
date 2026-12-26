@@ -112,10 +112,10 @@ const GORE_F = COMMON + LIGHT + `in vec3 vP; in vec2 vQ; in float vR; out vec4 o
 const WEB_F = COMMON + LIGHT + `in vec3 vP; in vec2 vQ; in float vR; out vec4 o; uniform float uGlue; void main() { // a patch of web on the floor; uGlue: a puddle of glue in its place
   float r = length(vQ), a = atan(vQ.y, vQ.x) + vR * 6.2832, edge = 1.12 + .3 * (vn(vec2(cos(a), sin(a)) * 1.7 + vR * 31.) - .5);
   if (uGlue > .5) { float d = r / edge + (vn(vP.xy * 4.) - .5) * .22, k = smoothstep(1., .86, d); if (k < .02) discard;
-    vec3 N = normalize(vec3(vQ * smoothstep(.7, 1., d) * 1.3 + (vec2(vn(vP.xy * 3.), vn(vP.yx * 3. + 9.)) - .5) * .6, 1.)); o = vec4(tone(mix(vec3(.34, .15, .02), vec3(.62, .34, .06), vn(vP.xy * 2.3)) * lit(vP, N, 0., 0., 2.6) * 2.2), k * .82); return; }
-  float n = 8. + floor(vR * 4.), s = a / 6.2832 * n, w = fract(s + .13 * sin(floor(s) * 7. + vR * 40.)), spoke = abs(w - .5) / n * 6.2832 * r, sag = r * (1. + .16 * cos((w - .5) * 6.2832)) + .05 * vn(vP.xy * 3.) , ring = abs(fract(sag * 5.5 + vR * 3.) - .5) / 5.5;
-  float px = fwidth(vQ.x) + fwidth(vQ.y), th = max(.011, px * .55), line = max(smoothstep(th * 1.7, th * .4, spoke), .85 * smoothstep(th * 1.5, th * .3, ring) * step(r, edge)), film = .16 * vn(vP.xy * 5. + vR * 9.) + .05, k = (line * .8 + film) * smoothstep(edge * 1.13, edge * .92, r); if (k < .02) discard;
-  o = vec4(tone(vec3(.62, .62, .58) * lit(vP, vec3(0., 0., 1.), 0., 0., .5) * 2.2), k); }`;
+    vec3 N = normalize(vec3(vQ * smoothstep(.7, 1., d) * 1.3 + (vec2(vn(vP.xy * 3.), vn(vP.yx * 3. + 9.)) - .5) * .6, 1.)); o = vec4(tone(mix(vec3(.34, .15, .02), vec3(.62, .34, .06), vn(vP.xy * 2.3)) * lit(vP, N, 0., 0., 2.6) * 1.3), k * .82); return; }
+  float n = 10. + floor(vR * 4.), s = a / 6.2832 * n, w = fract(s + .13 * sin(floor(s) * 7. + vR * 40.)), spoke = abs(w - .5) / n * 6.2832 * r, sag = r / (1. - .56 * (w - .5) * (w - .5)) + .06 * vn(vP.xy * 2.), ring = abs(fract(sag * 4.5 + vR * 3.) - .5) / 4.5; // threads hang in towards the middle between two spokes
+  float px = fwidth(vQ.x) + fwidth(vQ.y), th = max(.011, px * .55), line = max(smoothstep(th * 1.7, th * .4, spoke), .85 * smoothstep(th * 1.5, th * .3, ring) * step(r, edge)), film = .16 * vn(vP.xy * 5. + vR * 9.) + .05, k = (line * .6 + film) * smoothstep(edge * 1.13, edge * .92, r); if (k < .02) discard;
+  o = vec4(tone(vec3(.6, .6, .56) * lit(vP, vec3(0., 0., 1.), 0., 0., .5) * 1.5), k); }`;
 const POST_V = `#version 300 es
 layout(location=0) in vec2 aQ; out vec2 vT; void main() { vT = aQ; gl_Position = vec4(aQ * 2. - 1., 0., 1.); }`;
 const POST_F = `#version 300 es

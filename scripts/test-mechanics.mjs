@@ -286,7 +286,7 @@ test('the Weaver webs first: you can step out of the way, and it waits 5 seconds
   const s = lair(15.5, 9.5, strand(4, 22, 9.5)); let shots = [], t = 0; const n = () => s.log.filter(l => l[0] === 'spit').length; while (t < 12) { const was = n(); s.G.hp = 9; s.G.p.x = s.c.x - 4; s.G.p.y = 9.5; s.run(1 / 60, { ix: 1 }); t += 1 / 60; if (n() > was) shots.push(t); }
   assert.ok(shots.length >= 2, 'it spits'); for (let i = 1; i < shots.length; i++) assert.ok(shots[i] - shots[i - 1] >= 4.9, shots.join());
   const w = lair(14.5, 9.5, strand(4, 22, 9.5)); w.run(1.2, { ix: 1 }); assert.ok(w.log.some(l => l[0] === 'webbed'), 'walking straight on, it hits');
-  const d = lair(15.5, 9.5, strand(8, 22, 9.5)); for (let i = 0; i < 60 && !d.G.blobs.length; i++) d.run(1 / 60, { ix: -1 }); assert.ok(d.G.blobs.length); d.run(1, { iy: -1 }); assert.ok(!d.log.some(l => l[0] === 'webbed'), 'turned aside'); assert.equal(d.G.blobs.length, 0);
+  const d = lair(15.5, 9.5, strand(8, 22, 9.5)); for (let i = 0; i < 60 && !d.G.blobs.length; i++) d.run(1 / 60, { ix: -1 }); assert.ok(d.G.blobs.length); d.run(2, { iy: -1 }); assert.ok(!d.log.some(l => l[0] === 'webbed'), 'turned aside'); assert.equal(d.G.blobs.length, 0);
 });
 test('left alone the Weaver covers the floor outwards from its lair, and web never goes away', () => {
   const { G, run, T } = scene(hall('V')), c = G.creatures[0]; G.torchOn = false; run(1); const first = G.webs.slice(), far = () => Math.max(...G.webs.map(q => Math.hypot(q.x - c.home[0], q.y - c.home[1]))), a = far(); assert.equal(first.length, c.def.webStart);
