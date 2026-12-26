@@ -1,10 +1,12 @@
 // Two players, two computers, one game. The host's computer plays the real game for both (sim.js). The guest's sends what
 // it presses, and gets back many times a second what the world looks like from where the guest stands. No drawing or DOM here.
 
-const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade'];
+import { packLook, unpackLook } from './hunters.js';
+
+const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'shock'];
 const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
-const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'scrape', 'crush']); // happens to the place, not to one player
-const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'scrape', 'crush']); // only for those on the same layer
+const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'scrape', 'crush', 'scream', 'crash', 'snatch']); // happens to the place, not to one player
+const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'scrape', 'crush', 'scream', 'crash', 'snatch']); // only for those on the same layer
 export const isWorld = type => WORLD.has(type);
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
@@ -17,7 +19,7 @@ const idOf = o => { if (!ids.has(o)) ids.set(o, ++lastId); return ids.get(o); };
 export function createHost(sim, data) {
   const G = sim.G, C = data.coop; let sent = {}, loads = -1, events = [], input = {}, press = {}, seen = 0, age = 99;
   const pack = (type, v) => { // things in the game travel as their number or name
-    if (type === 'voice' || type === 'call') return { ...v, c: G.creatures.indexOf(v.c) };
+    if (v?.c) return { ...v, c: G.creatures.indexOf(v.c) };
     if (type === 'pickup') return { kind: v.kind, creature: v.creature };
     if (type === 'hitCreature') return null;
     if (type === 'land') return { def: v.def.id, x: num(v.x), y: num(v.y), wet: !!v.wet };
@@ -39,7 +41,7 @@ export function createHost(sim, data) {
         return {
           a: seen, A: num(age), n: G.loads, l: G.level, s: G.state, t: num(G.levelTime), g: G.gateOpen, f: G.fallen, d: G.deathNote, r: G.run, w, m,
           P: G.players.map(P => [num(P.p.x), num(P.p.y), P.near ? idOf(P.near) : 0, P.grab ? G.layers[P.layer].objects.indexOf(P.grab) : -1, ...FIELDS.map(k => num(P[k]))]),
-          c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0]),
+          c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0, packLook(c) && packLook(c).map(num)]),
           o: G.objects.map(o => [num(o.x), num(o.y)]), i: list(G.items, q => [q.kind, q.ch ?? 0, q.x, q.y]), h: list(G.shots, q => [q.ch, q.x, q.y, q.left]), F: list(G.flares, q => [q.x, q.y, q.r, q.t]),
           T: list(G.trail, q => [q.x, q.y, q.t]), R: list(G.rings, q => [q.x, q.y, q.r, q.loud, q.t, q.call ? 1 : 0]), q: list(G.remains, q => [q.x, q.y, q.left, q.kind]), e: events,
         };
@@ -54,7 +56,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
   const glide = (o, x, y) => { if (Math.hypot(o.x - x, o.y - y) > C.snapTiles) { o.x = x; o.y = y; o.to = null; } else o.to = { x, y, t: gap }; };
   const slide = (o, dt) => { const q = o.to; if (!q) return; const k = q.t > dt ? dt / q.t : 1; o.x += (q.x - o.x) * k; o.y += (q.y - o.y) * k; if ((q.t -= dt) <= 0) o.to = null; };
   function list(now, rows, make, set) { const next = new Map(rows.map(r => { const o = known.get(r[0]) || make(r); set(o, r, known.has(r[0])); return [r[0], o]; })); for (const [id, o] of next) now.set(id, o); return [...next.values()]; }
-  const unpack = (type, v) => (type === 'voice' || type === 'call' ? { ...v, c: G.creatures[v.c] } : type === 'land' ? { ...v, def: defs[v.def] } : v?.id ? defs[v.id] : v);
+  const unpack = (type, v) => (Number.isInteger(v?.c) ? { ...v, c: G.creatures[v.c] } : type === 'land' ? { ...v, def: defs[v.def] } : v?.id ? defs[v.id] : v);
   return {
     // Every press, and otherwise a few times a second. Returns what to send, or null
     press(input, dt) {
@@ -73,9 +75,9 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
       G.shots = list(now, m.h, r => ({ x: r[2], y: r[3] }), (o, [, ch, x, y, left], old) => { Object.assign(o, { ch, def: data.items[ch], left }); if (old) glide(o, x, y); });
       G.flares = list(now, m.F, at, (o, [, x, y, r, t]) => Object.assign(o, { x, y, r, t })); G.trail = list(now, m.T, at, (o, [, , , t]) => { o.t = t; }); G.rings = list(now, m.R, at, (o, [, , , r, loud, t, call]) => Object.assign(o, { r, loud, t, call: !!call })); known = now;
       G.creatures.length = Math.min(G.creatures.length, m.c.length);
-      m.c.forEach(([id, x, y, ang, bits, stun, woke, feed, segs], i) => {
+      m.c.forEach(([id, x, y, ang, bits, stun, woke, feed, segs, look], i) => {
         let c = G.creatures[i]; if (c?.def.id !== id) c = G.creatures[i] = { def: sim.defById[id], x, y }; if (fresh || moved) { c.x = x; c.y = y; }
-        glide(c, x, y); Object.assign(c, { ang, lit: !!(bits & 1), go: !!(bits & 2), within: !!(bits & 4), stun, woke, feed: known.get(feed) || null }); if (segs) { c.segs ??= []; for (let k = 0; k * 2 < segs.length; k++) { const s = c.segs[k] ??= { x: segs[k * 2], y: segs[k * 2 + 1] }; glide(s, segs[k * 2], segs[k * 2 + 1]); } }
+        glide(c, x, y); Object.assign(c, { ang, lit: !!(bits & 1), go: !!(bits & 2), within: !!(bits & 4), stun, woke, feed: known.get(feed) || null }); unpackLook(c, look); if (segs) { c.segs ??= []; for (let k = 0; k * 2 < segs.length; k++) { const s = c.segs[k] ??= { x: segs[k * 2], y: segs[k * 2 + 1] }; glide(s, segs[k * 2], segs[k * 2 + 1]); } }
       });
       m.o.forEach(([x, y], i) => glide(G.objects[i], x, y));
       m.P.forEach(([x, y, near, grab, ...rest], i) => {
@@ -86,7 +88,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
         const k = C.correct; P.p.x += dx * k; P.p.y += dy * k; for (const q of path) { q.x += dx * k; q.y += dy * k; }
       });
       if (texture) show('texture', undefined, -1);
-      for (const [type, v, who] of m.e) { const q = unpack(type, v); if (!((type === 'voice' || type === 'call') && !q.c)) show(type, q, who); }
+      for (const [type, v, who] of m.e) { const q = unpack(type, v); if (!(Number.isInteger(v?.c) && !q.c)) show(type, q, who); }
     },
     smooth(dt) { if (loads < 0) return; clock += dt; path.push({ at: clock, x: G.p.x, y: G.p.y }); if (path.length > 120) path.shift(); for (const c of G.creatures) { slide(c, dt); for (const s of c.segs || []) slide(s, dt); } for (const o of [...G.objects, ...G.shots, G.players[0].p]) slide(o, dt); },
   };

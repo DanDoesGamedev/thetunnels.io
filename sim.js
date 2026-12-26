@@ -7,6 +7,7 @@
 // and the layer that player is on. Outside a step that is the player at this screen; sim.as(i, fn) looks through another's eyes.
 
 import { fill, fullCreature } from './content.js';
+import { createHunters, overhead } from './hunters.js';
 
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -14,7 +15,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.slice(1), rule: d.rule });
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'startBattery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
-  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'waitT'];
+  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'waitT', 'vx', 'vy', 'still', 'shock']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet
 const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events'];
 export function createSim(data, { rng = Math.random, emit: send = () => {} } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
@@ -141,7 +142,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const P of G.players) {
       Object.assign(P, {
         layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, waitT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
-        stamina: T.staminaMax, tired: false, sprinting: false, sneaking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0,
+        stamina: T.staminaMax, tired: false, sprinting: false, sneaking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0, vx: 0, vy: 0, still: 0, shock: 0,
       });
       if (P.i) as(P.i, () => { for (const [dx, dy] of [[.6, 0], [0, .6], [-.6, 0], [0, -.6]]) if (!blockedAt(start[0] + dx, start[1] + dy, T.playerRadius)) { P.p = { x: start[0] + dx, y: start[1] + dy }; break; } }); // beside your partner, not inside them
       if (fresh) { P.battery = T.batteryMax; P.held = null; }
@@ -217,7 +218,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       return false;
     }
     const nx = o.x + dx, ny = o.y + dy, hw = o.def.w / 2 + .26, hh = o.def.h / 2 + .26;
-    for (const c of G.creatures) if (Math.abs(c.x - nx) < hw && Math.abs(c.y - ny) < hh) { // shoulder monsters aside
+    for (const c of G.creatures) if (!overhead(c) && Math.abs(c.x - nx) < hw && Math.abs(c.y - ny) < hh) { // shoulder monsters aside
       if (Math.abs(c.x - o.x) < o.def.w / 2 && Math.abs(c.y - o.y) < o.def.h / 2) continue;
       const x0 = c.x, y0 = c.y; if (!tileSolid(tile(c.x + dx + Math.sign(dx) * .26, c.y + dy + Math.sign(dy) * .26))) { c.x += dx; c.y += dy; }
       if (c.x === x0 && c.y === y0 && Math.abs(c.x - nx) < hw - .1 && Math.abs(c.y - ny) < hh - .1) return false;
@@ -247,7 +248,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (G.tired || G.stamina < T.shoveCost) return think('tooTired');
     G.stamina -= T.shoveCost; G.shoveT = .25; emitNoise(G.p.x, G.p.y, T.shoveNoise); let hit = false;
     for (const c of G.creatures) {
-      const d = dist(c, G.p); if (d > T.shoveRange || !hasLOS(G.p.x, G.p.y, c.x, c.y) || (d > .3 && Math.abs(wrap(Math.atan2(c.y - G.p.y, c.x - G.p.x) - G.face)) > T.shoveArcDeg * Math.PI / 360)) continue;
+      const d = dist(c, G.p); if (overhead(c) || d > T.shoveRange || !hasLOS(G.p.x, G.p.y, c.x, c.y) || (d > .3 && Math.abs(wrap(Math.atan2(c.y - G.p.y, c.x - G.p.x) - G.face)) > T.shoveArcDeg * Math.PI / 360)) continue;
       if (c.def.heavy || c.shoveCd > 0) { think(c.def.heavy ? 'heavy' : 'braced'); continue; }
       stagger(c, T.shoveStunSecs, Math.atan2(c.y - G.p.y, c.x - G.p.x)); c.shoveCd = c.def.braceSecs; hit = true;
     }
@@ -287,7 +288,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
         if (s.left <= 0 || solid(nx, ny)) { land(s); return false; }
         s.x = nx; s.y = ny;
-        const c = s.def.stun && G.creatures.find(q => dist(q, s) < .5); if (c) { if (!c.def.heavy) stagger(c, s.def.stun, Math.atan2(s.vy, s.vx)); emit('hitCreature', c); land(s); return false; }
+        const c = s.def.stun && G.creatures.find(q => dist(q, s) < .5 && !overhead(q)); if (c) { if (!c.def.heavy) stagger(c, s.def.stun, Math.atan2(s.vy, s.vx)); emit('hitCreature', c); land(s); return false; }
       }
       return true;
     });
@@ -479,18 +480,21 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const far = P => as(P.i, () => Math.min(fieldAt(playerField(), c.x, c.y), 999)) + (wants(P) ? 0 : 1000) - (c.prey === P ? T.preyLoyalty : 0);
     return (c.prey = here.reduce((a, b) => (far(b) < far(a) ? b : a)));
   }
-  const MINDS = [['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk]];
+  const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
+    lit: (x, y) => G.players.some(P => P.layer === me.layer && as(P.i, () => inBeam(x, y))) || G.flares.some(f => Math.hypot(f.x - x, f.y - y) < f.r * .8 && hasLOS(f.x, f.y, x, y)), wall: () => false });
+  const MINDS = [...HUNTERS, ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk]];
   function thinkCreature(c, dt, here) { // here: the players on its layer
     me = choose(c, here); const prey = me, away = here.map(P => dist(c, P.p));
     const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), speed = (c.rage > 0 ? D.rageSpeed : D.speed) * pace_() * dt, held = () => c.lit && tr.includes('freezeWhenLit'); // light beats everything else it wants
     const by = here.find(P => as(P.i, () => inBeam(c.x, c.y))); // whose torch is on it
     c.lit = !!by || G.flares.some(f => dist(f, c) < f.r * .8 && hasLOS(f.x, f.y, c.x, c.y));
+    c.stay = c.was && dist(c, c.was) < .3 ? c.stay + dt : ((c.was = { x: c.x, y: c.y }), 0); // how long it has been in one place
     for (const k of ['shoveCd', 'cool', 'rage']) c[k] = Math.max(0, (c[k] || 0) - dt);
     if (c.kb) { move(c, c.kb.vx * dt, c.kb.vy * dt, .28); if ((c.kb.t -= dt) <= 0) c.kb = null; }
     if (c.stun > 0) { c.stun -= dt; c.go = false; return false; }
     // feeding: eaters go to the nearest remains and devour them, ignoring the player
     c.feed = null;
-    if (D.eats && G.remains.length && !held() && !c.within) {
+    if (D.eats && G.remains.length && !held() && !c.within && !c.busy) {
       let r = null, rd = D.feedRange; for (const q of G.remains) { const qd = dist(q, c); if (qd < rd) { rd = qd; r = q; } }
       if (r) {
         if (rd > D.feedReach) { r.field ??= flowField(r.x, r.y); if (walkTowards(c, r.x, r.y, r.field, speed)) return false; } else { r.eaters++; c.feed = r; return false; }
@@ -509,7 +513,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (tr.includes('bloodOnly') && G.hp >= T.healthMax) go = false;
     if (held()) go = false;
     const mind = MINDS.find(([k]) => tr.includes(k))?.[1]; // some move in their own way
-    if (mind) go = mind(c, dt, { by, speed, path });
+    if (mind) go = mind(c, dt, { by, speed, path, here });
     else if (go) {
       if (tr.includes('fleeWhenLit') && c.lit) { const from = (by || prey).p, a = Math.atan2(c.y - from.y, c.x - from.x); c.ang = a; move(c, Math.cos(a) * speed, Math.sin(a) * speed, .28); }
       else if (!walkTowards(c, tx, ty, tf, speed)) { go = false; c.target = null; }
@@ -521,12 +525,12 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (near && !c.near) { emit('voice', { c, alert: true }); c.vt = soon; if (D.call && c.callCd <= 0) callOthers(c); }
     else if (d < D.voiceRange && c.vt <= 0 && !D.flapNoise && !c.within) { emit('voice', { c }); c.vt = soon + rng() * (late - soon); }
     c.near = near;
-    if (c.within) return false;
+    if (c.within || c.harmless) return false;
     for (const [i, P] of here.entries()) {
       me = P; let hitD = away[i]; for (const s of c.segs || []) hitD = Math.min(hitD, dist(s, P.p)); if (hitD >= D.touchRange) continue;
       if (D.touch === 'drain') { if (!(c.cool > 0)) { const had = G.battery; G.battery = Math.max(0, had - D.steal); c.cool = D.stealEverySecs; c.hd = Math.atan2(c.y - P.p.y, c.x - P.p.x); emit('say', { t: says(D, 'drain'), s: D.text.secs }); emit('drain', { had }); } }
       else if (D.touch === 'bump') { if (!(c.cool > 0)) { const a = Math.atan2(P.p.y - c.y, P.p.x - c.x); G.kb = { vx: Math.cos(a) * D.bumpSpeed, vy: Math.sin(a) * D.bumpSpeed, t: T.bounceSecs }; c.cool = D.bumpEverySecs; c.hd = a + Math.PI; c.buzz = 1; flap(c); emit('bump'); } } // no harm done, except the noise
-      else if (hurt('creature', c)) return true;
+      else if (hurt('creature', c)) return true; else if (P.graceT === T.hitGraceSecs) c.bitAt = G.now;
     }
     return false;
   }
@@ -534,7 +538,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   // ---- one step of the world ----
   const terror = () => Math.max(0, (G.fear - T.fearThreshold) / (1 - T.fearThreshold)); // 0 until you are afraid, 1 at the worst
   function pace(dt, input) { // how you want to move this step, and how far you can
-    let { ix = 0, iy = 0 } = input; const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
+    let { ix = 0, iy = 0 } = input; if (G.shock > 0) { G.shock -= dt; ix = iy = 0; } const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
     const p = G.p, swimming = G.layer === 'under', fl = floors[tile(p.x, p.y)];
     if (G.tired && G.stamina >= T.staminaResumeAt) G.tired = false;
     const sprinting = G.sprinting = !!input.sprint && m > 0 && !G.tired && G.stamina > 0;
@@ -558,7 +562,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function stepPlayer(dt, input) { // false: this player's turn ended early (dived, surfaced or died)
     const go = pace(dt, input), { ix, iy, m, sp, fl, swimming, sprinting } = go, p = G.p;
     G.pushing = null; if (G.grab && !input.hold) G.grab = null;
-    movePlayer(ix * sp, iy * sp);
+    const x0 = p.x, y0 = p.y; movePlayer(ix * sp, iy * sp); G.vx = (p.x - x0) / dt; G.vy = (p.y - y0) / dt; G.still = Math.hypot(G.vx, G.vy) > .3 ? 0 : G.still + dt;
     if (G.kb) { move(p, G.kb.vx * dt, G.kb.vy * dt, T.playerRadius); if ((G.kb.t -= dt) <= 0) G.kb = null; }
 
     // water
@@ -595,7 +599,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
 
     // free hand
     G.shoveT = Math.max(0, (G.shoveT || 0) - dt); G.calmT = Math.max(0, G.calmT - dt);
-    if (input.act) { if (G.held) useHeld(input.aimDist); else { G.grab = G.objects.find(o => gapTo(o) < T.grabReach && !G.players.some(P => P.grab === o)) || null; if (!G.grab) shove(); } }
+    if (input.act && !(G.shock > 0)) { if (G.held) useHeld(input.aimDist); else { G.grab = G.objects.find(o => gapTo(o) < T.grabReach && !G.players.some(P => P.grab === o)) || null; if (!G.grab) shove(); } }
     if (input.drop) dropHeld();
     return true;
   }
