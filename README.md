@@ -116,7 +116,7 @@ If it covers something of yours:
 | `scripts/art/` | Makes `assets/iso/`: `cast.py` (models and poses), `rig.py`, `render-sprites.py <name>`, `find-bulbs.py angler` (run it after rendering the Angler: its beams hang from the drawn lights), `make-portraits.py` (also the black shapes on the level cards), `render-heads.py` (hair, beards and hats, which lie over the bodies in the same frames, and the pictures in the character editor), `make-textures.py`, `make-paper.py`. Needs `pip install bpy numpy pillow` |
 | `scripts/art/make-pictures.mjs` | Photographs the running game: `library` makes the Library's Environment pictures, `shots` makes the hub carousel pictures in `assets/shots/`. Run both again after changing how the game looks |
 | `cinema.js`, `cinema.css` | The intro and the outro: a comic page the camera moves over, with subtitles and voices |
-| `scripts/art/cinema-stand-ins.mjs` | Draws the stand-in pictures in `assets/cinema/`. Do not run it once real pictures are in: it writes over them |
+| `scripts/art/cinema-stand-ins.mjs` | Draws the stand-in figures (`figure-*`) in `assets/cinema/`. Do not run it once real figures are in: it writes over them |
 | `audio.js` | Recorded sounds from `data/audio.json`, synthesised when there is no file |
 | `content.js` | Prepares the data: creature mixes, difficulty presets |
 | `gen.js`, `route.js`, `mapkit.js` | Level generator, route finding, map building blocks |

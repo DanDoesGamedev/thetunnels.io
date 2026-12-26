@@ -202,6 +202,7 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Finishing with a partner also opens Endless and the ending in Extras | You have seen the ending | only alone |
 | 2026-12-26 | Reduce flashing also stops the camera, the rain and the white flash in the intro and outro | Accessibility | |
 | 2026-12-26 | Licence: CC BY-NC 4.0 | The licence of The Snowmen, Dan's current standard. The ElevenLabs sounds are non-commercial too | |
+| 2026-12-26 | The 13 intro and outro backgrounds are Dan's pictures. The figures are still stand-ins. The rain the game draws on top is lighter now | The pictures already have rain in them | |
 | 2026-12-26 | Title: Story or Endless, then who is playing, then difficulty or levels. Each step goes deeper into the cavern | Dan's brief. One question a page | one long page |
 | 2026-12-26 | The cavern is its own small scene, not a picture, and stops when the game starts | Light has to move over the rock, and the view has to travel | a painted picture, the game's own renderer |
 | 2026-12-26 | Parchment, IM Fell English and Alegreya for every menu; plain letters are a setting | Dan: weathered parchment, like an old diary. Fell types are from the 1600s, Alegreya was made for long reading | a handwriting font: hard to read when small |
