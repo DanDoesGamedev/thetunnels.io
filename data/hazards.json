@@ -9,7 +9,7 @@
    "Great, now I'm leaking."
   ],
   "death": "Impaled on spikes.",
-  "rule": "Floor spikes. One bloody hit, then you bounce away."
+  "rule": "Floor spikes. One bloody hit, then you bounce away.", "two": "Your partner can roll a boulder over them while you wait."
  },
  "v": {
   "name": "sharp rock",
@@ -21,6 +21,6 @@
    "Ah! The wall bit me."
   ],
   "death": "Cut open on sharp rock.",
-  "rule": "Razor-sharp rock walls. Don't brush them."
+  "rule": "Razor-sharp rock walls. Don't brush them.", "two": "Give each other room. It does not care who bumped whom."
  }
 }

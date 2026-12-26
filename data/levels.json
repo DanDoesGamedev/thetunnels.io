@@ -144,6 +144,7 @@
  },
  {
   "name": "Loose Stones",
+  "two": "The crate starts beyond the grate, and there is a flare. One holds the plate while the other pushes it back.",
   "with": { "2": [[32, 18, "."], [17, 18, "c"], [38, 16, "f"]] },
   "solve": [
    {
@@ -324,6 +325,7 @@
  },
  {
   "name": "The Black Gallery",
+  "two": "Glowcaps grow where one player finds batteries.",
   "with": { "2": [[17, 14, "u"], [38, 9, "u"], [17, 21, "u"]] },
   "music": {
    "root": 43,
@@ -390,6 +392,7 @@
  },
  {
   "name": "Cold Lights",
+  "two": "The crate starts beyond the grate, and glowcaps replace the batteries. One holds the plate alone.",
   "with": { "2": [[20, 15, "."], [33, 15, "c"], [39, 5, "u"], [17, 2, "u"], [4, 18, "u"]] },
   "solve": [
    {
@@ -464,6 +467,7 @@
  },
  {
   "name": "The Hollow Dark",
+  "two": "Glowcaps grow where one player finds batteries.",
   "with": { "2": [[30, 4, "u"], [5, 6, "u"], [32, 14, "u"], [5, 18, "u"]] },
   "music": {
    "root": 37,
@@ -524,6 +528,7 @@
  },
  {
   "name": "Winding Ways",
+  "two": "Glowcaps grow where one player finds batteries.",
   "with": { "2": [[40, 8, "u"], [28, 15, "u"], [4, 19, "u"], [29, 26, "u"]] },
   "music": {
    "root": 43,
@@ -594,6 +599,7 @@
  },
  {
   "name": "Coils",
+  "two": "Glowcaps grow where one player finds batteries.",
   "with": { "2": [[38, 5, "u"], [28, 6, "u"], [17, 18, "u"], [17, 26, "u"]] },
   "music": {
    "root": 42,
@@ -765,6 +771,7 @@
  },
  {
   "name": "The Held Breath",
+  "two": "Glowcaps grow where one player finds batteries.",
   "with": { "2": [[13, 4, "u"], [5, 16, "u"], [25, 16, "u"], [13, 25, "u"]] },
   "music": {
    "root": 38,
@@ -828,6 +835,7 @@
  },
  {
   "name": "The Long Wait",
+  "two": "Glowcaps grow where one player finds batteries.",
   "with": { "2": [[18, 15, "u"], [41, 5, "u"], [4, 17, "u"], [22, 17, "u"]] },
   "timed": [
    {
@@ -902,6 +910,7 @@
  },
  {
   "name": "The Cold Throat",
+  "two": "Glowcaps grow where one player finds batteries.",
   "with": { "2": [[27, 3, "u"], [8, 15, "u"], [25, 24, "u"]] },
   "lights": [
    {
@@ -980,6 +989,7 @@
  },
  {
   "name": "The Deep Hollow",
+  "two": "Glowcaps grow where one player finds batteries.",
   "with": { "2": [[5, 6, "u"], [31, 7, "u"], [13, 15, "u"], [41, 18, "u"], [6, 29, "u"], [47, 29, "u"]] }, "strays": [{ "id": "R", "x": 25, "y": 28, "chance": 0.07 }],
   "solve": [
    {
@@ -1121,6 +1131,7 @@
  },
  {
   "name": "The Long Push",
+  "two": "The crate starts at the far end, past the Hound. One holds the plate and lights the Weeper through the bars, the other goes in alone.",
   "with": { "1": [[15, 19, "c"]], "2": [[38, 11, "c"], [13, 19, "f"], [34, 14, "u"]] },
   "solve": [{"push": "crate", "dir": [0, -1], "players": 1}, {"push": "crate", "dir": [-1, 0], "players": 2}],
   "music": {"root": 41, "notes": [1, 1.125, 1.5], "pingSecs": [4, 8]},
@@ -1160,6 +1171,7 @@
  },
  {
   "name": "The Split Dive",
+  "two": "There is no crate. One stands on the plate while the other dives for the key.",
   "with": { "1": [[6, 14, "c"]], "2": [[19, 5, "u"]] },
   "solve": [{"push": "crate", "dir": [1, 0], "players": 1}, {"hold": "key", "players": 2}],
   "music": {"root": 38, "notes": [1, 1.067, 1.333], "pingSecs": [4, 8]},
