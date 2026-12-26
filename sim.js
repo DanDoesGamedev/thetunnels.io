@@ -304,13 +304,13 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
 
   // ---- water: rotten bridges, rooms that flood, and what falls in ----
-  const walks = c => !c.def.footless && !c.def.traits.includes('amphibious'), body = (c, test) => [[-.28, -.28], [.28, -.28], [-.28, .28], [.28, .28]].some(([a, b]) => test(c.x + a, c.y + b));
+  const walks = c => !c.def.floats && !c.def.traits.includes('amphibious'), body = (c, test) => [[-.28, -.28], [.28, -.28], [-.28, .28], [.28, .28]].some(([a, b]) => test(c.x + a, c.y + b));
   // A bridge carries one body across, whoever it is. When that one is off, or when a second one steps on, the planks go from there outwards.
   function dropPlanks(br, x, y) { if (!br.fall) { br.fall = { x, y, t: 0 }; emitNoise(x, y, T.bridge.noise); emit('planks', { x, y }); } }
   function stepBridges(dt, below) {
     for (const br of G.bridges) {
       if (br.gone) continue; const on = e => br.tiles.some(q => q.x === Math.floor(e.x) && q.y === Math.floor(e.y));
-      const loads = [...G.players.filter(P => P.layer === 'surf' && !below).map(P => [P, P.p]), ...G.creatures.filter(c => !c.def.footless).map(c => [c, c])];
+      const loads = [...G.players.filter(P => P.layer === 'surf' && !below).map(P => [P, P.p]), ...G.creatures.filter(c => !c.def.floats).map(c => [c, c])];
       for (const [who, e] of loads) if (!br.fall && on(e)) { if (br.worn || (br.by && br.by !== who)) dropPlanks(br, e.x, e.y); else if (!br.by) { br.by = who; emit('strain', { x: e.x, y: e.y }); } }
       if (br.by && !br.worn && !br.fall) { const e = loads.find(([who]) => who === br.by)?.[1]; if (!e || br.tiles.every(q => Math.hypot(q.x + .5 - e.x, q.y + .5 - e.y) > T.bridge.offTiles)) { br.worn = true; emit('strain', { x: br.tiles[0].x + .5, y: br.tiles[0].y + .5, worn: true }); if (br.by.p) as(br.by.i, () => think('planks')); } }
       if (br.fall) {
@@ -356,7 +356,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   function stepFalls(dt) { // whatever walks and is over deep water goes in, and hauls itself out a while later where it came from
     for (const c of [...G.creatures]) {
-      if (c.def.footless || c.within) continue;
+      if (c.def.floats || c.within) continue;
       if (!deepAt(c.x, c.y)) { if (walks(c) && !c.kb && body(c, deepAt)) unstickDry(c); if (!tideAt(c.x, c.y) && !floors[tile(c.x, c.y)]?.spans) c.dry = [c.x, c.y]; continue; }
       const swims = !walks(c), under = G.layers.under; if (swims && !G.bridges.some(b => b.tiles.some(q => q.x === Math.floor(c.x) && q.y === Math.floor(c.y)))) continue;
       emitNoise(c.x, c.y, T.bridge.splashNoise); emit('fellIn', { x: c.x, y: c.y });
@@ -947,7 +947,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   // Loose stones, twigs and puddles sound under anything with feet, so a monster gives away where it is, and sets the listeners on itself
   function rustle(c) {
     const f = floors[tile(c.x, c.y)], d = c.last ? Math.hypot(c.x - c.last[0], c.y - c.last[1]) : 0; c.last = [c.x, c.y];
-    if (!(f?.snap || f?.noise > 1) || c.def.footless || (c.stepAcc = (c.stepAcc || 0) + Math.min(d, .5)) < T.stepDistance) return;
+    if (!(f?.snap || f?.noise > 1) || c.def.footless || c.def.floats || (c.stepAcc = (c.stepAcc || 0) + Math.min(d, .5)) < T.stepDistance) return;
     const loud = (f.snap || f.noise) * T.stepNoise * (c.go ? T.rustleHunting : 1), r = loud * T.noiseRange; c.stepAcc = 0;
     G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); G.rings.push({ x: c.x, y: c.y, r, loud: Math.max(loud, T.ringMinLoud), t: 0 });
     emit('rustle', { x: c.x, y: c.y, floor: f.sound, r }); if (f.snap) { G.map[Math.floor(c.y)][Math.floor(c.x)] = '.'; emitAll('texture'); }

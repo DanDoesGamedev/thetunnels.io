@@ -73,9 +73,9 @@ flowchart LR
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
-- Rotten bridge (`&`): carries one body across, once. The next one goes through, you or a monster. Weightless ones (`footless`) do not count, crates are not taken, and there is always a swim
+- Rotten bridge (`&`): carries one body across, once. The next one goes through, you or a monster. Weightless ones (`floats`) do not count, crates are not taken, and there is always a swim
 - Flood room (`z`): dry 10 s, rising 4, full 8, draining 3. Walkers run for dry ground, swimmers come in and are stranded when it drains, and you swim or wait. Shown by weed and shells
-- Walking monsters go round deep water. One that falls or is shoved in climbs out on its own side 7 seconds later
+- Walking monsters go round deep water, silent ones (`footless`) too. Only `floats` crosses it, and `amphibious` swims, drawn half under. One that falls or is shoved in climbs out on its own side 7 seconds later
 - Crank lamp (`*`): hold to turn. It lights the hall (9 tiles) and runs on for 6 seconds, and everything with ears hears it
 - Mirror crystal (`@`): a beam that hits it goes on for 7.5 tiles, off up to three crystals. A flat face is a plain mirror; one that fills the corner of a bend is cut slantwise and turns the beam round it. Thrown light is light to every monster, and a lit crystal is itself a light, so Hounds and Mothrit go to it and not to you. A monster's beam is thrown too
 - Echo hall (floor `h`): any sound loud enough to draw a ring, whoever makes it, comes back a second later from the further end, 1.6 times as loud. Stone pipes mark the two ends
