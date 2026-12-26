@@ -2,13 +2,13 @@
 // 1) Sprinting must beat every monster (with a margin). 2) Walking must beat most monsters.
 // Also: no monster, mixed or not, may have conflicting traits (data/traits.json).
 // 3) Swimming (no sprint) must still beat the amphibious monsters.
-import { readFileSync } from 'node:fs';
-import { prepareData, traitConflicts } from '../content.js';
-const raw = Object.fromEntries(['tunables', 'traits', 'creatures', 'difficulty'].map(n => [n, JSON.parse(readFileSync(`data/${n}.json`, 'utf8'))]));
+import { traitConflicts } from '../content.js';
+import { loadData } from './lib/bot.mjs';
+const raw = loadData();
 const errors = [];
-for (const c of prepareData(raw).creatures) for (const k of traitConflicts(c.traits, raw.traits)) errors.push(`${c.name}: traits conflict: ${k}`);
+for (const c of raw.creatures) for (const k of traitConflicts(c.traits, raw.traits)) errors.push(`${c.name}: traits conflict: ${k}`);
 for (const { id } of raw.difficulty) {
-  const { T, creatures: C } = prepareData(raw, id), k = T.monsterSpeedMult ?? 1, walk = T.playerSpeed, sprint = walk * T.sprintMult, swim = walk * T.swimMult, margin = 0.9;
+  const { T, creatures: C } = loadData(id), k = T.monsterSpeedMult ?? 1, walk = T.playerSpeed, sprint = walk * T.sprintMult, swim = walk * T.swimMult, margin = 0.9;
   for (const c of C) {
     const v = Math.max(c.speed, c.traits.includes('angeredByLight') ? c.rageSpeed : 0) * k;
     if (v >= sprint * margin) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not clearly slower than sprint (${sprint.toFixed(2)})`);

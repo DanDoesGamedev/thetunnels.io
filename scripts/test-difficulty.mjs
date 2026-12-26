@@ -12,7 +12,7 @@ if (!isMainThread) {
     const data = cache[job.difficulty] ??= loadData(job.difficulty), out = { ...job, won: 0, hits: 0, time: 0, battery: 0, killers: {} };
     for (let seed = 1; seed <= job.runs; seed++) {
       const r = play(data, { level: job.level, seed, policy: job.policy, maxSecs: 240 });
-      out.won += r.won; out.hits += r.hits; out.time += r.time; out.battery += r.battery; if (!r.won) out.killers[r.cause] = (out.killers[r.cause] || 0) + 1;
+      out.won += r.won; out.hits += r.hits; out.time += r.time; out.battery += r.minBattery; if (!r.won) out.killers[r.cause] = (out.killers[r.cause] || 0) + 1;
     }
     parentPort.postMessage(out);
   });
@@ -29,7 +29,7 @@ if (!isMainThread) {
   const get = (d, p, l) => res.find(r => r.difficulty === d && r.policy === p && r.level === l), pct = r => Math.round(r.won / r.runs * 100), avg = (d, p) => base.levels.reduce((s, _, l) => s + pct(get(d, p, l)), 0) / base.levels.length;
   const hurt = d => base.levels.reduce((s, _, l) => s + get(d, 'person', l).hits / runs, 0) / base.levels.length; // hits per level: moves long before win rates do
   const cols = [...base.difficulty.map(d => [d.id, 'person']), ['normal', 'torch'], ['normal', 'rush']];
-  console.log(`win % over ${runs} runs`.padEnd(24) + cols.map(([d, p]) => (p === 'person' ? d : p + ' only').padStart(11)).join('') + '   normal: hits, secs, torch left, killers');
+  console.log(`win % over ${runs} runs`.padEnd(24) + cols.map(([d, p]) => (p === 'person' ? d : p + ' only').padStart(11)).join('') + '   normal: hits, secs, lowest torch, killers');
   base.levels.forEach((L, l) => { const r = get('normal', 'person', l); console.log(`${l + 1} ${L.name}`.padEnd(24) + cols.map(([d, p]) => String(pct(get(d, p, l))).padStart(11)).join('') + `   ${(r.hits / runs).toFixed(1)}, ${(r.time / runs).toFixed(0)}, ${(r.battery / runs).toFixed(0)}, ${JSON.stringify(r.killers)}`); });
   console.log('average'.padEnd(24) + cols.map(([d, p]) => avg(d, p).toFixed(0).padStart(11)).join(''));
   console.log('hits per level'.padEnd(24) + base.difficulty.map(d => hurt(d.id).toFixed(2).padStart(11)).join(''));

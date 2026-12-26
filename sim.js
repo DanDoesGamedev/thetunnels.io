@@ -11,11 +11,12 @@ import { fill, fullCreature } from './content.js';
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.slice(1), rule: d.rule });
 // What each player has of their own, and what each layer (surface, under water) has of its own
-const OWN = ['i', 'p', 'layer', 'battery', 'startBattery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
+const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
   'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'waitT'];
-const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events'];
+const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps'];
 export function createSim(data, { rng = Math.random, emit: send = () => {} } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
   const emit = (type, v) => send(type, v, me.i), emitAll = (type, v) => send(type, v, -1); // -1: everyone
@@ -24,7 +25,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   let source = null; // Endless mode: a function depth -> level. null plays the story levels
   const levelAt = n => (source ? source(n) : levels[n]);
   function setSource(fn) { source = fn; G.endless = !!fn; }
-  const newPlayer = i => ({ i, layer: 'surf', battery: T.batteryMax, startBattery: T.batteryMax, held: null, startHeld: null });
+  const newPlayer = i => ({ i, layer: 'surf', battery: T.batteryMax, held: null, startHeld: null });
   let me = newPlayer(0), viewer = 0; // me: whose turn it is
   const G = { state: 'title', level: 0, now: 0, loads: 0, players: [me], layers: { surf: null, under: null } };
   for (const k of OWN) Object.defineProperty(G, k, { get: () => me[k], set: v => { me[k] = v; } });
@@ -107,7 +108,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   let bandages = 0; // 'b' is a level's bandage, 'n' an extra one some difficulties add. T.bandageEvery: 2 = only every other level
   function keepBandage(ch) { return bandages < (T.bandagesPerLevel ?? 1) && (ch === 'b' ? G.level % (T.bandageEvery ?? 1) === 0 : (T.bandagesPerLevel ?? 1) > 1) && !!++bandages; }
   function readMap(rows, diaryLines) { // map text -> grid + things standing on it
-    const map = rows.map(r => [...r]), creatures = [], items = [], objects = []; let di = 0, start = null;
+    const map = rows.map(r => [...r]), creatures = [], items = [], objects = [], caps = [], walls = []; let di = 0, start = null;
     rows.forEach((row, y) => [...row].forEach((c, x) => {
       const cx = x + .5, cy = y + .5;
       if (c === 'S') start = [cx, cy];
@@ -117,21 +118,32 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       else if (defById[c]) creatures.push(mkCreature(defById[c], cx, cy));
       else if (itemDefs[c]) items.push({ kind: 'item', ch: c, def: itemDefs[c], x: cx, y: cy });
       else if (objectDefs[c]) { const def = objectDefs[c]; objects.push({ def, x: x + Math.ceil(def.w) / 2, y: y + Math.ceil(def.h) / 2, acc: 0 }); }
+      if (floors[c]?.glows) caps.push({ x: cx, y: cy, warm: 0, t: 0 });
+      if (gates[c]?.opens === 'shove' && !walls.some(w => w.tiles.some(q => q.x === x && q.y === y))) { // tiles that touch are one wall and fall together
+        const tiles = [{ x, y }]; for (const q of tiles) for (const [dx, dy] of SIDES) { const n = { x: q.x + dx, y: q.y + dy }; if (rows[n.y]?.[n.x] === c && !tiles.some(o => o.x === n.x && o.y === n.y)) tiles.push(n); }
+        walls.push({ tiles, hits: gates[c].hits, of: gates[c].hits });
+      }
       if (!'#.Exo'.includes(c) && !floors[c] && !hazards[c] && !gates[c]) map[y][x] = '.';
     }));
-    return { map, creatures, items, objects, start };
+    return { map, creatures, items, objects, caps, walls, start };
+  }
+  // One map, two versions: a level's `with` puts a letter on a tile for that many players. Two players find no batteries:
+  // the second one is the one who leaves them behind for the first.
+  function tailor(L) {
+    const n = G.players.length, map = L.map.map(r => [...r]); for (const [x, y, ch] of L.with?.[n] || []) map[y][x] = ch;
+    const rows = m => m.map(r => (n > 1 ? [...r].map(c => (c === 'B' ? '.' : c)) : [...r]).join('')); return { ...L, map: rows(map), under: L.under && rows(L.under) };
   }
   // A run is everything that carries over between levels. It is plain data, so it can be saved.
   const newRun = () => ({ time: 0, pages: 0, hits: 0, deaths: 0, used: 0 });
-  function saveRun() { return { level: G.level, battery: G.startBattery, held: G.startHeld, run: { ...G.startRun } }; }
+  function saveRun() { return { level: G.level, name: G.L.name, held: G.startHeld, run: { ...G.startRun } }; }
   function restore(s) {
-    G.battery = Math.min(T.batteryMax, Math.max(0, +s.battery || 0)); G.held = itemDefs[s.held] ? s.held : null; G.run = { ...newRun(), ...s.run };
-    load(Math.min(levels.length - 1, Math.max(0, s.level | 0)), false, true);
+    G.held = itemDefs[s.held] ? s.held : null; G.run = { ...newRun(), ...s.run };
+    load(savedLevel(levels, s), false, true);
   }
   const place = q => ({ ...q, shots: [], flares: [], rings: [], trail: [], events: [] });
   function load(n, retry = false, keep = false) {
     const wasHurt = G.players.map(P => P.hp < T.healthMax && !retry && !keep);
-    G.level = n; bandages = 0; const L = retry && G.L ? G.L : levelAt(n);
+    G.level = n; bandages = 0; const L = retry && G.L ? G.L : tailor(levelAt(n));
     for (const c of L.creatures || []) defById[c.id] = fullCreature(c, data); // mixes made for this level only
     const { start, ...surf } = readMap(L.map, source ? [diary[Math.floor(rng() * diary.length)]] : diary.filter(d => d.level === n)), fresh = !G.run || (n === 0 && !retry && !keep);
     Object.assign(G, { state: 'play', L, loads: G.loads + 1, startPos: start, layers: { surf: place(surf), under: null }, trailN: 0, gateOpen: false, timed: (L.timed || []).map(t => ({ ...t })), remains: [], blood: [], levelTime: 0, deathNote: '', fallen: null });
@@ -144,9 +156,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
         stamina: T.staminaMax, tired: false, sprinting: false, sneaking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0,
       });
       if (P.i) as(P.i, () => { for (const [dx, dy] of [[.6, 0], [0, .6], [-.6, 0], [0, -.6]]) if (!blockedAt(start[0] + dx, start[1] + dy, T.playerRadius)) { P.p = { x: start[0] + dx, y: start[1] + dy }; break; } }); // beside your partner, not inside them
-      if (fresh) { P.battery = T.batteryMax; P.held = null; }
+      P.battery = T.batteryMax; if (fresh) P.held = null; // every level starts on a full torch
       if (P.held && itemDefs[P.held].use === 'key') P.held = null; // keys belong to their level
-      if (retry) { P.battery = P.startBattery; P.held = P.startHeld; } else { P.startBattery = P.battery; P.startHeld = P.held; } // retry with the torch charge and item you started with
+      if (retry) P.held = P.startHeld; else P.startHeld = P.held; // retry with the item you started with
     }
     if (fresh) G.run = newRun();
     if (retry) G.run.pages = G.startRun.pages; G.startRun = { ...G.run };
@@ -201,6 +213,26 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     return null;
   }
 
+  // ---- walls that crumble, and lights that are nobody's torch ----
+  // Anything can break one: a shove counts 1, a charging monster can bring more. True if there was a wall there to hit.
+  function strikeWall(x, y, force = 1) {
+    const w = G.walls.find(w => w.hits > 0 && w.tiles.some(q => q.x === Math.floor(x) && q.y === Math.floor(y))); if (!w) return false;
+    w.hits = Math.max(0, w.hits - force); const fell = !w.hits; emitNoise(x, y, fell ? T.wallFallNoise : T.wallNoise); emit('wall', { x, y, fell });
+    if (fell) { for (const q of w.tiles) G.map[q.y][q.x] = '.'; mapChanged(); emit('texture'); }
+    return true;
+  }
+  // Every light on this layer that is not a player's torch. Monsters react to these, whatever is shining: { x, y, r, by },
+  // `strong` for a burning flare, and `ang` and `half` when it is a beam (a monster shines one by filling its own `beams`).
+  const lights = () => [...G.flares.map(f => ({ x: f.x, y: f.y, r: f.r, strong: true, by: f })), ...G.caps.filter(q => q.t > 0).map(q => ({ x: q.x, y: q.y, r: T.glowcap.range, by: q })), ...G.creatures.flatMap(c => (c.beams || []).map(b => ({ ...b, by: c })))];
+  const shinesOn = (f, q) => f.by !== q && dist(f, q) < f.r * .8 && (f.half === undefined || Math.abs(wrap(Math.atan2(q.y - f.y, q.x - f.x) - f.ang)) < f.half) && hasLOS(f.x, f.y, q.x, q.y);
+  function stepCaps(dt) { // glowcaps drink light, then give it back for a while. They do not feed each other
+    if (!G.caps.length) return; const others = lights().filter(f => !G.caps.includes(f.by)), here = G.players.filter(P => P.layer === me.layer);
+    for (const q of G.caps) {
+      const lit = here.some(P => as(P.i, () => inBeam(q.x, q.y))) || others.some(f => shinesOn(f, q)), was = q.t > 0; q.warm = Math.max(0, Math.min(T.glowcap.chargeSecs, q.warm + (lit ? dt : -dt)));
+      if (lit && q.warm >= T.glowcap.chargeSecs) { q.t = T.glowcap.glowSecs; if (!was) emit('glow', { x: q.x, y: q.y }); } else q.t = Math.max(0, q.t - dt);
+    }
+  }
+
   // ---- pushing and dragging ----
   const rectBlocked = (o, x, y) => { // would this object fit here?
     const hw = o.def.w / 2 - .02, hh = o.def.h / 2 - .02;
@@ -243,11 +275,16 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const gapTo = o => Math.hypot(Math.max(0, Math.abs(G.p.x - o.x) - o.def.w / 2), Math.max(0, Math.abs(G.p.y - o.y) - o.def.h / 2)) - T.playerRadius;
 
   // ---- the free hand: one item at a time (the other hand holds the torch) ----
+  const wallAhead = () => { for (const d of [.45, .75]) { const x = G.p.x + Math.cos(G.face) * d, y = G.p.y + Math.sin(G.face) * d, c = tile(x, y); if (gates[c]?.opens === 'shove') return { x, y }; if (tileSolid(c)) return null; } return null; };
   function shove() {
+    const foes = G.creatures.filter(c => { const d = dist(c, G.p); return d <= T.shoveRange && hasLOS(G.p.x, G.p.y, c.x, c.y) && (d <= .3 || Math.abs(wrap(Math.atan2(c.y - G.p.y, c.x - G.p.x) - G.face)) <= T.shoveArcDeg * Math.PI / 360); });
+    const wall = !foes.length && wallAhead(); if (wall) { // stone does not brace itself: shove again as soon as your arms are back
+      if (G.shoveT > 0) return; if (G.tired || G.stamina < T.wallShoveCost) return think('tooTired');
+      G.stamina -= T.wallShoveCost; G.shoveT = T.wallShoveSecs; G.noiseLevel = 1; emit('shove', true); strikeWall(wall.x, wall.y); return;
+    }
     if (G.tired || G.stamina < T.shoveCost) return think('tooTired');
     G.stamina -= T.shoveCost; G.shoveT = .25; emitNoise(G.p.x, G.p.y, T.shoveNoise); let hit = false;
-    for (const c of G.creatures) {
-      const d = dist(c, G.p); if (d > T.shoveRange || !hasLOS(G.p.x, G.p.y, c.x, c.y) || (d > .3 && Math.abs(wrap(Math.atan2(c.y - G.p.y, c.x - G.p.x) - G.face)) > T.shoveArcDeg * Math.PI / 360)) continue;
+    for (const c of foes) {
       if (c.def.heavy || c.shoveCd > 0) { think(c.def.heavy ? 'heavy' : 'braced'); continue; }
       stagger(c, T.shoveStunSecs, Math.atan2(c.y - G.p.y, c.x - G.p.x)); c.shoveCd = c.def.braceSecs; hit = true;
     }
@@ -281,7 +318,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (def.bait) G.remains.push({ x: s.x, y: s.y, left: def.bait, full: def.bait, kind: 'bait', eaters: 0 });
   }
   function stepShots(dt) {
-    G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
+    stepCaps(dt); G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
     G.shots = G.shots.filter(s => {
       for (let i = 0; i < 4; i++) {
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
@@ -334,7 +371,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function flit(c, dt) { // a moth: the brighter the light it is after, the faster and louder it beats its wings
     const D = c.def, d = dist(c, G.p); c.hd ??= rng() * 6.28; c.ph = (c.ph || 0) + dt;
     let tgt = null, bright = 0;
-    const flare = G.flares.find(f => dist(f, c) < D.lightRange); if (flare) { tgt = [flare.x, flare.y]; bright = 1; }
+    const flare = lights().find(f => f.by !== c && dist(f, c) < D.lightRange); if (flare) { tgt = [flare.x, flare.y]; bright = flare.strong ? 1 : D.torchBright; }
     else if (beamOn() && d < T.creatureSense * D.torchPull) { tgt = [G.p.x, G.p.y]; bright = D.torchBright; }
     else if (me.layer === 'surf') { let bd = D.lightRange; for (const L of G.L.lights || []) { const ld = dist(L, c); if (ld < bd) { bd = ld; tgt = [L.x, L.y]; bright = D.fireBright; } } }
     let want = c.hd, steer = 0;
@@ -358,7 +395,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   // The Hound: goes for light it can see, faster than you walk. In the dark it is half blind and hears no better than you.
   function seekLight(c) {
-    const D = c.def, flare = G.flares.find(f => sees(c, f, D.lightSight)), noise = hears(c);
+    const D = c.def, flare = lights().find(f => f.by !== c && sees(c, f, D.lightSight)), noise = hears(c);
     if (flare) { goTo(c, flare.x, flare.y); c.rage = D.rageSecs; } // it tears at the brightest thing there is
     else if (lamp(me) && sees(c, G.p, D.lightSight)) { goTo(c, G.p.x, G.p.y, 0, playerField()); c.rage = D.rageSecs; }
     else if (sees(c, G.p, D.darkSight)) goTo(c, G.p.x, G.p.y, 0, playerField());
@@ -484,7 +521,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     me = choose(c, here); const prey = me, away = here.map(P => dist(c, P.p));
     const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), speed = (c.rage > 0 ? D.rageSpeed : D.speed) * pace_() * dt, held = () => c.lit && tr.includes('freezeWhenLit'); // light beats everything else it wants
     const by = here.find(P => as(P.i, () => inBeam(c.x, c.y))); // whose torch is on it
-    c.lit = !!by || G.flares.some(f => dist(f, c) < f.r * .8 && hasLOS(f.x, f.y, c.x, c.y));
+    c.lit = !!by || lights().some(f => shinesOn(f, c));
     for (const k of ['shoveCd', 'cool', 'rage']) c[k] = Math.max(0, (c[k] || 0) - dt);
     if (c.kb) { move(c, c.kb.vx * dt, c.kb.vy * dt, .28); if ((c.kb.t -= dt) <= 0) c.kb = null; }
     if (c.stun > 0) { c.stun -= dt; c.go = false; return false; }
@@ -616,6 +653,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function step(dt, input) { // input: one player's, or a list with one for each
     if (G.state === 'play') { try { stepAll(dt, [input].flat()); } finally { me = G.players[viewer]; } }
   }
+  function nerve(P) { // two players: fear climbs slower beside your partner and faster on your own. A player alone is used to it
+    const far = Math.min(...G.players.filter(q => q !== P).map(q => (q.layer === P.layer ? dist(q.p, P.p) : Infinity))), { near, apart, calm, alone } = T.nerve;
+    return G.players.length < 2 ? 1 : calm + (alone - calm) * Math.max(0, Math.min(1, (far - near) / (apart - near)));
+  }
   function stepAll(dt, inputs) {
     G.now += dt; G.levelTime += dt; G.run.time += dt;
     const up = []; for (const P of G.players) { me = P; if (stepPlayer(dt, inputs[P.i] || {})) up.push(P); if (G.state !== 'play') return; }
@@ -639,7 +680,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
         const s = scareOf(c), hunting = hunts(c, P), feel = d => { const near = Math.max(0, 1 - d / (T.fearRange * s)); return s * near * (hunting ? 1 + T.fearHunted * near : T.fearIdle); }, d = dist(c, P.p); // being hunted, up close, is by far the worst
         if (s > 0 && feel(d) > threat) threat = Math.max(threat, feel(hasLOS(P.p.x, P.p.y, c.x, c.y) ? d : Math.max(d, fieldAt(playerField(), c.x, c.y))));
       }
-      const most = Math.min(1, threat * T.fearCeiling); G.fear = most > G.fear ? Math.min(most, G.fear + T.fearRisePerSec * threat * dt) : Math.max(most, G.fear - T.fearFallPerSec * dt);
+      const most = Math.min(1, threat * T.fearCeiling); G.fear = most > G.fear ? Math.min(most, G.fear + T.fearRisePerSec * nerve(P) * threat * dt) : Math.max(most, G.fear - T.fearFallPerSec * dt);
       if (G.calmT > 0) G.fear = 0;
     }
     for (const [first] of places) { me = first; G.events = G.events.filter(e => (e.t -= dt) > 0); }
@@ -655,12 +696,14 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (G.state !== 'play') return;
     G.now += dt; G.levelTime += dt; const go = pace(dt, input); move(G.p, go.ix * go.sp, go.iy * go.sp, T.playerRadius); turnTo(dt, input, go); G.noise = Math.min(1, go.m);
     for (const P of G.players) as(P.i, () => { bleed(dt); G.fade = Math.max(0, G.fade - dt / T.layerFadeSecs); });
-    for (const q of [...G.flares, ...G.trail]) q.t -= dt; for (const q of G.rings) q.t += dt;
+    for (const q of [...G.flares, ...G.trail, ...G.caps]) q.t -= dt; for (const q of G.rings) q.t += dt;
   }
 
-  return { G, get viewer() { return viewer; }, load, step, guess, setPlayers, as, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, dip, coneHalf, coneReach, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
+  return { G, get viewer() { return viewer; }, load, step, guess, setPlayers, as, strikeWall, lights, wallAhead, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, dip, coneHalf, coneReach, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
 }
 
+// Where a saved game goes on. Levels are found by name: new ones may have been put in before it since.
+export function savedLevel(levels, s) { const i = levels.findIndex(L => L.name === s.name); return i >= 0 ? i : Math.min(levels.length - 1, Math.max(0, s.level | 0)); }
 export function seededRng(seed) { // small repeatable random generator (mulberry32)
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
