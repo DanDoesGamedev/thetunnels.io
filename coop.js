@@ -5,9 +5,10 @@ import { packRot, unpackRot } from './rot.js';
 
 const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'choke', 'rotT'];
 const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
-const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'scrape', 'crush']); // happens to the place, not to one player
-const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'scrape', 'crush']); // only for those on the same layer
+const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'scrape', 'crush', 'scatter', 'scorch']); // happens to the place, not to one player
+const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'scrape', 'crush', 'scatter', 'scorch']); // only for those on the same layer
 export const isWorld = type => WORLD.has(type);
+const hasBody = type => ['voice', 'call', 'scatter'].includes(type); // these say which monster
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
 // Both computers must have the same levels and rules. A cached old page would not.
@@ -19,7 +20,8 @@ const idOf = o => { if (!ids.has(o)) ids.set(o, ++lastId); return ids.get(o); };
 export function createHost(sim, data) {
   const G = sim.G, C = data.coop; let sent = {}, loads = -1, events = [], input = {}, press = {}, seen = 0, age = 99;
   const pack = (type, v) => { // things in the game travel as their number or name
-    if (type === 'voice' || type === 'call') return { ...v, c: G.creatures.indexOf(v.c) };
+    if (hasBody(type)) return { ...v, c: G.creatures.indexOf(v.c) };
+    if (type === 'scorch') return { x: v.x, y: v.y };
     if (type === 'pickup') return { kind: v.kind, creature: v.creature };
     if (type === 'hitCreature') return null;
     if (type === 'land') return { def: v.def.id, x: num(v.x), y: num(v.y), wet: !!v.wet };
@@ -56,7 +58,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
   const glide = (o, x, y) => { if (Math.hypot(o.x - x, o.y - y) > C.snapTiles) { o.x = x; o.y = y; o.to = null; } else o.to = { x, y, t: gap }; };
   const slide = (o, dt) => { const q = o.to; if (!q) return; const k = q.t > dt ? dt / q.t : 1; o.x += (q.x - o.x) * k; o.y += (q.y - o.y) * k; if ((q.t -= dt) <= 0) o.to = null; };
   function list(now, rows, make, set) { const next = new Map(rows.map(r => { const o = known.get(r[0]) || make(r); set(o, r, known.has(r[0])); return [r[0], o]; })); for (const [id, o] of next) now.set(id, o); return [...next.values()]; }
-  const unpack = (type, v) => (type === 'voice' || type === 'call' ? { ...v, c: G.creatures[v.c] } : type === 'land' ? { ...v, def: defs[v.def] } : v?.id ? defs[v.id] : v);
+  const unpack = (type, v) => (hasBody(type) ? { ...v, c: G.creatures[v.c] } : type === 'land' ? { ...v, def: defs[v.def] } : v?.id ? defs[v.id] : v);
   return {
     // Every press, and otherwise a few times a second. Returns what to send, or null
     press(input, dt) {
@@ -89,7 +91,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
         const k = C.correct; P.p.x += dx * k; P.p.y += dy * k; for (const q of path) { q.x += dx * k; q.y += dy * k; }
       });
       if (texture) show('texture', undefined, -1);
-      for (const [type, v, who] of m.e) { const q = unpack(type, v); if (!((type === 'voice' || type === 'call') && !q.c)) show(type, q, who); }
+      for (const [type, v, who] of m.e) { const q = unpack(type, v); if (!(hasBody(type) && !q.c)) show(type, q, who); }
     },
     smooth(dt) { if (loads < 0) return; clock += dt; path.push({ at: clock, x: G.p.x, y: G.p.y }); if (path.length > 120) path.shift(); for (const c of G.creatures) { slide(c, dt); for (const s of c.segs || []) slide(s, dt); } for (const o of [...G.objects, ...G.shots, G.players[0].p]) slide(o, dt); },
   };

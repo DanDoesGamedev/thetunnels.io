@@ -439,7 +439,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   // all the while. Something as bright as a flare burns it down to where it began, and it hangs there until it has settled again.
   function smother(c, dt, { speed }) {
     const D = c.def, fires = me.layer === 'surf' ? G.L.lights || [] : []; c.settle = Math.max(0, (c.settle || 0) - dt);
-    if (G.flares.some(f => f.r >= D.brightAt && dist(f, c) < f.r + c.size && hasLOS(f.x, f.y, c.x, c.y))) { if (!c.settle) emit('scatter', c); c.settle = D.settleSecs; c.target = c.drift = null; }
+    if (G.flares.some(f => f.r >= D.brightAt && dist(f, c) < f.r + c.size && hasLOS(f.x, f.y, c.x, c.y))) { if (!c.settle) emitAll('scatter', { c }); c.settle = D.settleSecs; c.target = c.drift = null; }
     if (c.settle > 0) { c.size = Math.max(D.cloud, c.size - D.thinRate * dt); return false; }
     c.size = Math.min(D.cloudMax, c.size + D.cloudGrow * dt);
     const inSight = q => dist(q, c) < D.lightSight * eyes() + c.size && hasLOS(c.x, c.y, q.x, q.y), near = list => list.filter(inSight).sort((a, b) => dist(a, c) - dist(b, c))[0];
