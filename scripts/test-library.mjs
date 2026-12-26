@@ -25,7 +25,7 @@ test('ratings follow the real numbers', () => {
   const data = loadData(), of = (row, id) => rate(data, row).find(s => s.id === id).band, by = n => data.creatures.find(c => c.name === n);
   assert.equal(of(by('Patience'), 'speed'), 'low'); assert.equal(of({ ...by('Patience'), speed: 9 }, 'speed'), 'high');
   assert.equal(of(by('Hoarder'), 'harm'), 'none'); assert.equal(of(by('Patience'), 'harm'), 'high'); assert.equal(of(by('Weeper'), 'harm'), 'medium', 'a stat the row does not set comes from the defaults');
-  assert.equal(of(by('Clicker'), 'sight'), 'none', 'blind'); assert.equal(tagsOf(data, by('Warden')).length, 1);
+  assert.equal(of(by('Clicker'), 'sight'), 'none', 'blind'); assert.deepEqual(tagsOf(data, by('Warden')).map(t => t.split(':')[0]), ['Heavy', 'Eats meat']);
 });
 test('a page is found when you pick it up, and an old save keeps what it had', () => {
   const data = loadData(), got = []; const sim = createSim(data, { rng: () => .5, emit: (t, v) => { if (t === 'pickup') got.push(v); } }); sim.load(1); const { G } = sim, it = G.items.filter(i => i.kind === 'diary')[1];
