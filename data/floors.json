@@ -32,5 +32,14 @@
   "color": "#12324a",
   "deep": true,
   "rule": "Step in to dive and swim below. Watch your air."
+ },
+ "u": {
+  "name": "glowcaps",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "glows": true,
+  "color": "#3d7a6c",
+  "rule": "Shine a light on them for two seconds and they glow for ten. Whatever a light does to a monster, their glow does too."
  }
 }

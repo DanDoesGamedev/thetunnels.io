@@ -180,10 +180,10 @@ test('a Lamplicker both charges light and drains the torch', () => {
   const { G, run } = scene(room('S....1....', '..........')); const x = G.creatures[0].x; run(.6); assert.ok(G.creatures[0].x < x - .5);
   const a = scene(room('S..1......', '..........')); a.run(.4); const c = scene(room('S..H......', '..........')); c.run(.4); assert.ok(a.G.battery < c.G.battery - 3);
 });
-test('a saved run comes back with its level, torch, item and stats', () => {
+test('a saved run comes back with its level, item and stats, on a full torch', () => {
   const { G, sim, run } = scene(room('S.........', '..........')); G.battery = 60; G.held = 's'; sim.load(1); const saved = JSON.parse(JSON.stringify(sim.saveRun()));
-  assert.equal(saved.level, 1); sim.load(0); assert.equal(G.held, null); sim.restore(saved); assert.equal(G.level, 1); assert.equal(G.held, 's'); assert.equal(Math.round(G.battery), 60);
-  sim.restore({ level: 99, battery: 'x', held: 'nope' }); assert.equal(G.level, 1); assert.equal(G.held, null);
+  assert.equal(saved.level, 1); sim.load(0); assert.equal(G.held, null); sim.restore(saved); assert.equal(G.level, 1); assert.equal(G.held, 's'); assert.equal(G.battery, 100);
+  sim.restore({ level: 99, held: 'nope' }); assert.equal(G.level, 1); assert.equal(G.held, null);
 });
 test('retrying does not count a page twice', () => {
   const { G, sim, run } = scene(room('S.D.......', '..........')); run(1, { ix: 1 }); assert.equal(G.run.pages, 1); sim.load(0, true); assert.equal(G.run.pages, 0); run(1, { ix: 1 }); assert.equal(G.run.pages, 1);
@@ -238,4 +238,28 @@ test('the water monsters crawl out only now and then, and a Siltclaw on land fee
   const water = { under: room('..........', '..........') }, out = chance => { let n = 0; for (let s = 1; s <= 40; s++) n += scene(room('S.........', '..........'), { ...water, strays: [{ id: 'L', x: 9, y: 2, chance }] }, s).G.creatures.length; return n; };
   assert.equal(out(0), 0); assert.equal(out(1), 40); assert.ok(out(.2) > 0 && out(.2) < 20);
   const go = input => { const { G, run } = scene(room('S.........', '..........', '.....R....')), c = G.creatures[0], x = c.x; for (let i = 0; i < 8; i++) run(.1, { ix: i % 4 < 2 ? 1 : -1, ...input }); return x - c.x; }; assert.ok(go({ sprint: true }) > .8, 'running'); assert.ok(go({}) < .3, 'walking');
+});
+test('every level starts on a full torch', () => {
+  const { G, sim } = scene(room('S.........', '..........')); G.battery = 12; sim.load(1); assert.equal(G.battery, 100); G.battery = 12; sim.load(1, true); assert.equal(G.battery, 100);
+});
+test('a crumbling wall stops light and feet, and falls to repeated shoves, loudly', () => {
+  const { G, sim, run, T } = scene(room('S.r.......', '..r.......')); run(1, { ix: 1, aim: 0 }); assert.ok(G.p.x < 3); assert.ok(!sim.hasLOS(1.5, 1.5, 5.5, 1.5));
+  let shoves = 0, loud = 0; while (G.walls[0].hits && shoves < 20) { run(T.wallShoveSecs + .05, { aim: 0, act: true }); run(T.wallShoveSecs); loud = Math.max(loud, ...G.events.map(e => e.r)); shoves++; }
+  assert.ok(shoves >= 4 && shoves <= 8, `${shoves} shoves`); assert.ok(loud >= T.noiseRange * .9); assert.equal(G.map[2][3], '.', 'the whole wall falls'); run(1, { ix: 1 }); assert.ok(G.p.x > 4);
+});
+test('anything can strike a wall, and a hard blow brings it down at once', () => {
+  const { G, sim } = scene(room('S...r.....', '....r.....')); assert.equal(sim.strikeWall(3.5, 1.5), false); assert.equal(sim.strikeWall(5.5, 1.5, 99), true); assert.equal(G.map[1][5], '.'); assert.equal(sim.strikeWall(5.5, 1.5), false);
+});
+test('a Clicker comes to a wall being broken', () => {
+  const { G, sim, run } = scene(room('S...r....C', '....r.....')), c = G.creatures[0]; sim.strikeWall(5.5, 1.5); const x = c.x; run(1); assert.ok(c.x < x - 1, `clicker at ${c.x}`);
+});
+test('glowcaps drink torchlight, then hold a Weeper without you', () => {
+  const { G, sim, run, T } = scene(room('S....u.W..', '..........')); G.creatures[0].stun = 9; run(1, { aim: 0 }); assert.equal(G.caps[0].t, 0); run(1.3, { aim: 0 }); assert.ok(G.caps[0].t > 0); assert.equal(sim.lights().length, 1);
+  G.torchOn = false; const w = G.creatures[0]; w.stun = 0; w.kb = null; const x = w.x; run(3); assert.ok(Math.abs(w.x - x) < .05, `weeper at ${w.x}`); run(T.glowcap.glowSecs); assert.equal(G.caps[0].t, 0); assert.ok(Math.abs(w.x - x) > .5, 'free again');
+});
+test('a Hound goes for a glowcap as it does for any light', () => {
+  const { G, run } = scene(room('S...H....u', '..........')), h = G.creatures[0]; G.torchOn = false; G.caps[0].t = 9; run(1.2); assert.ok(h.x > 7, `hound at ${h.x}`);
+});
+test("a monster's own beam is a light: it holds a Weeper in front of it, not behind", () => {
+  const { G, run } = scene(room('S...W.H.W.', '..........')); G.torchOn = false; const h = G.creatures.find(c => c.def.id === 'H'), [a, b] = G.creatures.filter(c => c.def.id === 'W'); h.stun = 9; h.beams = [{ x: h.x, y: h.y, r: 6, ang: 0, half: .4 }]; run(.1); assert.ok(b.lit && !a.lit && !h.lit);
 });

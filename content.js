@@ -48,6 +48,9 @@ export function prepareData(raw, difficulty) {
     const made = combine(base[c.mix[0]], base[c.mix[1]], raw.traits, c); if (!made) throw new Error(`creatures.json: ${c.name} mixes traits that conflict`);
     return made;
   });
+  // The order levels are played in is a list of names (data/level-order.json), and a diary page names its level, so a new one moves nothing else
+  const at = L => { const i = (raw['level-order'] || []).indexOf(L.name); return i < 0 ? Infinity : i; }; data.levels = [...raw.levels].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
+  data.diary = raw.diary.map(d => { const level = data.levels.findIndex(L => L.name === d.level); if (level < 0) throw new Error(`diary.json: there is no level called "${d.level}"`); return { ...d, level }; });
   applyDifficulty(data, difficulty);
   return data;
 }

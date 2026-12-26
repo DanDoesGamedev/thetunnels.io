@@ -184,6 +184,7 @@ export function spit(k) { if (k > 0) { burst('bandpass', 900, 2600, 1.4, .4 * k,
 export function splat(k) { if (k > 0) { burst('lowpass', 1500, 180, 1.2, .7 * k, .004, .16); burst('bandpass', 420, 240, 5, .35 * k, .03, .2); } }
 export function tear() { for (const f of [1200, 1700, 2300]) burst('bandpass', f, f * 1.6, 3, .3, .03, .12); }
 export function fizz() { burst('highpass', 2600, 4200, .7, .3, .03, .9); }
+export function glow() { tone('sine', 420, 640, .09, .15, .7); tone('triangle', 840, 1270, .04, .25, .8, .08); }
 export function door() { if (ac && sample('door')) return; burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }
 export function splash(under) { if (ac && sample('splash', { rate: under ? 1 : 1.2 })) return; burst('lowpass', under ? 1800 : 900, under ? 300 : 2200, .8, .6, .02, .5); }
 export function pickup() { tone('triangle', 520, 700, .16, .01, .1); tone('triangle', 780, 1040, .13, .01, .16, .08); }
