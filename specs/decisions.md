@@ -261,6 +261,8 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The figure lying by the torch is drawn at the torch's size: about nine torches long | Dan: the torch was out of scale with the silhouette | redrawing the torch |
 | 2026-12-26 | Pools drift slowly, and swimmers ripple them. Nothing else does: floating, flying, wall-climbing and see-through monsters leave the water alone, so the Shade is no longer drawn sunk | Dan, after seeing swimmers lie flat in still water | the Shade sunk to the waist |
 | 2026-12-26 | Version 2.3: all of the day's work ships as one build | Dan | |
+| 2026-12-26 | Voices to be George for the broad build and Lily for the slim one, on the free ElevenLabs plan. The pictures were made with free ChatGPT, Copilot and Gemini | Dan: remake them on paid plans before any commercial release | paying now |
+| 2026-12-26 | Intro and ending are voiced: George (broad build), Lily (slim build), one file per line in `assets/audio/voice/`. A partner with the same build as you will use Liam or Alice (not recorded yet) | Dan: two players should be told apart | one voice per build only |
 | 2026-12-26 | The story is grouped by biome, one biome per part | Dan: "Group by biome definitely" | levels of mixed biomes through the story |
 | 2026-12-26 | A fifth biome, the Blackstone caves: wider caves joined by narrow passages, holding the hard levels that were in Tunnels | Dan | the four biomes |
 | 2026-12-26 | Darker ambient light and no wall torches, so the torch matters more. Crystal caverns lighter. More barnacle rot and Nightsmogs | Dan | wall torches and the earlier light levels |
@@ -271,3 +273,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Far fewer monsters in the story and in Endless, with limits checked by `scripts/check-pacing.mjs`. A new dangerous monster comes 1 or 2 at a time; harmless ones (Mothrit, Nightsmog) may be many | Dan: "The overall enemy count shouldn't be large it's a puzzle game and on mobile it is difficult to run around multiple enemies". The exact limits are Claude's | up to 13 monsters in a level |
 | 2026-12-26 | The Cold Throat has only Nightsmogs, and spikes to walk into | Claude: smoke and hazards instead of ten biting monsters | Weepers and Shades in the smoke |
 | 2026-12-26 | The test for Endless compares wounds, not wins, between shallow and deep levels | Claude: with few monsters the bot wins almost every level | win rates |
+| 2026-12-26 | Version 2.5: voiced intro and ending, without the second voice pair | Dan | wait for Liam and Alice |
