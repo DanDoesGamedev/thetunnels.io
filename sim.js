@@ -118,16 +118,17 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const tileKey = e => Math.floor(e.y) * 1000 + Math.floor(e.x);
   const nests = c => +c.def.traits.includes('hoards'); // a Hoarder makes its lair inside a bigger monster's, where nobody will look for it: that one is laid first
   function claim(map, c, host) {
-    if (host) { // a step or two from where the big one starts, with room on every side
+    const { marks } = c.def, next = ([x, y, d]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b, d + 1]), at = () => [Math.floor(c.x), Math.floor(c.y), 0], drawn = next(at()).some(([x, y]) => map[y]?.[x] === marks);
+    if (host && !drawn) { // a step or two from where the big one starts, with room on every side
       const own = (x, y) => (host.ground ? host.ground.has(y * 1000 + x) : map[y]?.[x] === '.'), [hx, hy] = [Math.floor(host.x), Math.floor(host.y)]; let best = null, most = Infinity;
       for (let y = hy - 5; y <= hy + 5; y++) for (let x = hx - 5; x <= hx + 5; x++) { const v = Math.abs(Math.hypot(x - hx, y - hy) - 3); if (v < most && own(x, y) && SIDES.every(([a, b]) => own(x + a, y + b))) { most = v; best = [x + .5, y + .5]; } }
       if (best) { [c.x, c.y] = best; c.home = best; }
     }
-    const { marks } = c.def, x0 = Math.floor(c.x), y0 = Math.floor(c.y), next = ([x, y, d]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b, d + 1]);
-    map[y0][x0] = marks; const drawn = next([x0, y0, 0]).some(([x, y]) => map[y]?.[x] === marks); c.ground = new Set([y0 * 1000 + x0]);
-    const todo = [[x0, y0, 0]]; for (const q of todo) for (const [x, y, d] of next(q)) { // breadth first: the list grows as it is walked
-      const ch = map[y]?.[x], k = y * 1000 + x; if (c.ground.has(k) || !(ch === marks || !drawn && (ch === '.' || host?.ground?.has(k)) && d <= c.def.marksTiles)) continue;
-      map[y][x] = marks; c.ground.add(k); todo.push([x, y, d]);
+    const [x0, y0] = at(), within = ch => !host && ch !== marks && Object.values(defById).some(d => d.marks === ch && nests({ def: d })); // a smaller lair drawn inside this one is still its ground
+    map[y0][x0] = marks; c.ground = new Set([y0 * 1000 + x0]);
+    const todo = [at()]; for (const q of todo) for (const [x, y, d] of next(q)) { // breadth first: the list grows as it is walked
+      const ch = map[y]?.[x], k = y * 1000 + x, inner = drawn && within(ch); if (c.ground.has(k) || !(ch === marks || inner || !drawn && (ch === '.' || host?.ground?.has(k)) && d <= c.def.marksTiles)) continue;
+      if (!inner) map[y][x] = marks; c.ground.add(k); todo.push([x, y, d]);
     }
   }
   let bandages = 0; // 'b' is a level's bandage, 'n' an extra one some difficulties add. T.bandageEvery: 2 = only every other level

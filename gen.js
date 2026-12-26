@@ -40,6 +40,9 @@ function attempt(data, depth, rng) {
     const id = weighted(Object.entries(R.monsters).filter(([k, r]) => r.from <= depth && (count[k] ? count[k] < (r.max ?? 4) : cast.length - repeats() < kinds)).map(([k, r]) => [k, r.weight * likes(k)]));
     if (!id) break; count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] });
   }
+  for (const { rule } of [...cast]) if (rule.company) { // one that brings others needs others to bring
+    const { of, least } = rule.company, all = of.filter(k => R.monsters[k].from <= depth); while (cast.filter(q => of.includes(q.id)).length < least) { const known = all.filter(k => count[k]), id = pick(known.length ? known : all); count[id] = (count[id] || 0) + 1; cast.push({ id, rule: R.monsters[id] }); }
+  }
   const swim = cast.some(c => c.rule.water) || (depth >= R.swim.from && rng() < R.swim.chance * (biome.swim ?? 1));
 
   // ---- rooms: a random walk over a loose grid, so most neighbours stay unconnected ----

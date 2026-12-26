@@ -373,8 +373,8 @@
   "name": "Warden",
   "call": 0,
   "wakes": false,
-  "speed": 4.1,
-  "chargeSpeed": 6.4,
+  "speed": 4.2,
+  "chargeSpeed": 6.8,
   "chargeTiles": 10,
   "windSecs": 0.6,
   "traits": ["guardsGround"],
@@ -441,6 +441,7 @@
   "shape": "likeness",
   "scare": 0.3,
   "senseMult": 2,
+  "fetchTiles": 40,
   "standOff": 3.5,
   "disguiseTiles": 3,
   "text": {
