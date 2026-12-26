@@ -17,7 +17,7 @@ export const pageFound = (lib, d) => !!(lib.pages[d.id] || d.creature && lib.rea
 // `lib`: { seen, read, env, places, pages }. `reached`: how many levels in you have been. `more`: tabs from elsewhere, { id, name, draw(list) }
 export function createLibrary({ tabs, list, data, lib, reached, art, say: tame, more = [] }) {
   const words = data.t, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = tame(text); return e; }, big = s => s[0].toUpperCase() + s.slice(1), unknown = () => words('library.unknown');
-  const dark = c => { c.fillStyle = '#14161c'; c.fillRect(0, 0, 128, 128); };
+  const dark = c => { c.fillStyle = '#1b130d'; c.fillRect(0, 0, 128, 128); };
 
   function entry({ title, picture, look, text, two, stats, tags, page }) { // look: '' known, 'shape' only its outline, 'dim' a dark picture, 'blank' nothing to show
     const d = el('article', 'lib' + (look ? ` locked ${look}` : '')), plate = el('div', 'plate'), cv = el('canvas'), t = el('div'); cv.width = cv.height = 128; cv.setAttribute('aria-hidden', 'true'); picture?.(cv.getContext('2d')); plate.append(cv);

@@ -5,7 +5,7 @@ import { createSim, savedLevel } from './sim.js';
 import { createRenderer } from './render.js';
 import { createIsoRenderer } from './iso.js';
 import { createMap } from './map.js';
-import { glyph } from './hud.js';
+import { inked } from './hud.js';
 import { gaitFor } from './stick.js';
 import { generateLevel } from './gen.js';
 import { FILES, keyFor, prepareData, applyDifficulty, fill, tameWords } from './content.js';
@@ -428,7 +428,7 @@ const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas
 function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen
   const held = itemDefs[G.held], at = G.p && G.state === 'play' && sim.handAt(), locks = at?.do === 'lock' && (!held || held.use === 'key'), can = (!held || locks) && at?.do, dev = can && at.gate, label = held && !locks ? held.verb : dev ? (['crank', 'winch', 'valve'].includes(can) ? words('hand.holdTo', { verb: dev.verb }) : dev.verb) : words(can === 'cart' ? 'hand.cart' : can === 'drag' ? 'hand.hold' : can === 'break' ? 'hand.break' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
   view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), dropLabel]].filter(Boolean);
-  const sig = [label, G.held, !!G.near, lit].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => glyph(c, n, -30, -30, 60, ...a);
+  const sig = [label, G.held, !!G.near, lit].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => inked(c, n, -30, -30, 60, ...a);
   face('btnAct', can === 'drag' ? words('hand.drag') : can === 'cart' ? words('hand.push') : dev ? dev.verb : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit));
   $('btnDrop').classList.toggle('off', !held); $('btnTorch').classList.toggle('lit', lit);
 }
@@ -445,7 +445,7 @@ function frame(t) {
   view.title = state === 'title'; view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; rate(dt); if (view.title) cavern?.draw(dt, view.opts.calm); else { handUi(); if (!film.covers) R.draw(view); }
   requestAnimationFrame(frame);
 }
-document.fonts?.load('16px Alegreya'); view.looks = [title.look]; R.wear?.(view.looks); sim.load(0); view.chat = []; document.body.classList.add('still'); setState('title'); $('loading').remove(); requestAnimationFrame(t => { frame(t); document.body.classList.remove('still'); });
+for (const f of ['Alegreya', 'Fell']) document.fonts?.load('16px ' + f); view.looks = [title.look]; R.wear?.(view.looks); sim.load(0); view.chat = []; document.body.classList.add('still'); setState('title'); $('loading').remove(); requestAnimationFrame(t => { frame(t); document.body.classList.remove('still'); });
 if (relay && Q.has('room')) { title.openCoop(); $('coopCode').value = cleanCode(Q.get('room')); } // came by a link: one tap to join
 window.__tunnels = { start: (level, saved) => startStory(level, saved, true), film, playFilm, title, sim, G, data, view, get state() { return state; }, get panic() { return panic; }, R };
 

@@ -249,3 +249,7 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | No tagline on the title screen, and no slogans under Story and Endless. The small line there only says where you are or your best depth | Dan: no AI-style subtitles | |
 | 2026-12-26 | The level grid has a tab for each part. A part is a biome | Dan: shorter scroll, each part a different biome | one long grid |
 | 2026-12-26 | The intro and outro figures are Dan's silhouettes, cut from two sheets. The thin white finger lines on the crying figure are filled in | The other figures are flat black with no lines inside | keeping the lines |
+| 2026-12-26 | The Library is a spread of the diary: glued-in photographs, ink outlines for what you have not met, ledger ratings, stamped traits | Dan: the Library and UI did not fit the new theme | cards on paper |
+| 2026-12-26 | Readouts in play stay without a panel, but are ruled by hand and use the diary's colours and heading letters. Touch buttons are dim paper scraps with ink pictures. This changes "No paper during play" for those buttons only | Same request. A full panel would light up the dark | paper behind the readouts |
+| 2026-12-26 | The readouts answer hover and tap (a line), and right-click, double-click, double tap and long press (a popup). The level waits while you read, except with a partner | DDGD.io interface conventions | |
+| 2026-12-26 | A press on a readout does not use your hand. A finger that moves on from one steers or aims as usual | Asking what a meter means must not spend a bandage | |

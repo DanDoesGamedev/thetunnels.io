@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readData } from './lib/bot.mjs';
 import { titled } from '../content.js';
 import { eachWord, wordsIn } from '../lang.js';
-const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'mine', 'coop', 'link', 'rot', 'hunters', 'mirror', 'lang', 'library', 'cinema', 'title', 'menu', 'settings', 'look', 'cards'], errors = [];
+const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'mine', 'coop', 'link', 'rot', 'hunters', 'mirror', 'lang', 'library', 'cinema', 'title', 'menu', 'settings', 'look', 'cards', 'readouts'], errors = [];
 const code = Object.fromEntries(files.map(f => [f, readFileSync(f + '.js', 'utf8').replace(/^\s*\/\/.*$/gm, '')])), all = Object.values(code).join('\n') + readFileSync('index.html', 'utf8'), text = J('text');
 
 const has = id => id.split('.').reduce((o, k) => o?.[k], text) !== undefined, need = (id, where) => { if (!has(id)) errors.push(`${where} asks for "${id}", which is not in text.json`); };
@@ -13,7 +13,7 @@ const calls = (src, name) => [...src.matchAll(new RegExp(`\\b${name}\\(([^()]*(?
 for (const f of files) for (const n of ['data\\.t', 'words', 't']) for (const id of calls(code[f], n)) if (f !== 'hud' && Object.keys(text).includes(id.split('.')[0]) && id.includes('.') && !id.endsWith('.')) need(id, f + '.js');
 for (const id of calls(code.sim, 'think')) need('think.' + id, 'sim.js'); for (const id of calls(code.sim, 'tell')) need('tell.' + id, 'sim.js'); for (const id of calls(code.hud, 'words')) need('hud.' + id, 'hud.js');
 for (const m of all.matchAll(/data-(?:t|spoken)="([\w.]+)"/g)) need(m[1], 'index.html');
-for (const [group, rows] of Object.entries(text)) if (!['controls', 'screens'].includes(group)) for (const k of Object.keys(rows)) if (!new RegExp(`['".]${k}['"]`).test(all)) errors.push(`text.json: nothing uses ${group}.${k}`);
+for (const [group, rows] of Object.entries(text)) if (!['controls', 'screens', 'readouts'].includes(group)) for (const k of Object.keys(rows)) if (!new RegExp(`['".]${k}['"]`).test(all)) errors.push(`text.json: nothing uses ${group}.${k}`);
 for (const [f, src] of Object.entries(code)) for (const line of src.split('\n')) if (!/console\.|new Error/.test(line)) for (const [q] of line.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g)) if (/^.[A-Z*][\w*']*[!.?,:]? .*[a-z]{2}/.test(q)) errors.push(`${f}.js has words in the code: ${q.slice(0, 50)}`);
 
 const D = J('creature-defaults'), REQUIRED = { id: 'string', name: 'string', color: 'string', shape: 'string', touch: 'string', rule: 'string', lore: 'string', speed: 'number', traits: 'object', sound: 'object' }, OTHER = ['mix', 'timed', 'two', 'hint'], traits = J('traits'), kind = v => (Array.isArray(v) ? 'list' : typeof v);

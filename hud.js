@@ -1,36 +1,39 @@
 // Everything pinned to the screen, for both views. The rules are in design-profile.md: what runs out is a bar, a warning is a
 // picture, health is the heartbeat, nothing moves or hides, and no text sits in a box. Reads sim.G and view, changes nothing.
 // Sizes are in u, one HUD pixel, which follows the "Text and meter size" setting.
-const BONE = '#e8dfc4', GOLD = '#f5c542', RED = '#ff5a4d', DARK = '#05070c', TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// The colours are the diary's: bone and lamp ochre, and paints a survivor could have mixed.
+const BONE = '#e8dfc4', GOLD = '#e6a63f', RED = '#ec5a41', MOSS = '#9cab62', SAGE = '#a9c08a', SLATE = '#93bcc0', INK = '#1d1108', DARK = '#05070c', TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const headFont = view => (view.opts.plainFont ? 'system-ui, sans-serif' : 'Fell,serif');
 export const hudFont = view => (view.opts.plainFont ? 'system-ui, sans-serif' : 'Alegreya,serif'); // Settings > Accessibility > Plain letters
 
 // ---- glyphs, each drawn in a 24 x 24 square ----
 const BOOT = () => new Path2D('M7 2h7v9.5c0 1.6 1.2 2.3 3 2.8l2.6.7c1.6.5 2.4 1.6 2.4 3.2V20H4.5v-4.5C5.7 13 7 10.5 7 7z M4.5 21.200h17.500v1.800H4.500z');
 const LUNGS = () => new Path2D('M11 2h2v7.200c3-2.6 5.2-1.7 6.7 1.5 1.7 3.7 2.3 7 1.8 9.5-.5 2-3 1.9-5 .7-2.2-1.3-2.9-3-2.9-5.600v-3.500h-3.200v3.500c0 2.6-.7 4.3-2.9 5.6-2 1.2-4.5 1.3-5-.7-.5-2.5.1-5.8 1.8-9.500C5.8 7.5 8 6.6 11 9.200z');
-let boot, lungs;
+let boot, lungs, pen = BONE; // pen: what a glyph is drawn with
 const shape = (c, path, col) => { c.fillStyle = col; c.fill(path); };
 export const GLYPHS = {
   noise(c, v) { // rings spreading over the floor from a footfall, like the ones round your feet
-    c.fillStyle = BONE; c.beginPath(); c.ellipse(12, 14, 2.6, 1.7, 0, 0, TAU); c.fill(); const a = c.globalAlpha;
-    for (let i = 0; i < 3; i++) { const on = clamp(v * 3 - i); c.strokeStyle = on > .05 ? (i === 2 ? RED : '#9cc4ff') : BONE; c.lineWidth = 1.2 + on; c.globalAlpha = a * (.3 + .7 * on); c.beginPath(); c.ellipse(12, 14, 5 + i * 3.1, 3 + i * 1.95, 0, 0, TAU); c.stroke(); } c.globalAlpha = a;
+    c.fillStyle = pen; c.beginPath(); c.ellipse(12, 14, 2.6, 1.7, 0, 0, TAU); c.fill(); const a = c.globalAlpha;
+    for (let i = 0; i < 3; i++) { const on = clamp(v * 3 - i); c.strokeStyle = on > .05 ? (i === 2 ? RED : '#9cc4ff') : pen; c.lineWidth = 1.2 + on; c.globalAlpha = a * (.3 + .7 * on); c.beginPath(); c.ellipse(12, 14, 5 + i * 3.1, 3 + i * 1.95, 0, 0, TAU); c.stroke(); } c.globalAlpha = a;
   },
   fear(c, v, high) { // the eye opens, the pupil shrinks
     const o = 1.6 + 7.4 * clamp(v), lid = () => { c.beginPath(); c.moveTo(1, 12); c.quadraticCurveTo(12, 12 - o * 1.7, 23, 12); c.quadraticCurveTo(12, 12 + o * 1.7, 1, 12); c.closePath(); };
-    lid(); c.fillStyle = high ? '#ffe9e4' : BONE; c.fill(); c.save(); c.clip(); c.fillStyle = high ? RED : '#6a4a86'; c.beginPath(); c.arc(12, 12, 5, 0, TAU); c.fill(); c.fillStyle = DARK; c.beginPath(); c.arc(12, 12, 3.3 - 2 * clamp(v), 0, TAU); c.fill(); c.restore(); lid(); c.strokeStyle = high ? RED : BONE; c.lineWidth = 1.3; c.stroke();
+    lid(); c.fillStyle = high ? '#ffe9e4' : pen; c.fill(); c.save(); c.clip(); c.fillStyle = high ? RED : '#6a4a86'; c.beginPath(); c.arc(12, 12, 5, 0, TAU); c.fill(); c.fillStyle = DARK; c.beginPath(); c.arc(12, 12, 3.3 - 2 * clamp(v), 0, TAU); c.fill(); c.restore(); lid(); c.strokeStyle = high ? RED : pen; c.lineWidth = 1.3; c.stroke();
   },
-  stamina(c, tired) { shape(c, boot ??= BOOT(), tired ? '#e08a5a' : BONE); },
-  air(c, low) { shape(c, lungs ??= LUNGS(), low ? RED : BONE); },
+  stamina(c, tired) { shape(c, boot ??= BOOT(), tired ? '#e08a5a' : pen); },
+  air(c, low) { shape(c, lungs ??= LUNGS(), low ? RED : pen); },
   torch(c, on) { // a hand torch, with its beam when lit
-    c.fillStyle = BONE; c.beginPath(); c.roundRect(1, 9.5, 10, 5, 1.5); c.fill(); c.beginPath(); c.moveTo(11, 9.5); c.lineTo(15, 7); c.lineTo(15, 17); c.lineTo(11, 14.5); c.fill();
+    c.fillStyle = pen; c.beginPath(); c.roundRect(1, 9.5, 10, 5, 1.5); c.fill(); c.beginPath(); c.moveTo(11, 9.5); c.lineTo(15, 7); c.lineTo(15, 17); c.lineTo(11, 14.5); c.fill();
     if (on) { c.strokeStyle = GOLD; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); for (const [a, b, d, e] of [[17.5, 12, 23, 12], [17.2, 8.6, 21.8, 6], [17.2, 15.4, 21.8, 18]]) { c.moveTo(a, b); c.lineTo(d, e); } c.stroke(); }
   },
   hand(c) { // an open palm, pushing
-    c.strokeStyle = BONE; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 2.8; c.beginPath(); for (const [x, y, z] of [[8, 5.5, 12], [11.4, 3.2, 12], [14.8, 3.8, 12], [18, 6.5, 13]]) { c.moveTo(x, y); c.lineTo(x, z); } c.moveTo(4, 12); c.lineTo(8, 16.5); c.stroke(); c.fillStyle = BONE; c.beginPath(); c.roundRect(6.6, 11, 12.8, 10.5, 4); c.fill();
+    c.strokeStyle = pen; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 2.8; c.beginPath(); for (const [x, y, z] of [[8, 5.5, 12], [11.4, 3.2, 12], [14.8, 3.8, 12], [18, 6.5, 13]]) { c.moveTo(x, y); c.lineTo(x, z); } c.moveTo(4, 12); c.lineTo(8, 16.5); c.stroke(); c.fillStyle = pen; c.beginPath(); c.roundRect(6.6, 11, 12.8, 10.5, 4); c.fill();
   },
-  drop(c) { c.strokeStyle = BONE; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(12, 3); c.lineTo(12, 14); c.moveTo(7, 9.5); c.lineTo(12, 14.5); c.lineTo(17, 9.5); c.moveTo(4, 20); c.lineTo(20, 20); c.stroke(); },
-  swap(c) { c.strokeStyle = BONE; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(4, 8); c.lineTo(19, 8); c.lineTo(15, 4); c.moveTo(20, 16); c.lineTo(5, 16); c.lineTo(9, 20); c.stroke(); }
+  drop(c) { c.strokeStyle = pen; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(12, 3); c.lineTo(12, 14); c.moveTo(7, 9.5); c.lineTo(12, 14.5); c.lineTo(17, 9.5); c.moveTo(4, 20); c.lineTo(20, 20); c.stroke(); },
+  swap(c) { c.strokeStyle = pen; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(4, 8); c.lineTo(19, 8); c.lineTo(15, 4); c.moveTo(20, 16); c.lineTo(5, 16); c.lineTo(9, 20); c.stroke(); }
 };
 export function glyph(c, name, x, y, size, ...a) { c.save(); c.translate(x, y); c.scale(size / 24, size / 24); GLYPHS[name](c, ...a); c.restore(); }
+export function inked(c, ...a) { pen = INK; try { glyph(c, ...a); } finally { pen = BONE; } } // on paper: in ink
 
 export const drained = (T, view) => (view.drain ? clamp(1 - (view.now - view.drain.at) / T.drainFlashSecs) : 0); // 1 when something has just taken torch charge, then falls to 0
 export const sputter = (T, battery, now, calm) => (battery >= T.batteryWarnAt ? 1 : calm ? .7 : .62 + .38 * Math.sin(now * 40) * Math.random()); // how bright a torch shines: on its last pip it flickers
@@ -68,21 +71,23 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     // Nothing moves or hides: what is not changing is dimmer, in the same place. Names show at the start of a game, then only as a warning.
     const teach = view.opts.hints && !G.endless && G.level === 0 && G.levelTime < T.hudTeachSecs, near = 1 - Math.exp(-clamp(view.now - was) * 8); was = view.now;
     const lit = (name, on, alarm) => { ease[name] += ((on || alarm || teach || bold ? 1 : T.hudIdle) - ease[name]) * near; ctx.globalAlpha = ease[name] * (alarm ? .7 + .3 * blink : 1); };
-    const cells = 5, gap = 2 * u, tw = 57 * u, tx = W - pad - tw - 3 * u, small = `600 ${10 * u}px ${FONT}`;
-    const trough = (x, y, h, alarm) => { ctx.fillStyle = DARK + 'b0'; ctx.strokeStyle = alarm ? RED : BONE; ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.roundRect(x, y, tw, h, 2.5 * u); ctx.fill(); ctx.stroke(); };
+    const cells = 5, gap = 2 * u, tw = 57 * u, tx = W - pad - tw - 3 * u, small = `italic 600 ${11 * u}px ${FONT}`;
+    const trough = (x, y, h, alarm) => { ctx.fillStyle = DARK + 'b0'; ctx.fillRect(x, y, tw, h); ctx.strokeStyle = alarm ? RED : BONE; ctx.lineCap = 'round'; // ruled by hand, twice over, with the corners overshot
+      for (const [w, o] of [[1.3, 0], [.6, .8]]) { const L = x - o * u, R = x + tw + o * u, A = y + o * u * .6, B = y + h - o * u * .4; ctx.lineWidth = w * u; ctx.beginPath(); ctx.moveTo(L - 1.6 * u, A + .3 * u); ctx.lineTo(R + u, A - .4 * u); ctx.moveTo(R + .2 * u, A - 1.4 * u); ctx.lineTo(R - .3 * u, B + 1.3 * u); ctx.moveTo(R + 1.5 * u, B - .2 * u); ctx.lineTo(L - u, B + .4 * u); ctx.moveTo(L + .2 * u, B + 1.4 * u); ctx.lineTo(L - .3 * u, A - u); ctx.stroke(); }
+    };
     const bar = (icon, x, y, v, col, alarm, text) => { trough(x, y, 10 * u, alarm); ctx.fillStyle = col; ctx.fillRect(x + gap, y + gap, (tw - gap * 2) * clamp(v), 6 * u); glyph(ctx, icon, x - 24 * u, y - 4 * u, 18 * u, alarm); if (text) { ctx.font = small; ctx.textAlign = 'right'; say(ctx, text, x - 29 * u, y + 8.5 * u, alarm ? '#ffb0a6' : BONE, u); } };
 
-    const hurt = G.hp < T.healthMax, ex = pad + 54 * dpr, ew = 92 * u, ey = pad + 24 * u, tint = hurt ? RED : '#8fd6a0', fade = ctx.createLinearGradient(ex, 0, ex + ew, 0); fade.addColorStop(0, tint + '00'); fade.addColorStop(.5, tint + '99'); fade.addColorStop(1, tint);
+    const hurt = G.hp < T.healthMax, ex = pad + 54 * dpr, ew = 92 * u, ey = pad + 24 * u, tint = hurt ? RED : SAGE, fade = ctx.createLinearGradient(ex, 0, ex + ew, 0); fade.addColorStop(0, tint + '00'); fade.addColorStop(.5, tint + '99'); fade.addColorStop(1, tint);
     ctx.strokeStyle = fade; ctx.lineWidth = (hurt ? 2.2 : 1.7) * u; ctx.lineJoin = 'round'; ctx.beginPath(); const from = 140 - view.ecg.length; view.ecg.forEach((v, i) => ctx.lineTo(ex + (from + i) / 140 * ew, ey - v * 16 * u)); ctx.stroke();
     const spots = view.spots = { life: [ex, ey - 16 * u, ew, 30 * u] }; // where each readout is, for readouts.js
-    if (G.layer === 'under') { const air = G.o2 / T.o2Max, low = air < .25; spots.air = [ex, ey + 10 * u, ew, 18 * u]; lit('air', true, low); bar('air', ex + 24 * u, ey + 14 * u, air, low ? RED : '#7fd0ee', low); }
+    if (G.layer === 'under') { const air = G.o2 / T.o2Max, low = air < .25; spots.air = [ex, ey + 10 * u, ew, 18 * u]; lit('air', true, low); bar('air', ex + 24 * u, ey + 14 * u, air, low ? RED : SLATE, low); }
 
     const low = G.battery < T.batteryWarnAt, ty = pad, cw = (tw - gap * (cells + 1)) / cells, left = G.battery / T.batteryMax * cells, robbed = drained(T, view), had = robbed ? view.drain.had / T.batteryMax * cells : 0; lit('torch', G.torchOn || robbed, low);
     trough(tx, ty, 17 * u, low || robbed); ctx.fillStyle = low ? RED : BONE; ctx.fillRect(tx + tw, ty + 5 * u, 3 * u, 7 * u); ctx.fillStyle = low ? RED : GOLD; for (let i = 0; i < cells; i++) ctx.fillRect(tx + gap + i * (cw + gap), ty + gap, cw * clamp(left - i), 13 * u);
     if (robbed) { ctx.save(); ctx.globalAlpha = Math.min(1, robbed * 1.6) * (still ? 1 : .6 + .4 * Math.sin(view.now * 28)); ctx.fillStyle = RED; for (let i = 0; i < cells; i++) { const a = clamp(left - i), b = clamp(had - i); if (b > a) ctx.fillRect(tx + gap + i * (cw + gap) + cw * a, ty + gap, cw * (b - a), 13 * u); } ctx.restore(); } // what was just taken
     glyph(ctx, 'torch', tx - 28 * u, ty - 3 * u, 23 * u, G.torchOn && G.battery > 0); if (teach) { ctx.font = small; ctx.textAlign = 'right'; say(ctx, words('torch'), tx - 32 * u, ty + 12 * u, BONE, u); }
     spots.torch = [tx - 28 * u, ty, tw + 31 * u, 17 * u]; spots.stamina = [tx - 24 * u, ty + 20 * u, tw + 24 * u, 18 * u];
-    const st = G.stamina / T.staminaMax; lit('stamina', st < .98, G.tired); bar('stamina', tx, ty + 24 * u, st, G.tired ? '#e08a5a' : '#8fbf7a', G.tired, G.tired ? words('tired') : teach && words('stamina'));
+    const st = G.stamina / T.staminaMax; lit('stamina', st < .98, G.tired); bar('stamina', tx, ty + 24 * u, st, G.tired ? '#d98350' : MOSS, G.tired, G.tired ? words('tired') : teach && words('stamina'));
 
     const size = 24 * u, gy = ty + 39 * u, scared = G.fear > T.fearThreshold; ctx.textAlign = 'center'; ctx.font = small;
     for (const [name, v, bad, x, warn, title] of [['noise', G.noiseLevel, G.noiseLevel > .7, tx + 2 * u, 'loud', 'noise'], ['fear', G.fear, scared, tx + tw - 26 * u, 'afraid', 'fear']]) { spots[name] = [x, gy, size, size]; lit(name, v > .06, name === 'fear' && bad); if (name === 'fear') { ctx.globalAlpha *= teach ? 1 : .4 + .6 * v; ctx.shadowColor = RED; ctx.shadowBlur = 16 * u * v; } glyph(ctx, name, x, gy, size, v, bad); ctx.shadowBlur = 0; if (bad || teach) say(ctx, words(bad ? warn : title), x + size / 2, gy + size + 9 * u, bad ? '#ffb0a6' : BONE, u); }
@@ -102,7 +107,7 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     // everything the game tells you, in one place: low in the middle, clear of the touch buttons on an upright phone
     const maxW = Math.min(W - 2 * pad - (view.touch && W > H ? 300 * dpr : 0), 440 * u), narrow = !view.touch && W / 2 - maxW / 2 < 200 * u; // narrow window: stay above the keys
     let foot = H - (view.touch && W < H ? 206 : narrow ? 56 : 26) * dpr;
-    if (view.bannerT > 0) { ctx.globalAlpha = Math.min(1, view.bannerT * 2); ctx.font = `${15 * u}px ${FONT}`; foot = paragraph(ctx, view.banner, cx0(W), foot, 15 * u, '#f5e9c0', maxW, u) - 2 * u; if (view.bannerHead) { ctx.font = `700 ${22 * u}px ${FONT}`; foot = paragraph(ctx, view.bannerHead, cx0(W), foot, 22 * u, GOLD, maxW, u); } foot -= 6 * u; }
+    if (view.bannerT > 0) { ctx.globalAlpha = Math.min(1, view.bannerT * 2); ctx.font = `${15 * u}px ${FONT}`; foot = paragraph(ctx, view.banner, cx0(W), foot, 15 * u, '#f5e9c0', maxW, u) - 2 * u; if (view.bannerHead) { ctx.font = `${26 * u}px ${headFont(view)}`; foot = paragraph(ctx, view.bannerHead, cx0(W), foot, 26 * u, '#f0dfb8', maxW, u); } foot -= 6 * u; }
     if (view.hintT > 0) { ctx.globalAlpha = Math.min(1, view.hintT * 2, (T.hintSecs - view.hintT) * 4 + .05); ctx.font = `${14 * u}px ${FONT}`; foot = paragraph(ctx, view.hint, cx0(W), foot, 14 * u, BONE, maxW, u) - 6 * u; }
     ctx.font = `italic ${13 * u}px ${FONT}`; for (const c of [...view.caps].reverse()) { ctx.globalAlpha = Math.min(1, (T.captionSecs - c.age) * 2); foot = paragraph(ctx, c.text, cx0(W), foot, 13 * u, '#ffc9c9', maxW, u); }
     ctx.restore();

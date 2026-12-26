@@ -200,6 +200,7 @@ Everything a designer or a translator changes is a row in `data/*.json`. Words s
 | `content.js` | `FILES` lists every data file the game reads. A new file goes there, and nowhere else |
 | `data/lang.json` | Says where the words are in each file, and which languages exist. A new kind of text gets a line there |
 | `data/library.json` | What the Library rates, its sections, and the hint on each greyed-out entry |
+| `readouts.js` | Hovertext, popups and the long-press ring on the torch, stamina, noise, fear, heartbeat and air. Words: `readouts` in `data/text.json`; time: `long_press_ms` in `data/tunables.json` |
 | `library.js`, `library.css` | The Library: its tabs, and what an entry shows at each stage |
 | `lang.js` | Puts a translation over the English |
 
