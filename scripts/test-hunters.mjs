@@ -80,7 +80,7 @@ test('it leaves you alone for the first six seconds of a level', () => { const {
 test('step away during the wind-up and it lets go', () => { const { G, run } = scene(hall(5, '', '', 'S.K')), c = G.creatures[0]; G.levelTime = 9; run(1.6); assert.ok(c.wind > 0); run(.9, { ix: 1 }); assert.equal(c.wind, 0); assert.equal(G.hp, 2); });
 test('it is out of reach: a shove passes under it', () => { const { G, run } = scene(hall(5, '', '', 'SK')), c = G.creatures[0]; run(.1, { act: true, aim: 0 }); assert.ok(!(c.stun > 0)); });
 test('it takes a monster that stands still too: hurt and back in its own corner the first time, gone the second, and never a heavy one', () => {
-  const go = (id, near) => { const { G, run } = scene(hall(5, '', '', 'S........' + id + 'K')), w = G.creatures.find(q => q.def.id === id); G.torchOn = false; w.home = [17.5, 1.5]; const pin = () => { w.x = near.x; w.y = near.y; }; return { G, run, w, pin }; };
+  const go = (id, near) => { const { G, run } = scene(hall(5, '', '', 'S........' + id + 'K')), w = G.creatures.find(q => q.def.id === id); G.torchOn = false; w.home = [17.5, 1.5]; const k = G.creatures.find(q => q.def.id === 'K'), pin = () => { w.x = near.x; w.y = near.y; if (dist(k, w) > 2) { k.x = w.x + 1; k.y = w.y; } }; return { G, run, w, pin }; };
   const { G, run, w, pin } = go('W', { x: 11.5, y: 3.5 }); G.graceT = 1e9; let home = false;
   for (let i = 0; i < 1200 && !home; i++) { pin(); w.stay = 9; run(1 / 60, { ix: Math.sin(i / 20) * .9 }); home = w.hp === 1; } assert.ok(home, 'hurt'); assert.ok(dist(w, { x: 17.5, y: 1.5 }) < .2, 'back in its own corner');
   for (let i = 0; i < 2400 && !w.dead; i++) { pin(); w.stay = 9; run(1 / 60, { ix: Math.sin(i / 20) * .9 }); } assert.ok(w.dead && !G.creatures.includes(w), 'gone');
