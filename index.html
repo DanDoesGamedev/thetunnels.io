@@ -71,6 +71,7 @@
     @media (max-height: 500px) { #overlay { gap: 8px; padding: 8px; } h1 { font-size: 28px; } button { padding: 8px 24px; min-height: 40px; font-size: 18px; } }
     @media (max-height: 500px) { #diffButtons button { flex-direction: row; padding: 4px 14px; } #diffButtons canvas { width: 48px; height: 30px; } #difficulty small { min-height: 0; max-width: none; } }
   </style>
+  <link rel="stylesheet" href="cinema.css">
   <script src="/ddgd-menu.js"></script>
 </head>
 <body>
@@ -82,6 +83,7 @@
     <h1 id="ovTitle"></h1>
     <p id="ovSub"></p>
     <dl id="stats" hidden></dl>
+    <section id="scores" hidden></section>
     <button id="btnShare" class="sec" hidden data-t="share.button"></button>
     <button id="btnContinue" hidden></button>
     <button id="btnPlay" disabled>Loading…</button>
@@ -93,7 +95,7 @@
     <a class="ddgd-quit" href="/">Quit game</a>
     <small id="audioCredit" style="opacity:.55"></small>
     <div id="library" hidden>
-      <div class="tabs"><button id="tabMon" class="sec on" data-t="library.monsters"></button><button id="tabEnv" class="sec" data-t="library.environment"></button><button id="tabLev" class="sec" data-t="library.places"></button></div>
+      <div class="tabs"><button id="tabMon" class="sec on" data-t="library.monsters"></button><button id="tabEnv" class="sec" data-t="library.environment"></button><button id="tabLev" class="sec" data-t="library.places"></button><button id="tabTimes" class="sec" data-t="scores.tab"></button></div>
       <div id="libList"></div>
       <button id="btnLibBack" class="sec" data-t="menu.back"></button>
     </div>
@@ -117,7 +119,15 @@
       <label class="chk touchonly"><input type="checkbox" data-o="touchAim"> <span data-t="settings.touchAim"></span></label>
       <div id="keys"></div>
       <button id="btnResetKeys" class="sec" data-t="settings.resetKeys"></button>
+      <section id="set-extras" data-title="settings.extras" hidden>
+        <h2 data-t="settings.extras"></h2>
+        <div class="replay" id="replay"></div>
+      </section>
       <button id="btnBack" class="sec" data-t="menu.back"></button>
+    </div>
+    <div id="credits" hidden>
+      <div id="creditList"></div>
+      <button id="btnCreditsBack" class="sec" data-t="menu.back"></button>
     </div>
     <div id="coop" hidden>
       <h2 data-t="menu.coop"></h2>
