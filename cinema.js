@@ -10,7 +10,7 @@ export function timeline(C, scene, players, secsOf = l => l.secs) {
     const lines = p.lines.filter(inStory(players)).map(l => { const from = at + C.gapSecs, to = from + secsOf(l); at = to; return { ...l, from, to }; });
     t = at + (i < scene.panels.length - 1 ? C.gapSecs * 2 : C.endSecs); return { ...p, start, open, end: t, lines, figures: p.figures.filter(inStory(players)) };
   });
-  return { panels, end: t };
+  const card = scene.card && { ...scene.card, from: t, to: t + scene.card.secs }; return { panels, card, end: card ? card.to : t };
 }
 
 // Where the camera is for one look at a panel: the middle of the screen on the page, and the scale. A wide panel on a tall
@@ -22,7 +22,7 @@ export function lookAt(box, [fx, fy, zoom], W, H) {
 
 export function createCinema({ C, words, tame = t => t, sound, options }) {
   const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.append(e); return e; };
-  const root = el('div'), paper = el('div', 'paper', root), veil = el('div', 'veil', root), subs = el('p', 'subs', root), go = el('button', 'go', root);
+  const root = el('div'), paper = el('div', 'paper', root), veil = el('div', 'veil', root), card = el('p', 'card', root), subs = el('p', 'subs', root), go = el('button', 'go', root);
   root.id = 'cinema'; root.hidden = true; root.setAttribute('role', 'dialog'); subs.setAttribute('role', 'status'); document.body.append(root);
   let on = null; // what is playing
   const url = n => `assets/cinema/${n}.webp`, cache = new Map();
@@ -46,7 +46,7 @@ export function createCinema({ C, words, tame = t => t, sound, options }) {
   // who: { you: 'm' or 'f', partner: 'm' or 'f' }, names: the same with names. button: what the corner button says. done: the comic has gone
   async function play(name, { players = 1, bodies, names = {}, button = 'skip', done } = {}) {
     stop(); const me = on = { name, t: 0, calm: options().calm, names, done, said: null, opened: -1, voices: new Map(), wait: true, fade: 0 };
-    root.hidden = false; root.style.opacity = 1; root.classList.toggle('calm', me.calm); subs.textContent = ''; veil.style.cssText = 'opacity:1;background:#000'; paper.replaceChildren();
+    root.hidden = false; root.style.opacity = 1; root.classList.toggle('calm', me.calm); subs.textContent = card.textContent = ''; veil.style.cssText = 'opacity:1;background:#000'; paper.replaceChildren();
     root.style.setProperty('--size', options().size); go.textContent = words('cinema.' + button); root.setAttribute('aria-label', words('cinema.' + name)); go.focus();
     const lines = C.scenes[name].panels.flatMap(p => p.lines).filter(l => l.voice && inStory(players)(l));
     await Promise.all([soon(Promise.all(cast(name, players, bodies).map(picture)), 6), soon(Promise.all(lines.map(async l => { const v = await sound.loadVoice(l.voice[bodies[l.who]]); if (v) me.voices.set(l.id, v); })), 6)]);
@@ -55,13 +55,19 @@ export function createCinema({ C, words, tame = t => t, sound, options }) {
   function stop() { if (!on) return; const was = on; on = null; was.hush?.(); sound.rain(0); root.hidden = true; paper.replaceChildren(); }
   function finish() { if (on && !on.fade) { on.fade = 1e-6; on.hush?.(); sound.rain(0); subs.textContent = ''; } }
   function next() { // on to the next picture
-    if (!on || on.wait || on.fade) return; const p = on.time.panels.find(q => q.end > on.t && q.start > on.t); on.hush?.(); if (!p) return finish(); on.t = p.start;
+    if (!on || on.wait || on.fade) return; const p = on.time.panels.find(q => q.end > on.t && q.start > on.t); on.hush?.(); const at = p?.start ?? on.time.card?.from; if (at === undefined || at <= on.t) return finish(); on.t = at;
+  }
+
+  function title({ words: id, from, to }, t) { // after the last picture: words on black
+    if (!card.textContent) { on.hush?.(); sound.rain(0); subs.textContent = ''; veil.style.cssText = 'opacity:1;background:#000'; card.textContent = words('cinema.' + id); }
+    card.style.opacity = ease(clamp(Math.min(t - from - C.gapSecs, to - t) / C.moveSecs));
   }
 
   function step(dt) {
     if (!on) return; const me = on;
     if (me.fade) { me.fade += dt; root.style.opacity = clamp(1 - me.fade / C.gameFadeSecs); if (me.fade >= C.gameFadeSecs) { stop(); me.done?.(); } return; }
     if (me.wait) return; me.t += dt; const { panels, end } = me.time, t = me.t, W = root.clientWidth, H = root.clientHeight; if (t >= end) return finish();
+    if (me.time.card && t >= me.time.card.from) return title(me.time.card, t);
     const n = panels.findIndex(p => t < p.end), p = panels[n];
     if (n !== me.opened && t >= (n ? p.start + C.moveSecs * .5 : 0)) { me.opened = n; me.jolt = p.shake || 0; sound.rain(p.rain || 0); if (p.sound) sound[p.sound](1); }
     // the camera

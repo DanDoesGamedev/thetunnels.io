@@ -6,6 +6,7 @@ const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), C = J('cinema
 const pic = n => { if (!existsSync(`assets/cinema/${n}.webp`)) errors.push(`assets/cinema/${n}.webp is missing`); };
 for (const p of C.poses) for (const b of ['m', 'f']) pic(`figure-${p}-${b}`);
 for (const [name, S] of Object.entries(C.scenes)) {
+  if (S.card && !J('text').cinema[S.card.words]) errors.push(`text.json has no cinema.${S.card.words}`);
   for (const p of S.panels) {
     const [x, y, w, h] = p.box; pic(p.image); if (x < 0 || y < 0 || x + w > S.page[0] || y + h > S.page[1]) errors.push(`${p.id} is off the page`);
     if (Math.abs(w / h - p.size[0] / p.size[1]) > .02) errors.push(`${p.id}: the box is not the shape of its picture`);

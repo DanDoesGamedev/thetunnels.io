@@ -16,6 +16,6 @@
 - **Darkwood**, by Acid Wizard Studio
 
 ## Licence
-Copyright (c) 2026 Daniel Newby. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Third-party assets keep their own licences.
+Copyright (c) 2026 Daniel Newby. All rights reserved. Free to play, not free to share, copy or reuse: see [LICENSE](LICENSE). Third-party assets keep their own licences.
 
 The same list is shown in the game from `data/credits.json`.

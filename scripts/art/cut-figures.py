@@ -3,7 +3,7 @@
 python3 scripts/art/cut-figures.py <broad sheet> <slim sheet>     (needs: pip install numpy pillow scipy)
 
 A sheet is black on white, 3 x 3, in the order of `poses` in data/cinematics.json. Each figure becomes
-assets/cinema/figure-<pose>-<m|f>.webp: 800 x 800, all at one scale, lowest point 5% above the bottom.
+assets/cinema/figure-<pose>-<m|f>.webp: 1200 x 1200, all at one scale, lowest point 5% above the bottom.
 """
 import json, sys
 from pathlib import Path
@@ -13,7 +13,7 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[2]
 POSES = json.loads((ROOT / 'data/cinematics.json').read_text())['poses']
-SIZE, FLOOR, STAND = 800, 760, 680  # the canvas, where the feet are, how tall the broad standing figure is
+SIZE, FLOOR, STAND = 1200, 1140, 1020  # the canvas, where the feet are, how tall the broad standing figure is
 scale = None
 
 for body, path in zip('mf', sys.argv[1:3], strict=True):
@@ -42,7 +42,7 @@ for body, path in zip('mf', sys.argv[1:3], strict=True):
         rows, cols = np.where(alpha > .5)
         low = cols[rows > rows.max() - (rows.max() - rows.min()) * .25]  # the feet
         x, y = SIZE // 2 - (low.min() + low.max()) // 2, FLOOR - rows.max()
-        x = min(max(x, 10 - cols.min()), SIZE - 10 - cols.max())
+        x = min(max(x, 15 - cols.min()), SIZE - 15 - cols.max())
         out = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
         mask = Image.new('L', (SIZE, SIZE)); mask.paste(Image.fromarray((alpha * 255).astype('uint8')), (int(x), int(y)))
         out.putalpha(mask); out.save(ROOT / f'assets/cinema/figure-{pose}-{body}.webp', quality=90, method=6)

@@ -223,10 +223,10 @@ function renderTimes(list) { // the same in the Library: your best, by difficult
 }
 // ---- the intro and the outro (cinema.js), and the grid in Settings that plays them again ----
 const film = createCinema({ C: data.cinematics, words, tame, sound: A, options: () => ({ calm: view.opts.calm, shake: view.opts.shake, size: view.opts.hud }) });
-const lookOf = i => view.looks?.[i] || title.look, bodyOf = q => (q?.body === 'f' ? 'f' : 'm'); // the character editor's choice
+const lookOf = i => (party ? view.looks?.[i] : title.look) || title.look, bodyOf = q => (q?.body === 'f' ? 'f' : 'm'); // the character editor's choice
 function playFilm(name, { button = 'skip', done } = {}) { // you are always "you", on both screens
   const me = lookOf(sim.viewer), other = party ? lookOf(1 - sim.viewer) : null, you = bodyOf(me); letGo();
-  return film.play(name, { players: party ? 2 : 1, bodies: { you, partner: other ? bodyOf(other) : data.cinematics.partnerBody[you] }, names: party ? { you: me.name, partner: other.name } : { you: me.name }, button, done: () => { letGo(); done?.(); } });
+  return film.play(name, { players: party ? 2 : 1, bodies: { you, partner: other ? bodyOf(other) : you }, names: party ? { you: me.name, partner: other.name } : { you: me.name }, button, done: () => { letGo(); done?.(); } });
 }
 function playIntro(then) { // `then` starts the game: the level is loaded and waits behind the comic
   then(); store.set('introSeen', true); playFilm('intro', { button: 'start', done: () => { if (party?.guest) party.link.send({ watched: 1 }); } });
