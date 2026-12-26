@@ -7,6 +7,7 @@
 // and the layer that player is on. Outside a step that is the player at this screen; sim.as(i, fn) looks through another's eyes.
 
 import { fill, fullCreature } from './content.js';
+import { bounce, findCrystals, inGlass, litBy } from './mirror.js';
 
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -16,7 +17,7 @@ const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.s
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
   'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'waitT', 'cranking'];
-const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'lamps'];
+const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'lamps', 'crystals', 'halls', 'echoes'];
 export function createSim(data, { rng = Math.random, emit: send = () => {} } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
   const emit = (type, v) => send(type, v, me.i), emitAll = (type, v) => send(type, v, -1); // -1: everyone
@@ -39,7 +40,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const tileSolid = c => c === undefined || c === '#' || hazards[c]?.kind === 'wall' || (gates[c]?.solid && !(gates[c].opens === 'plate' && G.gateOpen));
   const objectAt = (x, y, skip) => here().objects.find(o => o !== skip && Math.abs(x - o.x) < o.def.w / 2 && Math.abs(y - o.y) < o.def.h / 2);
   const solid = (x, y) => tileSolid(tile(x, y)) || !!objectAt(x, y);
-  const opaque = (x, y) => { const c = tile(x, y); return gates[c] && !gates[c].opaque ? false : tileSolid(c) || !!objectAt(x, y)?.def.opaque; }; // what stops light and sight
+  const crystalAt = (x, y) => here().crystals.find(q => q.x === Math.floor(x) + .5 && q.y === Math.floor(y) + .5);
+  const opaque = (x, y) => { const c = tile(x, y); return gates[c] && !gates[c].opaque || gates[c]?.mirror && !inGlass(crystalAt(x, y), x, y) ? false : tileSolid(c) || !!objectAt(x, y)?.def.opaque; }; // what stops light and sight
   const blockedAt = (x, y, r) => solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r);
   function move(e, dx, dy, r) {
     if (!blockedAt(e.x + dx, e.y, r)) e.x += dx;
@@ -126,7 +128,19 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       }
       if (!'#.Exo'.includes(c) && !floors[c] && !hazards[c] && !gates[c]) map[y][x] = '.';
     }));
-    return { map, creatures, items, objects, caps, walls, lamps, start };
+    return { map, creatures, items, objects, caps, walls, lamps, start, halls: findHalls(rows), crystals: findCrystals(rows.map(r => [...r]), c => gates[c]?.mirror, tileSolid) };
+  }
+  // Floor that echoes, when it touches, is one hall. It answers from its two ends, the middle of each short side
+  function findHalls(rows) {
+    const seen = new Set(), out = [], is = (x, y) => floors[rows[y]?.[x]]?.echoes;
+    rows.forEach((r, y) => [...r].forEach((_, x) => {
+      if (!is(x, y) || seen.has(y * 1000 + x)) return; const tiles = [[x, y]]; seen.add(y * 1000 + x);
+      for (const [a, b] of tiles) for (const [dx, dy] of SIDES) { const k = (b + dy) * 1000 + a + dx; if (!seen.has(k) && is(a + dx, b + dy)) { seen.add(k); tiles.push([a + dx, b + dy]); } }
+      const xs = tiles.map(q => q[0]), ys = tiles.map(q => q[1]), h = { x: Math.min(...xs), y: Math.min(...ys) }; h.w = Math.max(...xs) + 1 - h.x; h.h = Math.max(...ys) + 1 - h.y;
+      const long = h.w >= h.h ? 0 : 1, mid = long ? h.x + h.w / 2 : h.y + h.h / 2, end = v => tiles.filter(q => q[long] === v).map(q => ({ x: q[0] + .5, y: q[1] + .5 })).sort((a, b) => Math.abs((long ? a.x : a.y) - mid) - Math.abs((long ? b.x : b.y) - mid))[0];
+      out.push({ ...h, long, ends: [end(long ? h.y : h.x), end(long ? h.y + h.h - 1 : h.x + h.w - 1)] });
+    }));
+    return out;
   }
   // One map, two versions: a level's `with` puts a letter on a tile for that many players. Two players find no batteries:
   // the second one is the one who leaves them behind for the first.
@@ -141,7 +155,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     G.held = itemDefs[s.held] ? s.held : null; G.run = { ...newRun(), ...s.run };
     load(savedLevel(levels, s), false, true);
   }
-  const place = q => ({ ...q, shots: [], flares: [], rings: [], trail: [], events: [] });
+  const place = q => ({ ...q, shots: [], flares: [], rings: [], trail: [], events: [], echoes: [] });
   function load(n, retry = false, keep = false) {
     const wasHurt = G.players.map(P => P.hp < T.healthMax && !retry && !keep);
     G.level = n; bandages = 0; const L = retry && G.L ? G.L : tailor(levelAt(n));
@@ -166,7 +180,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     mapChanged(); emitAll('level', { level: n, L }); for (const P of G.players) if (wasHurt[P.i] && n > 0) as(P.i, () => think('patchedUp'));
   }
   function switchLayer(to) {
-    const empty = l => { if (!G.players.some(P => P !== me && P.layer === l)) Object.assign(G.layers[l], { shots: [], flares: [], rings: [], trail: [], events: [] }); };
+    const empty = l => { if (!G.players.some(P => P !== me && P.layer === l)) Object.assign(G.layers[l], { shots: [], flares: [], rings: [], trail: [], events: [], echoes: [] }); };
     empty(me.layer); empty(to); me.layer = to;
     G.grab = null; G.fade = 1; G.switchCd = T.layerSwitchCd; unstick(G.p); mapChanged();
     emit('texture'); emit('splash', to); think(to === 'under' ? 'dive' : 'surface');
@@ -184,10 +198,16 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function inBeam(x, y) {
     if (!beamOn()) return false;
     const dx = x - G.p.x, dy = y - G.p.y, d = Math.hypot(dx, dy);
-    if (d > coneReach()) return false;
-    if (d > .4 && Math.abs(wrap(Math.atan2(dy, dx) - G.face)) > coneHalf()) return false;
-    return hasLOS(G.p.x, G.p.y, x, y);
+    if (d <= coneReach() && (d <= .4 || Math.abs(wrap(Math.atan2(dy, dx) - G.face)) <= coneHalf()) && hasLOS(G.p.x, G.p.y, x, y)) return true;
+    return thrown().some(b => litBy(b, x, y));
   }
+  // What mirror crystal does with a beam ({ x, y, ang, half, reach }), and with this player's torch. Worked out once for each moment
+  let glass = { at: -1, map: null, seen: new Map() };
+  function mirrored(s) {
+    if (!G.crystals.some(q => dist(q, s) < s.reach + 1)) return []; if (glass.at !== G.now || glass.map !== G.map) glass = { at: G.now, map: G.map, seen: new Map() };
+    const k = [s.x, s.y, s.ang, s.half, s.reach].join(); if (!glass.seen.has(k)) glass.seen.set(k, bounce(s, { opaque, crystalAt }, T.crystal)); return glass.seen.get(k);
+  }
+  const thrown = () => (beamOn() ? mirrored({ x: G.p.x, y: G.p.y, ang: G.face, half: coneHalf(), reach: coneReach() }) : []);
   function die(note, by) { G.run.deaths++; G.state = 'dead'; G.deathNote = note; G.killer = by; G.fallen = me.i; emit('dead', note); return true; }
   function hurt(kind, src) { // kind: 'creature' | 'env'. Returns true if it killed you
     if (G.graceT > 0) return false;
@@ -224,14 +244,31 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   // Every light on this layer that is not a player's torch. Monsters react to these, whatever is shining: { x, y, r, by },
   // `strong` for a burning flare, and `ang` and `half` when it is a beam (a monster shines one by filling its own `beams`).
-  const lights = () => [...G.flares.map(f => ({ x: f.x, y: f.y, r: f.r, strong: true, by: f })), ...G.caps.filter(q => q.t > 0).map(q => ({ x: q.x, y: q.y, r: T.glowcap.range, by: q })), ...G.lamps.filter(q => q.t > 0).map(q => ({ x: q.x, y: q.y, r: T.crank.range, by: q })), ...G.creatures.flatMap(c => (c.beams || []).map(b => ({ ...b, by: c })))];
-  const shinesOn = (f, q) => f.by !== q && dist(f, q) < f.r * .8 && (f.half === undefined || Math.abs(wrap(Math.atan2(q.y - f.y, q.x - f.x) - f.ang)) < f.half) && hasLOS(f.x, f.y, q.x, q.y);
+  const lights = () => [...G.flares.map(f => ({ x: f.x, y: f.y, r: f.r, strong: true, by: f })), ...G.caps.filter(q => q.t > 0).map(q => ({ x: q.x, y: q.y, r: T.glowcap.range, by: q })), ...G.lamps.filter(q => q.t > 0).map(q => ({ x: q.x, y: q.y, r: T.crank.range, by: q })), ...G.creatures.flatMap(c => (c.beams || []).map(b => ({ ...b, by: c }))), ...glints()];
+  // A crystal with a beam on it shines there itself: whatever comes to light comes to it, and not to the hand that holds the torch
+  const allThrown = () => (G.crystals.length ? [...G.players.filter(P => P.layer === me.layer).flatMap(P => as(P.i, thrown).map(beam => ({ beam, P }))), ...G.creatures.flatMap(c => (c.beams || []).flatMap(b => mirrored(asBeam(b)).map(beam => ({ beam, c }))))] : []);
+  const glints = () => allThrown().map(({ beam }) => ({ ...beam.glint, r: T.crystal.glint, by: beam }));
+  const asBeam = f => ({ x: f.x, y: f.y, ang: f.ang, half: f.half, reach: f.r * .8 });
+  const shinesOn = (f, q) => f.by !== q && (dist(f, q) < f.r * .8 && (f.half === undefined || Math.abs(wrap(Math.atan2(q.y - f.y, q.x - f.x) - f.ang)) < f.half) && hasLOS(f.x, f.y, q.x, q.y) || f.half !== undefined && mirrored(asBeam(f)).some(b => litBy(b, q.x, q.y)));
   function stepCaps(dt) { // glowcaps drink light, then give it back for a while. They do not feed each other
     if (!G.caps.length) return; const others = lights().filter(f => !G.caps.includes(f.by)), here = G.players.filter(P => P.layer === me.layer);
     for (const q of G.caps) {
       const lit = here.some(P => as(P.i, () => inBeam(q.x, q.y))) || others.some(f => shinesOn(f, q)), was = q.t > 0; q.warm = Math.max(0, Math.min(T.glowcap.chargeSecs, q.warm + (lit ? dt : -dt)));
       if (lit && q.warm >= T.glowcap.chargeSecs) { q.t = T.glowcap.glowSecs; if (!was) emit('glow', { x: q.x, y: q.y }); } else q.t = Math.max(0, q.t - dt);
     }
+  }
+
+  // ---- echo halls ----
+  // Any sound loud enough to see, whoever makes it, comes back from the end of the hall that is further from it: later, and louder
+  function stepEchoes(dt) {
+    for (const h of G.halls) for (const e of G.events) {
+      if (e.heard || e.ripple || e.echo || e.r < T.ringMinLoud * T.noiseRange) continue; if (e.x < h.x || e.y < h.y || e.x >= h.x + h.w || e.y >= h.y + h.h) continue; e.heard = true;
+      const [a, b] = h.ends, end = dist(a, e) > dist(b, e) ? a : b; G.echoes.push({ x: end.x, y: end.y, r: e.r * T.echo.gain, from: e.from, t: T.echo.secs });
+    }
+    G.echoes = G.echoes.filter(q => {
+      if ((q.t -= dt) > 0) return true; const loud = q.r / T.noiseRange; G.events.push({ x: q.x, y: q.y, r: q.r, t: T.noiseEventSecs, at: G.now, from: q.from, echo: true });
+      G.rings.push({ x: q.x, y: q.y, r: q.r, loud, t: 0, echo: true }); emit('echo', { x: q.x, y: q.y, r: q.r, loud }); return false;
+    });
   }
 
   // ---- pushing and dragging ----
@@ -334,7 +371,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (def.bait) G.remains.push({ x: s.x, y: s.y, left: def.bait, full: def.bait, kind: 'bait', eaters: 0 });
   }
   function stepShots(dt) {
-    stepCaps(dt); for (const q of G.lamps) q.t = Math.max(0, q.t - dt); G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
+    stepCaps(dt); stepEchoes(dt); for (const q of G.lamps) q.t = Math.max(0, q.t - dt); G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
     G.shots = G.shots.filter(s => {
       for (let i = 0; i < 4; i++) {
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
@@ -724,7 +761,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const q of [...G.flares, ...G.trail, ...G.caps, ...G.lamps]) q.t -= dt; for (const q of G.rings) q.t += dt;
   }
 
-  return { G, get viewer() { return viewer; }, load, step, guess, setPlayers, as, strikeWall, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, dip, coneHalf, coneReach, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
+  return { G, get viewer() { return viewer; }, load, step, guess, setPlayers, as, strikeWall, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, allThrown, dip, coneHalf, coneReach, flowField, fieldAt, hasLOS, clearWalk, defById, tile };
 }
 
 // Where a saved game goes on. Levels are found by name: new ones may have been put in before it since.

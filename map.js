@@ -27,7 +27,7 @@ export function createMap(data, sim) {
       const each = f => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (show(x, y)) f(x, y, G.map[y][x]); }, tile = (x, y) => { c.beginPath(); for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) c.lineTo(...at(x + a, y + b)); c.closePath(); };
       c.strokeStyle = M.grid; c.lineWidth = .6 * u; c.beginPath(); each((x, y) => { if (show(x + 1, y)) line(at(x + 1, y), at(x + 1, y + 1)); if (show(x, y + 1)) line(at(x, y + 1), at(x + 1, y + 1)); }); c.stroke();
       c.strokeStyle = M.wall; c.lineWidth = 1.1 * u; c.lineCap = 'round'; c.beginPath(); each((x, y) => { for (const [dx, dy, a, b, e, f] of [[-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1], [0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1]]) if (!floor(x + dx, y + dy)) line(at(x + a, y + b), at(x + e, y + f)); }); c.stroke(); // only real walls: an open edge means there is more to see
-      each((x, y, ch) => { if (sim.tileSolid(ch)) { tile(x, y); c.fillStyle = M.door; c.fill(); } else if (ch === 'E' || ch === 'x') { tile(x, y); c.fillStyle = M.exit; c.fill(); } });
+      each((x, y, ch) => { if (sim.tileSolid(ch)) { tile(x, y); c.fillStyle = data.gates[ch]?.mirror ? T.iso.crystal : M.door; c.fill(); } else if (ch === 'E' || ch === 'x') { tile(x, y); c.fillStyle = M.exit; c.fill(); } });
       const glow = document.createElement('canvas'); glow.of = G.map; glow.width = sheet.width; glow.height = sheet.height; const g = glow.getContext('2d'); g.shadowColor = '#000'; g.shadowBlur = 4 * u; g.drawImage(sheet, 0, 0); sheet = glow; // a dark edge round the lines in place of a background
     }
     ctx.save(); ctx.globalAlpha = M.alpha; ctx.drawImage(sheet, left, top); ctx.globalAlpha = 1; ctx.translate(left, top); ctx.lineWidth = 1.6 * u; ctx.lineCap = 'round';

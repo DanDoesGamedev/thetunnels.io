@@ -29,6 +29,14 @@ export function tube(out, a, b, ra, rb, mat, { n = 7, tip = mat.c, cap = true } 
   for (let i = 0; i < n; i++) { at(i, 0); at(i + 1, 0); at(i + 1, 1); at(i, 0); at(i + 1, 1); at(i, 1); }
   if (cap) for (const [o, r, sg, col] of [[a, ra, -1, mat.c], [b, rb, 1, tip]]) if (r > .012) for (let i = 0; i < n; i++) for (const k of [null, i, i + 1]) { const t = (k ?? 0) / n * TAU, q = k === null ? 0 : r; put(out, o[0] + (U[0] * Math.cos(t) + V[0] * Math.sin(t)) * q, o[1] + (U[1] * Math.cos(t) + V[1] * Math.sin(t)) * q, o[2] + (U[2] * Math.cos(t) + V[2] * Math.sin(t)) * q, d[0] * sg, d[1] * sg, d[2] * sg, mat, .5 + Math.cos(t) * q, .5 + Math.sin(t) * q, col); }
 }
+export function prism(out, pts, z0, z1, mat, k = 0) { // a cut gem: an upright block on the outline pts (clockwise on the map), its sides split into facets of slightly different colour
+  const top = mat.c.map(q => Math.min(1, q * 1.35)); for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length], l = Math.hypot(bx - ax, by - ay), nx = (by - ay) / l, ny = -(bx - ax) / l, n = Math.max(1, Math.round(l * 3));
+    for (let j = 0; j < n; j++) { const t0 = j / n, t1 = (j + 1) / n, h = hash(i * 7 + j, k, 41), tilt = (h - .5) * .35, c = mat.c.map(q => q * (.75 + .55 * h)), N = norm([nx - ny * tilt, ny + nx * tilt, .12]), P = (t, z) => [ax + (bx - ax) * t, ay + (by - ay) * t, z];
+      for (const [t, z] of [[t0, z0], [t1, z0], [t1, z1], [t0, z0], [t1, z1], [t0, z1]]) put(out, ...P(t, z), ...N, mat, 0, 0, z === z1 ? top : c); }
+  }
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length; for (let i = 0; i < pts.length; i++) for (const [x, y, z] of [[cx, cy, z1 + .12], [...pts[i], z1], [...pts[(i + 1) % pts.length], z1]]) put(out, x, y, z, 0, 0, 1, mat, 0, 0, top);
+}
 export function blob(out, x, y, z, r, mat, { flat = 1, seed = 1, rough = .2, n = 9, turn = null, long = 1, rot = 0 } = {}) { // a lumpy stone. turn: 3x3 rotation, for boulders that roll
   const P = [], c = Math.cos(rot), s = Math.sin(rot);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n * 2; i++) {
@@ -88,6 +96,19 @@ export function timber(map, tileSolid, much = 1) {
   return out;
 }
 
+// ---- mirror crystal and echo halls ----
+const GEM = paint([.44, .33, .74], 2.8);
+function crystal(out, q, k) { // flat faces, or cut across the corner it stands in; a crown of shards on top
+  const r = .5, { x, y, cut } = q, box = [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]; prism(out, cut ? box.filter(([a, b]) => (a - x) * cut[0] + (b - y) * cut[1] < .9) : box, 0, 1.2, GEM, k);
+  const back = cut ? [-cut[0] * .2, -cut[1] * .2] : [0, 0]; for (let i = 0; i < 6; i++) { const a = i * 1.05 + hash(k, i, 5), d = .1 + .2 * hash(k, i, 6), px = x + back[0] + Math.cos(a) * d, py = y + back[1] + Math.sin(a) * d, h = .25 + .4 * hash(k, i, 7); tube(out, [px, py, 1.1], [px + Math.cos(a) * h * .35, py + Math.sin(a) * h * .35, 1.2 + h], .1, .012, GEM, { n: 5, tip: [.78, .68, 1], cap: false }); }
+}
+function pipes(out, h, solid) { // stone pipes along both ends of an echo hall, where the sound comes back from
+  const dull = paint([.5, .46, .58], .5), side = h.long ? h.w : h.h;
+  for (const e of [0, 1]) for (let i = 0; i < side; i++) { const along = h.long ? h.x + i : h.y + i, at = (h.long ? h.y : h.x) + (e ? (h.long ? h.h : h.w) - 1 : 0), out1 = at + (e ? 1 : -1), T = h.long ? [along, out1] : [out1, along], I = h.long ? [along, at] : [at, along]; if (!solid(...T) || solid(...I)) continue;
+    for (let j = 0; j < 4; j++) { const a = along + .13 + j * .25, w = (e ? out1 : at) + (e ? -.02 : .02), z = (e ? .55 : 1.25) + .45 * Math.sin((i + j / 4) / side * Math.PI) * (e ? .4 : 1), [x, y] = h.long ? [a, w] : [w, a]; tube(out, [x, y, 0], [x, y, z], .1, .085, dull, { n: 8, tip: [.68, .62, .8] }); tube(out, [x, y, z], [x, y, z + .02], .06, .06, paint([.03, .02, .05], .1), { n: 8 }); }
+  }
+}
+
 // ---- things that never move ----
 const DIRS = [[-1, 0], [0, -1], [0, 1], [1, 0]]; // up the screen first, so stairs climb away from the camera
 export function runs(map, ch) { // neighbouring tiles of one kind, as rectangles
@@ -102,6 +123,7 @@ export function buildStill({ G, L, layer, data, tileSolid, F }) {
     const fl = floors[ch], hz = hazards[ch], cx = x + .5, cy = y + .5;
     if (fl?.snap) for (let i = 0; i < 9; i++) { const a = rnd(x, y, i) * TAU, l = .16 + .22 * rnd(x, y, i + 20), px = cx + (rnd(x, y, i + 40) - .5) * .55, py = cy + (rnd(x, y, i + 60) - .5) * .55; tube(out, [px - Math.cos(a) * l, py - Math.sin(a) * l, .03 + .012 * i], [px + Math.cos(a) * l, py + Math.sin(a) * l, .05 + .05 * rnd(x, y, i + 80)], .022, .009, WOOD, { n: 5, cap: false }); }
     if (fl?.glows) for (let i = 0; i < 8; i++) { const a = i * 2.4, d = .07 + .045 * i, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d, h = .3 - .025 * i + .08 * rnd(x, y, i), r = .15 - .009 * i; tube(out, [px, py, 0], [px, py, h], .03, .025, paint([.62, .66, .56], .3), { n: 5, cap: false }); blob(out, px, py, h, r, paint(i % 3 ? [.2, .52, .46] : [.34, .66, .52], .9), { flat: .5, seed: i + x, n: 5, rough: .1 }); }
+    if (fl?.echoes) { const h = G.halls.find(h => x >= h.x && y >= h.y && x < h.x + h.w && y < h.y + h.h); box(out, cx, cy, .006, h?.long ? .5 : .018, h?.long ? .018 : .5, .012, paint([.5, .44, .66], .9)); } // grooves across the floor, like ripples
     if (fl?.sound === 'gravel') for (let i = 0; i < 9; i++) blob(out, x + rnd(x, y, i), y + rnd(x, y, i + 20), .03, .035 + .06 * rnd(x, y, i + 40), STONE, { flat: .65, seed: i + x, n: 3 });
     if (hz?.kind === 'floor') for (let i = 0; i < 7; i++) { const px = x + .2 + .3 * (i % 3) + (i > 2 && i < 5 ? .15 : 0) + (rnd(x, y, i) - .5) * .1, py = y + .2 + .3 * Math.floor(i / 2.5) + (rnd(x, y, i + 9) - .5) * .1, h = .34 + .2 * rnd(x, y, i + 18); tube(out, [px, py, -.02], [px + (rnd(x, y, i + 27) - .5) * .1, py + (rnd(x, y, i + 36) - .5) * .1, h], .055, .004, RUST, { n: 6, tip: i % 3 ? [.62, .6, .58] : [.45, .06, .05], cap: false }); }
     if (hz?.kind === 'wall') for (const [dx, dy] of DIRS) if (!tileSolid(tile(x + dx, y + dy)) || gates[tile(x + dx, y + dy)]) for (let i = 0; i < 9; i++) { const al = (rnd(x, y, i + dx * 5 + dy * 11) - .5) * .95, z = .12 + 1. * rnd(x, y, i + 50 + dx) * (i % 3 ? .55 : 1), l = .26 + .3 * rnd(x, y, i + 70 + dy), bx = cx + dx * .3 + (dy ? al : 0), by = cy + dy * .3 + (dx ? al : 0); tube(out, [bx, by, z * .75], [bx + dx * l + (rnd(x, y, i + 90) - .5) * .2, by + dy * l + (rnd(x, y, i + 95) - .5) * .2, z + .16], .075, .003, paint([.4, .37, .38], .9), { n: 4, tip: [.8, .42, .38], cap: false }); }
@@ -112,6 +134,7 @@ export function buildStill({ G, L, layer, data, tileSolid, F }) {
     if (layer === 'under' && ch === 'x' && tile(x - 1, y) !== 'x' && tile(x, y - 1) !== 'x') { let h = 1; while (tile(x, y + h) === 'x') h++; lights.push({ x: cx, y: y + h / 2, z: 1.9, r: 4.6, c: [.55, .95, 1.15], up: true }); shafts.push({ x: cx, y: y + h / 2, r: .5 + h * .22, top: 3.4, c: [.5, .85, 1] }); }
     if (layer === 'under' && ch === 'o' && tile(x - 1, y) !== 'o' && tile(x, y - 1) !== 'o') lights.push({ x: cx, y: cy, z: .8, r: 2.2, c: [.12, .42, .62], air: true });
   }));
+  G.crystals.forEach(q => crystal(out, q, q.x * 31 + q.y * 17 | 0)); G.halls.forEach(h => pipes(out, h, (a, b) => tileSolid(tile(a, b))));
   if (layer === 'surf') for (const e of runs(map, 'E')) { // the way out: stone steps up into a shaft of daylight
     const mx = e.x + e.w / 2, my = e.y + e.h / 2, reach = ([dx, dy]) => { let n = 1; while (n < 6 && !tileSolid(tile(Math.floor(mx + dx * (n + .01)), Math.floor(my + dy * (n + .01))))) n++; return n; }, [dx, dy] = DIRS.map((d, i) => [d, reach(d) + i * .4]).sort((a, b) => a[1] - b[1])[0][0];
     const wide = dx ? e.h : e.w, deep = dx ? e.w : e.h, hw = wide === 1 ? .62 : wide / 2; for (let i = 0; i < 7; i++) { const f = -deep / 2 + .16 + i * .27, hgt = .085 * (i + 1); box(out, mx + dx * f, my + dy * f, hgt, dx ? .16 : hw, dx ? hw : .16, hgt, STONE, (rnd(e.x, e.y, i) - .5) * .03, dx ? 1 : 0); }

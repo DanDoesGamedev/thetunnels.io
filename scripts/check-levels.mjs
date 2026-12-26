@@ -2,7 +2,7 @@
 // Spikes (^), sharp rock (v) and solid rock (#) count as blocked. Run: node scripts/check-levels.mjs
 import { readFileSync } from 'node:fs';
 const levels = JSON.parse(readFileSync('data/levels.json', 'utf8'));
-const blocked = new Set(['#', 'v', '^', '*']), slim = '|'; // slim passages are the exception: one tile wide, and you cannot run in them
+const blocked = new Set(['#', 'v', '^', '*', '@']), slim = '|'; // slim passages are the exception: one tile wide, and you cannot run in them
 const errors = [];
 function check(name, rows) {
   const H = rows.length, W = rows[0].length, ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !blocked.has(rows[y][x]);
