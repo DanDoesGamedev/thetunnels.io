@@ -72,7 +72,8 @@ vec3 tone(vec3 c) { c *= 1.25; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) 
 const SURF_V = COMMON + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aM; layout(location=3) in vec2 aU;
 out vec3 vP, vN; out vec4 vM; out vec2 vU; void main() { vP = aP; vN = aN; vM = aM; vU = aU; gl_Position = proj(aP); }`;
 const SURF_F = COMMON + LIGHT + `in vec3 vP, vN; in vec4 vM; in vec2 vU; out vec4 o; // vM: open sky (AO), rock, wet, material
-uniform sampler2D tFloor, tFloorN, tRock, tRockN, tWood, tWoodN; uniform float uRipple, uUnder, uDamp, uTide; uniform vec3 uTint;
+uniform sampler2D tFloor, tFloorN, tRock, tRockN, tWood, tWoodN; uniform float uRipple, uUnder, uDamp, uTide; uniform vec4 uWake[8]; uniform int uNwake; // swimmers in a pool: where, how wide, how hard they stir it
+ uniform vec3 uTint;
 void main() {
   vec3 N = normalize(vN), P = vP, c, n; float gloss = .12, rock = vM.y; int m = int(vM.w + .5);
   if (m == 0) {
@@ -87,7 +88,9 @@ void main() {
       float gv = smoothstep(.25, .6, vU.y); c = mix(c, vec3(.36, .34, .31) * (.55 + .7 * h21(who + 3.)) * smoothstep(.75, .1, sqrt(best)), gv); n = mix(n, vec3(-to * 1.5, 0.), gv); }
     n = mix(n * 1.15, water, wet); N = mix(N, vec3(0, 0, 1), wet); c = mix(c, c * vec3(.16, .2, .22), wet); gloss = mix(.10 + .25 * smoothstep(.55, .9, vn(P.xy * .8 + 7.)), 1.6, wet); N = normalize(N + n);
     float level = smoothstep(.35, .7, vN.z) * (1. - smoothstep(.04, .22, rock)), dp = level * smoothstep(.34, .56, max(vU.x, tide * .85 - .12) + (vn(P.xy * 3.1) - .5) * .12); if (dp > 0.) { vec2 w1 = vec2(vn(P.xy * 2.1 + uTime * .55), vn(P.yx * 2.3 - uTime * .45)) - .5, w2 = vec2(vn(P.xy * 6. - uTime * .9), vn(P.yx * 6.5 + uTime * .8)) - .5; // deep water: near black, slow swell, bright glints
-      N = normalize(mix(N, vec3(w1 * .34 + w2 * .16, 1.), dp)); float lap = smoothstep(.25, .5, dp) * smoothstep(.95, .6, dp) * smoothstep(.45, .7, vn(P.xy * 5. + uTime * .4)); c = mix(c, mix(vec3(.022, .06, .07), vec3(.01, .02, .028), vn(P.xy * .9 + uTime * .1)), dp) + vec3(.16, .2, .2) * lap; gloss = mix(gloss, 3.4, dp); } // lap: the bright line where it meets the stone
+      N = normalize(mix(N, vec3(w1 * .34 + w2 * .16, 1.), dp)); float lap = smoothstep(.25, .5, dp) * smoothstep(.95, .6, dp) * smoothstep(.45, .7, vn(P.xy * 5. + uTime * .4)); c = mix(c, mix(vec3(.022, .06, .07), vec3(.01, .02, .028), vn(P.xy * .9 + uTime * .1)), dp) + vec3(.16, .2, .2) * lap; gloss = mix(gloss, 3.4, dp);
+      float drift = .5 * (vn(vec2(P.x * 1.6 - P.y * .5 + uTime * .32, P.y * 4.2 + sin(P.x * 1.7 + uTime * .7) * .6)) + vn(vec2(P.x * 2.3 + P.y * 1.9 - uTime * .21, P.y * 2.9 - P.x * 1.1 + uTime * .17))); c += vec3(.03, .055, .06) * smoothstep(.5, .82, drift) * dp; // slow streaks, so a still pool is never quite still
+      for (int i = 0; i < uNwake; i++) { vec2 d = P.xy - uWake[i].xy; float r = length(d), R = uWake[i].z, far = (1. - smoothstep(R, R * 3., r)) * smoothstep(R * .25, R * .6, r) * uWake[i].w * dp; if (far <= 0.) continue; float ring = sin((r + .05 * vn(P.xy * 5.)) * 17. - uTime * 5.5); N = normalize(N + vec3(d / max(r, .01) * ring * far * .6, 0.)); c += vec3(.09, .14, .15) * smoothstep(.55, 1., ring) * far; } } // lap: the bright line where it meets the stone
     if (uUnder > .5) { c = mix(c, c.ggg * vec3(.75, 1., 1.02), .45); gloss = .05; }
   } else if (m == 1) {
     vec3 t = texture(tWoodN, vU).xyz, p1 = dFdx(P), p2 = dFdy(P); vec2 d1 = dFdx(vU), d2 = dFdy(vU); vec3 T = normalize(p1 * d2.y - p2 * d1.y), B = normalize(p2 * d1.x - p1 * d2.x);
@@ -337,7 +340,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
       return { ...q, ghost: true, c: { def: c.def, x: g.x, y: g.y, lit: g.dim < .6 }, s: { ...s, lean: 0, ang: w.ang, seed: s.seed + 3 + i * 5 }, anim: 'walk', f: Math.floor(w.step / W.stride * W.frames + i * 3) % W.frames, fade: c.veil * g.dim };
     })];
   }
-  const over = c => G.layer !== 'under' && data.floors[sim.tile(c.x, c.y)]?.deep, sunk = c => (over(c) && ['amphibious', 'crossesWalls'].some(t => c.def.traits.includes(t)) ? F.swimDepth * c.def.size : 0); // how deep a body lies in a pool. A Shade sinks into water as it does into rock
+  const over = c => G.layer !== 'under' && data.floors[sim.tile(c.x, c.y)]?.deep, swims = c => over(c) && c.def.traits.includes('amphibious'), sunk = c => (swims(c) ? F.swimDepth * c.def.size : 0); // how deep a body lies in a pool. Only swimmers touch the water: what floats, flies or is half there leaves it alone
   const stalks = q => { // where an Angler's lights hang: its sheet says where they are drawn in each frame
     const { bulbs, cols, rows } = q.sheet; if (!bulbs || !q.c.beams) return []; const f = pose(q.sheet, q.anim, q.f, q.s.ang), b = bulbs[Math.round(f[1] * rows) * cols + Math.round(f[0] * cols)], swap = Math.sin(q.s.ang) + Math.cos(q.s.ang) > 0 ? 0 : 2; // which of the two is on the left
     return q.c.beams.map((beam, i) => { const k = (i * 2 + swap) % 4, dx = b[k] / 100 * Q2; return { ...beam, x: q.c.x, y: q.c.y, tx: q.c.x + dx, ty: q.c.y - dx, z: b[k + 1] / 100 / CE - sunk(q.c) }; });
@@ -449,7 +452,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     maps.forEach((t, i) => bind(i, t)); bind(6, sheet0.col);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.ms); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    let u = use(surf); gl.uniform1f(u.uRipple, .15 + tension); gl.uniform1f(u.uUnder, under ? 1 : 0); gl.uniform1f(u.uTide, under ? 0 : sim.tideHeight()); gl.uniform1f(u.uDamp, under ? 0 : G.L.biome?.wet || 0); gl.uniform3f(u.uTint, ...(G.L.biome?.tint || [1, 1, 1])); gl.bindVertexArray(cave.m.a);
+    let u = use(surf); gl.uniform1f(u.uRipple, .15 + tension); const wakes = cast.filter(q => !q.ghost && !q.c.def.within && swims(q.c)).slice(0, 8); gl.uniform1i(u.uNwake, wakes.length); if (wakes.length) gl.uniform4fv(u.uWake, wakes.flatMap(q => [q.c.x, q.c.y, Math.max(.45, broad(q)), .55 + .45 * Math.min(1, q.s.moving)])); gl.uniform1f(u.uUnder, under ? 1 : 0); gl.uniform1f(u.uTide, under ? 0 : sim.tideHeight()); gl.uniform1f(u.uDamp, under ? 0 : G.L.biome?.wet || 0); gl.uniform3f(u.uTint, ...(G.L.biome?.tint || [1, 1, 1])); gl.bindVertexArray(cave.m.a);
     for (const q of cave.chunks) { const dx = q.x - bx, dy = q.y - by; if (Math.abs((dx - dy) * Q2 * s) < W / 2 + 4.4 * s && Math.abs((dx + dy) * Q2 * SE * s) < H / 2 + 4.6 * s) gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_INT, q.from * 4); }
     for (const m of [still, rotten, gear, loot, loose]) if (m.count) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -460,7 +463,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     // people and monsters, far to near
     const body = q => { if (q.ghost && over(q.c)) return []; // no false copy stands on water
       // most are one sprite; the serpent is a head, lumps and a tail
-      const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, z: -sunk(q.c), k: q.c.def.size, faint: q.c.within, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), own: bulky.findIndex(b => b.q === q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean], fade: q.fade, shimmer: q.sheet.name === art.shimmers ? (q.ghost ? 1 : 1 - q.s.solid) : 0, look: q.sheet.wears && copied(), blank: true }; if (!q.c.segs) return [one];
+      const lean = Math.atan2(q.c.y - p.y, q.c.x - p.x), one = { x: q.c.x, y: q.c.y, z: -sunk(q.c) + (swims(q.c) ? .018 * Math.sin(now * 2.1 + q.s.seed) : 0), k: q.c.def.size, faint: q.c.within, sheet: q.sheet, f: pose(q.sheet, q.anim, q.f, q.s.ang), gloss: .5, self: casters.indexOf(q), own: bulky.findIndex(b => b.q === q), lean: [Math.cos(lean) * q.s.lean, Math.sin(lean) * q.s.lean], fade: q.fade, shimmer: q.sheet.name === art.shimmers ? (q.ghost ? 1 : 1 - q.s.solid) : 0, look: q.sheet.wears && copied(), blank: true }; if (!q.c.segs) return [one];
       let from = q.c; return [one, ...q.c.segs.map((g, i) => { const a = Math.hypot(from.x - g.x, from.y - g.y) < .02 ? q.s.ang : Math.atan2(from.y - g.y, from.x - g.x); from = g; return { ...one, x: g.x, y: g.y, k: one.k * (1.04 - .4 * (i / (q.c.segs.length - 1)) ** 2), f: pose(q.sheet, i === q.c.segs.length - 1 ? 'end' : 'body', 0, a) }; })];
     };
     const who = [...cast.flatMap(body), { x: p.x, y: p.y, sheet: me.S, f: pose(me.S, me.anim, me.f, G.face), look: lookOf(G.i), you: true, blink: G.graceT > 0 && !calm && !dead && Math.floor(now * 14) % 2 }, ...(mate ? [{ x: mate.p.x, y: mate.p.y, sheet: mate.S, f: pose(mate.S, mate.anim, mate.f, mate.face), look: lookOf(P2.i), mate: true, gloss: .2, blink: mate.blink }] : [])].sort((a, b) => a.x + a.y - b.x - b.y);
