@@ -18,6 +18,9 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; comes for fast swimming |
+| Warden | Owns the bones; attacks whatever stands on them, you or a monster, and never leaves them |
+| Hoarder | Harmless; carries things (flares and bait too) home to its lair, and screams if it sees you in there |
+| Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
 | Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on. Webs you to slow you down, then walks over |
 | Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you to 2.4 and makes you cough aloud. Harmless alone. A flare shrinks it |
 
@@ -190,6 +193,10 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
 | `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). How wide a patch is: `webSize` (tiles each way) in `tunables.json`. What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
 | `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
+| `marks`, `marksTiles` | The floor that is its own ground (`+` bones, `=` lair), and how far around it that floor is laid where a map draws none |
+| `grudge`, `maulSecs`, `maulNoise`, `downSecs`, `gloatSecs` | For `guardsGround`: how much nearer another trespasser must be before it switches, how long it is busy with a monster and how loud that is, how long that monster stays down, how long it stops after biting you |
+| `findRange`, `shriek`, `shriekSecs` | For `hoards`: how far it spots things to take, how loud it screams, and the gap between two screams |
+| `fetchTiles`, `fetchEverySecs`, `beckon`, `giveUpSecs`, `tapSecs`, `tapNoise`, `disguiseTiles` | For `leadsOthers`: how far it goes for a monster, how long between two, how close it leads it, when it gives up, how often and how loud it taps for the ones that listen, and how close you must be before it stops wearing your partner's name |
 | `smoke` | How much dark smoke it sheds |
 | `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |
 

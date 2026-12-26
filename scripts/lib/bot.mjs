@@ -50,7 +50,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     const p = G.p, foe = G.creatures.map(c => ({ c, d: dist(c, p) })).filter(q => q.d < 8 && (lightRule(q.c) || q.d < 1.1)).sort((a, b) => a.d - b.d)[0], eyes = foe && { aim: Math.atan2(foe.c.y - p.y, foe.c.x - p.x), torch: !G.torchOn, ...(foe.d < 1.1 && !G.held && G.stamina > T.shoveCost && !(G.shoveT > 0) && { act: true }) };
     const e = errand(i); if (e && !e.go) return { ...eyes, ...e, act: e.act || eyes?.act }; const r = route(sim, data, { goal: e?.go || ((l, x, y) => l === 'surf' && G.layers.surf.map[y][x] === 'E') })?.path; if (!r) return {}; const q = r.length > 1 && r[1].layer !== G.layer ? r[0] : r[1] || r[0], d = dist(q, p) || 1; return { ...eyes, ix: (q.x - p.x) / d, iy: (q.y - p.y) / d }; });
   for (; t < maxSecs && G.state === 'play' && G.level === level && !finished; t += dt) {
-    const p = G.p; let near = G.creatures.map(c => ({ c, d: dist(c, p) })).sort((a, b) => a.d - b.d);
+    const p = G.p; let near = G.creatures.filter(c => !c.down && c.def.touch !== 'none').map(c => ({ c, d: dist(c, p) })).sort((a, b) => a.d - b.d);
     if (human) near = near.filter(({ c, d }) => { // noticed after a moment, remembered for a few seconds
       const now = d < H.hear || (d < H.sight && (c.lit || d < H.sight * .6) && sim.hasLOS(p.x, p.y, c.x, c.y)), m = seen.get(c) || { t: 0, last: -9 };
       if (now) { m.t += dt; m.last = t; } else if (t - m.last > 3) m.t = 0; seen.set(c, m); return m.t > H.react;
@@ -67,7 +67,8 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       path ??= route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && (G.layer === 'surf' ? G.map : G.layers.surf.map)[y][x] === 'E' })?.path;
       if (!fetched && !forKey && cleared()) path = null;
       if (!path && !(data.items[G.held]?.use === 'key')) { // locked in: fetch the key
-        path = route(sim, data, { danger, goal: (l, x, y) => !!G.layers[l]?.items.some(i => i.def?.use === 'key' && Math.floor(i.x) === x && Math.floor(i.y) === y) })?.path;
+        const lies = (x, y) => i => i.def?.use === 'key' && Math.floor(i.x) === x && Math.floor(i.y) === y, laden = G.layers.surf.creatures.filter(c => c.carry && !c.carry.loose).map(c => ({ ...c.carry.q, x: c.x, y: c.y })); // a Hoarder may have it
+        path = route(sim, data, { danger, goal: (l, x, y) => !!G.layers[l]?.items.some(lies(x, y)) || l === 'surf' && laden.some(lies(x, y)) })?.path;
       }
       for (const lift of (G.L.solve || []).filter(q => q.wire != null && !G.wires[q.wire].up)) if (path || !lift.use) break; else path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && x === lift.use[0] && y === lift.use[1] })?.path; // the first thing on a wire that is shut and can be reached
       if (!path) { // something heavy has to move: do the level's first unfinished `solve` step

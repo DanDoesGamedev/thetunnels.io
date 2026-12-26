@@ -17,7 +17,7 @@ export function traitConflicts(traits, table) { // pairs that cannot live in one
   const out = [];
   for (const a of traits) {
     if (!table[a]) out.push(`${a} (unknown trait)`);
-    for (const b of traits) if (a < b && (table[a]?.conflicts.includes(b) || table[b]?.conflicts.includes(a))) out.push(`${a} + ${b}`);
+    for (const b of traits) if (a < b && (table[a]?.conflicts.includes(b) || table[b]?.conflicts.includes(a) || table[a]?.alone || table[b]?.alone)) out.push(`${a} + ${b}`);
     if (table[a]?.needs && !traits.includes(table[a].needs)) out.push(`${a} needs ${table[a].needs}`);
   }
   return out;

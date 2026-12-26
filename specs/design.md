@@ -55,6 +55,9 @@ flowchart LR
 - Nightsmog: comes to a lit torch, dim lights and wall fires; blind to you in the dark; deaf. A strong light (`lights()`) burns it down to its first size and holds it. It has no teeth: put it near things that do
 - Barnacle rot: grows on the level clock, faster while small, three times as fast under someone who bleeds. It grips every monster that walks, too (`treads`)
 - Every level starts on a full torch, for one player and for two
+- The Warden owns its bones (`+`): it attacks the nearest thing on them, player or monster, and nothing off them. A monster it takes out lies still for 20 seconds. The fight is loud. Heavy monsters it leaves alone
+- The Hoarder ambles the whole level and carries things home, one at a time, to its lair (`=`). Shove it and it drops them. It never hurts anybody; its scream calls the ones that do
+- The Likeness never bites. It fetches a monster and leads it to where you were when it left: be somewhere else. With a partner it wears their name tag until you are close
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove

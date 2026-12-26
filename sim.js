@@ -108,6 +108,16 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     return c;
   }
   const rotFloor = (map, x, y) => { const c = map[y]?.[x]; return !tileSolid(c) && !gates[c] && !floors[c]?.deep && !hazards[c] && c !== 'E'; }; // where rot can grow
+  // Ground that belongs to a monster: the patch of its own floor (`marks`) it starts on. A level draws that floor; where none is drawn, it lays some.
+  const tileKey = e => Math.floor(e.y) * 1000 + Math.floor(e.x);
+  function claim(map, c) {
+    const { marks } = c.def, x0 = Math.floor(c.x), y0 = Math.floor(c.y), next = ([x, y, d]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b, d + 1]);
+    map[y0][x0] = marks; const drawn = next([x0, y0, 0]).some(([x, y]) => map[y]?.[x] === marks); c.ground = new Set([y0 * 1000 + x0]);
+    const todo = [[x0, y0, 0]]; for (const q of todo) for (const [x, y, d] of next(q)) { // breadth first: the list grows as it is walked
+      const ch = map[y]?.[x], k = y * 1000 + x; if (c.ground.has(k) || !(ch === marks || !drawn && ch === '.' && d <= c.def.marksTiles)) continue;
+      map[y][x] = marks; c.ground.add(k); todo.push([x, y, d]);
+    }
+  }
   let bandages = 0; // 'b' is a level's bandage, 'n' an extra one some difficulties add. T.bandageEvery: 2 = only every other level
   function keepBandage(ch) { return bandages < (T.bandagesPerLevel ?? 1) && (ch === 'b' ? G.level % (T.bandageEvery ?? 1) === 0 : (T.bandagesPerLevel ?? 1) > 1) && !!++bandages; }
   function readMap(rows, diaryLines) { // map text -> grid + things standing on it
@@ -131,6 +141,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       if (!'#.Exo'.includes(c) && !floors[c] && (!hazards[c] || hazards[c].kind === 'rot') && !gates[c]) map[y][x] = '.';
     }));
     const rot = newRot(); for (const [x, y] of seeds) plant(rot, x, y, (a, b) => rotFloor(map, a, b));
+    for (const c of creatures) if (c.def.marks) claim(map, c);
     return { map, creatures, items, objects, caps, walls, lamps, rot, start };
   }
   // One map, two versions: a level's `with` puts a letter on a tile for that many players. Two players find no batteries:
@@ -343,7 +354,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     }
     emit('shove', hit);
   }
-  function stagger(c, secs, a) { const k = T.shoveKnock * c.def.knockMult; c.stun = Math.max(c.stun || 0, secs * c.def.stunMult); c.kb = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .16 }; c.target = null; }
+  // One monster takes out another: it lies there for a while, harmless, then gets up and slinks home, and is left alone for that long.
+  function knock(c, secs) { if (c.carry) putDown(c); c.stun = secs; c.down = true; c.target = c.search = c.stroll = c.feed = null; c.go = c.near = false; }
+  function stagger(c, secs, a) { if (c.carry) putDown(c); const k = T.shoveKnock * c.def.knockMult; c.stun = Math.max(c.stun || 0, secs * c.def.stunMult); c.kb = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .16 }; c.target = null; }
   function useHeld(aimDist) {
     const ch = G.held, it = itemDefs[ch], swimming = G.layer === 'under'; let used = true;
     if (it.use === 'throw') {
@@ -668,7 +681,72 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); G.rings.push({ x: c.x, y: c.y, r, loud: Math.max(loud, T.ringMinLoud), t: 0 });
     emit('rustle', { x: c.x, y: c.y, floor: f.sound, r }); if (f.snap) { G.map[Math.floor(c.y)][Math.floor(c.x)] = '.'; emitAll('texture'); }
   }
-  const MINDS = [['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave]];
+  // The Warden: its ground is marked with bones. It goes for whatever is on them, you or another monster, and for nothing else.
+  const owns = (c, e) => c.ground.has(tileKey(e)), ownSpot = c => { const k = [...c.ground][Math.floor(rng() * c.ground.size)]; return { x: k % 1000 + .5, y: Math.floor(k / 1000) + .5 }; };
+  function guard(c, dt, { here }) {
+    const D = c.def; if (c.busy > 0) return false;
+    let foe = null, near = Infinity; // the nearest trespasser, but it does not let go of one easily
+    for (const e of [...here.map(P => P.p), ...G.creatures]) { if (e === c || e.down || e.within || e.spare > 0 || e.def?.heavy || !owns(c, e)) continue; const d = dist(e, c) - (e === c.foe ? D.grudge : 0); if (d < near) { near = d; foe = e; } }
+    c.foe = foe;
+    if (!foe) { c.target = null; amble(c, dt, ownSpot); return false; }
+    c.stroll = null; goTo(c, foe.x, foe.y); walkTowards(c, foe.x, foe.y, c.target.f, D.speed * pace_() * dt);
+    if (foe.def && dist(foe, c) < D.touchRange) { // a fight is loud, and it is busy with it for a moment
+      knock(foe, D.downSecs); c.busy = D.maulSecs; c.foe = c.target = null;
+      emitNoise(foe.x, foe.y, D.maulNoise, { from: c }); emit('maul', { c, x: foe.x, y: foe.y });
+    }
+    return !foe.def;
+  }
+  function amble(c, dt, pick) { // stroll from one spot of its area to the next, stopping now and then
+    const D = c.def, [least, most] = D.idleSecs; if ((c.idle ??= rng() * most) > 0) { c.idle -= dt; return; }
+    if (!c.stroll) { const s = pick(c); if (!s) { c.idle = least; return; } c.stroll = { ...s, f: flowField(s.x, s.y) }; }
+    const s = c.stroll; if (Math.hypot(s.x - c.x, s.y - c.y) < .3 || !walkTowards(c, s.x, s.y, s.f, D.speed * D.strollMult * pace_() * dt)) { c.stroll = null; c.idle = least + rng() * (most - least); }
+  }
+  // The Hoarder: harmless. Whatever lies on the floor, it carries home, burning flares and bait too. It screams if it sees you in its lair.
+  function putDown(c) { // let go of what it carries, where it stands
+    const { q, loose } = c.carry; c.carry = null; q.x = c.x; q.y = c.y; q.field = null; if (loose) q.held = null; else G.items.push(q);
+  }
+  function hoard(c, dt, { here }) {
+    const D = c.def, speed = D.speed * pace_() * dt, thief = here.find(P => owns(c, P.p) && sees(c, P.p, D.lightSight));
+    if (c.carry) {
+      const { q, loose } = c.carry; if (loose && !((q.left ?? q.t) > 0)) { c.carry = null; return false; } // burnt out, or eaten off its back
+      if (!c.spot) { c.spot = ownSpot(c); c.spot.f = flowField(c.spot.x, c.spot.y); }
+      if (Math.hypot(c.spot.x - c.x, c.spot.y - c.y) < .3 || !walkTowards(c, c.spot.x, c.spot.y, c.spot.f, speed)) { putDown(c); c.spot = null; c.idle = D.idleSecs[0]; return false; }
+      q.x = c.x; q.y = c.y; if (q.field && dist(q, q.was) > .5) q.field = null; if (!q.field) q.was = { x: q.x, y: q.y }; // whatever follows it finds its way again
+      return false;
+    }
+    if (thief && !(c.cool > 0)) { c.cool = D.shriekSecs; emitNoise(c.x, c.y, D.shriek, { from: c }); emit('voice', { c, alert: true }); }
+    if (thief) { c.ang = Math.atan2(thief.p.y - c.y, thief.p.x - c.x); return false; }
+    let best = null, bd = D.findRange; for (const [list, loose] of [[G.items, false], [G.flares, true], [G.remains, true]]) for (const q of list) { const d = dist(q, c); if (d < bd && q.kind !== 'diary' && !q.held && !owns(c, q) && hasLOS(c.x, c.y, q.x, q.y)) { bd = d; best = { q, loose }; } }
+    if (best) {
+      goTo(c, best.q.x, best.q.y); if (bd > D.feedReach) { if (walkTowards(c, best.q.x, best.q.y, c.target.f, speed)) return false; }
+      else { c.carry = best; best.q.field = null; best.q.was = { x: best.q.x, y: best.q.y }; c.target = c.stroll = null; if (best.loose) best.q.held = c; else G.items = G.items.filter(i => i !== best.q); return false; }
+    }
+    const noise = hears(c); if (noise && !(c.target?.k > noise.k)) { goTo(c, noise.e.x, noise.e.y, noise.k); c.heardAt = noise.e.at; } // it comes to see what fell
+    if (c.target && !best) { if (Math.hypot(c.target.x - c.x, c.target.y - c.y) > .4 && walkTowards(c, c.target.x, c.target.y, c.target.f, speed)) return false; c.target = null; }
+    amble(c, dt, q => zoneSpot(q, (x, y) => !floors[tile(x, y)]?.shun)); return false;
+  }
+  // The Likeness: looks like the other survivor. It hangs about, slips away to a monster, and brings it to where you were when it left.
+  function lead(c, dt, { path }) {
+    const D = c.def, speed = D.speed * pace_() * dt, o = c.led, lost = !o || o.down || !G.creatures.includes(o);
+    c.rest = Math.max(0, (c.rest ?? D.fetchEverySecs / 2) - dt); if (c.stun > 0 || o && lost) c.led = null;
+    if (!c.led) {
+      if (c.rest <= 0 && path < T.creatureSense * D.senseMult) { // who can it fetch? Not the ones with a mind of their own, nor one that is already after someone
+        const f = flowField(c.x, c.y); let bd = D.fetchTiles, pick = null; for (const q of G.creatures) { const d = fieldAt(f, q.x, q.y); if (q !== c && d < bd && d > 2 && !q.down && !q.go && !q.def.heavy && (q.def.wakes || q.def.hearMult) && !MINDS.some(([k]) => q.def.traits.includes(k))) { bd = d; pick = q; } }
+        if (pick) { c.led = pick; c.with = false; c.gone = 0; c.spot = { x: G.p.x, y: G.p.y, f: flowField(G.p.x, G.p.y) }; } else c.rest = D.searchSecs;
+      }
+      const d = dist(c, G.p); if (path > D.standOff && path < T.creatureSense * D.senseMult) walkTowards(c, G.p.x, G.p.y, playerField(), speed);
+      else if (d < D.standOff * .6) { const a = Math.atan2(c.y - G.p.y, c.x - G.p.x); move(c, Math.cos(a) * speed * .6, Math.sin(a) * speed * .6, .28); }
+      return false;
+    }
+    const d = dist(c, o), s = c.spot, there = Math.hypot(s.x - c.x, s.y - c.y); if ((c.gone += dt) > D.giveUpSecs || c.with && o.go && !o.def.hearMult) { c.led = null; c.rest = D.fetchEverySecs; return false; } // it has seen you by itself
+    if (!c.with) { goTo(c, o.x, o.y); if (d < D.beckon) { c.with = true; c.target = null; } else walkTowards(c, o.x, o.y, c.target.f, speed); return false; }
+    if ((c.tap = (c.tap || 0) - dt) <= 0) { // the ones that listen come to its tapping, the rest see it beckon
+      c.tap = D.tapSecs; if (o.def.hearMult) emitNoise(c.x, c.y, D.tapNoise, { from: c }); else { o.search = { t: D.searchSecs, x: c.x, y: c.y, f: flowField(c.x, c.y) }; o.woke = 1; }
+    }
+    if (there < 1) { c.led = null; c.rest = D.fetchEverySecs; if (!o.def.hearMult) o.search = { t: o.def.searchSecs, x: s.x, y: s.y, f: s.f }; } else if (d < D.beckon * 1.6) walkTowards(c, s.x, s.y, s.f, speed); // and it waits for the slow ones
+    return false;
+  }
+  const MINDS = [['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave]];
   function moveCreature(c, dt, here) { // rot takes hold of whatever treads on it, not only you
     const on = c.def.treads && rotAt(G.rot, c.x, c.y), x = c.x, y = c.y, k = gripped(c.rotT = Math.max(0, (c.rotT || 0) + (on ? dt : -dt * T.rot.shake)), T.rot.leastMonster);
     const over = thinkCreature(c, dt, here); if (k < 1) { c.x = x + (c.x - x) * k; c.y = y + (c.y - y) * k; } return over;
@@ -678,9 +756,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), speed = (c.rage > 0 ? D.rageSpeed : D.speed) * pace_() * dt, held = () => c.lit && tr.includes('freezeWhenLit'); // light beats everything else it wants
     const by = here.find(P => as(P.i, () => inBeam(c.x, c.y))); // whose torch is on it
     c.lit = !!by || lights().some(f => shinesOn(f, c));
-    for (const k of ['shoveCd', 'cool', 'rage']) c[k] = Math.max(0, (c[k] || 0) - dt);
+    for (const k of ['shoveCd', 'cool', 'rage', 'busy', 'spare']) c[k] = Math.max(0, (c[k] || 0) - dt);
     if (c.kb) { move(c, c.kb.vx * dt, c.kb.vy * dt, .28); if ((c.kb.t -= dt) <= 0) c.kb = null; }
-    if (c.stun > 0) { c.stun -= dt; c.go = false; return false; }
+    if (c.stun > 0) { if ((c.stun -= dt) <= 0 && c.down) { c.down = false; c.spare = D.searchSecs; c.search = { t: D.searchSecs, x: c.home[0], y: c.home[1], f: flowField(...c.home) }; } c.go = false; return false; }
     // feeding: eaters go to the nearest remains and devour them, ignoring the player
     c.feed = null;
     if (D.eats && G.remains.length && !held() && !c.within) {
@@ -702,7 +780,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (tr.includes('bloodOnly') && G.hp >= T.healthMax) go = false;
     if (held()) go = false;
     const mind = MINDS.find(([k]) => tr.includes(k))?.[1]; // some move in their own way
-    if (mind) go = mind(c, dt, { by, speed, path });
+    if (mind) go = mind(c, dt, { by, speed, path, here });
     else if (go) {
       if (tr.includes('fleeWhenLit') && c.lit) { const from = (by || prey).p, a = Math.atan2(c.y - from.y, c.x - from.x); c.ang = a; move(c, Math.cos(a) * speed, Math.sin(a) * speed, .28); }
       else if (!walkTowards(c, tx, ty, tf, speed)) { go = false; c.target = null; }
@@ -714,12 +792,13 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (near && !c.near) { emit('voice', { c, alert: true }); c.vt = soon; if (D.call && c.callCd <= 0) callOthers(c); }
     else if (d < D.voiceRange && c.vt <= 0 && !D.flapNoise && !c.within) { emit('voice', { c }); c.vt = soon + rng() * (late - soon); }
     c.near = near;
-      if (c.within) return false; rustle(c); if (D.cloud) return false; // no teeth in a cloud
+      if (c.within) return false; rustle(c); if (D.cloud) return false; // no teeth in a cloud if (c.busy > 0 || D.touch === 'none') return false;
     for (const [i, P] of here.entries()) {
-      me = P; let hitD = away[i]; for (const s of c.segs || []) hitD = Math.min(hitD, dist(s, P.p)); if (hitD >= D.touchRange) continue;
+      me = P; let hitD = away[i]; for (const s of c.segs || []) hitD = Math.min(hitD, dist(s, P.p)); if (hitD >= D.touchRange || c.ground && !owns(c, P.p)) continue;
       if (D.touch === 'drain') { if (!(c.cool > 0)) { const had = G.battery; G.battery = Math.max(0, had - D.steal); c.cool = D.stealEverySecs; c.hd = Math.atan2(c.y - P.p.y, c.x - P.p.x); emit('say', { t: says(D, 'drain'), s: D.text.secs }); emit('drain', { had }); } }
       else if (D.touch === 'bump') { if (!(c.cool > 0)) { const a = Math.atan2(P.p.y - c.y, P.p.x - c.x); G.kb = { vx: Math.cos(a) * D.bumpSpeed, vy: Math.sin(a) * D.bumpSpeed, t: T.bounceSecs }; c.cool = D.bumpEverySecs; c.hd = a + Math.PI; c.buzz = 1; flap(c); emit('bump'); } } // no harm done, except the noise
       else if (hurt('creature', c)) return true;
+      else c.busy = D.gloatSecs;
     }
     return false;
   }

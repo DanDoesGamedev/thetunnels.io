@@ -284,6 +284,33 @@ test('the water monsters crawl out only now and then, and a Siltclaw on land fee
   assert.equal(out(0), 0); assert.equal(out(1), 40); assert.ok(out(.2) > 0 && out(.2) < 20);
   const go = input => { const { G, run } = scene(room('S.........', '..........', '.....R....')), c = G.creatures[0], x = c.x; for (let i = 0; i < 8; i++) run(.1, { ix: i % 4 < 2 ? 1 : -1, ...input }); return x - c.x; }; assert.ok(go({ sprint: true }) > .8, 'running'); assert.ok(go({}) < .3, 'walking');
 });
+test('a Warden attacks whatever is on its bones, one at a time, and nothing off them', () => {
+  const map = ['##############', '#S....++++...#', '#.....++N+...#', '#.....++++.W.#', '##############'], rest = { torchOn: false };
+  const off = scene(map); off.G.creatures.pop(); Object.assign(off.G, rest); off.G.p.x = 5.4; off.run(5); assert.equal(off.G.hp, 2, 'safe beside its ground');
+  const on = scene(map); on.G.creatures.pop(); Object.assign(on.G, rest); on.G.p.x = 6.6; on.run(3); assert.ok(on.G.hp < 2, 'not on it'); assert.ok(on.G.creatures[0].x > 6 && on.G.creatures[0].x < 10, 'it stays');
+  const both = scene(map), [n, w] = both.G.creatures, { T } = both; both.G.p.x = 1.5; w.x = 9.4; w.y = 3.5; both.run(1.5); assert.ok(w.down && w.stun > 15 && n.busy > 0, 'it takes out the Weeper'); assert.ok(both.log.some(e => e[0] === 'maul'));
+  both.G.p.x = 8.5; both.G.p.y = 1.5; both.G.fear = 0; both.run(1); assert.equal(both.G.hp, T.healthMax, 'and is busy with it'); both.G.p.x = 1.5; both.run(20); assert.ok(!w.down, 'the Weeper gets up again');
+});
+test('monsters do not stroll onto bones by themselves; a level without any gets some', () => {
+  const { G, run } = scene(['################', '#S.....+++++...#', '#......+++++.H.#', '#......+++++...#', '################']); G.torchOn = false; const h = G.creatures[0]; for (let i = 0; i < 300; i++) { run(.1); assert.notEqual(G.map[Math.floor(h.y)][Math.floor(h.x)], '+'); }
+  const bare = scene(room('S.........', '......N...', '..........')); assert.ok(bare.G.map.flat().filter(c => c === '+').length > 8); assert.equal(bare.G.map[1][1], '.');
+});
+test('a Hoarder carries things home, also a burning flare, and drops them when shoved', () => {
+  const map = ['##################', '#S...s........==.#', '#.............=I.#', '#................#', '##################'], home = G => G.items.every(i => G.map[Math.floor(i.y)][Math.floor(i.x)] === '=');
+  const a = scene(map); a.G.torchOn = false; a.G.p.y = 3.5; const c = a.G.creatures[0]; a.G.events.push({ x: 5.5, y: 1.5, r: 12, t: .5, at: a.G.now }); let had = false; for (let i = 0; i < 200; i++) { a.run(.1); had ||= !!c.carry; } assert.ok(had && a.G.items.length === 1 && home(a.G), JSON.stringify(a.G.items)); assert.equal(a.G.hp, 2);
+  const f = scene(map), d = f.G.creatures[0]; f.G.items = []; f.G.torchOn = false; const flare = { x: 11.5, y: 2.5, r: 3, t: 14 }; f.G.flares.push(flare); f.run(6); assert.ok(flare.x > 14, `flare at ${flare.x}`);
+  const s = scene(map), e = s.G.creatures[0]; e.x = 5.5; e.y = 1.7; s.run(.2); assert.ok(e.carry && !s.G.items.length); s.G.p.x = 5; s.run(.05, { act: true, aim: 0 }); assert.ok(!e.carry && (s.G.items.length === 1 || s.G.held === 's'), 'shoved');
+});
+test('a Hoarder screams when it sees you in its lair, and only then', () => {
+  const at = x => { const s = scene(['##################', '#S............==.#', '#...........I.==.#', '#................#', '##################']); s.G.creatures[0].ground = new Set([1014, 1015, 2014, 2015]); s.G.p.x = x; s.G.p.y = 1.5; s.run(1); return s.log.some(e => e[0] === 'voice' && e[1].alert); }; assert.ok(at(14.5)); assert.ok(!at(10.5));
+});
+test('a Likeness is silent, does no harm, and brings a monster to where you were', () => {
+  const map = ['##########################', '#S.......................#', '#...J....................#', '#......................W.#', '##########################'], bring = id => {
+    const s = scene(map.map(r => r.replace('W', id))), { G } = s, [j, w] = G.creatures; s.T.creatureSense = 4; G.torchOn = false; let near = 99, loud = false; for (let i = 0; i < 600 && G.hp === 2; i++) { G.graceT = 9; s.run(.1); near = Math.min(near, dist(w, { x: 1.5, y: 1.5 })); loud ||= G.events.some(e => e.from === j && !j.with); } return { near, loud }; };
+  for (const id of ['W', 'C']) { const r = bring(id); assert.ok(r.near < 5, `${id} came to ${r.near}`); assert.ok(!r.loud); }
+  const alone = scene(map.map(r => r.replace('W', '.'))); alone.G.torchOn = false; alone.run(30); assert.equal(alone.G.hp, 2);
+});
+test('those with a will of their own are never mixed', () => { const d = loadData(), by = id => d.creatures.find(c => c.id === id); for (const id of 'NIJ') for (const c of d.creatures) if (c.id !== id) assert.equal(combine(by(id), c, d.traits), null, id + c.id); });
 test('every level starts on a full torch', () => {
   const { G, sim } = scene(room('S.........', '..........')); G.battery = 12; sim.load(1); assert.equal(G.battery, 100); G.battery = 12; sim.load(1, true); assert.equal(G.battery, 100);
 });

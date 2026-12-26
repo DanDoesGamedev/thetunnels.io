@@ -33,6 +33,25 @@
   "deep": true,
   "rule": "Step in to dive and swim below. Watch your air.", "two": "You can be on different sides of the surface. Fear climbs faster when you are."
  },
+ "+": {
+  "name": "bones",
+  "noise": 1.2,
+  "speed": 1,
+  "sound": "gravel",
+  "look": "bones",
+  "shun": true,
+  "color": "#8d8470",
+  "rule": "The Warden's ground. It attacks whatever stands here, and never leaves it.", "two": "The Warden goes for whoever is nearer. Do not both cross at once."
+ },
+ "=": {
+  "name": "lair",
+  "noise": 0.8,
+  "speed": 1,
+  "sound": "stone",
+  "look": "rags",
+  "color": "#5b4a38",
+  "rule": "Where the Hoarder keeps what it finds. Do not let it see you here.", "two": "If it sees either of you here, it screams for both."
+ },
  "u": {
   "name": "glowcaps",
   "noise": 1,
