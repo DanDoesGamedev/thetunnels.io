@@ -64,6 +64,7 @@
   "swimMult": 0.8,
   "kickMult": 1.45,
   "kickAir": 1.6,
+  "webSlow": 0.35, "webSecs": 10, "webBreakSecs": 2, "webHit": 0.5,
   "swimRipple": 2,
   "kickRipple": 9,
   "noiseForget": 3,

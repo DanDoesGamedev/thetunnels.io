@@ -19,6 +19,7 @@
   "unknown": "Something's there...",
   "calledOne": "Something answered it...",
   "calledMany": "It called the others...",
+  "tornFree": "Off me!",
   "partnerHurt": "Something got your partner!",
   "bumped": ["It flew right into me!", "Shoo! Get off!", "Quiet! Be quiet!"],
   "scared": ["no no no...", "don't look, don't look...", "it's still there...", "please, please, please...", "just keep walking...", "breathe. breathe.", "I want to go home...", "not like this...", "it's nothing. it's nothing.", "oh god oh god..."]
@@ -30,6 +31,7 @@
   "unlocked": { "text": "The lock gives way.", "secs": 3 },
   "locked": { "text": "Locked. The key must be somewhere near.", "secs": 3 },
   "waitAtExit": { "text": "You leave together. Wait here for your partner.", "secs": 4 },
+  "webbed": { "text": "Webbed! Sprint to tear free.", "secs": 4 },
   "snap": { "text": "*SNAP*", "secs": 1 }
  },
  "death": {
@@ -83,7 +85,7 @@
  },
  "settings": {
   "master": "Master", "mute": "Mute all", "sounds": "Sounds", "ambience": "Ambience", "volume": "{name} volume",
-  "screen": "Screen", "brightness": "Brightness", "size": "Text and meter size", "shake": "Shake when hit", "calm": "Reduce flashing", "captions": "Caption the sounds of monsters",
+  "screen": "Screen", "brightness": "Brightness", "size": "Text and meter size", "shake": "Shake when hit", "calm": "Reduce flashing", "captions": "Caption the sounds of monsters", "noSpiders": "Arachnophobia: a beetle that spits glue replaces the spider",
   "game": "Game", "hints": "Show hints", "controls": "Controls", "touchAim": "Right thumb aims the torch", "resetKeys": "Reset controls", "pressKey": "Press a key…", "noKey": "Not set"
  },
  "controls": { "up": "Move up", "down": "Move down", "left": "Move left", "right": "Move right", "torch": "Torch", "sprint": "Sprint", "sneak": "Sneak", "act": "Use item / shove", "drop": "Drop / swap", "pause": "Pause" },

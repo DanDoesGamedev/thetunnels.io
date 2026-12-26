@@ -248,6 +248,33 @@
   "scare": 1.1
  },
  {
+  "id": "V",
+  "name": "Weaver",
+  "call": 0,
+  "wakes": false,
+  "speed": 1.5,
+  "rageSpeed": 3.5,
+  "traits": ["weaves"],
+  "touch": "kill",
+  "heavy": true,
+  "touchRange": 0.8,
+  "feedRange": 4,
+  "searchSecs": 3,
+  "scare": 1.5,
+  "color": "#8d7466",
+  "rule": "Blind and deaf. It feels every step on the web it stands on, and spits more web to slow you. Keep to bare floor, turn when it rears up, and run to tear free.",
+  "lore": "A spider as wide as the tunnel. It covers the floor and waits to be told where you are.",
+  "sound": {
+   "voice": "skitter",
+   "pitch": 1500
+  },
+  "shape": "spider",
+  "text": {
+   "seen": "That spider is as big as a cart!",
+   "bite": "AAGH! It bit right through my {where}!"
+  }
+ },
+ {
   "id": "1",
   "name": "Lamplicker",
   "mix": ["H", "U"],
