@@ -150,6 +150,9 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 |---|---|
 | Any message, button, label or menu line | `data/text.json`. `{name}` and the like are filled in by the game. A list of lines means one is picked at random |
 | Hints in a level | `hints` in `data/levels.json` |
+| The order of the levels | `data/level-order.json`, by name |
+| What is different for one or two players in a level | `with` in `data/levels.json`: `"with": { "1": [[x, y, "f"]], "2": [[x, y, "u"]] }`, `.` clears a tile |
+| Crumbling walls, glowcaps, nerve | `hits` in `data/gates.json`; `wall...`, `glowcap` and `nerve` in `data/tunables.json` |
 | How to play, diary, sound captions | `data/help.json`, `data/diary.json`, `captions` in `data/audio.json` |
 | One monster | Its row in `data/creatures.json`. Add any stat below to that row |
 | Every monster at once | `data/creature-defaults.json`, used wherever a row does not set its own |
