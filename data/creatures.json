@@ -337,7 +337,7 @@
   "touch": "kill",
   "eats": false,
   "color": "#c98a80",
-  "rule": "Hangs from the ceiling and follows you. It drops on whatever stands still. It hurts you, carries you off and drops you where the level began. Keep moving and it cannot aim.", "two": "It takes whichever of you stands still. Whoever holds a plate or turns a crank is in danger, so keep taking turns. The one it takes has to walk all the way back.",
+  "rule": "Hangs from the ceiling and follows you. It drops on whatever stands still. It hurts you, and drops you where the level began. It carries monsters back to their own corner, and the second time they are gone. Keep moving and it cannot aim.", "two": "It takes whichever of you stands still. Whoever holds a plate or turns a crank is in danger, so keep taking turns. The one it takes has to walk all the way back.",
   "lore": "Two hands and a tongue. Nobody has seen what they belong to.",
   "sound": {"voice": "stretch", "pitch": 190},
   "shape": "ceiling",

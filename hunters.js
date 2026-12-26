@@ -7,7 +7,7 @@ export const overhead = c => c.def.traits.includes('hangsFromCeiling'); // out o
 export const untouchable = c => !!c.def.cloud || overhead(c); // smoke, or up on the ceiling: nothing on the floor can hit, floor or grab it
 
 export function createHunters(q) {
-  const { G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, pace, eyes, lit, wall } = q;
+  const { G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, pace, eyes, lit, wall } = q;
   const heading = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const facing = (P, c, deg) => Math.abs(wrap(heading(P.p, c) - P.face)) < deg * Math.PI / 180;
   const looksAt = (P, c, deg, range) => dist(P.p, c) < range * eyes() && facing(P, c, deg) && hasLOS(P.p.x, P.p.y, c.x, c.y);
@@ -88,8 +88,13 @@ export function createHunters(q) {
     const t = at(prey), d = dist(c, t), over = d < D.dropRange;
     if (d > .12) walkTowards(c, t.x, t.y, prey === P ? playerField() : flowField(t.x, t.y), Math.min(step, d));
     if (over && still(prey)) { if (!c.wind) emit('voice', { c, alert: true }); c.wind = Math.min(1, c.wind + dt / D.windSecs); c.prey2 = prey; } else c.wind = Math.max(0, c.wind - dt * 2 / D.windSecs);
-    if (c.wind >= 1) { c.wind = 0; c.wait = D.restSecs; emit('snatch', { c }); if (prey.p) { c.harmless = false; c.x = t.x; c.y = t.y; } else { prey.snatched = G.now + 9; stagger(prey, D.ramSecs, rng() * TAU); if (prey.sit) prey.poked = true; } }
+    if (c.wind >= 1) { c.wind = 0; c.wait = D.restSecs; emit('snatch', { c }); if (prey.p) { c.harmless = false; c.x = t.x; c.y = t.y; } else carryOff(prey); }
     return !!prey.p;
+  }
+
+  function carryOff(o) { // up into the dark with it, and down again in its own corner of the level. The second time, it does not come down
+    o.snatched = G.now + 9; if (q.wound(o, null, { chunk: o.hp !== 1 }) !== 'hurt') return;
+    [o.x, o.y] = o.home; o.bolt = o.target = null;
   }
 
   // ---- the Ghoulcub: sits and waits. Come within reach and it screams, and you cannot move ----

@@ -79,8 +79,12 @@ test('stand still and it winds up, slowly, then grabs, and drops you where the l
 test('it leaves you alone for the first six seconds of a level', () => { const { G, run } = scene(hall(5, '', '', 'S.K')), c = G.creatures[0]; run(5.8); assert.equal(c.wind, 0); assert.equal(G.hp, 2); run(4); assert.equal(G.hp, 1); });
 test('step away during the wind-up and it lets go', () => { const { G, run } = scene(hall(5, '', '', 'S.K')), c = G.creatures[0]; G.levelTime = 9; run(1.6); assert.ok(c.wind > 0); run(.9, { ix: 1 }); assert.equal(c.wind, 0); assert.equal(G.hp, 2); });
 test('it is out of reach: a shove passes under it', () => { const { G, run } = scene(hall(5, '', '', 'SK')), c = G.creatures[0]; run(.1, { act: true, aim: 0 }); assert.ok(!(c.stun > 0)); });
-test('it takes a monster that stands still too', () => {
-  const { G, run } = scene(hall(5, '', '', 'S........WK')), w = G.creatures.find(q => q.def.id === 'W'); G.flares.push({ x: w.x, y: w.y - 1, r: 3.6, t: 30 }); G.torchOn = false; let hit = false; for (let i = 0; i < 500; i++) { run(1 / 60, { ix: Math.sin(i / 20) * .9 }); hit ||= w.stun > 0; } assert.ok(hit, 'a lit Weeper is a still Weeper');
+test('it takes a monster that stands still too: hurt and back in its own corner the first time, gone the second, and never a heavy one', () => {
+  const go = (id, near) => { const { G, run } = scene(hall(5, '', '', 'S........' + id + 'K')), w = G.creatures.find(q => q.def.id === id); G.torchOn = false; w.home = [17.5, 1.5]; const pin = () => { w.x = near.x; w.y = near.y; }; return { G, run, w, pin }; };
+  const { G, run, w, pin } = go('W', { x: 11.5, y: 3.5 }); G.graceT = 1e9; let home = false;
+  for (let i = 0; i < 1200 && !home; i++) { pin(); w.stay = 9; run(1 / 60, { ix: Math.sin(i / 20) * .9 }); home = w.hp === 1; } assert.ok(home, 'hurt'); assert.ok(dist(w, { x: 17.5, y: 1.5 }) < .2, 'back in its own corner');
+  for (let i = 0; i < 2400 && !w.dead; i++) { pin(); w.stay = 9; run(1 / 60, { ix: Math.sin(i / 20) * .9 }); } assert.ok(w.dead && !G.creatures.includes(w), 'gone');
+  const h = go('H', { x: 11.5, y: 3.5 }); h.w.def = { ...h.w.def, heavy: true }; h.G.graceT = 1e9; for (let i = 0; i < 900; i++) { h.pin(); h.w.stay = 9; h.run(1 / 60, { ix: Math.sin(i / 20) * .9 }); } assert.equal(h.w.hp ?? 2, 2);
 });
 
 // ---- Ghoulcub ----
@@ -114,7 +118,7 @@ const spread = (...rows) => { const w = Math.max(...rows.map(r => r.length)) + 2
 test('nothing on the floor gets hold of smoke, or of what hangs from the ceiling', () => {
   for (const id of ['P', 'K']) {
     const a = scene(spread('S', '', '', '.........+++++', '.........++N++', '.........+++++')); a.G.torchOn = false; const c = Object.assign(scene(spread('S' + id)).G.creatures[0], { x: 12.5, y: 4.5, home: [12.5, 4.5] }); a.G.creatures.push(c);
-    for (let i = 0; i < 120; i++) { Object.assign(c, { x: 12.5, y: 4.5 }); a.run(1 / 60); } assert.ok(!c.down, `the Warden floors ${id}`);
+    for (let i = 0; i < 120; i++) { Object.assign(c, { x: 12.5, y: 4.5 }); a.run(1 / 60); } assert.ok(!(c.hp < 2) && !c.dead, `the Warden hurts ${id}`);
   }
   const s = scene(spread('S', '', '', '......K', '.........P')); s.G.torchOn = false; const smoke = only(s.G, 'P'); smoke.settle = 99; s.run(8); assert.ok(!smoke.snatched, 'the hand grabs smoke');
 });

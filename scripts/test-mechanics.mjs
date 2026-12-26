@@ -288,8 +288,12 @@ test('a Warden attacks whatever is on its bones, one at a time, and nothing off 
   const map = ['##############', '#S....++++...#', '#.....++N+...#', '#.....++++.W.#', '##############'], rest = { torchOn: false };
   const off = scene(map); off.G.creatures.pop(); Object.assign(off.G, rest); off.G.p.x = 5.4; off.run(5); assert.equal(off.G.hp, 2, 'safe beside its ground');
   const on = scene(map); on.G.creatures.pop(); Object.assign(on.G, rest); on.G.p.x = 6.6; on.run(3); assert.ok(on.G.hp < 2, 'not on it'); assert.ok(on.G.creatures[0].x > 6 && on.G.creatures[0].x < 10, 'it stays');
-  const both = scene(map), [n, w] = both.G.creatures, { T } = both; both.G.p.x = 1.5; w.x = 9.4; w.y = 3.5; both.run(1.5); assert.ok(w.down && w.stun > 15 && n.busy > 0, 'it takes out the Weeper'); assert.ok(both.log.some(e => e[0] === 'maul'));
-  both.G.p.x = 8.5; both.G.p.y = 1.5; both.G.fear = 0; both.run(1); assert.equal(both.G.hp, T.healthMax, 'and is busy with it'); both.G.p.x = 1.5; both.run(20); assert.ok(!w.down, 'the Weeper gets up again');
+  const both = scene(map), [n, w] = both.G.creatures; both.G.p.x = 1.5; w.x = 9.4; w.y = 3.5; both.run(1.5); assert.equal(w.hp, 1, 'it wounds the Weeper'); assert.ok(n.busy > 0); assert.ok(both.log.some(e => e[0] === 'maul')); assert.ok(both.G.remains.length, 'and tears meat from it');
+});
+test('a monster has 2 health: the first wound makes it run from that one for good, the second is the end of it', () => {
+  const s = scene(['####################', '#S.................#', '#........W.N.......#', '#..................#', '####################']), { G, sim, run } = s, [w, n] = G.creatures; G.torchOn = false; n.def = { ...n.def, traits: [] , wanders: false, speed: 0 }; G.p.x = 1.5;
+  assert.equal(sim.wound(w, n), 'hurt'); assert.ok(!w.dead && G.remains.length === 1); run(5); assert.ok(dist(w, n) > 5, `it only got ${dist(w, n)} away`); w.x = n.x - 1; w.y = n.y; run(3); assert.ok(dist(w, n) > 4, 'and it never forgets');
+  assert.equal(sim.wound(w, n), 'dead'); assert.ok(!G.creatures.includes(w)); assert.equal(sim.wound(n, w), null, 'a heavy one cannot be hurt'); run(1);
 });
 test('monsters do not stroll onto bones by themselves; a level without any gets some', () => {
   const { G, run } = scene(['################', '#S.....+++++...#', '#......+++++.H.#', '#......+++++...#', '################']); G.torchOn = false; const h = G.creatures[0]; for (let i = 0; i < 300; i++) { run(.1); assert.notEqual(G.map[Math.floor(h.y)][Math.floor(h.x)], '+'); }
