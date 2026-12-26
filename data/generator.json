@@ -12,7 +12,11 @@
     "F": { "from": 5, "weight": 2, "room": "leaf", "max": 1, "help": "t" },
     "L": { "from": 5, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.15, "help": "a" },
     "T": { "from": 6, "weight": 2, "timed": true, "max": 1 },
-    "R": { "from": 6, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.05, "help": "a" }
+    "R": { "from": 6, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.05, "help": "a" },
+    "A": { "from": 3, "weight": 2, "room": "big", "max": 2, "help": "s" },
+    "Y": { "from": 5, "weight": 2, "room": "big", "max": 1 },
+    "K": { "from": 5, "weight": 2, "room": "any", "max": 1 },
+    "Q": { "from": 4, "weight": 2, "room": "big", "max": 1, "floors": [], "help": "s" }
   },
   "mixes": { "from": 6, "chance": 0.6, "max": 1 },
   "kinds": { "base": 1.7, "perDepth": 0.3, "max": 5 },

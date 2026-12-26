@@ -20,6 +20,8 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
   const { G } = sim, steps = []; if (mate) sim.setPlayers(2); sim.load(level); G.battery = battery;
   const human = policy === 'person', care = human || policy === 'careful', H = human && { react: .3, sight: 6.5, hear: 3.5, sway: .28, turn: 5, ...person }, seen = new Map(), res = { hits: 0 }; let solving = false; let path = null, planT = 0, stuckT = 0, actT = 0, lastPos = { x: 0, y: 0 }, aimT = 0, face = 0, minB = 100;
   const lightRule = c => c.def.traits.includes('freezeWhenLit') || c.def.traits.includes('fleeWhenLit');
+  // The ones that care where you look: a Prowler waits while you face it, an Angler charges if you do. And how wide a berth each one wants.
+  const watch = c => c.def.traits.includes('stalksUnseen'), shy = c => c.def.traits.includes('chargesWhenSeen'), berth = c => (c.def.traits.includes('screams') && c.sit !== false ? c.def.wakeRange + 1 : 3.2);
   const sway = rng() * 6, detours = [];
   if (human) { // rooms looked into before finding the way
     const floor = []; G.map.forEach((r, y) => r.forEach((c, x) => { if (c === '.') floor.push([x, y]); }));
@@ -35,7 +37,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     if ((planT -= dt) <= 0 || !path) {
       planT = care ? .3 : .6;
       const other = G.layer === 'surf' ? G.layers.under : G.layers.surf, across = (other?.creatures || []).filter(c => !human || seen.has(c)).map(c => ({ c, d: dist(c, p) })).sort((a, b) => a.d - b.d);
-      const danger = !care || ghost ? undefined : (l, x, y) => { let k = 0; for (const { c, d } of l === G.layer ? near : across) { if (d > 11) break; const q = Math.hypot(c.x - x, c.y - y); if (q < 3.2) k += (c.def.touch === 'drain' ? 3 : 10) * (3.2 - q) * (lightRule(c) && c.lit ? .5 : 1); } return k; };
+      const danger = !care || ghost ? undefined : (l, x, y) => { let k = 0; for (const { c, d } of l === G.layer ? near : across) { if (d > 11) break; const q = Math.hypot(c.x - x, c.y - y); const r = berth(c); if (q < r) k += (c.def.touch === 'drain' ? 3 : 10) * (r - q) * (lightRule(c) && c.lit ? .5 : 1); } return k; };
       path = null;
       if (care && G.battery < 60 && G.layer === 'surf') { const r = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && G.items.some(i => i.kind === 'battery' && Math.floor(i.x) === x && Math.floor(i.y) === y) }); if (r && r.cost < 14 && r.path.every(q => q.layer === 'surf')) path = r.path; }
       if (!path && detours.length && G.layer === 'surf') { const [tx, ty] = detours[0].at; path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && x === tx && y === ty })?.path; if (!path || path.length > 45 || Math.hypot(tx + .5 - p.x, ty + .5 - p.y) < 1 || (detours[0].secs -= planT) < 0) { detours.shift(); path = null; } }
@@ -64,10 +66,11 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     let want = true, aimAt = null; const threat = near.find(n => n.d < 8 && (care ? lightRule(n.c) : true));
     if (care) {
       const hates = near.find(n => n.d < 10 && ['drawnToLight', 'angeredByLight', 'drainsTorch'].some(k => n.c.def.traits.includes(k)));
-      want = !!threat || (G.battery > 45 && !hates); if (threat && threat.d < 8) aimAt = threat.c;
+      want = !!threat || (G.battery > 45 && !hates); if (threat && threat.d < 8) aimAt = threat.c; const behind = near.find(n => n.d < 8 && watch(n.c) && !(n.c.fleeT > 0)); if (behind && !(aimAt && threat.d < 3)) aimAt = behind.c;
     } else if (policy === 'torch') aimAt = near[0]?.d < 9 ? near[0].c : null;
     const target = aimAt ? Math.atan2(aimAt.y - p.y, aimAt.x - p.x) : Math.atan2(iy, ix) + (human ? Math.sin(t * 1.9 + sway) * H.sway : 0); // turn like a hand on a mouse, not instantly
-    const turn = Math.atan2(Math.sin(target - face), Math.cos(target - face)); face += Math.sign(turn) * Math.min(Math.abs(turn), (human ? H.turn : 7) * dt);
+    const lamp = care && near.find(n => n.d < 8 && shy(n.c)), off = lamp ? Math.atan2(Math.sin(target - Math.atan2(lamp.c.y - p.y, lamp.c.x - p.x)), Math.cos(target - Math.atan2(lamp.c.y - p.y, lamp.c.x - p.x))) : 9, away = Math.abs(off) < .5 ? target + (off < 0 ? -.5 : .5) - off : target; // look past an Angler, not at it
+    const turn = Math.atan2(Math.sin(away - face), Math.cos(away - face)); face += Math.sign(turn) * Math.min(Math.abs(turn), (human ? H.turn : 7) * dt);
     const chased = near.find(n => n.c.go && n.d < 3.2 && n.c.def.touch !== 'drain' && !(lightRule(n.c) && n.c.lit));
     const sprint = policy === 'rush' || (care && !!chased && G.stamina > 5);
     // the free hand
