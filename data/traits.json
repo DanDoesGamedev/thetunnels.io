@@ -16,5 +16,6 @@
   "smellsBlood": {"text": "Smells blood.", "conflicts": ["roamsRandomly"]},
   "drainsTorch": {"text": "Drinks your torch when close.", "conflicts": []},
   "dimsTorch": {"text": "Dims your torch when close.", "conflicts": []},
-  "amphibious": {"text": "At home in water.", "conflicts": []}
+  "amphibious": {"text": "At home in water.", "conflicts": []},
+  "fearsTwoLights": {"text": "Only two bright lights at once drive it off.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "angeredByLight", "bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless", "bloodOnly", "smellsBlood", "clingsToWalls", "crossesWalls", "feelsMotion", "drainsTorch", "dimsTorch", "amphibious"]}
 }

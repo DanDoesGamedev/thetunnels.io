@@ -17,6 +17,7 @@
   "torchLow": "The torch is dying...",
   "torchDead": "The torch is dead.",
   "unknown": "Something's there...",
+  "tooBright": "It can't stand it!",
   "calledOne": "Something answered it...",
   "calledMany": "It called the others...",
   "partnerHurt": "Something got your partner!",

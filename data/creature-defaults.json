@@ -11,7 +11,8 @@
  "lightRange": 14, "torchPull": 1.4, "orbit": 2.2, "flitTurn": 3.5, "flitJitter": 0.9, "speedWobble": 0.45,
  "torchBright": 0.8, "fireBright": 0.25, "buzzEase": 1.2, "buzzSpeed": 0.35, "flapSecs": 0.8, "flapNoise": 0, "stirSecs": 4, "bumpSpeed": 4, "bumpEverySecs": 1.6,
  "wanderTurn": 4,
- "smoke": 0,
+ "biteRange": 1.9, "gapeSecs": 0.45, "lungeSecs": 0.4, "lungeSpeed": 5.5, "gulpSecs": 1.1, "dazeSecs": 0.25, "fleeSpeed": 4.2, "wailNoise": 1.1, "wailEverySecs": 1.1,
+ "smoke": 0, "goop": 0,
  "text": {
   "seen": "A {name}!",
   "bite": "AAGH! It tore a chunk out of my {where}!", "biteWhere": ["arm", "leg", "side"],

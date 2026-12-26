@@ -24,6 +24,8 @@
  {"level": "The Long Wait", "text": "Day 30. I can hear it ticking. It does not run. It does not need to."},
  {"level": "The Long Wait", "creature": "T", "text": "Day 29. I stayed too long. It arrives if you dawdle. Meat will not stop it, and I cannot push it. One touch, and that is all."},
  {"level": "The Cold Throat", "creature": "1", "text": "Day 31. It charges a light like a hound and it drinks like a wick. Torch off, and let it go hungry."},
+ {"level": "The Vigil", "creature": "2", "text": "Day 31. An eye, rolling about on its own, and it opens like a jaw. My torch did nothing. My torch and a flare together, and it screamed and hid in a corner, and it never came out."},
+ {"level": "The Vigil", "text": "Day 31. It stops before it bites. I stepped to the side, and it went past me with its teeth shut on nothing."},
  {"level": "The Deep Hollow", "creature": "R", "text": "Day 32. Something with a claw sits in the deep water. It is blind. I floated and it did nothing. I kicked and it came like a trap closing."},
  {"level": "The Deep Hollow", "text": "Day 33. I can feel air on my face. If you are reading this, keep going."},
  {"level": "The Deep Hollow", "text": "Day 33. The grate is a long way from its plate. I ran, and I should have walked."}

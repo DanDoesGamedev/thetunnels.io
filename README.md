@@ -18,6 +18,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; comes for fast swimming |
+| Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
 | Lamplicker | Hound + Wick |
 
 **Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).

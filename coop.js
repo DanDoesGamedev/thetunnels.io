@@ -39,7 +39,7 @@ export function createHost(sim, data) {
         return {
           a: seen, A: num(age), n: G.loads, l: G.level, s: G.state, t: num(G.levelTime), g: G.gateOpen, f: G.fallen, d: G.deathNote, r: G.run, w, m,
           P: G.players.map(P => [num(P.p.x), num(P.p.y), P.near ? idOf(P.near) : 0, P.grab ? G.layers[P.layer].objects.indexOf(P.grab) : -1, ...FIELDS.map(k => num(P[k]))]),
-          c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0]),
+          c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0) + (c.gape != null ? 16 : 0) + (c.broken ? 32 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0]),
           o: G.objects.map(o => [num(o.x), num(o.y)]), W: G.walls.map(w => w.hits), C: G.caps.map(q => [num(q.warm), num(q.t)]), i: list(G.items, q => [q.kind, q.ch ?? 0, q.x, q.y]), h: list(G.shots, q => [q.ch, q.x, q.y, q.left]), F: list(G.flares, q => [q.x, q.y, q.r, q.t]),
           T: list(G.trail, q => [q.x, q.y, q.t]), R: list(G.rings, q => [q.x, q.y, q.r, q.loud, q.t, q.call ? 1 : 0]), q: list(G.remains, q => [q.x, q.y, q.left, q.kind]), e: events,
         };
@@ -75,7 +75,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
       G.creatures.length = Math.min(G.creatures.length, m.c.length);
       m.c.forEach(([id, x, y, ang, bits, stun, woke, feed, segs], i) => {
         let c = G.creatures[i]; if (c?.def.id !== id) c = G.creatures[i] = { def: sim.defById[id], x, y }; if (fresh || moved) { c.x = x; c.y = y; }
-        glide(c, x, y); Object.assign(c, { ang, lit: !!(bits & 1), go: !!(bits & 2), within: !!(bits & 4), stun, woke, feed: known.get(feed) || null }); if (segs) { c.segs ??= []; for (let k = 0; k * 2 < segs.length; k++) { const s = c.segs[k] ??= { x: segs[k * 2], y: segs[k * 2 + 1] }; glide(s, segs[k * 2], segs[k * 2 + 1]); } }
+        glide(c, x, y); Object.assign(c, { ang, lit: !!(bits & 1), go: !!(bits & 2), within: !!(bits & 4), gape: bits & 16 ? 1 : null, broken: !!(bits & 32), stun, woke, feed: known.get(feed) || null }); if (segs) { c.segs ??= []; for (let k = 0; k * 2 < segs.length; k++) { const s = c.segs[k] ??= { x: segs[k * 2], y: segs[k * 2 + 1] }; glide(s, segs[k * 2], segs[k * 2 + 1]); } }
       });
       m.W.forEach((hits, i) => { G.walls[i].hits = hits; }); m.C.forEach(([warm, t], i) => Object.assign(G.caps[i], { warm, t }));
       m.o.forEach(([x, y], i) => glide(G.objects[i], x, y));

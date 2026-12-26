@@ -1,6 +1,13 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
-import { createHud, glyph, ringAlpha, drained } from './hud.js';
+import { createHud, glyph, ringAlpha, drained, sputter } from './hud.js';
+export function createGoop(T) { // what a slimy monster leaves on the floor: only to look at, and soon gone. Both views draw it
+  let last = new Map(), list = [];
+  return { get list() { return list; }, step(creatures, now) {
+    const seen = new Map(); for (const c of creatures) if (c.def.goop) { const p = last.get(c); if (!p || Math.hypot(p.x - c.x, p.y - c.y) > T.goop.gap) { if (p && !(Math.hypot(p.x - c.x, p.y - c.y) > 1)) list.push({ x: c.x + (Math.random() - .5) * .16, y: c.y + (Math.random() - .5) * .16, size: c.def.goop * (.7 + .5 * Math.random()), at: now }); seen.set(c, { x: c.x, y: c.y }); } else seen.set(c, p); }
+    last = seen; list = list.filter(q => now >= q.at && now - q.at < T.goop.secs); for (const q of list) { const k = (now - q.at) / T.goop.secs; q.a = 1 - k * k; q.r = q.size * (1 - .3 * k); }
+  } };
+}
 export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates, t: words }, sim) {
 const G = sim.G, mainCtx = canvas.getContext('2d'), fog = document.createElement('canvas'), fctx = fog.getContext('2d');
 let ctx = mainCtx, W = 0, H = 0, scale = 1, dpr = 1, now = 0;
@@ -11,7 +18,7 @@ function resize() {
   scale = Math.min(W, H) / T.viewTiles; // px per tile
 }
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
-let tex = null, marks = null; const TS = 32;
+const goop = createGoop(T); let tex = null, marks = null; const TS = 32;
 function waterMarks() { // surfacing tiles (x) and air pockets (o) on this layer
   if (!marks) { marks = []; G.map.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'x' || ch === 'o') marks.push({ ch, x: x + .5, y: y + .5 }); })); }
   return marks;
@@ -122,6 +129,10 @@ Object.assign(SHAPES, {
   crab(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .22, s * .28, 0, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .035;
     for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .08 * k, sd * s * .22); ctx.lineTo(s * (.14 * k - .04), sd * s * (.42 + .03 * Math.sin(now * 14 + k * 2))); ctx.stroke(); }
     ctx.beginPath(); ctx.ellipse(s * .36, s * .16, s * .16, s * .1, -.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(s * .3, -s * .18, s * .08, s * .05, .3, 0, 7); ctx.fill(); }, // one great claw, one small
+  vigil(c, s) { ctx.rotate(c.ang); const r = s * .36, open = c.gape != null ? .55 : 0; // from above: the eye looks where it is going, and opens on its teeth
+    ctx.beginPath(); ctx.arc(0, 0, r, open, -open || 6.283); ctx.lineTo(-r * .3, 0); ctx.fill(); ctx.strokeStyle = '#a3262a'; ctx.lineWidth = s * .015; for (let i = 0; i < 7; i++) { const a = 1.5 + i * .55; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * .95, Math.sin(a) * r * .95); ctx.lineTo(Math.cos(a + .2) * r * .6, Math.sin(a + .2) * r * .6); ctx.stroke(); }
+    if (open) { ctx.fillStyle = '#f0e2b8'; for (const q of [-1, 1]) for (let i = 1; i < 6; i++) { const k = r * i / 5.5, x = Math.cos(open) * k, y = q * Math.sin(open) * k; ctx.beginPath(); ctx.moveTo(x - s * .03, y); ctx.lineTo(x + s * .03, y); ctx.lineTo(x, y - q * s * .1); ctx.fill(); } }
+    else { const look = c.broken ? 0 : Math.cos(now * 2) * .1; ctx.fillStyle = '#b98a1c'; ctx.beginPath(); ctx.arc(r * .55, r * look, r * .42, 0, 7); ctx.fill(); ctx.fillStyle = '#080605'; ctx.beginPath(); ctx.arc(r * .68, r * look, r * .2, 0, 7); ctx.fill(); } },
   gill(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .34, s * .12, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-s * .3, 0); ctx.lineTo(-s * .5, -s * .14 + Math.sin(now * 8) * s * .05); ctx.lineTo(-s * .5, s * .14 + Math.sin(now * 8) * s * .05); ctx.fill();
     ctx.beginPath(); ctx.moveTo(0, -s * .1); ctx.lineTo(-s * .1, -s * .26); ctx.lineTo(s * .1, -s * .1); ctx.fill(); ctx.fillStyle = '#ff6a6a'; ctx.beginPath(); ctx.arc(s * .24, -s * .03, s * .03, 0, 7); ctx.fill(); }
 });
@@ -210,6 +221,7 @@ function draw(view) {
     ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .18, .4, 0, 7); ctx.fill();
     if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawChunk(s);
     ctx.restore(); }
+  goop.step(G.creatures, now); for (const q of goop.list) { ctx.fillStyle = `rgba(150,146,84,${.5 * q.a})`; ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * s, 0, 7); ctx.fill(); }
   for (const w of G.walls) if (w.hits > 0) for (const q of w.tiles) { ctx.strokeStyle = '#15110e'; ctx.lineWidth = s * .05; ctx.beginPath(); for (let i = 0; i < 1 + (1 - w.hits / w.of) * 6; i++) { const a = hash(q.x, q.y, i) * 6.28; ctx.moveTo(sx(q.x + .5), sy(q.y + .5)); ctx.lineTo(sx(q.x + .5 + Math.cos(a) * .25), sy(q.y + .5 + Math.sin(a) * .3)); ctx.lineTo(sx(q.x + .5 + Math.cos(a + .5) * .48), sy(q.y + .5 + Math.sin(a + .5) * .48)); } ctx.stroke(); } // cracks
   for (const q of G.caps) if (q.t > 0) { ctx.fillStyle = T.iso.glowcap; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(sx(q.x + (hash(q.x, q.y, i) - .5) * .6), sy(q.y + (hash(q.x, q.y, i + 9) - .5) * .6), s * .09, 0, 7); ctx.fill(); } }
   for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || OBJECTS.crate)(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
@@ -237,7 +249,7 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   for (const P of G.players) if (P.i !== G.i && P.layer === G.layer) { // your partner's torch
-    const px = sx(P.p.x), py = sy(P.p.y), on = P.torchOn && P.battery > 0, [h, far] = sim.as(P.i, () => [sim.coneHalf(), T.coneRange * sim.dip('reach')]), r = (on ? far : T.ambientRadius) * s, lg = fctx.createRadialGradient(px, py, 0, px, py, r); lg.addColorStop(0, 'rgba(0,0,0,.9)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.moveTo(px, py);
+    const px = sx(P.p.x), py = sy(P.p.y), on = P.torchOn && P.battery > 0, [h, far] = sim.as(P.i, () => [sim.coneHalf(), sim.coneReach()]), r = (on ? far : T.ambientRadius) * s, lg = fctx.createRadialGradient(px, py, 0, px, py, r); lg.addColorStop(0, `rgba(0,0,0,${.9 * (on ? sputter(T, P.battery, now, calm) : 1)})`); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.moveTo(px, py);
     if (on) for (let i = 0; i <= 32; i++) { const a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < far && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
     fctx.fill();
   }
@@ -252,8 +264,8 @@ function draw(view) {
     fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   if (G.torchOn && G.battery > 0) {
-    const robbed = drained(T, view), flicker = (G.battery < T.batteryWarnAt ? (calm ? .7 : .5 + .5 * Math.sin(now * 40) * Math.random()) : 1) * (1 - robbed * (calm ? .5 : .35 + .6 * Math.random())) * sim.dip('power');
-    const reach = sim.coneReach() * (.55 + .45 * Math.min(1, G.battery / 30));
+    const robbed = drained(T, view), flicker = sputter(T, G.battery, now, calm) * (1 - robbed * (calm ? .5 : .35 + .6 * Math.random())) * sim.dip('power');
+    const reach = sim.coneReach();
     g = fctx.createRadialGradient(cx, cy, 0, cx, cy, reach * s);
     g.addColorStop(0, `rgba(0,0,0,${flicker})`); g.addColorStop(.7, `rgba(0,0,0,${flicker*.85})`); g.addColorStop(1, 'rgba(0,0,0,0)');
     fctx.fillStyle = g; const cone = beam = new Path2D(); beamR = reach * s; cone.moveTo(cx, cy);

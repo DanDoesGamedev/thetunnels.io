@@ -124,6 +124,8 @@
   "shakePx": 9,
   "shakeSecs": 0.35,
   "batteryWarnAt": 20,
+  "weakTorch": { "reach": 0.6, "angle": 0.8, "creep": 0.3, "ease": 3 },
+  "goop": { "secs": 2.5, "gap": 0.14 },
   "captionSecs": 2.2,
   "iso": {
     "meshPerTile": 12, "wallHeight": 1.75, "lip": 0.24, "dayRange": 7, "dayLight": [3.4, 3.9, 4.3], "shaft": 0.11, "exitTagTiles": 9,
