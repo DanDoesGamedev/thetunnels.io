@@ -113,7 +113,7 @@ void main() {
     ghostly = mix(1., .25 + 1.1 * smoothstep(.2, .75, vn(vec2(q.x * 7. + uTime * .5, q.y * 15. - uTime * 1.9 + k))), uShim);
   }
   vec4 t = texture(tCol, at, -.6); if (uShim > .01) { vec4 e = texture(tCol, at + vec2(uFrame.z * .07 * sin(uTime * 1.1 + uFoot.x + uFoot.y), 0.), -.6); if (t.a < .3 && e.a > .3) { t = e; ghostly *= .5 * uShim; } }
-  float dry = uFoot.z < 0. ? smoothstep(0., .22, vP.z - .07 * vn(vec2(vT.x * 90., uTime * 1.3)) - .02 * sin(vT.x * 160. + uTime * 2.)) : 1.; // a swimmer fades out at the waterline
+  float dry = uFoot.z < 0. ? smoothstep(-.17, .03, vP.z - .05 * vn(vec2(vT.x * 90., uTime * 1.3)) - .015 * sin(vT.x * 160. + uTime * 2.)) : 1.; // a swimmer fades out at the waterline
   if (t.a < .3 || dry < .02) discard; vec3 c = pow(t.rgb / t.a, vec3(2.2)), n = texture(tNor, at, -.4).xyz * 2. - 1.; if (uTone.a > .5) c *= mix(vec3(1.), uTone.rgb, uTone.a > 1.5 ? 1. : clamp((1. - texture(tNor, at, -.4).a) * 2., 0., 1.));
   vec3 N = normalize(RT.x * vec3(1., -1., 0.) * n.x + vec3(FW * uElev.x, uElev.y) * n.y + vec3(-FW * uElev.y, uElev.x) * max(n.z, .05)), P = vec3(vP.xy, max(.02, vP.z)) + N * .16;
   vec3 l = uKind.x > .5 ? vec3(0.) : lit(P, N, .5, .12, uKind.y) * uPower; // you are not lit by your own beam, only by its spill
@@ -180,12 +180,18 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (maxLod) gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, maxLod); if (aniso && !sprite) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); return t;
   }
   const names = ['floor.webp', 'floor-n.webp', 'rock.webp', 'rock-n.webp', 'wood.webp', 'wood-n.webp'], maps = await Promise.all(names.map(n => texture(n)));
+  async function waterlines(name, s) { // for a swimmer's sheet: where across each frame the middle of the body meets the water, which is where its rings spread from
+    const def = Object.values(sim.defById).find(d => d.traits.includes('amphibious') && spriteOf(d) === name); if (!def) return null;
+    const img = await createImageBitmap(await fetch(art.folder + s.file).then(r => r.blob())), w = img.width / s.cols, h = img.height / s.rows, g = new OffscreenCanvas(img.width, img.height).getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+    const cut = s.foot + (F.swimDepth * def.size - F.poolDepth) * CE / (s.units * def.size), from = Math.max(0, Math.round((1 - cut - .08) * h)), rows = Math.max(1, Math.round(.08 * h));
+    return Array.from({ length: s.cols * s.rows }, (_, n) => { const px = g.getImageData(Math.round(n % s.cols * w), Math.round(Math.floor(n / s.cols) * h) + from, Math.round(w), rows).data; let lo = 1e9, hi = -1; for (let i = 3; i < px.length; i += 4) if (px[i] > 76) { const x = (i - 3) / 4 % Math.round(w); lo = Math.min(lo, x); hi = Math.max(hi, x); } return hi < 0 ? 0 : (lo + hi + 1) / 2 / w - .5; });
+  }
   // sprite sheets are big, so only the ones this level needs are kept
   const sheets = {}, coming = new Map(); let needed = new Set(['survivor']);
   const known = name => (name.startsWith('head-') ? { file: name + '.webp', normals: name + '-n.webp' } : art.sprites[name]); // a head is one thing worn on it, drawn for every frame of a body
   function sheet(name) { // the sheet, or undefined while it is still on its way
     if (!known(name)?.file) return; // a cloud has none
-    if (!coming.has(name)) coming.set(name, (async () => { const s = known(name), [col, nor] = await Promise.all([texture(s.file, { sprite: true, maxLod: 2 }), texture(s.normals, { maxLod: 1 })]); if (needed.has(name)) sheets[name] = { ...s, name, col, nor }; else { gl.deleteTexture(col); gl.deleteTexture(nor); coming.delete(name); } })().catch(e => { console.warn('Picture not loaded:', name, e); setTimeout(() => coming.delete(name), 3000); })); // failed: try again in a moment
+    if (!coming.has(name)) coming.set(name, (async () => { const s = known(name), [col, nor] = await Promise.all([texture(s.file, { sprite: true, maxLod: 2 }), texture(s.normals, { maxLod: 1 })]), mid = await waterlines(name, s); if (needed.has(name)) sheets[name] = { ...s, name, mid, col, nor }; else { gl.deleteTexture(col); gl.deleteTexture(nor); coming.delete(name); } })().catch(e => { console.warn('Picture not loaded:', name, e); setTimeout(() => coming.delete(name), 3000); })); // failed: try again in a moment
     return sheets[name];
   }
   const spriteOf = def => art.creatures[tameShape(data, def)] || Object.values(art.creatures)[0];
@@ -452,7 +458,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     maps.forEach((t, i) => bind(i, t)); bind(6, sheet0.col);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.ms); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    let u = use(surf); gl.uniform1f(u.uRipple, .15 + tension); const wakes = cast.filter(q => !q.ghost && !q.c.def.within && swims(q.c)).slice(0, 8); gl.uniform1i(u.uNwake, wakes.length); if (wakes.length) gl.uniform4fv(u.uWake, wakes.flatMap(q => [q.c.x, q.c.y, Math.max(.45, broad(q)), .55 + .45 * Math.min(1, q.s.moving)])); gl.uniform1f(u.uUnder, under ? 1 : 0); gl.uniform1f(u.uTide, under ? 0 : sim.tideHeight()); gl.uniform1f(u.uDamp, under ? 0 : G.L.biome?.wet || 0); gl.uniform3f(u.uTint, ...(G.L.biome?.tint || [1, 1, 1])); gl.bindVertexArray(cave.m.a);
+    let u = use(surf); gl.uniform1f(u.uRipple, .15 + tension); const wakes = cast.filter(q => !q.ghost && !q.c.def.within && swims(q.c)).slice(0, 8).map(q => { const f = pose(q.sheet, q.anim, q.f, q.s.ang), off = (q.sheet.mid?.[Math.round(f[1] * q.sheet.rows) * q.sheet.cols + Math.round(f[0] * q.sheet.cols)] || 0) * q.sheet.units * q.c.def.size * Q2; return { ...q, at: [q.c.x + off, q.c.y - off] }; }); /* across the screen is (1, -1) on the floor */ gl.uniform1i(u.uNwake, wakes.length); if (wakes.length) gl.uniform4fv(u.uWake, wakes.flatMap(q => [...q.at, Math.max(.45, broad(q)), .55 + .45 * Math.min(1, q.s.moving)])); gl.uniform1f(u.uUnder, under ? 1 : 0); gl.uniform1f(u.uTide, under ? 0 : sim.tideHeight()); gl.uniform1f(u.uDamp, under ? 0 : G.L.biome?.wet || 0); gl.uniform3f(u.uTint, ...(G.L.biome?.tint || [1, 1, 1])); gl.bindVertexArray(cave.m.a);
     for (const q of cave.chunks) { const dx = q.x - bx, dy = q.y - by; if (Math.abs((dx - dy) * Q2 * s) < W / 2 + 4.4 * s && Math.abs((dx + dy) * Q2 * SE * s) < H / 2 + 4.6 * s) gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_INT, q.from * 4); }
     for (const m of [still, rotten, gear, loot, loose]) if (m.count) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
