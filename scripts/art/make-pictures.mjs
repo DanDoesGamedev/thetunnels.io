@@ -39,7 +39,7 @@ const SHOTS = [
 
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: job === 'shots' ? { width: 1280, height: 720 } : { width: 256, height: 512 } }), errors = []; page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => { const json = Response.prototype.json; Response.prototype.json = async function () { const v = await json.call(this); if (v?.camera?.viewTiles) window.__art = v; return v; }; }); // to zoom the camera
-const start = async (query = '') => { await page.goto(URL + query); await page.waitForFunction(() => window.__tunnels && !document.querySelector('#btnPlay').disabled, null, { timeout: 60000 }); await page.addStyleTag({ content: '#ddgd-version,#ddgd-menu-btn{display:none!important}' }); await page.evaluate(() => document.querySelector('#btnPlay').click()); };
+const start = async (query = '') => { await page.goto(URL + query); await page.waitForFunction(() => window.__tunnels && window.__tunnels.start, null, { timeout: 60000 }); await page.addStyleTag({ content: '#ddgd-version,#ddgd-menu-btn{display:none!important}' }); await page.evaluate(() => window.__tunnels.start(Number(new URLSearchParams(location.search).get('level')) || 0)); };
 const frames = n => page.evaluate(n => new Promise(done => { const f = () => (n-- ? requestAnimationFrame(f) : done()); f(); }), n);
 
 if (job === 'library' || job === 'clouds') {

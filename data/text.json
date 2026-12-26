@@ -83,16 +83,13 @@
   "monster": "Monster", "item": "Item", "put": "Put it here", "give": "Take it", "win": "Finish this level", "tunable": "Tunable", "value": "Value", "copy": "Copy the changes", "copied": "Copied", "wipe": "Delete all progress", "wipeSure": "Tap again to delete it", "needsGame": "Start a level first, then open this from its menu.", "stats": "{fps} fps, {ms} ms"
  },
  "menu": {
-  "quit": "Quit game",   "continue": "Continue: {n}. {name}", 
-  "endless": "Endless", "endlessBest": "Endless (best: depth {n})", "endlessLocked": "Endless: finish the story first",
-  "coop": "Play together", "toTitle": "Return to title", "back": "Back", "help": "How to play", "library": "Library", "settings": "Settings",
+  "quit": "Quit game",   "toTitle": "Return to title", "back": "Back", "help": "How to play", "library": "Library", "settings": "Settings",
   "pauseSettings": "Sound, screen and controls", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
  },
  "coop": {
   "about": "Two players, two torches, the same tunnels. If one is taken, you both start the level again. You leave together.",
   "make": "Make a room", "or": "or join one", "code": "Room code", "join": "Join",
-  "tell": "Your partner needs this code:", "invite": "Send the link", "level": "Start at", "start": "Start",
-  "connecting": "Connecting…", "waiting": "Waiting for your partner to join.", "ready": "{name} is here.", "joined": "You are in. Your partner starts the game.",
+  "tell": "Your partner needs this code:", "invite": "Send the link", "connecting": "Connecting…", "waiting": "Waiting for your partner to join.", "ready": "{name} is here.", "joined": "You are in. Your partner starts the game.",
   "away": "Your partner has stopped or lost connection. Waiting for them…", "partnerDied": "Your partner was taken. You go together or not at all.",
   "none": "No room with that code. Check it with your partner.", "full": "That room already has two players.", "taken": "That code is in use. Make another room.", "lost": "The connection was lost.",
   "version": "One of you has an older copy of the game. Refresh the page on both devices.", "short": "A code has five letters."
