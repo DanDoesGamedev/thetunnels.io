@@ -110,3 +110,8 @@ test('the guest sees the same rot and the same Nightsmog, and both slow the one 
   const tiles = G => [...G.rot.cells.keys()].sort().join(); assert.ok(q.H.rot.cells.size > 5); assert.equal(tiles(q.A), tiles(q.H)); const smog = G => G.creatures.find(c => c.def.cloud); assert.ok(smog(q.H).size > smog(q.H).def.cloud && Math.abs(smog(q.A).size - smog(q.H).size) < .02);
   Object.assign(smog(q.H), { x: 12.5, y: 2.5, size: 3 }); Object.assign(q.H.players[1].p, { x: 12.5, y: 2.5 }); Object.assign(q.H.players[0].p, { x: 7.5, y: 1.5 }); for (let i = 0; i < 90; i++) q.frame({}, {}); assert.ok(q.H.players[1].choke === 1 && q.A.players[1].choke > .9 && !q.H.players[0].choke); assert.ok(q.H.players[0].rotT > 1 && q.A.players[0].rotT > .9);
 });
+test('the guest sees the web on the floor, the blobs in the air, and who is caught', () => {
+  const q = line({ map: room('S.........', '..........', '..........', '........V.') }); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.ok(q.H.webs.length > 0); assert.equal(q.A.webs.length, q.H.webs.length);
+  q.H.webs.push({ x: 2.5, y: 4.5 }); q.H.blobs.push({ x: 3, y: 3.5, vx: .1, vy: 0, left: 9 }); q.H.players[1].webT = 8; for (let i = 0; i < 20; i++) q.frame({}, {});
+  assert.equal(q.A.webs.length, q.H.webs.length); assert.ok(q.A.blobs.length >= 1); assert.ok(q.A.players[1].webT > 5);
+});

@@ -6,6 +6,13 @@ export function talker(data) { // t('think.air') -> the words in data/text.json.
 }
 export const fullCreature = (c, data) => ({ ...data.creatureDefaults, ...c, text: { ...data.creatureDefaults.text, ...c.text } }); // what a monster does not set comes from data/creature-defaults.json
 
+// Settings > Arachnophobia (data/phobia.json). `data.tame` is this screen's own choice: only words and pictures change, never the rules, so two players can differ.
+export const tameShape = (data, def) => (data.tame && data.phobia.shapes[def.shape]) || def.shape;
+export function tameWords(data, text) {
+  if (!data.tame || !text) return text; const W = data.phobia.words;
+  return text.replace(/[a-z]+/gi, w => { const to = W[w.toLowerCase()]; return !to ? w : w[0] === w[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to; });
+}
+
 export function traitConflicts(traits, table) { // pairs that cannot live in one body
   const out = [];
   for (const a of traits) {

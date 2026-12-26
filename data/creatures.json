@@ -258,6 +258,34 @@
   "scare": 1.1
  },
  {
+  "id": "V",
+  "name": "Weaver",
+  "call": 0,
+  "wakes": false,
+  "speed": 1.5,
+  "rageSpeed": 3.5,
+  "traits": ["weaves"],
+  "touch": "kill",
+  "heavy": true,
+  "size": 1.33,
+  "touchRange": 1.06,
+  "feedRange": 4,
+  "searchSecs": 3,
+  "scare": 1.5,
+  "color": "#8d7466",
+  "rule": "Blind and deaf. It feels every step on the web it stands on, and spits more web to slow you. Keep to bare floor, turn when it rears up, and run to tear free.", "two": "It feels both of you, and goes for the nearer one on its web. One can draw it away while the other crosses.",
+  "lore": "A spider as wide as the tunnel. It covers the floor and waits to be told where you are.",
+  "sound": {
+   "voice": "skitter",
+   "pitch": 1500
+  },
+  "shape": "spider",
+  "text": {
+   "seen": "That spider is as big as a cart!",
+   "bite": "AAGH! It bit right through my {where}!"
+  }
+ },
+ {
   "id": "P",
   "name": "Nightsmog",
   "call": 0,

@@ -1,5 +1,5 @@
 {
- "damage": 1, "touchRange": 0.55, "heavy": false, "segments": 0, "segmentGap": 0.32,
+ "size": 1, "damage": 1, "touchRange": 0.55, "heavy": false, "segments": 0, "segmentGap": 0.32,
  "senseMult": 1, "hearMult": 0, "darkSight": 3, "lightSight": 9, "smellRange": 9, "trailReach": 2.4,
  "scare": 1, "scareGrow": 0, "scareSecs": 12, "scareFade": 2.5, "scaredAt": 0.9, "calmAt": 0.45, "standOff": 5,
  "rageSpeed": 4, "rageSecs": 1.2, "huntSecs": 8, "tireSecs": 26, "restSecs": 8, "strollMult": 0.7,
@@ -11,6 +11,7 @@
  "lightRange": 14, "torchPull": 1.4, "orbit": 2.2, "flitTurn": 3.5, "flitJitter": 0.9, "speedWobble": 0.45,
  "torchBright": 0.8, "fireBright": 0.25, "buzzEase": 1.2, "buzzSpeed": 0.35, "flapSecs": 0.8, "flapNoise": 0, "stirSecs": 4, "bumpSpeed": 4, "bumpEverySecs": 1.6,
  "wanderTurn": 4,
+ "webStart": 10, "webReach": 26, "webLay": 2.2, "webRange": 7, "webSpeed": 7, "webEverySecs": 5, "webAimSecs": 0.4, "runRange": 2.5, "webRunRange": 9,
  "smoke": 0, "treads": true,
  "cloud": 0, "cloudMax": 4, "cloudGrow": 0.02, "thinRate": 3, "settleSecs": 8,
  "text": {

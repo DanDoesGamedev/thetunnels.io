@@ -8,7 +8,7 @@ import { createMap } from './map.js';
 import { glyph } from './hud.js';
 import { gaitFor } from './stick.js';
 import { generateLevel } from './gen.js';
-import { prepareData, applyDifficulty, fill } from './content.js';
+import { prepareData, applyDifficulty, fill, tameWords } from './content.js';
 import { createHost, createGuest, fingerprint, isWorld } from './coop.js';
 import { connect, newCode, cleanCode } from './link.js';
 
@@ -19,7 +19,7 @@ const store = { // localStorage can be missing or blocked (private mode, embedde
   set(k, v) { try { localStorage.setItem('tunnels.' + k, JSON.stringify(v)); } catch { /* not saved */ } },
   del(k) { try { localStorage.removeItem('tunnels.' + k); } catch { /* nothing to clear */ } },
 };
-const names = ['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop'];
+const names = ['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia'];
 const row = async (file, key = file) => [key, await fetch(`data/${file}.json`).then(r => r.json())];
 const data = prepareData(Object.fromEntries(await Promise.all([...names.map(n => row(n)), row('creature-defaults', 'creatureDefaults')]))), words = data.t;
 const T = data.T;
@@ -31,17 +31,19 @@ for (const el of document.querySelectorAll('[data-spoken]')) el.setAttribute('ar
 // ---- what the player sees and hears beyond the rules ----
 const view = { hint: '', hintT: 0, now: 0, banner: '', bannerT: 0, chat: [], ecg: [], beatPulse: 0, breathPhase: 0, breathAmp: .02, stick: null, gibs: [], nofog: Q.has('nofog') };
 const calmer = matchMedia('(prefers-reduced-motion: reduce)').matches; view.shake = 0; view.caps = [];
-view.opts = Object.assign({ touchAim: true, hints: true, brightness: 0, hud: 1, shake: !calmer, calm: calmer, captions: false }, store.get('options', {})); // settings that change how the game shows or controls
+view.opts = Object.assign({ touchAim: true, hints: true, brightness: 0, hud: 1, shake: !calmer, calm: calmer, captions: false, noSpiders: false }, store.get('options', {})); // settings that change how the game shows or controls
+const tame = t => tameWords(data, t), setTame = () => { data.tame = view.opts.noSpiders; }; setTame(); // everything the game says goes through tame()
 let lastLevel = 0;
-const say = (t, s = T.bannerSecs, head = '') => { view.banner = t; view.bannerT = s; view.bannerHead = head; };
-const chatSay = t => { view.chat.push({ t, age: 0 }); if (view.chat.length > 5) view.chat.shift(); };
+const say = (t, s = T.bannerSecs, head = '') => { view.banner = tame(t); view.bannerT = s; view.bannerHead = tame(head); };
+const chatSay = t => { view.chat.push({ t: tame(t), age: 0 }); if (view.chat.length > 5) view.chat.shift(); };
 function caption(name, dx, dist, range) { // sounds as text, with an arrow to where they came from
-  const text = data.audio.captions[name]; if (!view.opts.captions || !text || dist > range) return;
+  const text = tame(data.audio.captions[name]); if (!view.opts.captions || !text || dist > range) return;
   view.caps = view.caps.filter(c => c.text !== text).slice(-2); view.caps.push({ text: dx < -1 ? `◀ ${text}` : dx > 1 ? `${text} ▶` : text, age: 0 });
 }
 const lib = Object.assign({ seen: {}, read: {}, env: {}, places: {} }, store.get('library', {}));
 const saveLib = () => store.set('library', lib);
 
+const nearness = v => Math.max(0, 1 - Math.hypot(v.x - G.p.x, v.y - G.p.y) / 11);
 const on = {
   say: ({ t, s }) => say(t, s),
   chat: chatSay,
@@ -60,6 +62,7 @@ const on = {
   bump: () => { A.thud(.6); view.shake = Math.max(view.shake, .5); if (Math.random() < .5) chatSay(words('think.bumped')); },
   cough: () => { A.cough(); caption('cough', 0, 0, 1); view.shake = Math.max(view.shake, .25); }, creak: k => { A.creak(k); caption('creak', 0, 0, 1); }, lash: () => A.lash(),
   scatter: ({ c }) => A.whoosh(c.size), scorch: () => A.fizz(),
+  spit: v => A.spit(nearness(v)), splat: v => A.splat(nearness(v)), webbed: () => { A.splat(1); view.shake = Math.max(view.shake, .4); }, unwebbed: () => A.tear(),
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
@@ -146,7 +149,7 @@ function setState(s) {
   if (s === 'play') { document.activeElement?.blur(); return; }
   const deep = s === 'dead' && G.endless, says = k => words(`screens.${deep ? 'deep' : s}.${k}`, { n: G.level + 1 });
   $('ovTitle').textContent = says('head');
-  $('ovSub').textContent = s === 'dead' ? (party && G.fallen !== sim.viewer ? words('coop.partnerDied') : G.deathNote) : says('sub'); $('btnCoop').hidden = s !== 'title' || !relay;
+  $('ovSub').textContent = s === 'dead' ? (party && G.fallen !== sim.viewer ? words('coop.partnerDied') : tame(G.deathNote)) : says('sub'); $('btnCoop').hidden = s !== 'title' || !relay;
   $('difficulty').hidden = s !== 'title'; $('btnTitle').hidden = s !== 'dead' && s !== 'win';
   const over = s === 'win' || s === 'dead'; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = words('share.button'); if (over) renderStats();
   const save = s === 'title' && !Q.has('level') ? store.get('save', null) : null, at = save && savedLevel(data.levels, save), ok = !!save; // furthest level reached
@@ -238,7 +241,7 @@ panel.querySelectorAll('[data-k]').forEach(el => {
 });
 panel.querySelectorAll('[data-o]').forEach(el => { // options: checkboxes and ranges stored in view.opts
   const k = el.dataset.o, chk = el.type === 'checkbox'; chk ? (el.checked = view.opts[k]) : (el.value = view.opts[k]);
-  el.addEventListener('input', () => { view.opts[k] = chk ? el.checked : +el.value; store.set('options', view.opts); });
+  el.addEventListener('input', () => { view.opts[k] = chk ? el.checked : +el.value; store.set('options', view.opts); setTame(); });
 });
 function renderLibrary(tab) {
   $('tabMon').classList.toggle('on', tab === 'mon'); $('tabEnv').classList.toggle('on', tab === 'env'); $('tabLev').classList.toggle('on', tab === 'lev');
@@ -246,8 +249,8 @@ function renderLibrary(tab) {
   const row = (draw, title, text, locked, two) => { // two: what is different with a second player
     const d = document.createElement('div'); d.className = 'lib' + (locked ? ' locked' : '');
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; draw(cv.getContext('2d'));
-    const t = document.createElement('div'); t.innerHTML = '<b></b><small></small>'; t.querySelector('b').textContent = title; t.querySelector('small').textContent = text;
-    if (two && !locked) { const q = document.createElement('small'); q.className = 'two'; q.textContent = words('library.two', { text: two }); t.append(q); }
+    const t = document.createElement('div'); t.innerHTML = '<b></b><small></small>'; t.querySelector('b').textContent = tame(title); t.querySelector('small').textContent = tame(text);
+    if (two && !locked) { const q = document.createElement('small'); q.className = 'two'; q.textContent = tame(words('library.two', { text: two })); t.append(q); }
     d.append(cv, t); list.append(d);
   };
   const plate = (c2, col) => { c2.fillStyle = col; c2.fillRect(0, 0, 128, 128); };
@@ -360,7 +363,7 @@ function showHints(dt) { // levels.json `hints`: a line of advice when you first
   if (view.hintT > 0) view.hintT -= dt;
   if (!view.opts.hints || G.layer !== 'surf') { if (!view.opts.hints) view.hintT = 0; return; }
   for (const h of G.L.hints || []) if (!hintsSeen.has(h) && Math.hypot(h.x - G.p.x, h.y - G.p.y) < h.r) {
-    hintsSeen.add(h); view.hint = fillKeys(isTouch() && h.touch || h.text); view.hintT = T.hintSecs; return;
+    hintsSeen.add(h); view.hint = fillKeys(tame(isTouch() && h.touch || h.text)); view.hintT = T.hintSecs; return;
   }
 }
 function present(dt) {

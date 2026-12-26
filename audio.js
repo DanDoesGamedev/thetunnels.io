@@ -153,6 +153,9 @@ export function monsterVoice(snd, dx, dist, range, alert = false, loud = null) {
     for (const w of [0, .16, .5]) { const tt = t + w, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(P * 2, tt); f.frequency.exponentialRampToValueAtTime(P * .6, tt + .07); f.Q.value = 3; n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .002, peak * 2.4, .08); n.start(tt); n.stop(tt + .12); }
   } else if (snd.voice === 'wheeze') { // air dragged in through soot, then let out
     for (const [w, up] of [[0, 1], [.9, 0]]) { const tt = t + w, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(), o = ac.createOscillator(), og = ac.createGain(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(P * (up ? 1.6 : 3.4), tt); f.frequency.linearRampToValueAtTime(P * (up ? 3.4 : 1.3), tt + .8); n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .35, peak * 1.6, .55); n.start(tt); n.stop(tt + 1); o.type = 'triangle'; o.frequency.value = P * .33; o.connect(og); og.connect(p); env(og, tt, .3, peak * .8, .6); o.start(tt); o.stop(tt + 1); }
+  } else if (snd.voice === 'skitter') { // many hard feet, in a rush, then a creak
+    for (let i = 0; i < 14; i++) { const tt = t + i * .045 + Math.random() * .02, n = noise(), f = ac.createBiquadFilter(), cg = ac.createGain(); f.type = 'bandpass'; f.frequency.value = P * (.7 + Math.random() * .7); f.Q.value = 5; n.connect(f); f.connect(cg); cg.connect(p); env(cg, tt, .002, peak * 1.1 * (.5 + .5 * Math.sin(i / 13 * Math.PI)), .025); n.start(tt); n.stop(tt + .06); }
+    const o = ac.createOscillator(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(P * .06, t + .3); o.frequency.linearRampToValueAtTime(P * .035, t + 1.1); f.type = 'bandpass'; f.frequency.value = P * .6; f.Q.value = 4; o.connect(f); f.connect(g); env(g, t + .3, .2, peak * .8, .7); o.start(t + .3); o.stop(t + 1.4);
   } else if (snd.voice === 'drone') {
     const o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.value = P; o2.frequency.value = P * 1.01; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; o.connect(f); o2.connect(f); f.connect(g); env(g, t, .6, peak * 1.2, 1.8); o.start(t); o2.start(t); o.stop(t + 2.6); o2.stop(t + 2.6);
   } else if (snd.voice === 'rattle') {
@@ -192,6 +195,9 @@ export function tock(last, k = 1) { tone('square', last ? 1300 : 900, last ? 900
 export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16); tone('sine', 120, 45, .5 * k, .005, .18); }
 export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
 export function scrape(k = 1) { if (ac && sample('scrape', { vol: k })) return; burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
+export function spit(k) { if (k > 0) { burst('bandpass', 900, 2600, 1.4, .4 * k, .02, .14); burst('lowpass', 700, 240, 1, .4 * k, .01, .1); } }
+export function splat(k) { if (k > 0) { burst('lowpass', 1500, 180, 1.2, .7 * k, .004, .16); burst('bandpass', 420, 240, 5, .35 * k, .03, .2); } }
+export function tear() { for (const f of [1200, 1700, 2300]) burst('bandpass', f, f * 1.6, 3, .3, .03, .12); }
 export function fizz() { burst('highpass', 2600, 4200, .7, .3, .03, .9); }
 export function glow() { tone('sine', 420, 640, .09, .15, .7); tone('triangle', 840, 1270, .04, .25, .8, .08); }
 export function door() { if (ac && sample('door')) return; burst('bandpass', 700, 220, 5, .55, .08, .7); tone('sawtooth', 90, 55, .16, .1, .6); }

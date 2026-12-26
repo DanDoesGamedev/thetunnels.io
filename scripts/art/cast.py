@@ -292,4 +292,45 @@ def siltclaw():  # blind, flat and wide: a cave crab with one great claw, and br
     def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.2 * e, 0, 0), 'armU+': (.5 * e, 0, -.35 * e), 'armU-': (.4 * e, 0, .35 * e), 'jaw+': (-.9 * b, 0, 0), 'jaw-': (-.8 * b, 0, 0), 'feel+': (.5 * e, 0, 0), 'feel-': (.5 * e, 0, 0)}
     return r, dict(px=160, units=2.3, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 15, walk, 8, 1.3), 'lunge': (5, 14, lunge, 8)}), {}
 
-CAST = {'survivor': survivor, 'survivor-chunk': lambda: survivor('chunk'), 'survivor-swim': lambda: survivor('swim'), 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw}
+def spider():  # as wide as a tunnel, low and hairy, blind: the eyes are there but clouded over
+    hide = mat('sphide', (.035, .026, .022), (.21, .15, .12), 15, .9); belly = mat('spbelly', (.045, .03, .028), (.30, .20, .155), 8, .8); hair = mat('sphair', (.05, .04, .032), (.26, .19, .145), 22, .4); fang = mat('spfang', (.02, .012, .01), (.13, .05, .035), 18, .2); dead = mat('spdead', (.34, .35, .36), (.62, .63, .62), 12, .1)
+    J = {'root': (None, (-.05, 0, .52), (.3, 0, .5)), 'abdomen': ('root', (-.16, 0, .56), (-.85, 0, .72)), 'palp+': ('root', (.3, .1, .46), (.6, .15, .22)), 'fang+': ('root', (.36, .055, .42), (.46, .05, .2))}
+    LEG = ((.24, .95, .72), (.1, .3, 1.02), (-.04, -.35, 1.02), (-.16, -.95, .8))  # hip x, foot x, foot y
+    for i, (h, fx, fy) in enumerate(LEG): J[f'l{i}U+'] = ('root', (h, .17, .5), (h + (fx - h) * .45, fy * .62, 1.0)); J[f'l{i}L+'] = (f'l{i}U+', (h + (fx - h) * .45, fy * .62, 1.0), (fx, fy, .01))
+    r = Rig(sided(J)); rs = np.random.RandomState(4)
+    def bristles(c, rad, s, joint, n, l=.09):
+        out = []
+        for _ in range(n):
+            d = rs.normal(size=3); d /= np.linalg.norm(d); p = np.array(c) + d * rad * np.array(s); out.append((chain([(tuple(p), .009), (tuple(p + d * l * .7 + np.array([-.045, 0, .012])), .002)]), [joint]))
+        return out
+    r.add([(ball((.1, 0, .52), .24, (1.12, .92, .66)), ['root']), (ball((.28, 0, .5), .15, (.9, 1.05, .8)), ['root'])] + [(chain([(v[1], .062), (tuple(np.array(v[1]) * .5 + np.array(v[2]) * .5), .066), (v[2], .05)]), [n]) for n, v in r.j.items() if n[0] == 'l' and 'U' in n] + [(chain([(v[1], .05), (tuple(np.array(v[1]) * .55 + np.array(v[2]) * .45 + np.array([0, 0, .06])), .036), (v[2], .01)]), [n]) for n, v in r.j.items() if n[0] == 'l' and 'L' in n] + [(chain([((.3, q * .1, .46), .045), ((.47, q * .17, .43), .04), ((.6, q * .15, .22), .018)]), ['palp' + k]) for q, k in SIDES], hide, .012, .007, .04, 3)
+    r.add([(ball((-.52, 0, .68), .4, (1.12, .95, .88)), ['abdomen']), (ball((-.17, 0, .56), .1, (1.2, .8, .8)), ['abdomen', 'root']), (chain([((-.88, 0, .6), .08), ((-1.02, 0, .5), .03)]), ['abdomen'])], belly, .014, .012, .09, 3)
+    r.add(bristles((-.52, 0, .68), .4, (1.12, .95, .88), 'abdomen', 150, .13) + bristles((.1, 0, .52), .24, (1.12, .92, .66), 'root', 40) + [(chain([(tuple(p), .007), (tuple(p + np.array([rs.uniform(-.05, .05), rs.uniform(-.05, .05), rs.uniform(.03, .08)])), .002)]), [n]) for n, v in r.j.items() if n[0] == 'l' for t in np.linspace(.12, .85, 7) for p in [np.array(v[1]) * (1 - t) + np.array(v[2]) * t + np.array([0, 0, .045])]], hair, 0)
+    r.add([(chain([((.37, q * .06, .47), .06), ((.44, q * .062, .36), .045), ((.42, q * .045, .2), .006)]), ['fang' + k]) for q, k in SIDES], fang, .008, .003)
+    r.add([(ball((x, q * y, z), s), ['root']) for q in (1, -1) for x, y, z, s in ((.405, .04, .565, .026), (.385, .095, .56, .02), (.36, .055, .605, .018), (.33, .12, .59, .016))], dead, .007, 0)
+    def legs(t, k):
+        out = {}
+        for i in range(4):
+            for q, s in SIDES: p = (t + (.5 if (i + (q < 0)) % 2 else 0)) * 2 * pi; out[f'l{i}U{s}'] = (0, q * .24 * k * max(0, cos(p)), -q * .27 * k * sin(p)); out[f'l{i}L{s}'] = (0, -q * .12 * k * max(0, cos(p)), 0)
+        return out
+    def walk(t): p = t * 2 * pi; return {**legs(t, 1), 'root': (.025 * sin(2 * p), .03 * sin(p), .03 * sin(p)), 'abdomen': (.04 * sin(2 * p + 1), 0, -.07 * sin(p)), 'palp+': (.25 * sin(p), 0, 0), 'palp-': (-.25 * sin(p), 0, 0)}
+    def still(t): p = t / (4 / 6) * 2 * pi; return {'abdomen': (.03 * sin(p), 0, 0), 'palp+': (.18 * sin(p), 0, 0), 'palp-': (.18 * sin(p + 2), 0, 0), 'l0U+': (0, .1 * max(0, sin(p)), 0), 'l0U-': (0, -.1 * max(0, -sin(p)), 0)}
+    def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.32 * e, 0, 0), 'abdomen': (-.35 * e, 0, 0), 'l0U+': (.3 * e, .75 * e, -.35 * e), 'l0U-': (.3 * e, -.75 * e, .35 * e), 'l0L+': (0, .5 * b, 0), 'l0L-': (0, -.5 * b, 0), 'l1U+': (.1 * e, .3 * e, 0), 'l1U-': (.1 * e, -.3 * e, 0), 'fang+': (.7 * b, .2 * b, 0), 'fang-': (.7 * b, -.2 * b, 0), 'palp+': (.6 * e, 0, 0), 'palp-': (.6 * e, 0, 0)}
+    return r, dict(px=276, units=3.2, anims={'freeze': (4, 3, still, 8), 'walk': (8, 14, walk, 8, 1.7), 'lunge': (5, 13, lunge, 8)}), {}
+
+def beetle():  # stands in for the spider when Arachnophobia is on: a round, shiny dome on six short legs, with a glue spout and clubbed feelers. Keep it nothing like a spider
+    shell = mat('btshell', (.03, .10, .085), (.12, .36, .27), 4, .25); rim = mat('btrim', (.16, .09, .03), (.46, .30, .11), 9, .4); limb = mat('btlimb', (.05, .035, .025), (.2, .135, .085), 16, .4); glue = mat('btglue', (.62, .38, .08), (.95, .72, .28), 5, .1, .2)
+    J = {'root': (None, (-.4, 0, .4), (.3, 0, .4)), 'head': ('root', (.48, 0, .36), (.82, 0, .36)), 'wing+': ('root', (.3, .02, .75), (-.7, .25, .6)), 'feel+': ('head', (.7, .13, .44), (1.02, .34, .72))}
+    for i, (x, s) in enumerate(((.36, .16), (-.02, 0), (-.4, -.16))): J[f'l{i}+'] = ('root', (x, .42, .24), (x + s, .72, .01))
+    r = Rig(sided(J))
+    r.add([(ball((-.16, q * .035, .36), .56, (1.18, .92, .92)), ['wing' + k]) for q, k in SIDES], shell, .014, .004, .1, 2)
+    r.add([(ball((-.12, 0, .27), .6, (1.18, 1.0, .3)), ['root']), (ball((.46, 0, .38), .33, (.62, 1.12, .82)), ['root']), (ball((.72, 0, .34), .17, (1, 1.15, .85)), ['head'])] + [(chain([((.3 - i * .13, 0, .885 - .012 * i * i), .022), ((.17 - i * .13, 0, .885 - .012 * (i + 1) ** 2), .022)]), ['root']) for i in range(6)], rim, .013, .005, .06, 3)
+    r.add([(chain([(v[1], .08), (tuple((np.array(v[1]) + np.array(v[2])) / 2 + np.array([0, 0, .05])), .066), (v[2], .045)]), [n]) for n, v in r.j.items() if n[0] == 'l'] + [(chain([((.76, q * .1, .42), .022), ((.9, q * .25, .62), .017), ((1.02, q * .34, .7), .017)]), ['feel' + k]) for q, k in SIDES] + [(ball((1.04, q * .35, .72), .055), ['feel' + k]) for q, k in SIDES], limb, .01, .003)
+    r.add([(chain([((.84, 0, .33), .075), ((.97, 0, .32), .055), ((1.03, 0, .315), .07)]), ['head']), (ball((1.06, 0, .29), .05, (1, 1, 1.3)), ['head'])], glue, .01, .002)
+    def legs(t, k): return {f'l{i}{s}': (0, q * .28 * k * max(0, cos((t + (.5 if (i + (q < 0)) % 2 else 0)) * 2 * pi)), -q * .38 * k * sin((t + (.5 if (i + (q < 0)) % 2 else 0)) * 2 * pi)) for i in range(3) for q, s in SIDES}
+    def walk(t): p = t * 2 * pi; return {**legs(t, 1), 'root': (.02 * sin(2 * p), .045 * sin(p), .03 * sin(p)), 'feel+': (.2 * sin(p), 0, .15 * sin(p)), 'feel-': (-.2 * sin(p), 0, .15 * sin(p))}
+    def still(t): p = t / (4 / 6) * 2 * pi; return {'feel+': (.2 * sin(p), 0, .2 * sin(p)), 'feel-': (.2 * sin(p + 2), 0, .2 * sin(p + 2)), 'head': (.05 * sin(p), 0, 0)}
+    def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.14 * e, 0, 0), 'head': (.35 * b, 0, 0), 'feel+': (.5 * e, 0, 0), 'feel-': (.5 * e, 0, 0)}
+    return r, dict(px=276, units=3.2, anims={'freeze': (4, 3, still, 8), 'walk': (8, 12, walk, 8, 1.3), 'lunge': (5, 13, lunge, 8)}), {}
+
+CAST = {'survivor': survivor, 'survivor-chunk': lambda: survivor('chunk'), 'survivor-swim': lambda: survivor('swim'), 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw, 'spider': spider, 'beetle': beetle}

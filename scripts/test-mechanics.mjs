@@ -5,7 +5,7 @@ import { scene } from './lib/scene.mjs';
 import { dist } from '../sim.js';
 import { createSim } from '../sim.js';
 import { gaitFor } from '../stick.js';
-import { combine, traitConflicts, applyDifficulty } from '../content.js';
+import { combine, traitConflicts, applyDifficulty, tameShape, tameWords } from '../content.js';
 import { loadData } from './lib/bot.mjs';
 const room = (...rows) => ['############', ...rows.map(r => '#' + r.padEnd(10, '.') + '#'), '############'];
 
@@ -307,6 +307,43 @@ test('a Hound goes for a glowcap as it does for any light', () => {
 });
 test("a monster's own beam is a light: it holds a Weeper in front of it, not behind", () => {
   const { G, run } = scene(room('S...W.H.W.', '..........')); G.torchOn = false; const h = G.creatures.find(c => c.def.id === 'H'), [a, b] = G.creatures.filter(c => c.def.id === 'W'); h.stun = 9; h.beams = [{ x: h.x, y: h.y, r: 6, ang: 0, half: .4 }]; run(.1); assert.ok(b.lit && !a.lit && !h.lit);
+});
+
+const loom = id => ['#'.repeat(30), '#S' + '.'.repeat(27) + '#', ...Array(7).fill('#' + '.'.repeat(28) + '#'), '#' + '.'.repeat(20) + id + '.'.repeat(7) + '#', '#'.repeat(30)];
+const lair = (px, py, webs) => { const s = scene(loom('V')), c = s.G.creatures[0]; s.G.torchOn = false; s.G.graceT = 0; c.spun = true; c.webCd = 0; s.G.webs = webs.map(([x, y]) => ({ x, y })); s.G.p.x = px; s.G.p.y = py; return { ...s, c }; };
+const strand = (a, b, y) => Array.from({ length: b - a + 1 }, (_, i) => [a + i + .5, y]);
+test('web on you: 35% slower, for 10 seconds, or until you have sprinted for 2', () => {
+  const step = input => { const s = scene(room('S.........', '..........')), x = s.G.p.x; s.G.webT = s.T.webSecs; s.run(.5, { ix: 1, ...input }); const slow = s.G.p.x - x; s.G.webT = 0; s.G.p.x = x; s.run(.5, { ix: 1, ...input }); return [slow * 2, slow / (s.G.p.x - x)]; };
+  const [walk, w] = step({}), [run, r] = step({ sprint: true }); assert.ok(Math.abs(w - .65) < .05 && Math.abs(r - .65) < .05, `${w} ${r}`); assert.ok(Math.abs(walk - 2.2) < .15, `walks at ${walk}`); assert.ok(Math.abs(run - 3.4) < .25, `runs at ${run}`);
+  const lasts = input => { const s = scene(loom('.')); s.G.webT = s.T.webSecs; let t = 0; while (s.G.webT > 0 && t < 20) { s.run(1 / 60, input); t += 1 / 60; } return t; };
+  assert.ok(Math.abs(lasts({}) - 10) < .3); assert.ok(Math.abs(lasts({ ix: 1 }) - 10) < .3, 'walking does not help'); assert.ok(Math.abs(lasts({ ix: 1, sprint: true }) - 2) < .4);
+});
+test('the Weaver is blind and deaf off its web, and knows at once on it', () => {
+  const near = lair(18.5, 9.5, strand(20, 22, 9.5)); near.G.torchOn = true; near.G.events.push({ x: 18.5, y: 9.5, r: 20, t: 1 }); near.run(.3, { iy: -1, sprint: true, aim: 0 }); assert.ok(!near.c.felt && !near.c.go, 'light and noise beside it');
+  const far = lair(4.5, 9.5, strand(3, 22, 9.5)); far.run(.1, { ix: 1 }); assert.equal(far.c.felt?.who, far.G.players[0], 'the same web, 16 tiles off');
+  const gap = lair(4.5, 9.5, [...strand(3, 9, 9.5), ...strand(14, 22, 9.5)]); gap.run(.1, { ix: 1 }); assert.ok(!gap.c.felt, 'another web tells it nothing');
+});
+test('a stone on the web draws the Weaver, a stone beside it does not', () => {
+  const land = y => { const s = lair(12.5, 2.5, strand(8, 22, 9.5)), x = s.c.x; s.G.held = 's'; s.run(.05, { act: true, aim: Math.PI / 2, aimDist: y - 2.5 }); let near = x; for (let i = 0; i < 40; i++) { s.run(.1); near = Math.min(near, s.c.x); } return x - near; };
+  assert.ok(land(9.5) > 3, `went ${land(9.5)}`); assert.ok(land(5.5) < land(9.5) - 2);
+});
+test('the Weaver webs first: you can step out of the way, and it waits 5 seconds between webs', () => {
+  const s = lair(15.5, 9.5, strand(4, 22, 9.5)); let shots = [], t = 0; const n = () => s.log.filter(l => l[0] === 'spit').length; while (t < 12) { const was = n(); s.G.hp = 9; s.G.p.x = s.c.x - 4; s.G.p.y = 9.5; s.run(1 / 60, { ix: 1 }); t += 1 / 60; if (n() > was) shots.push(t); }
+  assert.ok(shots.length >= 2, 'it spits'); for (let i = 1; i < shots.length; i++) assert.ok(shots[i] - shots[i - 1] >= 4.9, shots.join());
+  const w = lair(14.5, 9.5, strand(4, 22, 9.5)); w.run(1.2, { ix: 1 }); assert.ok(w.log.some(l => l[0] === 'webbed'), 'walking straight on, it hits');
+  const d = lair(15.5, 9.5, strand(8, 22, 9.5)); for (let i = 0; i < 60 && !d.G.blobs.length; i++) d.run(1 / 60, { ix: -1 }); assert.ok(d.G.blobs.length); d.run(2, { iy: -1 }); assert.ok(!d.log.some(l => l[0] === 'webbed'), 'turned aside'); assert.equal(d.G.blobs.length, 0);
+});
+test('left alone the Weaver covers the floor outwards from its lair, and web never goes away', () => {
+  const { G, run, T } = scene(loom('V')), c = G.creatures[0]; G.torchOn = false; run(1); const first = G.webs.slice(), far = () => Math.max(...G.webs.map(q => Math.hypot(q.x - c.home[0], q.y - c.home[1]))), a = far(); assert.equal(first.length, c.def.webStart);
+  for (let i = 0; i < 90; i++) { G.graceT = 9; run(1); } assert.ok(G.webs.length >= first.length + 8, `${G.webs.length} patches`); assert.ok(far() > a); first.forEach((q, i) => assert.equal(G.webs[i], q)); assert.equal(G.p.x, 1.5);
+  const x = G.p.x; G.webs.push({ x: 1.5, y: 1.5 }, { x: 2.5, y: 1.5 }); run(.2, { ix: 1 }); assert.ok(Math.abs(G.p.x - x - T.playerSpeed * .2) < .15, 'web on the floor does not slow you');
+});
+test('Arachnophobia: a beetle and its glue, in every picture and every word the game has', () => {
+  const data = loadData(), spider = data.creatures.find(c => c.id === 'V'), bad = /spider|\bweb|cobweb|weaver|silk|arachn/i; assert.equal(tameShape(data, spider), 'spider'); assert.equal(tameWords(data, 'A Web.'), 'A Web.'); data.tame = true;
+  assert.equal(tameShape(data, spider), 'beetle'); assert.ok(data.art === undefined || data.art.creatures.beetle); assert.equal(tameWords(data, 'A Web.'), 'A Glue.');
+  const said = v => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(said) : []);
+  const shown = [...data.creatures.flatMap(c => [c.name, c.rule, c.two, c.lore, c.desc, ...said(c.text), ...said(c.tells), ...said(c.hint)]), ...said(data.diary), ...data.levels.flatMap(L => [L.name, ...said(L.hints)]), ...said({ ...data.text, settings: {} })].filter(Boolean);
+  assert.ok(shown.some(t => bad.test(t)), 'there is something to change'); for (const t of shown) assert.ok(!bad.test(tameWords(data, t)), tameWords(data, t));
 });
 
 // ---- the place itself ----

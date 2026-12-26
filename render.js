@@ -1,7 +1,9 @@
 // All canvas drawing for The Tunnels. Reads the simulation (sim.G) and never changes it.
 //   const R = createRenderer(canvas, { T, floors, hazards, props }, sim); R.resize(); R.buildTexture(); R.draw(view)
 import { createHud, glyph, ringAlpha, drained } from './hud.js';
-export function createRenderer(canvas, { T, floors, hazards, props, items: itemDefs, gates, t: words }, sim) {
+import { tameShape } from './content.js';
+export function createRenderer(canvas, data, sim) {
+const { T, floors, hazards, props, items: itemDefs, gates, t: words } = data;
 const G = sim.G, mainCtx = canvas.getContext('2d'), fog = document.createElement('canvas'), fctx = fog.getContext('2d');
 let ctx = mainCtx, W = 0, H = 0, scale = 1, dpr = 1, now = 0;
 function resize() {
@@ -123,6 +125,11 @@ Object.assign(SHAPES, {
   crab(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .22, s * .28, 0, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .035;
     for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .08 * k, sd * s * .22); ctx.lineTo(s * (.14 * k - .04), sd * s * (.42 + .03 * Math.sin(now * 14 + k * 2))); ctx.stroke(); }
     ctx.beginPath(); ctx.ellipse(s * .36, s * .16, s * .16, s * .1, -.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(s * .3, -s * .18, s * .08, s * .05, .3, 0, 7); ctx.fill(); }, // one great claw, one small
+  spider(c, s) { ctx.rotate(c.ang); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .05; ctx.lineJoin = 'round';
+    for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { const a = (.55 + i * .62) + .08 * Math.sin(now * 9 + i * 2 + sd); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * s * .5, sd * Math.sin(a) * s * .5); ctx.lineTo(Math.cos(a) * s * .95, sd * Math.sin(a) * s * .8); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(-s * .4, 0, s * .36, s * .3, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(s * .08, 0, s * .22, s * .18, 0, 0, 7); ctx.fill(); },
+  beetle(c, s) { ctx.rotate(c.ang); ctx.strokeStyle = '#4a3626'; ctx.lineWidth = s * .08; for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .3 * k, sd * s * .4); ctx.lineTo(s * (.34 * k + .03 * Math.sin(now * 9 + k * 2 + sd)), sd * s * .62); ctx.stroke(); }
+    ctx.fillStyle = '#9a6b2c'; ctx.beginPath(); ctx.ellipse(s * .48, 0, s * .2, s * .3, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#3f8f74'; ctx.beginPath(); ctx.ellipse(-s * .1, 0, s * .6, s * .5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#1f5444'; ctx.lineWidth = s * .03; ctx.beginPath(); ctx.moveTo(-s * .7, 0); ctx.lineTo(s * .42, 0); ctx.stroke(); },
   gill(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .34, s * .12, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-s * .3, 0); ctx.lineTo(-s * .5, -s * .14 + Math.sin(now * 8) * s * .05); ctx.lineTo(-s * .5, s * .14 + Math.sin(now * 8) * s * .05); ctx.fill();
     ctx.beginPath(); ctx.moveTo(0, -s * .1); ctx.lineTo(-s * .1, -s * .26); ctx.lineTo(s * .1, -s * .1); ctx.fill(); ctx.fillStyle = '#ff6a6a'; ctx.beginPath(); ctx.arc(s * .24, -s * .03, s * .03, 0, 7); ctx.fill(); }
 });
@@ -143,7 +150,7 @@ function drawCreature(c, x, y, s) {
     const g = ctx.createRadialGradient(0, 0, s * .1, 0, 0, s * .6); g.addColorStop(0, c.def.aura + 'aa'); g.addColorStop(1, c.def.aura + '00'); const f = ctx.fillStyle; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s * .6, 0, 7); ctx.fill(); ctx.fillStyle = f;
     for (let i = 0; i < 3; i++) { const a = now * 2 + i * 2.1; ctx.beginPath(); ctx.arc(Math.cos(a) * s * .42, Math.sin(a) * s * .42, s * .05, 0, 7); ctx.fill(); }
   }
-  (SHAPES[c.def.shape] || SHAPES.shade)(c, s); ctx.restore();
+  (SHAPES[tameShape(data, c.def)] || SHAPES.shade)(c, s * c.def.size); ctx.restore();
 }
 // small pictures for held and dropped items, shared by the world, the hand slot and the library
 const ICONS = {
@@ -209,7 +216,10 @@ function draw(view) {
     if (it.kind !== 'item') tag(it.x, it.y, words('tags.' + it.kind));
   }
   for (const q of G.trail) { ctx.strokeStyle = `rgba(170,205,255,${.5 * Math.min(1, q.t / T.trailSecs)})`; ctx.lineWidth = 1.5 * dpr; for (const r of [.1, .2]) { ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), s * r * (1.6 - q.t / T.trailSecs * .6), 0, 7); ctx.stroke(); } } // echoes of loud steps
-  drawRot(sx, sy, s); ctx.fillStyle = '#7a0d12'; for (const b of G.blood) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * s, 0, 7); ctx.fill(); }
+  drawRot(sx, sy, s); for (const q of G.webs) { const X = sx(q.x), Y = sy(q.y), a0 = hash(q.x * 9 | 0, q.y * 7 | 0, 1) * 6, w = s * T.webSize / 1.05; if (data.tame) { ctx.fillStyle = '#b8761c70'; ctx.beginPath(); ctx.ellipse(X, Y, w * 1.1, w, a0, 0, 7); ctx.fill(); continue; }
+    ctx.strokeStyle = 'rgba(225,225,215,.35)'; ctx.lineWidth = dpr; ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = a0 + i / 9 * 6.283; ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * w * 1.1, Y + Math.sin(a) * w * 1.1); } for (const r of [.35, .65, .95]) for (let i = 0; i <= 9; i++) { const a = a0 + i / 9 * 6.283; ctx[i ? 'lineTo' : 'moveTo'](X + Math.cos(a) * w * r, Y + Math.sin(a) * w * r); } ctx.stroke(); }
+  ctx.fillStyle = data.tame ? '#d99a35' : '#e6e6dc'; for (const b of G.blobs) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), s * .17, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#7a0d12'; for (const b of G.blood) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * s, 0, 7); ctx.fill(); }
   if (G.layer === 'surf') for (const L of G.L.lights || []) { // wall torches
     let ox = 0, oy = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G.map[Math.floor(L.y) + dy]?.[Math.floor(L.x) + dx] === '#') { ox = dx * .42; oy = dy * .42; }
     const fx = sx(L.x + ox), fy = sy(L.y + oy), fl = 1 + Math.sin(now * 13 + L.x) * .15;
