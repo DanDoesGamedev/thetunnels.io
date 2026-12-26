@@ -97,3 +97,11 @@ test('the guest sees walls crack and fall, and glowcaps glow', () => {
   const data = loadData(); const q = line({ map: room('S....r.u.*', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.H.lamps[0].t = 5; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8); assert.ok(q.A.lamps[0].t > 4);
   q.sim.strikeWall(6.5, 1.5, 99); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.map[1][6], '.'); assert.equal(q.A.map[2][6], '.'); assert.ok(q.heard.some(e => e[0] === 'wall' && e[1].fell));
 });
+test('twin locks: two keys, two people, two seconds. One person cannot turn both', () => {
+  const make = () => pair(room('S.(.(...[.', '........[.', '........[.'), { wires: [{ by: [[3, 1], [5, 1]], opens: [[9, 1], [9, 2], [9, 3]] }] }), q = make(); q.a.p = { x: 3.5, y: 2.4 }; q.b.p = { x: 5.5, y: 2.4 }; q.a.held = q.b.held = 'k';
+  q.run(.04, { act: true }); q.run(2.3); q.run(.04, {}, { act: true }); q.run(.1); assert.equal(q.G.layers.surf.map[1][9], '[', 'too late'); q.run(.04, { act: true }); q.run(.1); assert.equal(q.G.layers.surf.map[1][9], ']'); assert.ok(!q.a.held && !q.b.held);
+  const s = make(); s.a.held = 'k'; s.a.p = { x: 3.5, y: 2.4 }; s.run(.04, { act: true }); s.a.p = { x: 5.5, y: 2.4 }; s.run(.04, { act: true }); s.run(.2); assert.equal(s.G.layers.surf.map[1][9], '[');
+});
+test('the guest sees a wired gate lift and its lever move', () => {
+  const q = line({ level: loadData().levels.findIndex(L => L.name === 'The Relay') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.wires[2].devs[0].t = 4; for (let i = 0; i < 20; i++) q.frame({}, {}); assert.ok(q.A.wires[2].devs[0].t > 2); assert.equal(q.A.map[18][22], ']');
+});

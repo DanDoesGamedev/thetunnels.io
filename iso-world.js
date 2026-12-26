@@ -145,6 +145,13 @@ export function rubble(out, tiles, whole) { // a wall of loose stones. whole: 1 
     blob(out, x + 1 / 6 + (i % 3) / 3 + (hash(x, y, i) - .5) * (.12 + loose), y + 1 / 6 + Math.floor(i % 9 / 3) / 3 + (hash(x, y, i + 30) - .5) * (.12 + loose), .24 + layer * .44, .27 + .06 * hash(x, y, i + 60), STONE, { flat: .95, seed: i + x * 3 + y, n: 4, rough: .5 });
   }
 }
+export function device(out, x, y, use, on, turn) { // levers, locks, winches and valves, each on its own post. on: 0..1
+  box(out, x, y, .05, .26, .26, .05, STONE); const lit = paint([.95, .72, .3], 2);
+  if (use === 'lever') { box(out, x, y, .36, .14, .2, .28, IRON); const a = .75 - 1.5 * on, tx = x + Math.sin(a) * .42 * Q2, ty = y - Math.sin(a) * .42 * Q2, tz = .6 + Math.cos(a) * .5; tube(out, [x, y, .58], [tx, ty, tz], .035, .03, RUST); blob(out, tx, ty, tz + .03, .08, on ? lit : paint([.55, .12, .08], .6), { n: 5, rough: .05 }); }
+  else if (use === 'lock') { box(out, x, y, .5, .2, .2, .42, WOOD, 0, 2); box(out, x, y, .72, .22, .22, .17, on ? lit : BRASS); for (const [dx, dy] of [[1, 0], [0, 1]]) box(out, x + dx * .225, y + dy * .225, .71, dx ? .01 : .03, dy ? .01 : .03, .07, paint([.05, .04, .03], .1)); }
+  else { const h = use === 'winch' ? .72 : .85, r = use === 'winch' ? .3 : .24, mat = use === 'winch' ? RUST : paint([.32, .5, .58], 1); if (use === 'winch') { box(out, x - .22, y + .22, .4, .06, .06, .4, WOOD, 0, 2); box(out, x + .22, y - .22, .4, .06, .06, .4, WOOD, 0, 2); tube(out, [x - .26, y + .26, h], [x + .26, y - .26, h], .13, .13, WOOD, { n: 10 }); } else tube(out, [x, y, .05], [x, y, h], .09, .07, IRON, { n: 8 });
+    const cx = x + .2, cy = y + .2, at = a => [cx + Math.cos(a) * r * Q2, cy - Math.cos(a) * r * Q2, h + Math.sin(a) * r]; tube(out, [x, y, h], [cx, cy, h], .04, .04, IRON); for (let i = 0; i < 10; i++) tube(out, at(i / 10 * TAU + turn), at((i + 1) / 10 * TAU + turn), .028, .028, on ? lit : mat, { n: 5, cap: false }); for (let i = 0; i < 4; i++) tube(out, [cx, cy, h], at(i / 4 * TAU + turn), .02, .02, mat, { n: 4, cap: false }); }
+}
 export function crankLamp(out, x, y, lit, turn) { // a lamp on an iron post, with a handle at the side
   tube(out, [x, y, 0], [x, y, .1], .3, .26, IRON, { n: 10 }); tube(out, [x, y, .1], [x, y, 1.15], .055, .045, IRON); box(out, x, y, .62, .13, .13, .15, RUST);
   const a = turn * TAU, hx = x + .2, hy = y + .2, px = Math.cos(a) * .17, pz = .62 + Math.sin(a) * .17; tube(out, [x, y, .62], [hx, hy, .62], .025, .025, BRASS); tube(out, [hx, hy, .62], [hx + px * Q2, hy - px * Q2, pz], .022, .022, BRASS); tube(out, [hx + px * Q2, hy - px * Q2, pz], [hx + px * Q2 + .1, hy - px * Q2 + .1, pz], .032, .032, WOOD);

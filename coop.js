@@ -3,8 +3,8 @@
 
 const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'cranking'];
 const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
-const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'scrape', 'crush', 'wall', 'glow', 'crank', 'rustle']); // happens to the place, not to one player
-const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'scrape', 'crush', 'wall', 'glow', 'crank', 'rustle']); // only for those on the same layer
+const WORLD = new Set(['texture', 'level', 'dead', 'win', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'scrape', 'crush', 'wall', 'glow', 'crank', 'rustle', 'lever', 'tick', 'valve', 'gurgle']); // happens to the place, not to one player
+const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'scrape', 'crush', 'wall', 'glow', 'crank', 'rustle', 'lever', 'tick']); // only for those on the same layer
 export const isWorld = type => WORLD.has(type);
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
@@ -40,7 +40,7 @@ export function createHost(sim, data) {
           a: seen, A: num(age), n: G.loads, l: G.level, s: G.state, t: num(G.levelTime), g: G.gateOpen, f: G.fallen, d: G.deathNote, r: G.run, w, m,
           P: G.players.map(P => [num(P.p.x), num(P.p.y), P.near ? idOf(P.near) : 0, P.grab ? G.layers[P.layer].objects.indexOf(P.grab) : -1, ...FIELDS.map(k => num(P[k]))]),
           c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0]),
-          o: G.objects.map(o => [num(o.x), num(o.y)]), W: G.walls.map(w => w.hits), C: G.caps.map(q => [num(q.warm), num(q.t)]), M: G.lamps.map(q => num(q.t)), i: list(G.items, q => [q.kind, q.ch ?? 0, q.x, q.y]), h: list(G.shots, q => [q.ch, q.x, q.y, q.left]), F: list(G.flares, q => [q.x, q.y, q.r, q.t]),
+          o: G.objects.map(o => [num(o.x), num(o.y)]), W: G.walls.map(w => w.hits), C: G.caps.map(q => [num(q.warm), num(q.t)]), M: G.lamps.map(q => num(q.t)), V: G.wires.map(q => [num(q.open), q.done ? 1 : 0, ...q.devs.map(d => num(d.t))]), i: list(G.items, q => [q.kind, q.ch ?? 0, q.x, q.y]), h: list(G.shots, q => [q.ch, q.x, q.y, q.left]), F: list(G.flares, q => [q.x, q.y, q.r, q.t]),
           T: list(G.trail, q => [q.x, q.y, q.t]), R: list(G.rings, q => [q.x, q.y, q.r, q.loud, q.t, q.call ? 1 : 0]), q: list(G.remains, q => [q.x, q.y, q.left, q.kind]), e: events,
         };
       });
@@ -77,7 +77,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
         let c = G.creatures[i]; if (c?.def.id !== id) c = G.creatures[i] = { def: sim.defById[id], x, y }; if (fresh || moved) { c.x = x; c.y = y; }
         glide(c, x, y); Object.assign(c, { ang, lit: !!(bits & 1), go: !!(bits & 2), within: !!(bits & 4), stun, woke, feed: known.get(feed) || null }); if (segs) { c.segs ??= []; for (let k = 0; k * 2 < segs.length; k++) { const s = c.segs[k] ??= { x: segs[k * 2], y: segs[k * 2 + 1] }; glide(s, segs[k * 2], segs[k * 2 + 1]); } }
       });
-      m.W.forEach((hits, i) => { G.walls[i].hits = hits; }); m.C.forEach(([warm, t], i) => Object.assign(G.caps[i], { warm, t })); m.M.forEach((t, i) => { G.lamps[i].t = t; });
+      m.W.forEach((hits, i) => { G.walls[i].hits = hits; }); m.C.forEach(([warm, t], i) => Object.assign(G.caps[i], { warm, t })); m.M.forEach((t, i) => { G.lamps[i].t = t; }); m.V.forEach(([open, done, ...ts], i) => { const q = G.wires[i]; q.open = open; q.done = !!done; ts.forEach((t, k) => { q.devs[k].t = t; }); });
       m.o.forEach(([x, y], i) => glide(G.objects[i], x, y));
       m.P.forEach(([x, y, near, grab, ...rest], i) => {
         const P = G.players[i]; FIELDS.forEach((k, j) => { if (i !== 1 || !LOCAL.has(k) || fresh) P[k] = rest[j]; }); P.near = known.get(near) || null; P.grab = P.layer === m.w ? G.objects[grab] || null : null;

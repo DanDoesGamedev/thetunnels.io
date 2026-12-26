@@ -10,7 +10,7 @@ for (const c of creatures) {
   else if (first >= 0 && page > first) errors.push(`${c.name} is met in level ${first + 1} but its page is in level ${page + 1}`);
 }
 const all = loadData(), told = [...creatures, ...['items', 'objects', 'gates', 'floors', 'hazards', 'props'].flatMap(f => Object.values(all[f])), ...levels.filter(L => L.with?.[2] || L.with?.[1])]; // the Library says what a second player changes
-for (const q of told) if (!q.two && !q.mix && !q.parts) errors.push(`${q.name}: no "two", the line in the Library on what changes for two players`);
+for (const q of told) if (!q.two && !q.state && !q.mix && !q.parts) errors.push(`${q.name}: no "two", the line in the Library on what changes for two players`);
 levels.forEach((L, i) => { const pages = diary.filter(d => d.level === i).length, spots = count(L, 'D'); if (pages !== spots) errors.push(`${L.name}: ${spots} page(s) on the map, ${pages} in diary.json`); });
 const { sounds } = JSON.parse(readFileSync('data/audio.json', 'utf8')), names = new Set(['call', 'scrape', 'door', 'splash', 'cave', 'step.stone', ...creatures.map(c => 'voice.' + c.sound.voice), ...Object.values(loadData().floors).map(f => 'step.' + f.sound)]);
 for (const [n, s] of Object.entries(sounds)) { if (!existsSync(s.file)) errors.push(`audio.json: ${s.file} does not exist`); if (!names.has(n)) errors.push(`audio.json: nothing plays "${n}"`); }
