@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "relay": "",
+  "relay": "wss://tunnels-relay.thetunnels.workers.dev",
   "snapshotHz": 15,
   "inputHz": 15,
   "staleSecs": 1,
