@@ -33,6 +33,7 @@ export const GLYPHS = {
 export function glyph(c, name, x, y, size, ...a) { c.save(); c.translate(x, y); c.scale(size / 24, size / 24); GLYPHS[name](c, ...a); c.restore(); }
 
 export const drained = (T, view) => (view.drain ? clamp(1 - (view.now - view.drain.at) / T.drainFlashSecs) : 0); // 1 when something has just taken torch charge, then falls to 0
+export const sputter = (T, battery, now, calm) => (battery >= T.batteryWarnAt ? 1 : calm ? .7 : .62 + .38 * Math.sin(now * 40) * Math.random()); // how bright a torch shines: on its last pip it flickers
 export const ringAlpha = (T, q) => { const [a, b] = T.ringAlpha, k = clamp((q.loud - T.ringMinLoud) / (1 - T.ringMinLoud)); return (a + (b - a) * k) * (1 - q.t / T.ringSecs); }; // a quiet sound is a faint ring
 
 export function createHud({ T, itemDefs, G, drawItem, words }) {

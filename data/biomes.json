@@ -6,7 +6,7 @@
     "levels": ["The Moth Hall", "The Hoard", "Cold Lights", "The Long Push", "The Relay", "The Winding Gear", "The Lanterns", "The Low Ceiling", "The Long Wait"] },
   { "id": "flooded", "name": "Flooded cave", "weight": 2, "from": 4, "tint": [0.7, 0.93, 0.98], "hue": 190, "wet": 0.16, "swim": 3, "prefers": { "L": 4, "R": 4, "Z": 1.5, "G": 1.5, "Y": 2 }, "ambience": { "dripSecs": [0.8, 3.5], "level": 0.07 },
     "levels": ["Coils", "Drowned Passage", "The Split Dive", "Borrowed Air", "The Cold Throat"] },
-  { "id": "crystal", "name": "Crystal cavern", "weight": 2, "from": 3, "tint": [0.86, 0.8, 1.2], "hue": 265, "gems": 0.3, "prefers": { "X": 2, "F": 2.5, "G": 2, "W": 1.5, "J": 2, "A": 2 }, "ambience": { "dripSecs": [5, 14] },
+  { "id": "crystal", "name": "Crystal cavern", "weight": 2, "from": 3, "tint": [0.86, 0.8, 1.2], "hue": 265, "gems": 0.3, "prefers": { "X": 2, "F": 2.5, "G": 2, "W": 1.5, "J": 2, "A": 2, "2": 2 }, "ambience": { "dripSecs": [5, 14] },
     "levels": ["The Hollow Dark", "The Open Dark", "The Other Voice", "The Vigil"] }
  ]
 }

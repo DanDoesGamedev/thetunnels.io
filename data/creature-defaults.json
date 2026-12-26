@@ -19,8 +19,9 @@
  "marks": "", "marksTiles": 3, "grudge": 1.5, "maulSecs": 4, "maulNoise": 0.9, "downSecs": 20, "gloatSecs": 0,
  "findRange": 7, "shriek": 1.1, "shriekSecs": 3,
  "fetchTiles": 24, "fetchEverySecs": 14, "beckon": 1.8, "giveUpSecs": 40, "tapSecs": 0.8, "tapNoise": 0.6, "disguiseTiles": 0,
+ "biteRange": 1.9, "gapeSecs": 0.45, "lungeSecs": 0.4, "lungeSpeed": 5.5, "gulpSecs": 1.1, "dazeSecs": 0.25, "fleeSpeed": 4.2, "wailNoise": 1.1, "wailEverySecs": 1.1,
  "smoke": 0, "treads": true,
- "cloud": 0, "cloudMax": 4, "cloudGrow": 0.02, "thinRate": 3, "settleSecs": 8,
+ "cloud": 0, "cloudMax": 4, "cloudGrow": 0.02, "thinRate": 3, "settleSecs": 8, "goop": 0,
  "text": {
   "seen": "A {name}!",
   "bite": "AAGH! It tore a chunk out of my {where}!", "biteWhere": ["arm", "leg", "side"],

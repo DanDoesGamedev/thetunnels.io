@@ -23,6 +23,7 @@
   "torchDead": "The torch is dead.",
   "unknown": "Something's there...",
   "frozen": "My legs won't move!",
+  "tooBright": "It can't stand it!",
   "calledOne": "Something answered it...",
   "calledMany": "It called the others...",
   "tornFree": "Off me!",

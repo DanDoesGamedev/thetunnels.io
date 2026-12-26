@@ -25,5 +25,6 @@
   "hoards": {"text": "Carries home whatever lies on the floor.", "alone": true, "conflicts": []},
   "leadsOthers": {"text": "Brings the others to you.", "alone": true, "conflicts": []},
   "amphibious": {"text": "At home in water.", "conflicts": []},
-  "weaves": {"text": "Feels every step on its web.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "angeredByLight", "bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless", "bloodOnly", "clingsToWalls", "crossesWalls", "feelsMotion", "drainsTorch", "dimsTorch"]}
+  "weaves": {"text": "Feels every step on its web.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "angeredByLight", "bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless", "bloodOnly", "clingsToWalls", "crossesWalls", "feelsMotion", "drainsTorch", "dimsTorch"]},
+  "fearsTwoLights": {"text": "Only two bright lights at once drive it off.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "angeredByLight", "bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless", "bloodOnly", "smellsBlood", "clingsToWalls", "crossesWalls", "feelsMotion", "drainsTorch", "dimsTorch", "amphibious"]}
 }

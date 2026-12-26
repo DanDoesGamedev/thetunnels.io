@@ -20,7 +20,7 @@ for (const c of J('creatures')) {
   for (const k of Object.keys(c.text || {})) if (!(k in D.text)) errors.push(`${c.name}: no message called "${k}"`);
   if (c.touch && !['kill', 'drain', 'bump', 'none'].includes(c.touch)) errors.push(`${c.name}: touch is "kill" (it bites), "drain" (it takes torch charge) "bump" (it knocks you) or "none"`);
 }
-for (const k of Object.keys(D)) if (k !== 'text' && !new RegExp(`\\b(D|def)\\.${k}\\b`).test(code.sim + code.iso + code.game + code.hunters)) errors.push(`creature-defaults.json: nothing uses "${k}"`);
+for (const k of Object.keys(D)) if (k !== 'text' && !new RegExp(`\\b(D|def)\\.${k}\\b`).test(code.sim + code.iso + code.game + code.hunters + code.render)) errors.push(`creature-defaults.json: nothing uses "${k}"`);
 for (const k of Object.keys(traits)) if (k !== 'amphibious' && k !== 'drawnToLight' && !all.includes(`'${k}'`)) errors.push(`traits.json: nothing uses "${k}"`);
 for (const L of J('levels')) for (const s of L.strays || []) { const c = J('creatures').find(q => q.id === s.id); if (!c?.traits?.includes('amphibious')) errors.push(`${L.name}: only an amphibious monster can crawl out of the water, not ${c?.name || s.id}`); if (L.map[s.y]?.[s.x] !== '.') errors.push(`${L.name}: the stray ${c?.name} is not on open floor`); }
 if (errors.length) { errors.forEach(e => console.error('data: ' + e)); process.exit(1); }

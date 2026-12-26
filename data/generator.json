@@ -14,6 +14,7 @@
     "T": { "from": 6, "weight": 2, "timed": true, "max": 1 },
     "P": { "from": 5, "weight": 2, "room": "big", "max": 1, "help": "f" },
     "V": { "from": 8, "weight": 1.5, "room": "big", "max": 1, "help": "s" },
+    "2": { "from": 7, "weight": 2, "room": "big", "max": 1, "help": "f" },
     "R": { "from": 6, "weight": 2, "room": "water", "water": true, "max": 1, "land": 0.05, "stray": 0.015, "help": "a" },
     "I": { "from": 3, "weight": 2, "room": "leaf", "max": 1 },
     "N": { "from": 5, "weight": 2, "room": "leaf", "max": 1 },

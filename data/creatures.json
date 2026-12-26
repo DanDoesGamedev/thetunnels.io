@@ -258,6 +258,32 @@
   "scare": 1.1
  },
  {
+  "id": "2",
+  "name": "Vigil",
+  "wakes": false,
+  "speed": 3.0,
+  "traits": ["fearsTwoLights"],
+  "touch": "kill",
+  "touchRange": 0.65,
+  "darkSight": 5,
+  "lightSight": 9,
+  "searchSecs": 5,
+  "goop": 0.13,
+  "color": "#e4d2b4",
+  "rule": "One light is nothing to it. Two bright ones at once, or a flare and a torch, and it rolls into a corner and never comes back. When it opens, step aside.", "two": "Both your torches together break it, no flare needed. If either is on its last pip, they will not.",
+  "lore": "An eye as big as a barrel. What it sees, it wants to bite.",
+  "sound": {
+   "voice": "squelch",
+   "pitch": 330
+  },
+  "shape": "vigil",
+  "scare": 1.3,
+  "text": {
+   "seen": "It's... looking at me.",
+   "bite": "AAGH! That eye has teeth! My {where}!"
+  }
+ },
+ {
   "id": "A",
   "name": "Phanthom",
   "footless": true,

@@ -34,6 +34,10 @@ test('one death ends it for both, and trying again starts both afresh', () => {
   const { a, b, G, sim, run } = pair(room('SW........', empty)); a.torchOn = b.torchOn = false; a.p = { x: 9.5, y: 1.5 }; b.p = { x: 3.2, y: 1.5 }; b.hp = 1; b.battery = 40; run(.6);
   assert.equal(G.state, 'dead'); assert.equal(G.fallen, 1); sim.load(0, true); assert.equal(G.state, 'play'); assert.deepEqual([a.hp, b.hp, b.battery], [2, 2, 100]);
 });
+test('two bright torches at once break a Vigil; one of them on its last pip does not', () => {
+  const go = (one, two) => { const { a, b, G, run } = pair(room('S....2....', empty, empty)), c = G.creatures[0]; a.p = { x: 1.5, y: 1.5 }; b.p = { x: 1.5, y: 3.5 }; a.battery = one; b.battery = two; for (let i = 0; i < 8; i++) run(.1, { aim: Math.atan2(c.y - a.p.y, c.x - a.p.x) }, { aim: Math.atan2(c.y - b.p.y, c.x - b.p.x) }); return !!c.broken; };
+  assert.equal(go(100, 100), true); assert.equal(go(100, 15), false); assert.equal(go(15, 15), false);
+});
 test('you leave together', () => {
   const { a, b, G, log, run } = pair(room('S.......EE', '........EE')); a.p = { x: 9.5, y: 1.5 }; run(.5); assert.equal(G.level, 0); assert.ok(log.some(q => q[0] === 'say' && q[2] === 0 && /partner/.test(q[1].t)));
   b.p = { x: 10.5, y: 2.5 }; run(.1); assert.equal(G.level, 1);

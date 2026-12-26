@@ -18,6 +18,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; comes for fast swimming |
+| Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
 | Phanthom | Stalks whoever is not looking at it, between two false copies, one ahead and one behind. All three shimmer until light hits them; it waits while you face it, flees if you run at it or make a loud noise |
 | Angler | Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
 | Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves |
@@ -202,6 +203,9 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `grudge`, `maulSecs`, `maulNoise`, `downSecs`, `gloatSecs` | For `guardsGround`: how much nearer another trespasser must be before it switches, how long it is busy with a monster and how loud that is, how long that monster stays down, how long it stops after biting you |
 | `findRange`, `shriek`, `shriekSecs` | For `hoards`: how far it spots things to take, how loud it screams, and the gap between two screams |
 | `fetchTiles`, `fetchEverySecs`, `beckon`, `giveUpSecs`, `tapSecs`, `tapNoise`, `disguiseTiles` | For `leadsOthers`: how far it goes for a monster, how long between two, how close it leads it, when it gives up, how often and how loud it taps for the ones that listen, and how close you must be before it stops wearing your partner's name |
+| `biteRange`, `gapeSecs`, `lungeSecs`, `lungeSpeed`, `gulpSecs` | For `fearsTwoLights`: how close it stops to open up, how long it shows its teeth, then how long and how fast it lunges, and how long it stays shut after |
+| `dazeSecs`, `fleeSpeed`, `wailNoise`, `wailEverySecs` | For `fearsTwoLights`: how long two bright lights hold it before it runs, how fast it runs, and how loud and how often it wails in its corner |
+| `goop` | Whether it leaves a wet trail (looks only) |
 | `smoke` | How much dark smoke it sheds |
 | `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |
 

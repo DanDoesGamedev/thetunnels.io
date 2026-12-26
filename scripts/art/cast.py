@@ -384,6 +384,43 @@ def hoarder():  # bent double under a sack of other people's things; long carefu
     def lunge(t): e = snap(t); return {'root': (-.2 * e, 0, 0), 'chest': (-.3 * e, 0, 0), 'neck': (.4 * e, 0, 0), 'armU+': (.7 * e, 0, 0), 'armU-': (.7 * e, 0, 0), 'hand+': (-.4 * e, 0, 0), 'hand-': (-.4 * e, 0, 0), 'sack': (-.1 * e, 0, 0)}
     return r, dict(px=160, units=2.3, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 10, walk, 8, 1.1), 'lunge': (5, 10, lunge, 8)}), {'eyes': [.56, .055, .79]}
 
+def grid(rows, m='g'):  # a surface through rows of points
+    n = len(rows[0]); me = bpy.data.meshes.new(m); me.from_pydata([p for r in rows for p in r], [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n - 1)])
+    o = bpy.data.objects.new(m, me); sc.collection.objects.link(o); return o
+def vigil():  # one great eyeball that rolls. Across the middle of the eye it is split, and the split is a mouth
+    R, Z = .42, .42; white = mat('vwhite', (.62, .42, .33), (.93, .86, .7), 5, .25, .25); vein = mat('vvein', (.3, .02, .02), (.55, .07, .06), 12, .2); iris = mat('viris', (.16, .1, .01), (.72, .5, .06), 26, .3); ring = mat('vring', (.05, .02, .01), (.14, .06, .02), 20, .2)
+    pupil = mat('vpupil', (.004, .003, .003), (.012, .01, .01), 5, 0); meat = mat('vmeat', (.12, .006, .01), (.42, .05, .05), 9, .7, .1); fang = mat('vfang', (.55, .47, .3), (.9, .84, .66), 16, .15); tongue = mat('vtongue', (.3, .04, .06), (.62, .16, .17), 18, .6, .15)
+    r = Rig({'root': (None, (0, 0, Z), (.1, 0, Z)), 'up': ('root', (-.3, 0, Z), (.3, 0, Z + .3)), 'lo': ('root', (-.3, 0, Z), (.3, 0, Z - .3)), 'lick': ('lo', (-.12, 0, Z - .16), (.25, 0, Z - .12))})
+    halves = (('up', 1), ('lo', -1)); on = lambda a, b, q, k: (k * cos(a), k * sin(a) * cos(b), Z + q * k * sin(a) * sin(b))  # a: angle from where it looks, b: round that, 0..pi in each half
+    lump = lambda a, b: 1 + .035 * sin(a * 3.1 + b * 2) * sin(b * 3 + 1) * max(0, a - .9)
+    def dome(q, k, squash=1): return [[(x, y, Z + q * abs(z - Z) * squash) for x, y, z in (on(a, b, q, k * (lump(a, b) if squash == 1 else 1)) for b in [i / 28 * pi for i in range(29)])] for a in [j / 32 * pi for j in range(33)]]
+    def split(shapes, m):  # each half on its own, or the two would be sewn together where they meet
+        for n, _ in halves: r.add([p for p in shapes if p[1] == [n]], m, 0)
+    split([(grid(dome(q, R)), [n]) for n, q in halves], white)
+    split([(grid(dome(q, R - .03, .8)), [n]) for n, q in halves] + [(grid([[(k * cos(t), k * sin(t), Z + q * .002) for t in [i / 40 * 2 * pi for i in range(41)]] for k in (R - .005, R - .055)]), [n]) for n, q in halves], meat)
+    bulge = lambda a: R + .012 + .045 * max(0, 1 - (a / .66) ** 2)
+    def cap(lo, hi, lift): return [(grid([[on(a, b, q, bulge(a) + lift) for b in [i / 24 * pi for i in range(25)]] for a in [lo + (hi - lo) * j / 8 for j in range(9)]]), [n]) for n, q in halves]
+    split(cap(.56, .68, 0), ring); split(cap(.24, .57, .001), iris); split(cap(0, .26, .003), pupil)
+    V = []
+    for i in range(15):  # veins creep from the back towards the iris
+        b0 = (i + .5) / 15 * 2 * pi; q = 1 if b0 < pi else -1; b0 = b0 % pi; pts = []
+        for j in range(8): a = 2.75 - j * (.23 + .03 * sin(i * 3)); pts.append((on(a, min(pi - .08, max(.08, b0 + .13 * sin(j * 1.9 + i * 2.7))), q, R * lump(a, b0) + .002), .013 - .0012 * j))
+        V.append((chain(pts), ['up' if q > 0 else 'lo']))
+        k = 3 + i % 3; a = 2.75 - k * .23; V.append((chain([(pts[k][0], .008), (on(a - .2, min(pi - .08, max(.08, b0 + .3 * (1 if i % 2 else -1))), q, R + .002), .006), (on(a - .42, min(pi - .08, max(.08, b0 + .38 * (1 if i % 2 else -1))), q, R), .003)]), ['up' if q > 0 else 'lo']))
+    split(V, vein)
+    F = []
+    for n, q in halves:
+        for i in range(15):  # teeth all round the front, long ones where it looks
+            t = ((i + (.5 if q > 0 else 0)) / 14 - .5) * 2 * 1.9; long = .1 + .1 * max(0, cos(t)) + .025 * sin(i * 2.6 + q); x, y = (R - .04) * cos(t), (R - .04) * sin(t)
+            F.append((chain([((x, y, Z + q * .03), .036), ((x * .97, y * .97, Z - q * long * .5), .023), ((x * .9, y * .9, Z - q * long), .003)]), [n]))
+    split(F, fang)
+    r.add([(chain([((-.2, 0, Z - .2), .07), ((-.02, 0, Z - .17), .075), ((.16, .02, Z - .13), .06), ((.29, .0, Z - .13), .035)]), ['lick'])], tongue, .012, .006, .04)
+    roll = lambda t: {'root': (-t * 2 * pi, 0, .08 * sin(t * 2 * pi))}
+    def idle(t): p = t / (4 / 6) * 2 * pi; return {'root': (.07 * sin(p * 2), 0, .3 * sin(p))}  # it looks about
+    def bite(t): e = ease(min(1, t * 1.5)); return {'root': (.12 * e, 0, 0), 'up': (.98 * e, 0, 0), 'lo': (-.3 * e, 0, 0), 'lick': (.35 * e, 0, .25 * sin(t * 5))}
+    def cower(t): i = round(t * 3); return {'root': (-.75 + (.05, -.06, .03, -.04)[i], (.07, -.05, -.08, .06)[i], (.1, -.08, .06, -.11)[i]), 'up': (.1 * (i % 2), 0, 0)}  # its eye pressed to the floor, shaking
+    return r, dict(px=160, units=1.75, anims={'freeze': (4, 1.4, idle, 8), 'walk': (12, 10, roll, 8, 2.6), 'lunge': (5, 15, bite, 8), 'cower': (4, 15, cower, 8)}), {}
+
 CAST = {'survivor': survivor, 'survivor-chunk': lambda: survivor('chunk'), 'survivor-swim': lambda: survivor('swim'), 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw, 'spider': spider, 'beetle': beetle, 'warden': warden, 'hoarder': hoarder, 'likeness': likeness}
 
 # ---- the Phanthom, the Angler, the Snatcher and the Ghoulcub ----
@@ -490,4 +527,4 @@ def ghoulcub():  # a koala that died hungry: small, grey as ash, all head and cl
     def lunge(t): e = ease(min(1, t * 1.8)); b = snap(t); return {'_z': .3 * b, 'root': (-.65 * e, 0, 0), 'chest': (-.1 * e, 0, 0), 'head': (.75 * e, 0, 0), 'jaw': (-1. * e, 0, 0), 'armU+': (1.7 * e - .7 * (t > .8), .4 * e, 0), 'armU-': (1.7 * e - .7 * (t > .8), -.4 * e, 0), 'armL+': (.3 * e, 0, 0), 'armL-': (.3 * e, 0, 0), 'legU+': (-.5 * e, .2, 0), 'legU-': (-.4 * e, -.2, 0)}  # flat out through the air, never rearing up
     return r, dict(px=152, units=2.3, anims={'freeze': (4, 2, sit, 8), 'walk': (8, 14, walk, 8, 1.1), 'lunge': (5, 11, lunge, 8)}), {'units': 2.05}  # knee high
 
-CAST.update(phanthom=phanthom, angler=angler, snatcher=snatcher, ghoulcub=ghoulcub)
+CAST.update(phanthom=phanthom, angler=angler, snatcher=snatcher, ghoulcub=ghoulcub, vigil=vigil)

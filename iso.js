@@ -2,7 +2,8 @@
 // The cave and everything in it come from iso-world.js and are lit in WebGL; people and monsters are sprite sheets rendered by
 // scripts/art/render-sprites.py, with normals so the torch can light them. HUD and labels are drawn by the 2D canvas on top.
 // Map x runs down-right on screen, map y runs down-left. z is up. One unit is one tile.
-import { ringAlpha, drained } from './hud.js';
+import { ringAlpha, drained, sputter } from './hud.js';
+import { createGoop } from './render.js';
 import * as W3 from './iso-world.js';
 import { tameShape } from './content.js';
 const { Q2, TAU, clamp, mod, smooth, hash } = W3;
@@ -112,9 +113,9 @@ const DOT_F = COMMON + `in vec4 vC; in float vS; out vec4 o; void main() { float
 const SHAFT_V = COMMON + `layout(location=0) in vec3 aP; layout(location=1) in vec2 aU; layout(location=2) in vec3 aC; out vec3 vC; out vec2 vU; void main() { vC = aC; vU = aU; gl_Position = proj(aP); }`;
 const SHAFT_F = COMMON + `in vec3 vC; in vec2 vU; out vec4 o; void main() { // light falling through a hole in the roof: vU.x across, vU.y up
   float e = 1. - vU.x * vU.x; if (e < 0.) discard; float r = .55 + .45 * vn(vec2(vU.x * 3. + uTime * .06, uTime * .1)) + .35 * vn(vec2(vU.x * 9. - uTime * .09, 2.)); o = vec4(vC * e * e * r * smoothstep(0., .1, vU.y) * (1. - .55 * vU.y) * smoothstep(1., .75, vU.y), 1.); }`;
-const GORE_V = COMMON + `layout(location=0) in vec4 aP; layout(location=1) in vec2 aS; out vec3 vP; out vec2 vQ; out float vR; void main() { vP = aP.xyz; vQ = aS; vR = aP.w; gl_Position = proj(aP.xyz); gl_Position.z -= .16 / 40.; }`;
-const GORE_F = COMMON + LIGHT + `in vec3 vP; in vec2 vQ; in float vR; out vec4 o; void main() { float d = length(vQ) + (vn(vQ * 2.6 + vR * 40.) - .5) * .75; if (d > .8) discard; float k = smoothstep(.8, .45, d);
-  vec3 N = normalize(vec3(vQ * smoothstep(.35, .8, d) * .8 + (vn(vP.xy * 14.) - .5) * .25, 1.)); o = vec4(tone(vec3(.10, .004, .005) * lit(vP, N, 0., 0., 9.) * 2.2), k * .93); }`;
+const GORE_V = COMMON + `layout(location=0) in vec4 aP; layout(location=1) in vec2 aS; layout(location=2) in vec4 aC; out vec3 vP; out vec2 vQ; out float vR; out vec4 vC; void main() { vP = aP.xyz; vQ = aS; vR = aP.w; vC = aC; gl_Position = proj(aP.xyz); gl_Position.z -= .16 / 40.; }`;
+const GORE_F = COMMON + LIGHT + `in vec3 vP; in vec2 vQ; in float vR; in vec4 vC; out vec4 o; void main() { float d = length(vQ) + (vn(vQ * 2.6 + vR * 40.) - .5) * .75; if (d > .8) discard; float k = smoothstep(.8, .45, d);
+  vec3 N = normalize(vec3(vQ * smoothstep(.35, .8, d) * .8 + (vn(vP.xy * 14.) - .5) * .25, 1.)); o = vec4(tone(vC.rgb * lit(vP, N, 0., 0., 9.) * 2.2), k * vC.a); }`;
 const WEB_F = COMMON + LIGHT + `in vec3 vP; in vec2 vQ; in float vR; out vec4 o; uniform float uGlue; void main() { // a patch of web on the floor; uGlue: a puddle of glue in its place
   float r = length(vQ), a = atan(vQ.y, vQ.x) + vR * 6.2832, edge = 1.12 + .3 * (vn(vec2(cos(a), sin(a)) * 1.7 + vR * 31.) - .5);
   if (uGlue > .5) { float d = r / edge + (vn(vP.xy * 4.) - .5) * .22, k = smoothstep(1., .86, d); if (k < .02) discard;
@@ -179,7 +180,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
   const RAYS = 192, rays = new Float32Array(RAYS), rayTex = gl.createTexture(); bind(7, rayTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, RAYS, 1, 0, gl.RED, gl.FLOAT, null); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
   function mesh(sizes) { const a = gl.createVertexArray(), b = gl.createBuffer(), n = sizes.reduce((x, y) => x + y); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); let at = 0; sizes.forEach((s, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, n * 4, at * 4); at += s; }); return { a, b, n, count: 0, set(v) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v instanceof Float32Array ? v : new Float32Array(v), gl.DYNAMIC_DRAW); this.count = v.length / n; } }; }
-  const SOLID = [3, 3, 4, 2], still = mesh(SOLID), gear = mesh(SOLID), loot = mesh(SOLID), loose = mesh(SOLID), rotten = mesh(SOLID), sky = mesh([3, 2, 3]), quad = mesh([2]), haze = mesh([4]), motes = mesh([4, 4, 2]), stains = mesh([4, 2]), webs = mesh([4, 2]); quad.set([0, 0, 1, 0, 0, 1, 1, 1]);
+  const SOLID = [3, 3, 4, 2], still = mesh(SOLID), gear = mesh(SOLID), loot = mesh(SOLID), loose = mesh(SOLID), rotten = mesh(SOLID), sky = mesh([3, 2, 3]), quad = mesh([2]), haze = mesh([4]), motes = mesh([4, 4, 2]), stains = mesh([4, 2, 4]), webs = mesh([4, 2]); quad.set([0, 0, 1, 0, 0, 1, 1, 1]);
 
   // ---- screen ----
   let W = 0, H = 0, quality = 1, slow = 0, drawnAt = 0, zoom = 1, view = null, fbo = null, res = null; const cam = { x: 0, y: 0, ready: false };
@@ -230,7 +231,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     else if (type === 'step' && G.layer === 'under') return;
     else if (type === 'step') for (let i = 0; i < (v === 'water' ? 9 : 4); i++) { const a = rnd(0, TAU), q = rnd(.2, v === 'water' ? 1.1 : .5); spawn(v === 'water' ? { x: G.p.x, y: G.p.y, z: .08, vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(.8, 1.7), g: 6, size: .035, life: .5, c: [.7, .85, 1], a: .8, soft: 0 } : { x: G.p.x, y: G.p.y, z: .06, vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: .15, drag: 3, size: .16, grow: .35, life: .8, c: [.6, .5, .4], a: .16 }); }
     else if (type === 'hurt' && v?.kind === 'env') burst(20, (a, b) => { const q = rnd(.4, 2); return { x: G.p.x, y: G.p.y, z: rnd(.3, .9), vx: a * q, vy: b * q, vz: rnd(.4, 2), g: 7, size: rnd(.03, .07), life: 1.1, c: [.5, .01, .01], a: 1, soft: 0, need: .6, stain: rnd(.05, .14) }; });
-    else if (type === 'hurt') { for (let i = 0; i < 26; i++) { const a = rnd(0, TAU), q = rnd(.4, 2.4); spawn({ x: G.p.x, y: G.p.y, z: rnd(.8, 1.3), vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(.4, 2.2), g: 7, size: rnd(.03, .075), life: 1.2, c: [.5, .01, .01], a: 1, soft: 0, need: .6, stain: rnd(.05, .16) }); } lungeBy = nearest(); if (lungeBy) state(lungeBy).lunge = 0; }
+    else if (type === 'hurt') { for (let i = 0; i < 26; i++) { const a = rnd(0, TAU), q = rnd(.4, 2.4); spawn({ x: G.p.x, y: G.p.y, z: rnd(.8, 1.3), vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(.4, 2.2), g: 7, size: rnd(.03, .075), life: 1.2, c: [.5, .01, .01], a: 1, soft: 0, need: .6, stain: rnd(.05, .16) }); } lungeBy = nearest(); if (lungeBy) state(lungeBy).lunge = lungeBy.gape != null ? 4 : 0; }
     else if (type === 'lash') lashes.push({ x: G.p.x, y: G.p.y, t: 0 });
     else if (type === 'scatter') burst(40, (a, b) => ({ x: v.c.x + a * v.c.size * .5, y: v.c.y + b * v.c.size * .5, z: rnd(.2, 1.4), vx: a * rnd(1, 3), vy: b * rnd(1, 3), drag: 2.5, size: .4, grow: .5, life: rnd(.6, 1.2), c: [.12, .11, .12], a: .4 }));
     else if (type === 'maul') { const { c, x, y } = v; if (c) state(c).ang = Math.atan2(y - c.y, x - c.x); for (let i = 0; i < 22; i++) { const a = rnd(0, TAU), q = rnd(.4, 2.2); spawn({ x, y, z: rnd(.4, 1.1), vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rnd(.4, 2.2), g: 7, size: rnd(.03, .07), life: 1.2, c: [.16, .02, .02], a: 1, soft: 0, need: .6, stain: rnd(.05, .14) }); } }
@@ -268,6 +269,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   }
 
   // ---- who is doing what: turns movement into animation frames ----
+  const goop = createGoop(T), BLOOD = [.10, .004, .005, .93];
   const track = new Map(), wrap = a => mod(a + Math.PI, TAU) - Math.PI;
   function state(o) { let s = track.get(o); if (!s) track.set(o, s = { x: o.x, y: o.y, ang: Math.atan2(G.p.y - o.y, G.p.x - o.x), step: 0, moving: 0, lunge: -1, lean: 0, solid: 0, turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], seed: Math.random() * 99 }); return s; }
   function pose(sheet, anim, frame, ang, from = Math.PI * .75) { // `from`: direction the viewer looks in. Returns the frame's corner on the sheet
@@ -275,10 +277,13 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   }
   function animate(c, dt) { // null while its sheet is still loading
     const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheets[spriteOf(c.def)]; s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
-    const toYou = Math.atan2(G.p.y - c.y, G.p.x - c.x), want = c.stun > 0 || c.lit && s.moving < .3 ? toYou : c.feed ? Math.atan2(c.feed.y - c.y, c.feed.x - c.x) : d > .002 ? Math.atan2(dy, dx) : c.def.traits.includes('hearsNoise') && !c.go || c.def.traits.includes('weaves') ? c.ang : toYou; s.ang += wrap(want - s.ang) * Math.min(1, dt * (c.lit ? 3 : 9));
+    const toYou = Math.atan2(G.p.y - c.y, G.p.x - c.x), want = c.gape != null || c.broken && s.moving < .3 ? c.ang : c.stun > 0 || c.lit && s.moving < .3 ? toYou : c.feed ? Math.atan2(c.feed.y - c.y, c.feed.x - c.x) : d > .002 ? Math.atan2(dy, dx) : c.def.traits.includes('hearsNoise') && !c.go || c.def.traits.includes('weaves') ? c.ang : toYou; s.ang += wrap(want - s.ang) * Math.min(1, dt * (c.lit ? 3 : 9));
     s.lean += ((c.down ? .85 : c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
     s.solid += ((c.lit ? 1 : 0) - s.solid) * Math.min(1, dt * 7); if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
+    s.open = c.gape != null ? (s.open || 0) + dt * A.lunge.fps : 0;
     if (c.wind > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.wind * A.wind.frames); }
+    else if (c.gape != null) { anim = 'lunge'; f = Math.floor(s.open); } // it opens, and stays open
+    else if (c.broken && A.cower && s.moving < .3) { anim = 'cower'; f = Math.floor((view.opts.calm ? 0 : now * A.cower.fps) + s.seed) % A.cower.frames; }
     else if (s.lunge >= 0 && A.lunge) { s.lunge += dt * A.lunge.fps; f = Math.floor(s.lunge); if (!c.beams) s.ang = toYou; anim = 'lunge'; if (f >= A.lunge.frames + 4 && G.state !== 'dead') s.lunge = -1; }
     else if (c.aimT > 0 && A.lunge) { anim = 'lunge'; f = 2; s.ang += wrap(c.ang - s.ang) * Math.min(1, dt * 14); } // rearing up to spit
     else if (A.fly) { anim = 'fly'; f = Math.floor((now + s.seed) * A.fly.fps * (c.stun > 0 ? .3 : 1)) % A.fly.frames; }
@@ -361,10 +366,10 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     zoom += (1 + F.fearZoom * G.fear + (fell() ? .22 * smooth(0, 1.4, deadFor) : 0) - zoom) * Math.min(1, dt * 2.5); if (dt > 0) air(dt);
     if ((gatherAt -= dt) < 0) { gatherAt = .5; gather(); }
     const cast = G.creatures.map(c => animate(c, dt)).filter(Boolean).flatMap(withGhosts), me = animateYou(dt), dead = fell(), fallen = dead ? smooth(0, .6, deadFor) : 0; props(dt);
-    const P2 = partner(), mate = P2 && sim.as(P2.i, () => ({ p: P2.p, face: G.face, down: fell(), blink: G.graceT > 0 && !calm && Math.floor(now * 14) % 2, lit: G.torchOn && G.battery > 0, half: sim.coneHalf(), reach: T.coneRange * sim.dip('reach'), power: sim.dip('power'), ...animateYou(dt) })); // your partner, with a torch of their own
+    const P2 = partner(), mate = P2 && sim.as(P2.i, () => ({ p: P2.p, face: G.face, down: fell(), blink: G.graceT > 0 && !calm && Math.floor(now * 14) % 2, lit: G.torchOn && G.battery > 0, half: sim.coneHalf(), reach: sim.coneReach(), power: sim.dip('power') * sputter(T, G.battery, now, calm), ...animateYou(dt) })); // your partner, with a torch of their own
 
     // torch
-    const face = G.face + fallen * 1.1, low = G.battery < T.batteryWarnAt ? (calm ? .7 : .62 + .38 * Math.sin(now * 40) * Math.random()) : 1, robbed = drained(T, view), sag = robbed ? (calm ? 1 - .5 * robbed : 1 - robbed * (.35 + .6 * Math.random())) : 1, on = G.torchOn && G.battery > 0, half = sim.coneHalf(), reach = sim.coneReach() * (.55 + .45 * Math.min(1, G.battery / 30));
+    const face = G.face + fallen * 1.1, low = sputter(T, G.battery, now, calm), robbed = drained(T, view), sag = robbed ? (calm ? 1 - .5 * robbed : 1 - robbed * (.35 + .6 * Math.random())) : 1, on = G.torchOn && G.battery > 0, half = sim.coneHalf(), reach = sim.coneReach();
     const castRays = (p, face, to, half) => { const far = new Float32Array(RAYS); for (let i = 0; i < RAYS; i++) { const a = face + ((i / (RAYS - 1)) * 2 - 1) * (half + .12), ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < to && !sim.opaque(p.x + ux * d, p.y + uy * d)) d += .08; if (d < to) { const c = sim.tile(p.x + ux * d, p.y + uy * d); d += c === '#' ? 0 : sim.tileSolid(c) ? .5 : .8; } far[i] = d; } return far; };
     const power = on ? low * sag * stutter * sim.dip('power') * (dead ? .75 * (calm ? 1 : Math.random() < .12 ? .3 : 1) : 1) : 0, lamp = me.S.lamp || sheets.survivor.lamp, cf = Math.cos(face), sf = Math.sin(face), lx = p.x + cf * lamp[0] + sf * lamp[1], ly = p.y + sf * lamp[0] - cf * lamp[1], lz = lamp[2] * (1 - fallen * .84);
     const useRays = r => { bind(7, rayTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RAYS, 1, gl.RED, gl.FLOAT, r); };
@@ -396,9 +401,9 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     for (const q of cave.chunks) { const dx = q.x - bx, dy = q.y - by; if (Math.abs((dx - dy) * Q2 * s) < W / 2 + 4.4 * s && Math.abs((dx + dy) * Q2 * SE * s) < H / 2 + 4.6 * s) gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_INT, q.from * 4); }
     for (const m of [still, rotten, gear, loot, loose]) if (m.count) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.count); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    const spun = `${G.webs.length},${G.layer},${G.loads}`; if (spun !== webSig) { webSig = spun; webs.set(G.webs.flatMap(q => [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => [q.x + a * 1.33 * T.webSize, q.y + b * 1.33 * T.webSize, .035, hash(q.x * 97 | 0, q.y * 89 | 0), a * 1.4, b * 1.4]))); }
+    goop.step(G.creatures, now); const spun = `${G.webs.length},${G.layer},${G.loads}`; if (spun !== webSig) { webSig = spun; webs.set(G.webs.flatMap(q => [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => [q.x + a * 1.33 * T.webSize, q.y + b * 1.33 * T.webSize, .035, hash(q.x * 97 | 0, q.y * 89 | 0), a * 1.4, b * 1.4]))); }
     if (webs.count) { u = use(web); gl.uniform1f(u.uGlue, data.tame ? 1 : 0); gl.bindVertexArray(webs.a); gl.drawArrays(gl.TRIANGLES, 0, webs.count); }
-    const st = []; for (const b of [...G.blood, ...drops, ...G.remains.map(q => ({ ...q, r: .22 * Math.max(.3, q.left / T.devourSecs) }))]) { const r = b.r * 1.9, z = .05; for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) st.push(b.x + a * r, b.y + c * r, z, hash(b.x * 97 | 0, b.y * 89 | 0), a, c); }
+    const st = []; for (const b of [...goop.list.map(q => ({ ...q, ink: [.32, .3, .1, .8 * q.a] })), ...G.blood, ...drops, ...G.remains.map(q => ({ ...q, r: .22 * Math.max(.3, q.left / T.devourSecs) }))]) { const r = b.r * 1.9, z = .05; for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) st.push(b.x + a * r, b.y + c * r, z, hash(b.x * 97 | 0, b.y * 89 | 0), a, c, ...(b.ink || BLOOD)); }
     if (st.length) { use(gore); stains.set(st); gl.bindVertexArray(stains.a); gl.drawArrays(gl.TRIANGLES, 0, stains.count); }
     // people and monsters, far to near
     const body = q => { // most are one sprite; the serpent is a head, lumps and a tail

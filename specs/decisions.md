@@ -166,3 +166,8 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | Angler half as big again, hauling itself on two giant clawed paws. Its bite reaches 0.95 tiles, not 0.7 | Dan: not big enough, giant front paws. The bite had to match the picture | small fins |
 | 2026-12-26 | Ghoulcub: knee-high koala zombie, ash grey, bloody mouth. It leaps flat and never rears up | Dan's description | a man-sized bear |
 | 2026-12-26 | The Phanthom and the Snatcher make no sound on loose stones | One is a silent hunter, the other is on the ceiling | footsteps for both |
+| 2026-12-26 | A torch on its last pip (under 20 charge) shrinks to 0.6 reach and 0.8 width and flickers. Weepers and Shades caught in it move at 0.3 speed instead of stopping or fleeing | Dan: "a torch on low battery (last pip) should shrink partially and flicker, having less effect on enemies that need bright light" | a torch that is either on or dead |
+| 2026-12-26 | New monster, the Vigil: a rolling eye that opens like a jaw to bite. Two bright torches, or a flare with any torch, send it wailing into a corner for the rest of the level | Dan's design. A flare works with a weak torch too, because Dan asked for "a flare used with a torch" | one bright light being enough |
+| 2026-12-26 | The Vigil shows its teeth for 0.45 s before it lunges, and its wail is noise that draws Clickers | Players must see and understand; monsters should clash. Claude's choice, not asked for by Dan | a bite on touch |
+| 2026-12-26 | Glowcaps are not one of the Vigil's two lights | Dan named torches and flares only. Glowcaps would make it free to beat | any two lights |
+| 2026-12-26 | The Vigil's goop trail fades in 2.5 s and is drawing only | Dan: no gameplay effect |  |
