@@ -18,9 +18,12 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; comes for fast swimming |
+| Warden | Owns the bones; attacks whatever stands on them, you or a monster, and never leaves them |
+| Hoarder | Harmless; carries things (flares and bait too) home to its lair, and screams if it sees you in there |
+| Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
 | Lamplicker | Hound + Wick |
 
-**Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+**Modes:** seventeen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
 
 | Action | Keys (remappable) | Touch |
@@ -179,6 +182,10 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
 | `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
+| `marks`, `marksTiles` | The floor that is its own ground (`+` bones, `=` lair), and how far around it that floor is laid where a map draws none |
+| `grudge`, `maulSecs`, `maulNoise`, `downSecs`, `gloatSecs` | For `guardsGround`: how much nearer another trespasser must be before it switches, how long it is busy with a monster and how loud that is, how long that monster stays down, how long it stops after biting you |
+| `findRange`, `shriek`, `shriekSecs` | For `hoards`: how far it spots things to take, how loud it screams, and the gap between two screams |
+| `fetchTiles`, `fetchEverySecs`, `beckon`, `giveUpSecs`, `tapSecs`, `tapNoise`, `disguiseTiles` | For `leadsOthers`: how far it goes for a monster, how long between two, how close it leads it, when it gives up, how often and how loud it taps for the ones that listen, and how close you must be before it stops wearing your partner's name |
 | `smoke` | How much dark smoke it sheds |
 | `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |
 
