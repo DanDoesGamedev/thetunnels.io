@@ -346,7 +346,7 @@ def angler():  # one great mouth on two fins, and two lights on stalks. No eyes,
         p = t * 2 * pi; return {**stalks(t, 1), 'root': (.07 * sin(p), .06 * sin(p), .08 * sin(p)), 'jaw': (.02 - .06 * sin(p), 0, 0), 'tail': (-.03, 0, -.25 * sin(p)), 'fan': (0, 0, -.35 * sin(p - 1)), 'arm+': (.1 * sin(p), .28 * max(0, cos(p)), -.5 * sin(p)), 'arm-': (-.1 * sin(p), -.28 * max(0, -cos(p)), -.5 * sin(p)), 'fin+': (0, .3 * max(0, cos(p)), 0), 'fin-': (0, -.3 * max(0, -cos(p)), 0)}
     def idle(t): t /= 4 / 6; p = t * 2 * pi; return {**stalks(t, 1.2), 'jaw': (-.06 - .05 * sin(p), 0, 0), 'top': (.03 * sin(p), 0, 0), 'fan': (0, 0, .2 * sin(p))}
     def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (.12 * e, 0, 0), 'top': (.55 * b + .1, 0, 0), 'jaw': (-.3 * b, 0, 0), 's1+': (-.5 * e, 0, 0), 's1-': (-.5 * e, 0, 0), 'arm+': (.2 * e, .3 * e, .4 * e), 'arm-': (.2 * e, -.3 * e, -.4 * e), 'tail': (-.1, 0, .2 * b)}
-    return r, dict(px=192, units=2.8, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 7, walk, 8, .9), 'lunge': (5, 13, lunge, 8)}), {'stalks': [[.42, .36, 1.4], [.42, -.36, 1.4]]}
+    return r, dict(px=192, units=2.8, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 7, walk, 8, .9), 'lunge': (5, 13, lunge, 8)}), {}
 
 def snatcher():  # all you ever see of it: a stretched arm and a tongue, out of the dark overhead
     skin = mat('nskin', (.16, .1, .1), (.55, .4, .37), 9, .5, .2); wet = mat('nwet', (.2, .015, .03), (.52, .09, .12), 8, .4); claw = mat('nclaw', (.03, .025, .02), (.2, .16, .12), 16, .3)

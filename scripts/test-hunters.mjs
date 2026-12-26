@@ -48,6 +48,15 @@ test('its two beams always travel with it, and both turn to whoever stares', () 
   const { G, run } = scene(hall(5, '', '', 'S......Y')), c = G.creatures[0]; run(.1, { aim: Math.PI }); assert.equal(c.beams.length, 2); assert.notEqual(c.beams[0].ang, c.beams[1].ang); c.ang = Math.PI; run(.45, { aim: 0 }); for (const b of c.beams) assert.ok(Math.abs(Math.cos(b.ang) - Math.cos(Math.atan2(G.p.y - c.y, G.p.x - c.x))) < .05); assert.ok(c.beams.every(b => b.x === c.x && b.r > 0));
 });
 
+test('its light is real light: it holds a Weeper, and shows you to a Hound, which never goes for the Angler', () => {
+  const a = scene(hall(5, '', '', 'S...W.Y')), w = a.G.creatures.find(q => q.def.id === 'W'), y = a.G.creatures.find(q => q.def.id === 'Y'); a.G.torchOn = false; a.G.graceT = 99; for (let i = 0; i < 60; i++) { y.ang = Math.PI; y.x = 7.5; y.y = 3.5; a.run(1 / 60, { aim: Math.PI / 2 }); } assert.ok(w.lit, 'lit by the Angler');
+  const lured = beam => { const { G, run } = scene(hall(5, 'H', '', '', '', '........S...Y')), h = G.creatures.find(q => q.def.id === 'H'), e = G.creatures.find(q => q.def.id === 'Y'); G.torchOn = false; G.graceT = 99; h.home = { x: h.x, y: h.y }; let near = 9; for (let i = 0; i < 300; i++) { e.x = 13.5; e.y = 5.5; e.ang = beam ? Math.PI : 0; run(1 / 60, { aim: Math.PI }); near = Math.min(near, dist(h, e)); } return { near, you: dist(h, G.p) }; };
+  const lit = lured(true), dark = lured(false); assert.ok(lit.you < 2 && dark.you > 4, JSON.stringify({ lit, dark })); assert.ok(lit.near > 2.5, `the Hound came within ${lit.near} of the Angler`);
+});
+test('it breaks a crumbling wall that it runs into', () => {
+  const { G, run } = scene(hall(3, '..r........', 'S.r.....Y..', '..r........')), c = G.creatures[0]; c.x = 7.5; c.y = 2.5; c.ang = Math.PI; c.charge = { left: 9, noise: 0 }; run(2, { aim: Math.PI }); assert.equal(G.map[2][3], '.');
+});
+
 // ---- Snatcher ----
 test('a Snatcher over your head does nothing while you move, even slowly', () => {
   const { G, run } = scene(hall(5, '', '', 'S.K')), c = G.creatures[0]; for (let i = 0; i < 6; i++) { run(1.5, { ix: 1, sneak: true }); run(1.5, { ix: -1, sneak: true }); } assert.equal(G.hp, 2); assert.ok(dist(c, G.p) < 1.2, 'it is right above you');
