@@ -1,5 +1,5 @@
 """Renders what a player can put on a survivor's head (face, hair, beard, hats) as sheets that lie over the body's. Needs: pip install bpy numpy pillow
-  python scripts/art/render-heads.py <survivor | survivor-chunk | survivor-swim> assets/iso   the game's sheets
+  python scripts/art/render-heads.py <survivor | survivor-chunk | survivor-swim | survivor-sneak | survivor-chunk-sneak> assets/iso   the game's sheets
   python scripts/art/render-heads.py look assets/iso [m|f]                                       big pictures for the character editor
 The game's sheets hold only a window round the head: `heads` in data/art.json says where that window is in each frame.
 Run render-sprites.py for the body first."""
@@ -37,7 +37,7 @@ if LOOK:  # lit from the upper left, eight ways round, one strip per part. The b
     sys.exit()
 jobs = []
 for name, (count, fps, fn, dirs, *_) in spec['anims'].items():
-    loop = name in ('walk', 'run', 'idle', 'swim')
+    loop = name in ('walk', 'run', 'idle', 'swim', 'sneak', 'crouch')
     for k in range(dirs):
         for f in range(count): jobs.append((fn, f / count if loop else f / max(1, count - 1), k / dirs * 2 * pi))
 cols = 25; lines = math.ceil(len(jobs) / cols); size = (cols * WIN, lines * WIN); half = (size[0] // 2, size[1] // 2); col = {n: Image.new('RGBA', size) for n in rig.heads}; nor = {n: Image.new('RGB', half, (128, 128, 255)) for n in rig.heads}; at = []

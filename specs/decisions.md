@@ -274,3 +274,6 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The Cold Throat has only Nightsmogs, and spikes to walk into | Claude: smoke and hazards instead of ten biting monsters | Weepers and Shades in the smoke |
 | 2026-12-26 | The test for Endless compares wounds, not wins, between shallow and deep levels | Claude: with few monsters the bot wins almost every level | win rates |
 | 2026-12-26 | Version 2.5: voiced intro and ending, without the second voice pair | Dan | wait for Liam and Alice |
+| 2026-12-26 | Sneaking has its own sheets (crouched idle and crouch walk, torch at the knee) for both body types, wounded or not, with every hair, beard and hat. They load with the standing sheets (2.6 MB more). A shove stands you up for its length; under water you swim as before; the Likeness stays upright | Dan: "Add crouch sneaking animation?" | "No crouching animation" in the 2026-12-25 sneaking work |
+| 2026-12-26 | The Likeness crouches while the player it looks like sneaks. Its lunge still stands | Dan: "It should copy the crouch" | "the Likeness stays upright" above |
+| 2026-12-26 | Move stick: radius 50 to 68 px, run starts at 1.25 of it (85 px of drag, was 60). The aim stick keeps 50 | Dan: "make the moving circle a little larger cos it's too easy to sprint" | |

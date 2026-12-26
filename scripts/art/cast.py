@@ -39,10 +39,10 @@ def weeper():
     return r, dict(px=192, units=2.4, anims={'freeze': (6, 5, freeze, 8), 'walk': (10, 9, walk, 8, 1.6), 'lunge': (6, 14, lunge, 8)}), {'eyes': [.61, .046, 1.33]}
 
 def survivor(kind=None, build='m', parts=False):
-    """kind: chunk (after a monster has bitten) or swim. build: 'm' or 'f', two builds on one skeleton, so hair and hats fit both.
+    """kind: chunk (after a monster has bitten), swim, sneak (crouched, torch at the ground) or chunk-sneak. build: 'm' or 'f', two builds on one skeleton, so hair and hats fit both.
     The head is smooth and bare: eyes, hair, beard and hats are separate sheets (render-heads.py) laid over it, so the player
     can choose them and the Likeness can go without a face. parts: return those as well."""
-    f = build == 'f'
+    f = build == 'f'; hurt = bool(kind) and kind.startswith('chunk')
     coat = mat('coat', (.10, .105, .08), (.27, .25, .17), 13, .5); trousers = mat('trousers', (.05, .055, .065), (.13, .14, .16), 16, .5); boots = mat('boots', (.035, .025, .02), (.11, .075, .05), 14, .5); face = mat('face', (.52, .36, .28), (.66, .46, .36), 9, .12, tone=True)
     pack = mat('pack', (.13, .07, .035), (.3, .17, .09), 15, .6); strap = mat('strap', (.03, .022, .016), (.08, .055, .035), 20, .4); metal = mat('metal', (.05, .05, .055), (.14, .14, .15), 20, .2); lamp = mat('lamp', (1, .9, .7), (1, .95, .8), 1, 0, 0, (1, .85, .55))
     r = Rig(sided({'root': (None, (0, 0, .78), (0, 0, .84)), 'spine': ('root', (0, 0, .85), (.01, 0, 1.08)), 'chest': ('spine', (.01, 0, 1.08), (.02, 0, 1.28)), 'head': ('chest', (.02, 0, 1.34), (.04, 0, 1.55)),
@@ -65,7 +65,7 @@ def survivor(kind=None, build='m', parts=False):
     r.add([(chain([((-.14, q * .11, 1.31), .022), ((.03, q * .13 * S, 1.36), .022), ((.16, q * .125 * S, 1.22), .022), ((.15, q * .15 * S, 1.05), .022), ((-.05, q * .2 * (Wa + .1 * f), .95), .022)]), ['chest']) for q in (1, -1)] + [(chain([((.18 * cos(a) * (.9 if f else 1), .215 * sin(a) * (.9 if f else 1), .84 if not f else .88), .024) for a in [i / 12 * 2 * pi for i in range(13)]]), ['root'])], strap, .009, .002)
     r.add([(tube((.27, -.165, .985), (.44, -.165, .985), .027), ['armL-']), (tube((.43, -.165, .985), (.48, -.165, .985), .04), ['armL-'])], metal, 0)
     r.add([(tube((.479, -.165, .985), (.486, -.165, .985), .034), ['armL-'])], lamp, 0)
-    if kind == 'chunk':  # what the monster left
+    if hurt:  # what the monster left
         gore = mat('gore', (.09, .004, .005), (.36, .03, .028), 16, .7); bone = mat('bone', (.55, .46, .36), (.8, .72, .6), 14, .2); o = -.025 * f
         r.add([(ball((-.03, .17 + o, 1.24), .1, (1.1, .8, 1.1)), ['chest']), (ball((-.06, .19 + o, 1.1), .075, (1, .7, 1.5)), ['chest', 'spine'])] + [(chain([((-.05 + .03 * i, .21 + o, 1.12), .022), ((-.05 + .035 * i, .215 + o, .93 - .05 * (i % 2)), .006)]), ['spine']) for i in range(4)], gore, .009, .012, .03, 2); r.add([(chain([((-.12, .2 + o, 1.24 - .06 * i), .011), ((-.03, .262 + o, 1.23 - .06 * i), .012), ((.05, .235 + o, 1.21 - .06 * i), .01)]), ['chest']) for i in range(3)], bone, 0)
     own = len(r.parts); r.heads = {}
@@ -83,7 +83,7 @@ def survivor(kind=None, build='m', parts=False):
     r.own = own
     def gait(t, k, lean):
         p = t * 2 * pi; g = sin(p); c = cos(p)
-        limp = {'spine': (-lean * .5 - .14, -.1, 0), 'armU+': (.3, -.1, 0), 'armL+': (1.1, 0, 0)} if kind == 'chunk' else {}
+        limp = {'spine': (-lean * .5 - .14, -.1, 0), 'armU+': (.3, -.1, 0), 'armL+': (1.1, 0, 0)} if hurt else {}
         return {'root': (-lean * .3, .03 * g, .1 * k * g), 'spine': (-lean * .5, 0, -.12 * k * g), 'chest': (-lean * .3, 0, -.08 * k * g), 'head': (lean * .7, 0, .05 * g), 'legU+': (.95 * k * g + .08, 0, 0), 'legL+': (-1.5 * k * max(0, c) - .12, 0, 0), 'foot+': (.25 * k * -g, 0, 0),
             'legU-': (-.95 * k * g + .08, 0, 0), 'legL-': (-1.5 * k * max(0, -c) - .12, 0, 0), 'foot-': (.25 * k * g, 0, 0), 'armU+': (-1. * k * g, .05, 0), 'armL+': (.5 * k + .3 * k * max(0, -g), 0, 0), 'armU-': (.12 * k * g, 0, 0), 'armL-': (lean * .8, 0, -.05 * g), **limp}
     def idle(t): b = sin(t * 2 * pi); return {'spine': (.012 * b - .04, 0, 0), 'chest': (.03 * b - .05, 0, 0), 'head': (-.02 * b + .05, 0, 0), 'armU+': (-.04 * b, .03 + .02 * b, 0), 'armL+': (.12, 0, 0), 'legU+': (.09, .03, 0), 'legL+': (-.14, 0, 0), 'legU-': (-.06, -.03, 0), 'legL-': (-.1, 0, 0)}
@@ -94,6 +94,13 @@ def survivor(kind=None, build='m', parts=False):
     def fall(t):
         e = t * t * (3 - 2 * t); k = min(1, t * 2.2)
         return {'root': (-1.35 * e, .25 * e, .3 * e), 'spine': (-.3 * k * (1 - e), 0, 0), 'chest': (-.2 * k * (1 - e), .1, 0), 'head': (-.4 * k + .7 * e, .3 * e, 0), 'legU+': (.9 * k * (1 - e) + .15 * e, 0, 0), 'legL+': (-1.5 * k * (1 - e) - .5 * e, 0, 0), 'legU-': (.6 * k * (1 - e) - .1 * e, 0, 0), 'legL-': (-1.4 * k * (1 - e) - .1 * e, 0, 0), 'armU+': (1.6 * e, .6 * e, 0), 'armL+': (.5 * k, 0, 0), 'armU-': (1.2 * e, -.5 * e, 0), 'armL-': (-.5 * k, 0, 0)}
+    def low(t, k):  # sneaking: knees bent, back over them, head up to look ahead, the torch hand hanging so the beam meets the ground. k: how long the stride is, 0 = stopped
+        p = t * 2 * pi; g = sin(p) * k; c = cos(p); b = sin(p) * (1 - k); step = lambda v: max(0, v) * k
+        wound = {'spine': (-.62, -.12, 0), 'armU+': (.75, -.1, 0), 'armL+': (1.15, 0, 0)} if hurt else {}
+        return {'root': (-.14, .03 * g, .06 * g), 'spine': (-.46 + .012 * b, 0, -.07 * g), 'chest': (-.24 + .025 * b, 0, -.05 * g), 'head': (.66 - .015 * b, 0, .04 * g),
+            'legU+': (1.02 + .42 * g, .04, 0), 'legL+': (-1.62 - .5 * step(c), 0, 0), 'foot+': (.62 - .12 * g, 0, 0), 'legU-': (.72 - .42 * g, -.04, 0), 'legL-': (-1.5 - .5 * step(-c), 0, 0), 'foot-': (.78 + .12 * g, 0, 0),
+            'armU+': (.44 - .26 * g, .07, 0), 'armL+': (.85, 0, 0), 'armU-': (.5 + .04 * g, -.04, 0), 'armL-': (-.22, 0, 0), **wound}
+    if kind and kind.endswith('sneak'): return r, dict(px=160, units=2.1, anims={'crouch': (6, 1.6, lambda t: low(t, 0), 16), 'sneak': (10, 9, lambda t: low(t, 1), 16, 1.15)}), {'lamp': [.57, -.17, .43]}
     if kind == 'swim': return r, dict(px=160, units=2.1, anims={'swim': (8, 8, swim, 16, 1.6)}), {'lamp': [.78, -.17, .72]}
     n = 2 if kind else 4
     return r, dict(px=160, units=2.1, anims={'idle': (n, 1.6, idle, 16), 'walk': (8 if kind else 10, 13, lambda t: gait(t, .5, .1), 16, 1.9), 'run': (8, 15, lambda t: gait(t, .85, .4), 16, 2.7), 'shove': (5, 17, shove, 8), 'fall': (6, 9, fall, 8)}), {'lamp': [.48, -.165, .985]}
@@ -463,7 +470,7 @@ def vigil():  # one great eyeball that rolls. Across the middle of the eye it is
     def cower(t): i = round(t * 3); return {'root': (-.75 + (.05, -.06, .03, -.04)[i], (.07, -.05, -.08, .06)[i], (.1, -.08, .06, -.11)[i]), 'up': (.1 * (i % 2), 0, 0)}  # its eye pressed to the floor, shaking
     return r, dict(px=160, units=1.75, anims={'freeze': (4, 1.4, idle, 8), 'walk': (12, 10, roll, 8, 2.6), 'lunge': (5, 15, bite, 8), 'cower': (4, 15, cower, 8)}), {}
 
-PEOPLE = {'survivor' + ('-' + k if k else '') + ('-f' if b == 'f' else ''): (k, b) for b in 'mf' for k in (None, 'chunk', 'swim')}  # survivor, survivor-chunk-f and so on
+PEOPLE = {'survivor' + ('-' + k if k else '') + ('-f' if b == 'f' else ''): (k, b) for b in 'mf' for k in (None, 'chunk', 'swim', 'sneak', 'chunk-sneak')}  # survivor, survivor-chunk-sneak-f and so on
 CAST = {**{n: (lambda k=k, b=b: survivor(k, b)) for n, (k, b) in PEOPLE.items()}, 'weeper': weeper, 'hound': hound, 'moth': moth, 'shade': shade, 'wick': wick, 'clicker': clicker, 'scout': scout, 'gloom': gloom, 'serpent': serpent, 'dread': dread, 'patience': patience, 'bloodgill': bloodgill, 'siltclaw': siltclaw, 'spider': spider, 'beetle': beetle, 'warden': warden, 'hoarder': hoarder}
 
 # ---- the Phanthom, the Angler, the Snatcher and the Ghoulcub ----
