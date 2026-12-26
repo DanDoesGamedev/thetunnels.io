@@ -14,15 +14,15 @@
   "sound": "twig",
   "snap": 3.0,
   "color": "#5a4a2c",
-  "rule": "Snaps once, very loud."
+  "rule": "Snaps once, very loud, under whoever walks on it. Sneak and it holds."
  },
  ":": {
-  "name": "gravel",
+  "name": "loose stones",
   "noise": 1.3,
   "speed": 0.9,
   "sound": "gravel",
   "color": "#6b6a66",
-  "rule": "Crunches underfoot."
+  "rule": "Crunches under any foot, not only yours. Sneak to cross it quietly."
  },
  "w": {
   "name": "deep water",
@@ -41,5 +41,14 @@
   "glows": true,
   "color": "#3d7a6c",
   "rule": "Shine a light on them for two seconds and they glow for ten. Whatever a light does to a monster, their glow does too."
+ },
+ "|": {
+  "name": "slim passage",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "slim": true,
+  "color": "#4a423a",
+  "rule": "Too tight to run in. Look behind you before you go in."
  }
 }
