@@ -197,8 +197,8 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   const spriteOf = def => art.creatures[tameShape(data, def)] || Object.values(art.creatures)[0];
   function gather() { // twice a second: load what is near you, drop what is far behind (all thirteen monsters of the last level would be 360 MB)
     const near = (c, d) => Math.hypot(c.x - G.p.x, c.y - G.p.y) < d, want = new Set(), keep = new Set(), under = G.layer === 'under', dive = under || scene.water.some(([x, y]) => near({ x, y }, 9)), person = (n, look, blank) => { want.add(bodyFor(n, look)); for (const [part] of layersOf(data, look, blank)) want.add(headFor(part, n)); };
-    for (const P of G.players) if (P.i === G.i || P.layer === G.layer) { const lost = sim.as(P.i, lostSheet); for (const n of ['survivor', lost, dive && 'survivor-swim']) if (n) person(n, lookOf(P.i)); }
-    for (const c of G.creatures) { const n = spriteOf(c.def), as = art.sprites[n]?.as; if (near(c, 13)) { if (as) person(as, copied(), true); else want.add(n); } else if (near(c, 18)) keep.add(as ? bodyFor(as, copied()) : n); }
+    for (const P of G.players) if (P.i === G.i || P.layer === G.layer) { const lost = sim.as(P.i, lostSheet); for (const n of ['survivor', 'survivor-sneak', lost, lost && lost + '-sneak', dive && 'survivor-swim']) if (n) person(n, lookOf(P.i)); }
+    for (const c of G.creatures) { const n = spriteOf(c.def), as = art.sprites[n]?.as; if (near(c, 13)) { if (as) { person(as, copied(), true); person(as + '-sneak', copied(), true); } else want.add(n); } else if (near(c, 18)) keep.add(as ? bodyFor(as, copied()) : n); }
     if (!sheets[bodyFor('survivor', lookOf(G.i))]) keep.add(sheets.survivor ? 'survivor' : 'survivor-f'); // never without a body
     for (const n of Object.keys(sheets)) if (want.has(n) || keep.has(n)) want.add(n); needed = want;
     for (const [n, s] of Object.entries(sheets)) if (!needed.has(n)) { gl.deleteTexture(s.col); gl.deleteTexture(s.nor); delete sheets[n]; coming.delete(n); } needed.forEach(sheet);
@@ -206,7 +206,8 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   // what each player looks like (look.js). The Likeness has no picture of its own: it is a survivor who wears what one of you wears, with nothing for a face
   let looks = [cleanLook(data, {})]; const lookOf = i => looks[i] || looks[0], copied = () => looks.find((_, i) => looks.length > 1 && i !== G.i) || looks[0];
   const bodyFor = (n, look) => (look.body === 'f' && art.sprites[n + '-f'] ? n + '-f' : n), headFor = (part, n) => 'head-' + part + n.slice(8), own = n => sheets[bodyFor(n, lookOf(G.i))], plain = () => own('survivor') || sheets.survivor || sheets['survivor-f'], borrowed = new WeakMap();
-  function sheetOf(def) { const n = spriteOf(def), a = art.sprites[n]; if (!a?.as) return sheets[n]; const S = sheets[bodyFor(a.as, copied())]; if (!S) return; if (!borrowed.has(S)) borrowed.set(S, { ...S, wears: S.name, name: n, anims: Object.fromEntries(Object.entries(a.anims).map(([k, v]) => [k, S.anims[v]])) }); return borrowed.get(S); }
+  const copiedSneaks = () => sim.as(looks.length > 1 ? 1 - G.i : G.i, () => G.sneaking && G.layer !== 'under'); // it crouches when the one it looks like does
+  function sheetOf(def, stand) { const n = spriteOf(def), a = art.sprites[n]; if (!a?.as) return sheets[n]; const low = !stand && a.sneak && copiedSneaks() && sheets[bodyFor(a.as + '-sneak', copied())], S = low || sheets[bodyFor(a.as, copied())]; if (!S) return; if (!borrowed.has(S)) borrowed.set(S, { ...S, wears: S.name, name: n, anims: Object.fromEntries(Object.entries(low ? a.sneak : a.anims).map(([k, v]) => [k, S.anims[v]])) }); return borrowed.get(S); }
   function wear(q) { looks = q; if (G.p) gather(); }
   const lostSheet = () => G.hp < T.healthMax && G.lost && 'survivor-' + G.lost;
   sheet('survivor'); await coming.get('survivor'); if (!sheets.survivor) throw new Error('no survivor sheet'); const faces = await fetch(art.folder + art.portraits.file).then(r => r.blob()).then(createImageBitmap);
@@ -321,7 +322,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const a = sheet.anims[anim], d = mod(Math.round((-ang + .75 * Math.PI - from) / TAU * a.dirs), a.dirs), n = a.at + d * a.frames + clamp(frame, 0, a.frames - 1), w = 1 / sheet.cols, h = 1 / sheet.rows; return [n % sheet.cols * w, Math.floor(n / sheet.cols) * h, w, h];
   }
   function animate(c, dt) { // null while its sheet is still loading
-    const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheetOf(c.def); s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
+    const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheetOf(c.def, s.lunge >= 0); s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
     const toYou = Math.atan2(G.p.y - c.y, G.p.x - c.x), want = c.def.traits.includes('clingsToWalls') || c.gape != null || c.broken && s.moving < .3 ? c.ang : c.stun > 0 || c.lit && s.moving < .3 ? toYou : c.feed ? Math.atan2(c.feed.y - c.y, c.feed.x - c.x) : d > .002 ? Math.atan2(dy, dx) : c.def.traits.includes('hearsNoise') && !c.go || c.def.traits.includes('weaves') ? c.ang : toYou; s.ang += wrap(want - s.ang) * Math.min(1, dt * (c.lit ? 3 : 9));
     s.lean += ((c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
     s.solid += ((c.lit ? 1 : 0) - s.solid) * Math.min(1, dt * 7); if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
@@ -356,11 +357,12 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   const partner = () => G.players.find(P => P.i !== G.i && P.layer === G.layer && Math.hypot(P.p.x - cam.x, P.p.y - cam.y) < 16);
   function animateYou(dt) {
     const you = body(), p = G.p, dx = p.x - you.x, dy = p.y - you.y, d = Math.hypot(dx, dy), under = G.layer === 'under', lost = lostSheet(); you.x = p.x; you.y = p.y; you.moving += ((d > .003 ? 1 : 0) - you.moving) * Math.min(1, dt * 14);
-    const S = under && !fell() && own('survivor-swim') || lost && own(lost) || plain(); const A = S.anims, back = Math.cos(G.face) * dx + Math.sin(G.face) * dy < -.001 ? -1 : 1;
-    if (you.thrust >= 0 && (you.thrust += dt * plain().anims.shove.fps) >= plain().anims.shove.frames) you.thrust = -1;
+    const up = lost && own(lost) || plain(), crouched = G.sneaking && !under && !fell() && !(you.thrust >= 0) && own((lost || 'survivor') + '-sneak'), S = under && !fell() && own('survivor-swim') || crouched || up; const A = S.anims, back = Math.cos(G.face) * dx + Math.sin(G.face) * dy < -.001 ? -1 : 1;
+    if (you.thrust >= 0 && (you.thrust += dt * plain().anims.shove.fps) >= plain().anims.shove.frames) you.thrust = -1; // a shove stands you up
     if (fell()) return { S, anim: 'fall', f: Math.floor(deadFor * A.fall.fps) };
     if (A.swim) { you.step += Math.max(dt * .35, d < 1 ? d / A.swim.stride : 0); return { S, anim: 'swim', f: Math.floor(mod(you.step, 1) * A.swim.frames) }; }
     if (you.thrust >= 0) return { S, anim: 'shove', f: Math.floor(you.thrust) };
+    if (crouched) { if (you.moving < .35) { you.step = 0; return { S, anim: 'crouch', f: Math.floor(view.breathPhase * A.crouch.frames) % A.crouch.frames }; } if (d < 1) you.step += d * back / A.sneak.stride; return { S, anim: 'sneak', f: Math.floor(mod(you.step, 1) * A.sneak.frames) }; }
     if (you.moving < .35) { you.step = 0; return { S, anim: 'idle', f: Math.floor(view.breathPhase * A.idle.frames) % A.idle.frames }; }
     const a = G.sprinting ? 'run' : 'walk'; if (d < 1) you.step += d * back / A[a].stride; return { S, anim: a, f: Math.floor(mod(you.step, 1) * A[a].frames) };
   }

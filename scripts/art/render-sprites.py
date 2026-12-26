@@ -18,7 +18,7 @@ up = Vector((-cos(AZ) * sin(EL), -sin(AZ) * sin(EL), cos(EL))); co.location = up
 sc.render.resolution_x = sc.render.resolution_y = spec['px']; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 tmp = tempfile.mkdtemp(); jobs, rows, n = [], {}, 0
 for name, (count, fps, fn, dirs, *stride) in spec['anims'].items():
-    rows[name] = {'at': n, 'frames': count, 'fps': fps, 'dirs': dirs, **({'stride': stride[0]} if stride else {})}; loop = name in ('walk', 'run', 'idle', 'swim', 'fly')
+    rows[name] = {'at': n, 'frames': count, 'fps': fps, 'dirs': dirs, **({'stride': stride[0]} if stride else {})}; loop = name in ('walk', 'run', 'idle', 'swim', 'sneak', 'crouch', 'fly')
     for k in range(dirs):
         for f in range(count): jobs.append((n, fn, f / count if loop else f / max(1, count - 1) if name != 'freeze' else f / 6, k / dirs * 2 * pi)); n += 1
 if TEST: jobs = [j for j in jobs if any(j[0] == r['at'] + k * r['frames'] + f for r in rows.values() for k, f in ((0, 0), (r['dirs'] // 8, r['frames'] // 2), (r['dirs'] // 4, r['frames'] - 1), (r['dirs'] // 2, 1), (r['dirs'] * 3 // 4, r['frames'] // 3)))]
