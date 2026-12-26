@@ -557,8 +557,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const D = c.def, speed = D.speed * pace_() * dt, thief = here.find(P => owns(c, P.p) && sees(c, P.p, D.lightSight));
     if (c.carry) {
       const { q, loose } = c.carry; if (loose && !((q.left ?? q.t) > 0)) { c.carry = null; return false; } // burnt out, or eaten off its back
-      c.spot ??= ownSpot(c); c.homeF ??= flowField(...c.home);
-      const there = owns(c, c); if (there ? Math.hypot(c.spot.x - c.x, c.spot.y - c.y) < .3 || !walkTowards(c, c.spot.x, c.spot.y, c.homeF, speed) : !walkTowards(c, ...c.home, c.homeF, speed)) { putDown(c); c.spot = null; c.idle = D.idleSecs[0]; return false; }
+      if (!c.spot) { c.spot = ownSpot(c); c.spot.f = flowField(c.spot.x, c.spot.y); }
+      if (Math.hypot(c.spot.x - c.x, c.spot.y - c.y) < .3 || !walkTowards(c, c.spot.x, c.spot.y, c.spot.f, speed)) { putDown(c); c.spot = null; c.idle = D.idleSecs[0]; return false; }
       q.x = c.x; q.y = c.y; if (q.field && dist(q, q.was) > .5) q.field = null; if (!q.field) q.was = { x: q.x, y: q.y }; // whatever follows it finds its way again
       return false;
     }
