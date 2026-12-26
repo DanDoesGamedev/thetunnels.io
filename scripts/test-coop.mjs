@@ -97,3 +97,8 @@ test('the guest sees walls crack and fall, and glowcaps glow', () => {
   const data = loadData(); const q = line({ map: room('S....r.u..', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8);
   q.sim.strikeWall(6.5, 1.5, 99); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.map[1][6], '.'); assert.equal(q.A.map[2][6], '.'); assert.ok(q.heard.some(e => e[0] === 'wall' && e[1].fell));
 });
+test('the guest sees the web on the floor, the blobs in the air, and who is caught', () => {
+  const q = line({ map: room('S.........', '..........', '..........', '........V.') }); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.ok(q.H.webs.length > 0); assert.equal(q.A.webs.length, q.H.webs.length);
+  q.H.webs.push({ x: 2.5, y: 4.5 }); q.H.blobs.push({ x: 3, y: 3.5, vx: .1, vy: 0, left: 9 }); q.H.players[1].webT = 8; for (let i = 0; i < 20; i++) q.frame({}, {});
+  assert.equal(q.A.webs.length, q.H.webs.length); assert.ok(q.A.blobs.length >= 1); assert.ok(q.A.players[1].webT > 5);
+});

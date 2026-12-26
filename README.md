@@ -18,9 +18,10 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | Arrives as time passes; slow, unstoppable, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; comes for fast swimming |
+| Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on. Webs you to slow you down, then walks over |
 | Lamplicker | Hound + Wick |
 
-**Modes:** fourteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
+**Modes:** fifteen story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life).
 
 
 | Action | Keys (remappable) | Touch |
@@ -34,7 +35,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Drop or swap | Q | Drop |
 | Pause | P / Esc | ☰ |
 
-Settings: volumes, brightness, text size, shake, reduced flashing, captions, hints, controls.
+Settings: volumes, brightness, text size, shake, reduced flashing, captions, hints, **Arachnophobia** (the giant spider becomes a beetle that spews glue, in every picture and word), controls.
 
 ## Develop
 
@@ -151,6 +152,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Any message, button, label or menu line | `data/text.json`. `{name}` and the like are filled in by the game. A list of lines means one is picked at random |
 | Hints in a level | `hints` in `data/levels.json` |
 | How to play, diary, sound captions | `data/help.json`, `data/diary.json`, `captions` in `data/audio.json` |
+| What Arachnophobia swaps | `data/phobia.json`: drawings and words |
 | One monster | Its row in `data/creatures.json`. Add any stat below to that row |
 | Every monster at once | `data/creature-defaults.json`, used wherever a row does not set its own |
 | Monsters by difficulty | `monsterSpeedMult` and `creatureSense` in `data/difficulty.json` |
@@ -175,6 +177,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `range`, `drain`, `dim` | For `drainsTorch` and `dimsTorch`: how far it works, charge per second, how much it dims (0 to 1) |
 | `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
+| `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
 | `wanderTurn`, `segments`, `segmentGap` | For `roamsRandomly`: how sharply it turns; a body of many parts |
 | `smoke` | How much dark smoke it sheds |
 | `text` | Its own messages: `seen`, `bite`, `biteWhere`, `death`, `drain`, `arriveThought`, `arrive`, `secs` |
