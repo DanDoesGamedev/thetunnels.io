@@ -3,15 +3,13 @@
 // careful (uses the monsters' rules and sees everything: used to prove a level can be finished), torch (just points the torch at the nearest monster), rush (sprints for the exit).
 import { readFileSync } from 'node:fs';
 import { createSim, seededRng, dist } from '../../sim.js';
-import { prepareData } from '../../content.js';
+import { FILES, keyFor, prepareData } from '../../content.js';
 import { route } from '../../route.js';
 export { route };
 
 const J = n => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), 'utf8'));
-export function loadData(difficulty) {
-  const d = Object.fromEntries(['tunables', 'levels', 'level-order', 'creatures', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'difficulty', 'generator', 'text', 'coop', 'phobia'].map(n => [n, J(n)]));
-  d.creatureDefaults = J('creature-defaults'); return prepareData(d, difficulty);
-}
+export const readData = () => Object.fromEntries(FILES.map(f => [keyFor(f), J(f)]));
+export const loadData = (difficulty, words) => prepareData(readData(), difficulty, words);
 
 const harmless = c => ['drain', 'none'].includes(c.def.touch); // slows you down, but does not bite
 
@@ -54,7 +52,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     const p = G.p, foe = G.creatures.map(c => ({ c, d: dist(c, p) })).filter(q => q.d < 8 && (lightRule(q.c) || q.d < 1.1)).sort((a, b) => a.d - b.d)[0], eyes = foe && { aim: Math.atan2(foe.c.y - p.y, foe.c.x - p.x), torch: !G.torchOn, ...(foe.d < 1.1 && !G.held && G.stamina > T.shoveCost && !(G.shoveT > 0) && { act: true }) };
     const e = errand(i); if (e && !e.go) return { ...eyes, ...e, act: e.act || eyes?.act }; const r = route(sim, data, { goal: e?.go || ((l, x, y) => l === 'surf' && G.layers.surf.map[y][x] === 'E') })?.path; if (!r) return {}; const q = r.length > 1 && r[1].layer !== G.layer ? r[0] : r[1] || r[0], d = dist(q, p) || 1; return { ...eyes, ix: (q.x - p.x) / d, iy: (q.y - p.y) / d }; });
   for (; t < maxSecs && G.state === 'play' && G.level === level && !finished; t += dt) {
-    const p = G.p; let near = G.creatures.filter(c => !c.down && c.def.touch !== 'none').map(c => ({ c, d: bodyGap(c, p) })).sort((a, b) => a.d - b.d);
+    const p = G.p; let near = G.creatures.filter(c => c.def.touch !== 'none').map(c => ({ c, d: bodyGap(c, p) })).sort((a, b) => a.d - b.d);
     if (human) near = near.filter(({ c, d }) => { // noticed after a moment, remembered for a few seconds
       const now = d < H.hear || (d < H.sight && (c.lit || d < H.sight * .6) && sim.hasLOS(p.x, p.y, c.x, c.y)), m = seen.get(c) || { t: 0, last: -9 };
       if (now) { m.t += dt; m.last = t; } else if (t - m.last > 3) m.t = 0; seen.set(c, m); return m.t > H.react;

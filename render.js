@@ -302,7 +302,7 @@ function draw(view) {
     fctx.fill();
   }
   for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 })), ...G.lamps.filter(q => q.t > 0).map(q => ({ ...q, r: T.crank.range * .9 }))]) {
-    const lx = sx(f.x), ly = sy(f.y), lr = f.r * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
+    const lx = sx(f.x), ly = sy(f.y), lr = f.r * 1.5 * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
     lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(.6, 'rgba(0,0,0,.7)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
   if (G.layer === 'under') for (const m of waterMarks()) {

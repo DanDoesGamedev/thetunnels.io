@@ -1,0 +1,67 @@
+{
+ "_about": "The Library. `stats`: what a monster's page rates, always in words, worked out from its real numbers so it cannot go out of date. `from`: the stats in creatures.json that count (the largest wins); `with`: only for monsters with one of these traits. `bands`: below the first number is low, below the second medium, the rest high; 0 is none. `fixed`: a trait or a kind of touch that decides it. `sight`: true if seeing the monster tells you, otherwise its diary page does. `tags`: facts shown as labels, `if` a stat is true or it has a `trait`. `hints`: what a greyed-out entry says before you have met it; a `hint` on the row itself wins.",
+ "stats": [
+  { "id": "speed", "name": "Speed", "sight": true, "from": ["speed", { "stat": "rageSpeed", "with": ["angeredByLight", "weaves"] }, { "stat": "chargeSpeed", "with": ["chargesWhenSeen"] }], "bands": [2.5, 3.5] },
+  { "id": "fright", "name": "Fright", "sight": true, "from": ["scare"], "bands": [0.8, 1.2] },
+  { "id": "harm", "name": "Harm", "from": ["damage"], "bands": [1, 2], "fixed": { "none": "none", "bump": "low", "drain": "low" } },
+  { "id": "hearing", "name": "Hearing", "from": ["hearMult"], "bands": [1, 1.6], "fixed": { "stalksUnseen": "low", "screams": "low", "boxesIn": "high" } },
+  { "id": "sight", "name": "Night sight", "from": ["darkSight"], "bands": [3, 4.5], "fixed": { "hearsNoise": "none", "weaves": "none", "feelsMotion": "none", "bloodOnly": "none", "roamsRandomly": "none", "engulfs": "none", "bounces": "none", "drainsTorch": "none", "relentless": "none", "hangsFromCeiling": "none" } }
+ ],
+ "bands": { "none": "None", "low": "Low", "medium": "Medium", "high": "High" },
+ "tags": [
+  { "id": "heavy", "name": "Heavy: a shove or a stone does nothing to it", "if": "heavy" },
+  { "id": "eats", "name": "Eats meat", "if": "eats" },
+  { "id": "amphibious", "name": "At home in water", "trait": "amphibious" }
+ ],
+ "sections": [
+  { "id": "hazards", "name": "Dangers", "from": ["hazards"] },
+  { "id": "floors", "name": "Underfoot", "from": ["floors"] },
+  { "id": "gates", "name": "Doors and machines", "from": ["gates"] },
+  { "id": "objects", "name": "Things to push", "from": ["objects"] },
+  { "id": "items", "name": "Things to carry", "from": ["items"] },
+  { "id": "props", "name": "Landmarks", "from": ["props"] }
+ ],
+ "hints": {
+  "creatures": {
+   "W": "Somebody is crying, a long way off.",
+   "H": "Claws on stone, and a howl that gets an answer.",
+   "M": "Something soft beats against the lamp.",
+   "X": "A cold patch on the rock, in the shape of a man.",
+   "U": "A small cold light where nobody is standing.",
+   "C": "Click. Click. Then it stops, and listens.",
+   "G": "The wall has too many arms.",
+   "Z": "Scales drag past the end of the tunnel, and go on dragging.",
+   "F": "Somebody tall stands at the edge of the light.",
+   "T": "A slow tick. It is never any further away.",
+   "L": "The water turns pink, and something turns with it.",
+   "R": "Bubbles, and a snap like a trap closing.",
+   "2": "You are being looked at.",
+   "A": "Three pairs of eyes. You are sure there was one.",
+   "Y": "Two lamps, side by side, too low for a person.",
+   "K": "Grit falls from the ceiling.",
+   "Q": "Something small sits in the open with its back to you.",
+   "N": "Bones, swept into a neat floor.",
+   "I": "Something mutters, and your dropped things are gone.",
+   "J": "You know that coat.",
+   "V": "Something sticky hangs across the tunnel. It trembles.",
+   "P": "The dark ahead is darker than it should be."
+  },
+  "hazards": { "^": "Rusty points in the dust.", "v": "The rock has an edge to it.", "%": "The floor has a pulse." },
+  "floors": {
+   "~": "Drip, drip, splash.", ",": "Dry things that snap.", ":": "The floor shifts and crunches.", "w": "Black, still, and no bottom.",
+   "+": "Somebody has been tidy with the dead.", "=": "A nest of other people's things.", "u": "Pale buttons that remember the light.", "|": "Breathe in, and go sideways.",
+   "h": "Your voice comes back late.", "&": "Old planks over a long drop.", "z": "Weed on the walls, high above your head.", "_": "Two iron lines into the dark.", "$": "The air tastes of eggs and coins."
+  },
+  "gates": {
+   "d": "Wood, iron, and no handle.", "g": "You can see through it, but not get through it.", "p": "A square of floor that gives a little.", "r": "Dust runs out of the cracks.",
+   "*": "A cold lamp with a handle.", "@": "Your light, looking back at you.", "[": "Too heavy to be opened by hand.", "(": "Two keyholes, far apart.",
+   ")": "It ticks once it is pulled.", "{": "A chain that goes up into the dark.", "?": "A wheel on a pipe that breathes."
+  },
+  "objects": { "boulder": "Too round to have fallen there.", "cart": "Wheels, waiting for a push.", "crate": "The miners left something behind.", "log": "It is lying right across the way." },
+  "items": {
+   "stone": "Something to throw.", "flare": "A red stick with a paper cap.", "bait": "It has gone off, and something will love it.", "tonic": "A green bottle with a steady hand on the label.",
+   "airsack": "A bladder, tied shut and full.", "bandage": "A clean strip of cloth.", "key": "It is rusty, and it fits something."
+  },
+  "props": { "torch": "Somebody lit this. Recently.", "exit": "A little daylight, a long way up." }
+ }
+}
