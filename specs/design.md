@@ -89,7 +89,11 @@ flowchart LR
 - A monster's diary page lies before it and near the way (`pageDetour`, `pageTiles` in `balance.json`)
 - Bodies dim the light behind them, bigger ones more. Drawing only: nothing shields a monster from your torch
 - Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
-- Biomes (`biomes.json`): tunnels, old mines, flooded cave, crystal cavern. A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while
+- Biomes (`biomes.json`): tunnels, old mines, crystal cavern, flooded cave, Blackstone caves. The story takes them one at a time, in that order, one part each
+- Blackstone caves hold the hardest levels: wide caves joined by narrow passages
+- The dark is deep, so the torch matters: no torches on the walls anywhere. Crystal cavern is lighter (`light` in `biomes.json`)
+- Barnacle rot and Nightsmogs are common in the later story and in Endless
+- A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while
 - Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
 - First hit tears out a chunk and buys a bite of time (the pack eats); you bleed until bandaged or out
 - Exits are gated: key and door, crate on a plate, or something heavy in the way
