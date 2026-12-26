@@ -260,3 +260,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The fall has a yell and no words. The outro ends on "Endless mode is. Now. Unlocked" on black | Dan | |
 | 2026-12-26 | The figure lying by the torch is drawn at the torch's size: about nine torches long | Dan: the torch was out of scale with the silhouette | redrawing the torch |
 | 2026-12-26 | Pools drift slowly, and swimmers ripple them. Nothing else does: floating, flying, wall-climbing and see-through monsters leave the water alone, so the Shade is no longer drawn sunk | Dan, after seeing swimmers lie flat in still water | the Shade sunk to the waist |
+| 2026-12-26 | Version 2.3: all of the day's work ships as one build | Dan | |
