@@ -8,7 +8,7 @@
 
 import { fill, fullCreature } from './content.js';
 import { newRot, plant, rotAt, stepRot } from './rot.js';
-import { createHunters, overhead } from './hunters.js';
+import { createHunters, overhead, untouchable } from './hunters.js';
 import { bounce, findCrystals, inGlass, litBy } from './mirror.js';
 import { pockets, ride } from './mine.js';
 
@@ -443,7 +443,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
 
   // ---- the old mines: carts on rails, and air that burns ----
   const cartAt = (x, y, gap) => G.objects.find(o => o.def.rides && Math.abs(x - o.x) < o.def.w / 2 + gap && Math.abs(y - o.y) < o.def.h / 2 + gap);
-  const bodies = () => [...G.creatures.filter(c => !c.within), ...G.players.filter(P => P.layer === me.layer)], posOf = b => b.p || b;
+  const bodies = () => [...G.creatures.filter(c => !c.within && !untouchable(c)), ...G.players.filter(P => P.layer === me.layer)], posOf = b => b.p || b;
   function knock(b, a, secs, speed) { // the same for monsters and for you
     if (b.p) { b.kb = { vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, t: T.bounceSecs }; b.cranking = false; b.grab = null; as(b.i, () => emit('knocked')); } else { stagger(b, secs, a); b.kb = { vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, t: T.bounceSecs }; }
   }
@@ -505,7 +505,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
 
   // ---- the free hand: one item at a time (the other hand holds the torch) ----
   const wallAhead = () => { for (const d of [.5, .85]) { const x = G.p.x + Math.cos(G.face) * d, y = G.p.y + Math.sin(G.face) * d, c = tile(x, y); if (gates[c]?.opens === 'shove') return { x, y }; if (tileSolid(c)) return null; } return null; };
-  const inReach = () => G.creatures.filter(c => !c.within && !c.def.cloud && !overhead(c) && dist(c, G.p) <= T.shoveRange && hasLOS(G.p.x, G.p.y, c.x, c.y));
+  const inReach = () => G.creatures.filter(c => !c.within && !untouchable(c) && dist(c, G.p) <= T.shoveRange && hasLOS(G.p.x, G.p.y, c.x, c.y));
   // What the empty hand would do here: { do: 'crank' | 'cart' | 'drag' | 'break' }, or null for a plain shove. A monster within reach always comes first
   function handAt() {
     if (inReach().length) return null; const dev = deviceNear(); if (dev) return { do: useOf(dev), dev, gate: gates[tile(dev.x, dev.y)] };
@@ -564,7 +564,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
         if (s.left <= 0 || solid(nx, ny)) { land(s); return false; }
         s.x = nx; s.y = ny;
-        const c = s.def.stun && G.creatures.find(q => !q.def.cloud && dist(q, s) < .5 && !overhead(q)); if (c) { if (!c.def.heavy) stagger(c, s.def.stun, Math.atan2(s.vy, s.vx)); emit('hitCreature', c); land(s); return false; }
+        const c = s.def.stun && G.creatures.find(q => !untouchable(q) && dist(q, s) < .5); if (c) { if (!c.def.heavy) stagger(c, s.def.stun, Math.atan2(s.vy, s.vx)); emit('hitCreature', c); land(s); return false; }
       }
       return true;
     });
@@ -894,7 +894,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function guard(c, dt, { here }) {
     const D = c.def; if (c.busy > 0) return false;
     let foe = null, near = Infinity; // the nearest trespasser, but it does not let go of one easily
-    for (const e of [...here.map(P => P.p), ...G.creatures]) { if (e === c || e.down || e.within || e.spare > 0 || e.def?.heavy || !owns(c, e)) continue; const d = dist(e, c) - (e === c.foe ? D.grudge : 0); if (d < near) { near = d; foe = e; } }
+    for (const e of [...here.map(P => P.p), ...G.creatures]) { if (e === c || e.down || e.within || e.spare > 0 || e.def?.heavy || e.def && untouchable(e) || !owns(c, e)) continue; const d = dist(e, c) - (e === c.foe ? D.grudge : 0); if (d < near) { near = d; foe = e; } }
     c.foe = foe;
     if (!foe) { c.target = null; amble(c, dt, ownSpot); return false; }
     c.stroll = null; goTo(c, foe.x, foe.y); walkTowards(c, foe.x, foe.y, c.target.f, D.speed * pace_() * dt);
@@ -1124,11 +1124,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const up = []; for (const P of G.players) { me = P; if (stepPlayer(dt, inputs[P.i] || {})) up.push(P); if (G.state !== 'play') return; }
     if (!up.length) return;
     const places = [...new Set(up.map(P => P.layer))].map(l => up.filter(P => P.layer === l));
-    for (const [first] of places) { me = first; stepShots(dt); stepBlobs(dt); }
+    for (const [first] of places) { me = first; stepShots(dt); if (G.state !== 'play') return; stepBlobs(dt); }
     for (const l of ['surf', 'under']) if (G.layers[l]?.rot.patches.length) { // it grows whether you are there or not
       const L = G.layers[l], on = up.filter(P => P.layer === l), bled = new Set(on.filter(P => P.hp < T.healthMax).map(P => rotAt(L.rot, P.p.x, P.p.y)?.i));
       me = on[0] || up[0]; for (const p of stepRot(L.rot, dt, { R: T.rot, rng, flares: L.flares, bled, open: (x, y) => rotFloor(L.map, x, y) })) emitAll('scorch', p);
-    if (G.state !== 'play') return; }
+    }
     const free = up.filter(P => { me = P; return !atDoor(); }).find(P => P.layer === 'surf'); if (free) { me = free; stepPlates(); } me = up[0]; if (G.wires.length) stepWires(dt);
 
     // monsters

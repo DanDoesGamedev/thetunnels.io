@@ -4,6 +4,7 @@
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const overhead = c => c.def.traits.includes('hangsFromCeiling'); // out of reach: no shove, stone or crate gets to it
+export const untouchable = c => !!c.def.cloud || overhead(c); // smoke, or up on the ceiling: nothing on the floor can hit, floor or grab it
 
 export function createHunters(q) {
   const { G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, pace, eyes, lit, wall } = q;
@@ -54,7 +55,7 @@ export function createHunters(q) {
     else if (c.charge) {
       busy = true; mark = watcher; const s = D.chargeSpeed * pace() * wet * dt, x = c.x, y = c.y, C = c.charge; move(c, Math.cos(c.ang) * s, Math.sin(c.ang) * s, .3); C.left -= s;
       if ((C.noise -= dt) <= 0) { C.noise = .35; loudly(c, D.chargeNoise); }
-      for (const o of G.creatures) if (o !== c && !overhead(o) && !o.within && dist(o, c) < .75 && !(o.stun > 0)) { if (!o.def.heavy) stagger(o, D.ramSecs, c.ang); else C.left = 0; emit('crash', { c, soft: true }); }
+      for (const o of G.creatures) if (o !== c && !untouchable(o) && !o.within && dist(o, c) < .75 && !(o.stun > 0)) { if (!o.def.heavy) stagger(o, D.ramSecs, c.ang); else C.left = 0; emit('crash', { c, soft: true }); }
       const hit = Math.hypot(c.x - x, c.y - y) < s * .6; if (hit) { wall(c.x + Math.cos(c.ang) * .7, c.y + Math.sin(c.ang) * .7); loudly(c, D.crashNoise); emit('crash', { c }); }
       if (hit || C.left <= 0) { c.charge = null; c.rest = hit ? D.restSecs : D.restSecs / 3; c.stare = 0; }
     } else if (watcher || c.stare > 0 && (c.blink = (c.blink || 0) + dt) < .25) {
@@ -73,7 +74,7 @@ export function createHunters(q) {
   function dangle(c, dt, { path, here }) {
     const D = c.def, P = q.me(), step = D.speed * pace() * dt; c.harmless = true; c.wait = Math.max(0, (c.wait || 0) - dt); c.wind ??= 0;
     const still = o => (o.p ? o.still >= D.stillSecs : o.stay >= D.stillSecs * 3), at = o => o.p || o, near = path < T.creatureSense * D.senseMult;
-    let prey = here.filter(o => still(o) && dist(c, o.p) < 1.5)[0] || G.creatures.filter(o => o !== c && !o.def.heavy && !o.within && !overhead(o) && still(o) && !(o.stun > 0) && !(o.snatched > G.now) && dist(o, c) < D.stealRange && hasLOS(o.x, o.y, c.x, c.y)).sort((a, b) => dist(a, c) - dist(b, c))[0] || (near ? P : null);
+    let prey = here.filter(o => still(o) && dist(c, o.p) < 1.5)[0] || G.creatures.filter(o => o !== c && !o.def.heavy && !o.within && !untouchable(o) && still(o) && !(o.stun > 0) && !(o.snatched > G.now) && dist(o, c) < D.stealRange && hasLOS(o.x, o.y, c.x, c.y)).sort((a, b) => dist(a, c) - dist(b, c))[0] || (near ? P : null);
     if (c.wind > 0 && c.prey2 && here.includes(c.prey2) && still(c.prey2)) prey = c.prey2; // it does not change its mind halfway down
     if (c.wait > 0 || !prey) { c.wind = Math.max(0, c.wind - dt * 2); if (!prey) prowl(c, step, dt); return false; }
     const t = at(prey), d = dist(c, t), over = d < D.dropRange;

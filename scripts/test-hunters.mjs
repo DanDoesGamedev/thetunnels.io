@@ -90,3 +90,19 @@ test('when it loses you it finds an open place and sits down again', () => {
 test('what a partner sees of them survives the trip', () => {
   for (const id of 'AYKQ') { const { G, run } = scene(hall(5, '', '', 'S.....' + id)), c = G.creatures[0]; run(.5); const far = { x: c.x, y: c.y }; unpackLook(far, JSON.parse(JSON.stringify(packLook(c)))); assert.deepEqual(packLook(far), packLook(c), id); }
 });
+
+// ---- monsters from different corners of the game meeting for the first time ----
+const spread = (...rows) => { const w = Math.max(...rows.map(r => r.length)) + 2; return ['#'.repeat(w), ...rows.map(r => '#' + r.padEnd(w - 2, '.') + '#'), '#'.repeat(w)]; }, only = (G, id) => G.creatures.find(c => c.def.id === id);
+test('nothing on the floor gets hold of smoke, or of what hangs from the ceiling', () => {
+  for (const id of ['P', 'K']) {
+    const a = scene(spread('S', '', '', '.........+++++', '.........++N++', '.........+++++')); a.G.torchOn = false; const c = Object.assign(scene(spread('S' + id)).G.creatures[0], { x: 12.5, y: 4.5, home: [12.5, 4.5] }); a.G.creatures.push(c);
+    for (let i = 0; i < 120; i++) { Object.assign(c, { x: 12.5, y: 4.5 }); a.run(1 / 60); } assert.ok(!c.down, `the Warden floors ${id}`);
+  }
+  const s = scene(spread('S', '', '', '......K', '.........P')); s.G.torchOn = false; const smoke = only(s.G, 'P'); smoke.settle = 99; s.run(8); assert.ok(!smoke.snatched, 'the hand grabs smoke');
+});
+test('a blast burns back rot', () => {
+  const a = scene(spread('S', '', '', '......$$$%', '......$$$%')); a.G.torchOn = false; a.run(4); const n = a.G.rot.cells.size; assert.ok(n > 2); a.G.flares.push({ x: 7.5, y: 4.5, r: 3, t: 2 }); a.run(1.5); assert.ok(a.G.rot.cells.size < n, `${n} to ${a.G.rot.cells.size}`);
+});
+test('dying in a blast ends the step: nothing else happens to a body', () => {
+  const s = scene(spread('S', '...$$$W')); s.G.hp = 1; Object.assign(s.G.p, { x: 5.5, y: 2.5 }); s.G.flares.push({ x: 5.5, y: 2.5, r: 3, t: 2 }); s.run(1); assert.equal(s.G.state, 'dead'); assert.equal(s.G.run.deaths, 1);
+});
