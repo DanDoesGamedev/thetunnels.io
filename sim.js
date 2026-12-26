@@ -28,7 +28,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function setSource(fn) { source = fn; G.endless = !!fn; }
   const newPlayer = i => ({ i, layer: 'surf', battery: T.batteryMax, held: null, startHeld: null });
   let me = newPlayer(0), viewer = 0; // me: whose turn it is
-  const G = { state: 'title', level: 0, now: 0, loads: 0, players: [me], layers: { surf: null, under: null } };
+  const G = { state: 'title', level: 0, now: 0, loads: 0, wires: [], players: [me], layers: { surf: null, under: null } };
   for (const k of OWN) Object.defineProperty(G, k, { get: () => me[k], set: v => { me[k] = v; } });
   const here = () => G.layers[me.layer] || G.layers.surf;
   for (const k of HERE) Object.defineProperty(G, k, { get: () => here()?.[k], set: v => { here()[k] = v; } });
@@ -133,7 +133,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   // the second one is the one who leaves them behind for the first.
   function tailor(L) {
     const n = G.players.length, map = L.map.map(r => [...r]); for (const [x, y, ch] of L.with?.[n] || []) map[y][x] = ch;
-    const mine = list => list?.filter(q => (q.players ?? n) === n), rows = m => m.map(r => (n > 1 ? [...r].map(c => (c === 'B' ? '.' : c)) : [...r]).join('')); return { ...L, map: rows(map), under: L.under && rows(L.under), hints: mine(L.hints), solve: mine(L.solve) };
+    const mine = list => list?.filter(q => (q.players ?? n) === n), rows = m => m.map(r => (n > 1 ? [...r].map(c => (c === 'B' ? '.' : c)) : [...r]).join('')); return { ...L, map: rows(map), under: L.under && rows(L.under), hints: mine(L.hints), solve: mine(L.solve), wires: (L.wires || []).map(w => ({ ...w, ...w[n] })) };
   }
   // A run is everything that carries over between levels. It is plain data, so it can be saved.
   const newRun = () => ({ time: 0, pages: 0, hits: 0, deaths: 0, used: 0 });
@@ -150,6 +150,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const { start, ...surf } = readMap(L.map, source ? [diary[Math.floor(rng() * diary.length)]] : diary.filter(d => d.level === n)), fresh = !G.run || (n === 0 && !retry && !keep);
     Object.assign(G, { state: 'play', L, loads: G.loads + 1, startPos: start, layers: { surf: place(surf), under: null }, trailN: 0, gateOpen: false, timed: (L.timed || []).map(t => ({ ...t })), remains: [], blood: [], levelTime: 0, deathNote: '', fallen: null });
     if (L.under) { const { start: _, ...u } = readMap(L.under, []); G.layers.under = place(u); }
+    G.wires = L.wires?.map(w => ({ ...w, open: 0, up: false, done: false, devs: w.by.map(([x, y]) => ({ x: x + .5, y: y + .5, use: gates[surf.map[y][x]]?.use || (gates[surf.map[y][x]]?.plate && 'plate'), t: 0, acc: 0 })).filter(q => q.use) })) || [];
     if (!retry) G.strays = (L.strays || []).filter(s => rng() < s.chance); // now and then something crawls out of the water. A retry meets the same ones
     for (const s of G.strays || []) surf.creatures.push(mkCreature(defById[s.id], s.x + .5, s.y + .5));
     for (const P of G.players) {
@@ -277,9 +278,39 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const gapTo = o => Math.hypot(Math.max(0, Math.abs(G.p.x - o.x) - o.def.w / 2), Math.max(0, Math.abs(G.p.y - o.y) - o.def.h / 2)) - T.playerRadius;
 
   // ---- things built into the place that your hand can work ----
-  const lampNear = () => G.lamps.find(q => dist(q, G.p) < T.crank.reach);
-  function crank(dt) { // turning the handle: you stand still, the whole hall lights up, and everything with ears hears it
-    const q = lampNear(); if (!q) { G.cranking = false; return; }
+  // A lamp with a handle, or one end of a wire: a level's `wires` tie levers, locks, winches, valves and plates to the gates or air they work
+  const devices = () => [...G.lamps, ...(me.layer === 'surf' ? G.wires.flatMap(w => (w.done ? [] : w.devs.filter(q => q.use !== 'plate'))) : [])];
+  const HELD = ['crank', 'winch', 'valve']; // these work for as long as you hold on, and you stand still
+  const useOf = q => q.use || 'crank', deviceNear = () => devices().filter(q => dist(q, G.p) < T.crank.reach).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
+  function pull(q) { // one press: a lever, or a lock with a key in your hand
+    const w = G.wires.find(w => w.devs.includes(q)); G.cranking = false;
+    if (q.use === 'lock' && itemDefs[G.held]?.use !== 'key') { tell('locked'); emit('locked'); return; }
+    if (q.use === 'lock') { for (const o of w.devs) if (o.key === me) { o.t = 0; o.key = null; } q.t = w.within ?? T.wire.lockSecs; q.key = me; emitNoise(q.x, q.y, T.wire.lockNoise); if (w.devs.some(o => o !== q && o.use === 'lock' && !(o.t > 0))) think('otherLock'); }
+    else { q.t = w.secs ?? T.wire.leverSecs; emitNoise(q.x, q.y, T.wire.leverNoise); }
+    emit('lever', { x: q.x, y: q.y, use: q.use });
+  }
+  function stepWires(dt) {
+    const feet = G.players.filter(P => P.layer === 'surf').map(P => P.p), surf = G.layers.surf, over = (o, x, y, k) => Math.abs(o.x - x) < o.def.w / 2 + k && Math.abs(o.y - y) < o.def.h / 2 + k;
+    for (const w of G.wires) {
+      for (const q of w.devs) {
+        if (q.use === 'plate') { q.t = feet.some(p => dist(p, q) < .6) || surf.objects.some(o => over(o, q.x, q.y, .2)) ? 1 : 0; continue; }
+        const was = q.t; if (!(w.stays && was > 0)) q.t = Math.max(0, was - dt);
+        if (q.use === 'lever' && q.t > 0 && Math.floor(was * (q.t < 3 ? 4 : 2)) !== Math.floor(q.t * (q.t < 3 ? 4 : 2))) emitAll('tick', { x: q.x, y: q.y, last: q.t < 3 });
+      }
+      const on = q => q.t > 0, winch = w.devs.some(q => q.use === 'winch'); if (winch) w.open = Math.max(0, w.open - dt / (w.fallSecs ?? T.wire.fallSecs)); // it sinks all the while, see crank
+      if (!w.done && w.devs.some(q => q.use === 'lock') && w.devs.every(on)) { w.done = true; for (const q of w.devs) if (q.key) { q.key.held = null; q.key = null; } emitAll('door'); }
+      let up = w.done || (winch ? w.open >= T.wire.passAt : w.any ? w.devs.some(on) : w.devs.length > 0 && w.devs.every(on));
+      const inside = (w.opens || []).some(([x, y]) => [...feet, ...surf.creatures].some(e => Math.abs(e.x - x - .5) < .8 && Math.abs(e.y - y - .5) < .8) || surf.objects.some(o => over(o, x + .5, y + .5, .4))); if (w.up && inside) { up = true; if (winch) w.open = Math.max(w.open, T.wire.passAt); } // nothing closes on a body, and a log or crate props it
+      if (up === w.up) continue; w.up = up; for (const [x, y] of w.opens || []) surf.map[y][x] = up ? ']' : '['; for (const [x, y] of w.air || []) G.layers.under.map[y][x] = up ? 'o' : '.';
+      mapChanged(); emitAll('texture'); emitAll(w.air ? 'valve' : 'gate', up);
+    }
+  }
+  function crank(dt) { // turning the handle of a lamp: you stand still, the whole hall lights up, and everything with ears hears it
+    const q = deviceNear(); if (!q || !HELD.includes(useOf(q))) { G.cranking = false; return; }
+    if (q.use) {
+      const w = G.wires.find(w => w.devs.includes(q)); if (q.use === 'valve') { q.t = T.wire.valveSecs; if (!((q.acc -= dt) > 0)) { q.acc = .6; emit('crank', { x: q.x, y: q.y, soft: true }); } return; }
+      q.t = .2; w.open = Math.min(1, w.open + dt * (1 / T.wire.windSecs + 1 / (w.fallSecs ?? T.wire.fallSecs))); if ((q.acc -= dt) <= 0) { q.acc = T.crank.noiseEverySecs; emitNoise(q.x, q.y, T.wire.winchNoise); G.noiseLevel = 1; emit('crank', { x: q.x, y: q.y }); } return;
+    }
     q.t = Math.min(T.crank.glowSecs, q.t + dt * (1 + T.crank.glowSecs / T.crank.windSecs)); // it fades all the while, see stepShots
     if ((q.acc -= dt) <= 0) { q.acc = T.crank.noiseEverySecs; emitNoise(q.x, q.y, T.crank.noise); G.noiseLevel = 1; emit('crank', { x: q.x, y: q.y }); }
   }
@@ -351,7 +382,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const inReach = () => G.creatures.filter(c => !c.within && dist(c, G.p) <= T.shoveRange && hasLOS(G.p.x, G.p.y, c.x, c.y));
   // What the empty hand would do here: { do: 'crank' | 'cart' | 'drag' | 'break' }, or null for a plain shove. A monster within reach always comes first
   function handAt() {
-    if (inReach().length) return null; if (lampNear()) return { do: 'crank' };
+    if (inReach().length) return null; const dev = deviceNear(); if (dev) return { do: useOf(dev), dev, gate: gates[tile(dev.x, dev.y)] };
     const o = G.objects.find(o => gapTo(o) < T.grabReach && !G.players.some(P => P !== me && P.grab === o)); if (o?.def.rides) return o.path ? null : { do: 'cart', o }; if (o) return { do: 'drag', o };
     const wall = wallAhead(); return wall && { do: 'break', wall };
   }
@@ -424,11 +455,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   function stepPlates() { // called for someone on the surface
     if (!G.L.map.some(row => row.includes('p'))) return;
-    const feet = G.players.filter(P => P.layer === 'surf').map(P => P.p);
-    let all = true, inGate = false;
+    const feet = G.players.filter(P => P.layer === 'surf').map(P => P.p), wired = new Set(G.wires.flatMap(w => w.by.map(String))); // a plate on a wire works that wire alone
+    let all = false, inGate = false; for (let y = 0; y < G.map.length; y++) for (let x = 0; x < G.map[y].length; x++) if (gates[G.map[y][x]]?.plate && !wired.has(`${x},${y}`)) all = true; // no plate of its own: a grate that never opens
     for (let y = 0; y < G.map.length; y++) for (let x = 0; x < G.map[y].length; x++) {
       const g = gates[G.map[y][x]]; if (!g) continue; const cx = x + .5, cy = y + .5;
-      if (g.plate && !(feet.some(p => Math.hypot(cx - p.x, cy - p.y) < .6) || G.objects.some(o => Math.abs(o.x - cx) < o.def.w / 2 + .2 && Math.abs(o.y - cy) < o.def.h / 2 + .2))) all = false;
+      if (g.plate && !wired.has(`${x},${y}`) && !(feet.some(p => Math.hypot(cx - p.x, cy - p.y) < .6) || G.objects.some(o => Math.abs(o.x - cx) < o.def.w / 2 + .2 && Math.abs(o.y - cy) < o.def.h / 2 + .2))) all = false;
       if (g.opens === 'plate' && [...feet, ...G.creatures].some(e => Math.abs(e.x - cx) < .8 && Math.abs(e.y - cy) < .8)) inGate = true;
     }
     const open = all || (G.gateOpen && inGate);
@@ -693,6 +724,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (swimming) {
       if (here === 'x' && G.switchCd <= 0) { switchLayer('surf'); return false; }
       G.o2 = Math.max(0, Math.min(T.o2Max, G.o2 + (here === 'o' ? T.o2RefillPerSec : -T.o2DrainPerSec * (sprinting ? T.kickAir : 1)) * dt));
+      if (here === 'o' && G.o2 < T.o2Max - 5) for (const w of G.wires) if (w.air?.some(([x, y]) => x === Math.floor(p.x) && y === Math.floor(p.y))) for (const q of w.devs) if (q.use === 'valve' && !(q.breath > G.now)) { q.breath = G.now + 4; for (const P of G.players) if (P !== me) send('chat', t('think.breathing'), P.i); emitAll('gurgle', { x: q.x, y: q.y }); } // the one at the valve hears it
       if (G.o2 <= 0) { die(t('death.drowned'), 'air'); return false; }
     } else G.o2 = Math.min(T.o2Max, G.o2 + T.o2RefillPerSec * dt);
 
@@ -720,7 +752,14 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
 
     // free hand
     G.shoveT = Math.max(0, (G.shoveT || 0) - dt); G.calmT = Math.max(0, G.calmT - dt);
-    if (input.act) { if (G.held) useHeld(input.aimDist); else { const can = handAt(); G.grab = can?.do === 'drag' ? can.o : null; G.cranking = can?.do === 'crank'; if (can?.do === 'cart') sendCart(can.o); else if (!G.grab && !G.cranking) shove(can?.wall); } }
+    if (input.act) {
+      const can = handAt();
+      if (can?.do === 'lock' && (!G.held || itemDefs[G.held].use === 'key')) pull(can.dev); // a key in the hand is what a lock wants
+      else if (G.held) useHeld(input.aimDist);
+      else if (can?.do === 'lever') pull(can.dev);
+      else if (can?.do === 'cart') sendCart(can.o);
+      else { G.grab = can?.o || null; G.cranking = HELD.includes(can?.do); if (!G.grab && !G.cranking) shove(can?.wall); }
+    }
     if (input.drop) dropHeld();
     return true;
   }
@@ -751,7 +790,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (!up.length) return;
     const places = [...new Set(up.map(P => P.layer))].map(l => up.filter(P => P.layer === l));
     for (const [first] of places) { me = first; stepShots(dt); if (G.state !== 'play') return; }
-    const free = up.filter(P => { me = P; return !atDoor(); }).find(P => P.layer === 'surf'); if (free) { me = free; stepPlates(); }
+    const free = up.filter(P => { me = P; return !atDoor(); }).find(P => P.layer === 'surf'); if (free) { me = free; stepPlates(); } me = up[0]; if (G.wires.length) stepWires(dt);
 
     // monsters
     for (const tm of G.timed) if (G.levelTime > tm.after && !tm.done) {

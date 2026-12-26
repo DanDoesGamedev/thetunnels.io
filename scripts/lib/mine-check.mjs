@@ -1,4 +1,4 @@
-const blocked = new Set(['#', 'v', '^', '*']);
+import { ROCK as blocked } from '../../mapkit.js';
 // Rails: a single line with a cart on it and no forks. Wherever the cart stops, there is a way round it. Bad air: no fire on the wall beside it
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function checkMine(name, { map, lights = [] }, errors) {

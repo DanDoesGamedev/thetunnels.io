@@ -156,6 +156,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Kinds of place, and what lives there more often | `data/biomes.json`. A level belongs to the biome that names it |
 | Crank lamp | `crank` in `data/tunables.json` |
 | Mine cart and bad air | `cart` and `badAir` in `data/tunables.json`. On a map: `_` rails (one line, no forks), `j` a cart standing on them, `$` bad air |
+| Levers, twin locks, winches, air valves, wired plates | `wires` in `data/levels.json`: `{ "by": [[x, y]], "opens": [[x, y]] }`, or `"air"` for pockets under water; `"1": {...}` changes a wire for one player. Times are `wire` in `data/tunables.json` |
 | Crumbling walls, glowcaps, nerve | `hits` in `data/gates.json`; `wall...`, `glowcap` and `nerve` in `data/tunables.json` |
 | How to play, diary, sound captions | `data/help.json`, `data/diary.json`, `captions` in `data/audio.json` |
 | One monster | Its row in `data/creatures.json`. Add any stat below to that row |

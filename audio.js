@@ -174,6 +174,7 @@ function burst(type, f0, f1, q, peak, a, d) { // filtered noise burst
   n.connect(f); f.connect(g); g.connect(bus.acts); env(g, t, a, peak, d); n.start(t, Math.random()); n.stop(t + a + d + .05);
 }
 function tone(type, f0, f1, peak, a, d, when = 0) { if (!ac) return; const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); o.connect(g); g.connect(bus.acts); env(g, t, a, peak, d); o.start(t); o.stop(t + a + d + .05); }
+export function tock(last, k = 1) { tone('square', last ? 1300 : 900, last ? 900 : 600, .06 * k, .002, .04); }
 export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16); tone('sine', 120, 45, .5 * k, .005, .18); }
 export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
 export function scrape(k = 1) { if (ac && sample('scrape', { vol: k })) return; burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }

@@ -328,3 +328,24 @@ test('the blast breaks a crumbling wall, and a burning cart can set it off', () 
   const s = scene(room('Sj____$$r.', '......$$r.')), { G, run } = s; send(s); run(3); assert.equal(G.airs.length, 1, 'a cart alone does nothing'); assert.ok(G.walls[0].hits > 0);
   const b = scene(room('Sj___$$r..', '.....$$r..')); b.G.flares.push({ x: 2.5, y: 1.5, r: 3.6, t: 9, on: b.G.objects[0] }); send(b); b.run(3); assert.equal(b.G.airs.length, 0); assert.equal(b.G.walls[0].hits, 0);
 });
+// ---- wires: what a lever, lock, winch, valve or plate works ----
+const wired = (map, wires, more) => scene(map, { wires, ...more });
+test('a lever opens its gate for a few seconds, and it does not close on you', () => {
+  const { G, run } = wired(room('S.)...[...', '......[...'), [{ by: [[3, 1]], opens: [[7, 1], [7, 2]], secs: 2 }]); G.p.x = 2.6; run(.1, { act: true }); run(.1); assert.equal(G.map[1][7], ']'); run(2.2); assert.equal(G.map[1][7], '[');
+  G.p.x = 2.6; G.p.y = 1.5; run(.04, { act: true }); G.p.x = 7.5; G.p.y = 2.5; run(3); assert.equal(G.map[1][7], ']', 'someone is in it'); G.p.x = 9.5; run(.1); assert.equal(G.map[1][7], '[');
+});
+test('a winch lifts while you hold it and sinks when you let go; a log under it props it', () => {
+  const make = () => wired(room('S.{...[...', '......[...'), [{ by: [[3, 1]], opens: [[7, 1], [7, 2]], fallSecs: 2 }]), a = make(); a.G.p.x = 2.6; a.run(.04, { act: true, hold: true }); a.run(1, { hold: true }); assert.equal(a.G.map[1][7], '['); a.run(2.5, { hold: true }); assert.equal(a.G.map[1][7], ']'); assert.ok(a.G.events.length, 'loud');
+  a.run(2.2); assert.equal(a.G.map[1][7], '['); const b = make(); b.G.p.x = 2.6; b.run(.04, { act: true, hold: true }); b.run(3.5, { hold: true }); b.G.objects.push({ def: b.data.objects.i, x: 7.5, y: 2.1 }); b.run(4); assert.equal(b.G.map[1][7], ']');
+});
+test('a wired plate works its own gate and no other', () => {
+  const { G, run } = wired(room('S.p...[.g.', '......[.g.'), [{ by: [[3, 1]], opens: [[7, 1], [7, 2]] }]); G.p.x = 3.5; run(.1); assert.equal(G.map[1][7], ']'); assert.ok(!G.gateOpen, 'the grate has no plate of its own'); G.p.x = 1.5; run(.1); assert.equal(G.map[1][7], '[');
+});
+test('a lock wants a key in the hand; alone, one lock is enough', () => {
+  const { G, run } = wired(room('S.(...[...', '......[...'), [{ by: [[3, 1]], opens: [[7, 1], [7, 2]] }]); G.p.x = 2.6; run(.04, { act: true }); run(.1); assert.equal(G.map[1][7], '['); G.held = 'k'; run(.04, { act: true }); run(5); assert.equal(G.map[1][7], ']'); assert.equal(G.held, null);
+});
+test('a valve lets air into the water below for as long as it is held, or for good', () => {
+  const make = stays => wired(room('S.?..w....', '..........'), [{ by: [[3, 1]], air: [[8, 1]], stays }], { under: room('.....x....', '..........') }), air = G => G.layers.under.map[1][8];
+  const a = make(false); assert.equal(air(a.G), '.'); a.G.p.x = 2.6; a.run(.04, { act: true, hold: true }); a.run(1, { hold: true }); assert.equal(air(a.G), 'o'); a.run(a.T.wire.valveSecs + .2); assert.equal(air(a.G), '.');
+  const b = make(true); b.G.p.x = 2.6; b.run(.04, { act: true, hold: true }); b.run(9); assert.equal(air(b.G), 'o');
+});

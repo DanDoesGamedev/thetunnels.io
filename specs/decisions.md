@@ -133,3 +133,7 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-26 | The blast's flames are entries in `flares`, not a new kind of thing | Rot, smog, moths and glowcaps then react without knowing about bad air | |
 | 2026-12-26 | New level The Ore Line, after Winding Ways: flare in the cart, the Clicker chases it, the bad air at the end opens the way out. Seven shoves on the wall do it too | Teaches both, and cannot be lost by wasting the flares | |
 | 2026-12-26 | Endless: a cart from depth 2 and bad air from depth 3, 20% each, 60% in old mines | Dan: preferred, not exclusive | |
+| 2026-12-26 | Co-op puzzles built: two-key door, failing lever, relay gates, winch, breath line. One rule for all: a level's `wires` | Dan picked 1 to 4 and 8 | |
+| 2026-12-26 | Alone the valves stay open for good; the lever runs 11 s instead of 4; one lock and one key; the winch gate sinks slowly and a log can prop it; a crate holds the relay plate | Valves: Dan. The rest: the PDF he picked from | |
+| 2026-12-26 | New levels The Relay, The Winding Gear, Borrowed Air. The Siltclaw is now first met in Borrowed Air, with its page | The puzzles need a place; the PDF put a Siltclaw on the breath line | first met in The Deep Hollow |
+| 2026-12-26 | The puzzles are in story levels only, not in Endless | A made level would need its own two-player proof | |
