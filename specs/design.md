@@ -47,7 +47,7 @@ flowchart LR
 - Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clickers
 - Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings
 - Undisturbed monsters amble slowly inside their own zone, and go back to it after a hunt. The Shade crosses the whole level, the Serpent goes where it goes, Patience always comes
-- The Weaver feels only what moves on its web, so the floor is the puzzle: bare floor hides you, and a stone on web sends it away. Settings > Arachnophobia makes it a beetle with glue
+- The Weaver feels only what moves on its web, so the floor is the puzzle: bare floor hides you, and a stone on web sends it away. Settings > Arachnophobia makes it a beetle with glue. It hunts monsters on its web too: it webs them and wraps them up for 12 seconds, without a wound
 - Water monsters rarely crawl out on land (`strays` in `levels.json`, `land` in `generator.json`). A Siltclaw on land feels running feet
 - Sprinting and loud floors make noise; noise pulls hearers and leaves a trail. Hearers go to the loudest noise, so a stone beats a footstep
 - Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
@@ -55,9 +55,10 @@ flowchart LR
 - Nightsmog: comes to a lit torch, dim lights and wall fires; blind to you in the dark; deaf. A strong light (`lights()`) burns it down to its first size and holds it. It has no teeth: put it near things that do
 - Barnacle rot: grows on the level clock, faster while small, three times as fast under someone who bleeds. It grips every monster that walks, too (`treads`)
 - Every level starts on a full torch, for one player and for two
-- The Warden owns its bones (`+`): it attacks the nearest thing on them, player or monster, and nothing off them. A monster it takes out lies still for 20 seconds. The fight is loud. Heavy monsters it leaves alone
-- The Hoarder ambles the whole level and carries things home, one at a time, to its lair (`=`). Shove it and it drops them. It never hurts anybody; its scream calls the ones that do
-- The Likeness never bites. It fetches a monster and leads it to where you were when it left: be somewhere else. With a partner it wears their name tag until you are close
+- A monster has 2 health, as you do, but hardly anything can harm one: only what calls `wound` in sim.js. The first wound tears out meat, and the monster flees whatever did it for as long as it lives. The second kills it. Heavy monsters cannot be harmed
+- The Warden owns its bones (`+`), a sizeable lair: it attacks what stands on them, other monsters before players, and nothing off them. Far off, it rears up and charges in one straight line, faster than a sprint, to the edge of the bones; into a wall it stuns itself, and a crumbling wall falls. What it tears off anybody it stops to eat, and any other meat on its bones too, so meat, a monster or your own flesh buys you the way across. Heavy monsters and Hoarders it leaves alone
+- The Hoarder is a nuisance, never what a level is about. It carries things home, one at a time, to its lair (`=`), which lies inside a Warden's or a Weaver's lair if the level has one; both ignore it. With nothing new for 60 seconds it sets out for the nearest thing there is. It never takes a key. Shove it and it drops what it has. It never hurts anybody; its scream calls the ones that do
+- The Likeness never bites. It fetches a monster and leads it to where you were when it left: be somewhere else. With a partner it wears their name tag until you are close. In Endless it never comes without at least two monsters it can fetch
 - A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
 - The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clickers. It stops and opens up before it bites, so step aside
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other

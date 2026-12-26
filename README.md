@@ -23,10 +23,10 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Angler | Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
 | Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves |
 | Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles |
-| Warden | Owns the bones; attacks whatever stands on them, you or a monster, and never leaves them |
-| Hoarder | Harmless; carries things (flares and bait too) home to its lair, and screams if it sees you in there |
+| Warden | Owns the bones; attacks whatever stands on them, monsters before you, and never leaves them. Charges in a straight line, faster than a sprint. Stops to eat any meat on them |
+| Hoarder | A nuisance; carries things (flares and bait too, never keys) home to its lair, which lies inside a Warden's or a Weaver's if there is one, and screams if it sees you in there |
 | Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
-| Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on. Webs you to slow you down, then walks over |
+| Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on, yours or a monster's. Webs you to slow you down, then walks over. A monster it wraps up for a while |
 | Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you to 2.4 and makes you cough aloud. Harmless alone. A flare shrinks it |
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
