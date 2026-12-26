@@ -109,6 +109,7 @@ export function buildStill({ G, L, layer, data, tileSolid, F }) {
     }
     if (fl?.look === 'rags') for (let i = 0; i < 6; i++) { const a = rnd(x, y, i) * TAU, px = x + rnd(x, y, i + 20), py = y + rnd(x, y, i + 40); if (i < 4) blob(out, px, py, .02, .2 + .1 * rnd(x, y, i + 60), paint([[.24, .17, .1], [.15, .16, .13], [.3, .22, .15], [.17, .1, .08]][i], .4), { flat: .28, seed: i + x * 3 + y, n: 6, rough: .5 }); else tube(out, [px, py, .1], [px + Math.cos(a) * .22, py + Math.sin(a) * .22, .13], .03, .02, i % 2 ? WOOD : BRASS, { n: 5 }); }
     if (fl?.sound === 'gravel' && !fl.look) for (let i = 0; i < 9; i++) blob(out, x + rnd(x, y, i), y + rnd(x, y, i + 20), .03, .035 + .06 * rnd(x, y, i + 40), STONE, { flat: .65, seed: i + x, n: 3 });
+    if (fl?.glows) for (let i = 0; i < 8; i++) { const a = i * 2.4, d = .07 + .045 * i, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d, h = .3 - .025 * i + .08 * rnd(x, y, i), r = .15 - .009 * i; tube(out, [px, py, 0], [px, py, h], .03, .025, paint([.62, .66, .56], .3), { n: 5, cap: false }); blob(out, px, py, h, r, paint(i % 3 ? [.2, .52, .46] : [.34, .66, .52], .9), { flat: .5, seed: i + x, n: 5, rough: .1 }); }
     if (hz?.kind === 'floor') for (let i = 0; i < 7; i++) { const px = x + .2 + .3 * (i % 3) + (i > 2 && i < 5 ? .15 : 0) + (rnd(x, y, i) - .5) * .1, py = y + .2 + .3 * Math.floor(i / 2.5) + (rnd(x, y, i + 9) - .5) * .1, h = .34 + .2 * rnd(x, y, i + 18); tube(out, [px, py, -.02], [px + (rnd(x, y, i + 27) - .5) * .1, py + (rnd(x, y, i + 36) - .5) * .1, h], .055, .004, RUST, { n: 6, tip: i % 3 ? [.62, .6, .58] : [.45, .06, .05], cap: false }); }
     if (hz?.kind === 'wall') for (const [dx, dy] of DIRS) if (!tileSolid(tile(x + dx, y + dy)) || gates[tile(x + dx, y + dy)]) for (let i = 0; i < 9; i++) { const al = (rnd(x, y, i + dx * 5 + dy * 11) - .5) * .95, z = .12 + 1. * rnd(x, y, i + 50 + dx) * (i % 3 ? .55 : 1), l = .26 + .3 * rnd(x, y, i + 70 + dy), bx = cx + dx * .3 + (dy ? al : 0), by = cy + dy * .3 + (dx ? al : 0); tube(out, [bx, by, z * .75], [bx + dx * l + (rnd(x, y, i + 90) - .5) * .2, by + dy * l + (rnd(x, y, i + 95) - .5) * .2, z + .16], .075, .003, paint([.4, .37, .38], .9), { n: 4, tip: [.8, .42, .38], cap: false }); }
     if (fl?.deep) water.push([cx, cy]);
@@ -141,6 +142,12 @@ export function grate(out, r, axis, open) { // iron bars that sink into the floo
   for (const q of [-1, 1]) { const [x, y] = at(q * (n / 2 + .02)); box(out, x, y, .78, .12, .12, .8, STONE, 0, 2); }
   for (let i = 0, m = n * 5; i < m; i++) { const [x, y] = at((i + .5) / m * n - n / 2); if (dz > -1.4) tube(out, [x, y, dz], [x, y, 1.42 + dz], .03, .03, RUST, { n: 5 }); tube(out, [x, y, 1.42 + dz], [x, y, 1.56 + dz], .035, .003, RUST, { n: 5, tip: [.6, .58, .55], cap: false }); }
   if (open < .95) for (const z of [.35, 1.1]) if (z + dz > 0) { const [x, y] = at(0); box(out, x, y, z + dz, Y ? .028 : n / 2, Y ? n / 2 : .028, .035, IRON); }
+}
+export function rubble(out, tiles, whole) { // a wall of loose stones. whole: 1 untouched, towards 0 as it is shoved
+  for (const { x, y } of tiles) for (let i = 0; i < 27; i++) {
+    const layer = Math.floor(i / 9), k = hash(x * 31 + i, y * 17, 5), gone = layer === 2 && k > whole || layer === 1 && k > whole * 2; if (gone) continue; const loose = (1 - whole) * .12;
+    blob(out, x + 1 / 6 + (i % 3) / 3 + (hash(x, y, i) - .5) * (.12 + loose), y + 1 / 6 + Math.floor(i % 9 / 3) / 3 + (hash(x, y, i + 30) - .5) * (.12 + loose), .24 + layer * .44, .27 + .06 * hash(x, y, i + 60), STONE, { flat: .95, seed: i + x * 3 + y, n: 4, rough: .5 });
+  }
 }
 export function plate(out, x, y, down, lit) { box(out, x, y, .02, .44, .44, .03, paint([.13, .12, .11], .2)); box(out, x, y, .075 - .055 * down, .36, .36, .03, STONE); for (const q of [-1, 1]) for (const v of [0, 1]) box(out, x + (v ? 0 : q * .33), y + (v ? q * .33 : 0), .1 - .055 * down, v ? .36 : .03, v ? .03 : .36, .014, lit ? paint([.35, .62, .36], .6) : BRASS); }
 export function thing(out, o, turn) { // boulder, crate or log

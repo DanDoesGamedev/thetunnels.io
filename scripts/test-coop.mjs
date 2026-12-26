@@ -49,8 +49,8 @@ test('one can dive while the other stays up: both layers live', () => {
 });
 
 // ---- two computers ----
-function line({ level = 0, delay = 4, seed = 3 } = {}) { // delay: frames each way
-  const data = loadData(), far = loadData(), post = [[], []], heard = []; for (const d of [data, far]) applyDifficulty(d, 'normal', d.coop.tunables);
+function line({ level = 0, delay = 4, seed = 3, map } = {}) { // delay: frames each way
+  const data = loadData(), far = loadData(), post = [[], []], heard = []; for (const d of [data, far]) applyDifficulty(d, 'normal', d.coop.tunables); if (map) for (const d of [data, far]) d.levels = [{ name: 'test', map, music: {} }];
   let host; const sim = createSim(data, { rng: seededRng(seed), emit: (t, v, who) => host?.event(t, v, who) }), away = createSim(far, { rng: seededRng(99) });
   sim.setPlayers(2, 0); away.setPlayers(2, 1); sim.load(level); host = createHost(sim, data); const guest = createGuest(away, far, (t, v, who) => heard.push([t, v, who])); let n = 0, most = 0, bytes = 0, sent = 0;
   const frame = (one, two) => {
@@ -83,4 +83,17 @@ test('every level fits down the line, and nonsense from it does no harm', () => 
 });
 test('two people can finish every level together', () => { // a bot leads, a second one walks in its footsteps. Neither can be hurt: this proves the map, not the balance
   const data = loadData(); data.levels.forEach((L, level) => { const r = play(data, { level, ghost: true, mate: true }); assert.ok(r.won, `${L.name}: ${r.cause} at ${JSON.stringify(r.at)}`); });
+});
+test('one map, two versions: `with` changes tiles for one or for two, and two find no batteries', () => {
+  const L = { with: { 1: [[4, 1, 'f']], 2: [[4, 1, 's'], [6, 1, '.'], [8, 2, 'u']] } }, two = pair(room('S....W.B..', empty), L), one = pair(room('S....W.B..', empty), L); one.sim.setPlayers(1); one.sim.load(0);
+  assert.deepEqual(two.G.items.map(i => i.ch ?? i.kind), ['s']); assert.equal(two.G.creatures.length, 0); assert.equal(two.G.caps.length, 1); assert.deepEqual(one.G.items.map(i => i.ch ?? i.kind), ['f', 'battery']); assert.equal(one.G.creatures.length, 1);
+  two.sim.load(0, true); assert.deepEqual(two.G.items.map(i => i.ch ?? i.kind), ['s'], 'the same on a retry'); assert.equal(two.data.levels[0].map[1], '#S....W.B..#', 'the level itself is untouched');
+});
+test('nerve: fear climbs slower beside your partner, faster on your own', () => {
+  const fear = x => { const q = pair(room('S....F....', empty, empty)); q.a.p = { x: 4, y: 1.5 }; q.b.p = { x, y: 3.5 }; q.G.creatures[0].stun = 9; q.a.torchOn = q.b.torchOn = false; q.data.T.nerve.apart = 6; q.run(.25); return q.a.fear; };
+  const close = fear(4), far = fear(10.5); assert.ok(close > 0 && far > close * 1.6, `${close} beside, ${far} apart`);
+});
+test('the guest sees walls crack and fall, and glowcaps glow', () => {
+  const data = loadData(); const q = line({ map: room('S....r.u..', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8);
+  q.sim.strikeWall(6.5, 1.5, 99); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.map[1][6], '.'); assert.equal(q.A.map[2][6], '.'); assert.ok(q.heard.some(e => e[0] === 'wall' && e[1].fell));
 });
