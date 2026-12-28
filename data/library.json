@@ -60,7 +60,7 @@
    "ψ": "A sour little note, out of nowhere. Then the gate will not open.",
    "`": "A dry whirr, a long way off, turning towards your lamp.",
    "µ": "A lantern at the end of the tunnel. It is a little too high up.",
-   "®": "Dry rattling, like a handful of sticks. It stops when you stop."
+   "®": "Dry rattling, like a handful of sticks. It stops when you stop.", "Ю": "Green light through the trees, and your feet are heavy.", "Я": "They all turned to look at once."
   },
   "hazards": { "^": "Rusty points in the dust.", "v": "The rock has an edge to it.", "%": "The floor has a pulse.", "!": "Green, and sharper than iron.", "/": "The wall has grown claws.", "8": "Something on the wall leans towards you.", "Ø": "A draught comes up out of the floor." },
   "floors": {
@@ -73,7 +73,7 @@
    "*": "A cold lamp with a handle.", "@": "Your light, looking back at you.", "[": "Too heavy to be opened by hand.", "(": "Two keyholes, far apart.", "5": "One slab, and no handle.", "1": "Something round used to sit in here.", "3": "It turns, if you lean on it.", "4": "A stone with a hand worn into it.",
    ")": "It ticks once it is pulled.", "{": "A chain that goes up into the dark.", "?": "A wheel on a pipe that breathes.", "Ω": "A wheel, and water moving behind the wall.", "}": "A bud the size of a person. It smells you."
   },
-  "objects": { "boulder": "Too round to have fallen there.", "cart": "Wheels, waiting for a push.", "crate": "The miners left something behind.", "log": "It is lying right across the way.", "crystalLog": "Six flat sides, and a slope would do the rest.", "magnetRed": "It pulls at the buckles of your pack.", "magnetBlue": "It pulls at the buckles of your pack, the other way." },
+  "objects": { "boulder": "Too round to have fallen there.", "cart": "Wheels, waiting for a push.", "crate": "The miners left something behind.", "log": "It is lying right across the way.", "rollingLog": "No branches, no bark, and the floor slopes.", "crystalLog": "Six flat sides, and a slope would do the rest.", "magnetRed": "It pulls at the buckles of your pack.", "magnetBlue": "It pulls at the buckles of your pack, the other way." },
   "items": {
    "stone": "Something to throw.", "flare": "A red stick with a paper cap.", "bait": "It has gone off, and something will love it.", "tonic": "A green bottle with a steady hand on the label.",
    "airsack": "A bladder, tied shut and full.", "bandage": "A clean strip of cloth.", "key": "It is rusty, and it fits something.", "sigil": "Heavy, round, and carved by someone patient."

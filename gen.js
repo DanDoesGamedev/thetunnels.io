@@ -140,6 +140,7 @@ function attempt(data, depth, rng) {
   if (depth >= R.rot.from && rng() < R.rot.chance) for (let i = int(1, R.rot.patches); i > 0; i--) { // barnacle rot, away from the way in and out
     const s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle))); if (s) g[s[1]][s[0]] = '%';
   }
+  for (let i = Math.round(rooms.length * R.trees.perRoom * (biome.trees ?? 0)); i > 0; i--) { const s = spot(pick(rooms.filter(q => q !== puzzle)), (x, y) => [-2, -1, 0, 1, 2].every(a => [-2, -1, 0, 1, 2].every(b => bare(x + a, y + b) && under?.[y + b][x + a] !== 'x'))); if (s) g[s[1]][s[0]] = 'Щ'; } // two tiles clear all round, so there is always a way past
   for (const [ch, r] of Object.entries(R.plants)) { // patches with bare floor all round, so nobody is shut in
     const n = rooms.length * r.perRoom * (biome.plants?.[ch] ?? 0); if (!n || depth < r.from) continue;
     for (let i = Math.floor(n) + (rng() < n % 1 ? 1 : 0); i > 0; i--) {

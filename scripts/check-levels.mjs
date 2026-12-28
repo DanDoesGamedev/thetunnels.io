@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { checkMine } from './lib/mine-check.mjs';
 const levels = JSON.parse(readFileSync('data/levels.json', 'utf8'));
-const blocked = new Set(['#', 'v', '/', '8', '^', '!', '*', '@', 'Ø', '¦', '(', ')', '{', '?', 'y', 'Д', '0', 'q', '1', '3', '4', 'β', 'δ', 'ζ', 'ρ', 'χ', 'φ', 'ω', 'σ', 'π']), slim = '|'; // slim passages are the exception: one tile wide, and you cannot run in them
+const blocked = new Set(['#', 'v', '/', '8', '^', '!', '*', '@', 'Ø', '¦', '(', ')', '{', '?', 'y', 'Д', '0', 'q', '1', '3', '4', 'β', 'δ', 'ζ', 'ρ', 'χ', 'φ', 'ω', 'σ', 'π', 'Щ', 'Ц']), slim = '|'; // slim passages are the exception: one tile wide, and you cannot run in them
 const errors = [];
 // A flood room drains on its own beat: any water it can cut off must hold an air pocket (o) or a way up (x), so whoever is in it can wait.
 const floods = (map, x, y) => map[y][x] === 'z' || !'.#'.includes(map[y][x]) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => map[y + b]?.[x + a] === 'z').length > 2; // something standing in a flood room, as sim.js reads it

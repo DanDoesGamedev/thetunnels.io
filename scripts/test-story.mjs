@@ -8,7 +8,7 @@ const data = loadData(), { levels } = data, named = n => levels.findIndex(L => L
 const leave = (sim, to) => { const { G } = sim, f = G.L.forks?.find(q => q.to === to); let at = f?.at; if (!at) G.map.forEach((r, y) => r.forEach((c, x) => { if (c === 'E') at = [x, y]; })); G.creatures = []; for (const P of G.players) P.p = { x: at[0] + .5, y: at[1] + .5 }; sim.step(1 / 30, G.players.map(() => ({}))); };
 
 test('every way through starts and ends together, and is in order', () => {
-  const all = routes(data); assert.equal(all.length, 2); for (const w of all) { assert.equal(w[0], 0); assert.equal(w.at(-1), levels.length - 1); assert.deepEqual([...w].sort((a, b) => a - b), w); }
+  const all = routes(data); assert.equal(all.length, 4, 'two choices of two'); for (const w of all) { assert.equal(w[0], 0); assert.equal(w.at(-1), levels.length - 1); assert.deepEqual([...w].sort((a, b) => a - b), w); }
   assert.equal(new Set(all.flat()).size, levels.length); assert.ok(roads(data).every(s => s.length), 'a place with no levels is passed over');
 });
 test('the numbers of the levels', () => { assert.equal(levels[0].no, '1.1'); assert.equal(levels[first('mines')].no, '2A.1'); assert.equal(levels[first('flooded')].no, '2B.1'); assert.equal(levels[first('crystal')].no, '3.1'); assert.equal(new Set(levels.map(L => L.no)).size, levels.length); });
@@ -27,7 +27,7 @@ test('two players: the first one out chooses, and the other way out is shut', ()
   const said = [], sim = createSim(data, { emit: (t, v) => t === 'say' && said.push(v) }), { G } = sim; sim.setPlayers(2); sim.load(fork); G.creatures = []; const [a, b] = G.players, [m, f] = G.L.forks, at = q => ({ x: q.at[0] + .5, y: q.at[1] + .5 }), step = () => sim.step(1 / 30, [{}, {}]);
   a.p = at(f); step(); assert.equal(a.layer, 'out'); b.p = at(m); step(); assert.equal(G.level, fork, 'not that way'); b.p = at(f); step(); assert.equal(G.level, first(f.to));
 });
-test('the story ends once', () => { assert.equal(nextLevel(data, levels.length - 1), -1); let n = 0; for (let i = 0; i >= 0; i = nextLevel(data, i, 'flooded')) n++; assert.equal(n, routes(data)[1].length); });
+test('the story ends once', () => { assert.equal(nextLevel(data, levels.length - 1), -1); for (const w of routes(data)) { const been = []; for (let i = 0; i >= 0; i = nextLevel(data, i, levels[w[been.length]]?.biome.id)) been.push(i); assert.deepEqual(been, w); } });
 test('where you may start: as far as you have been, and the other side of a fork', () => {
   const open = (...n) => openLevels(data, new Set(n)), mines = first('mines'), flooded = first('flooded');
   assert.deepEqual([...open()], [0]); const early = open(levels[2].name); assert.ok(early.has(1) && early.has(2) && !early.has(3));

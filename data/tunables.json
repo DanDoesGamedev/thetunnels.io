@@ -142,6 +142,9 @@
   "synaestheacite": { "startSecs": 0.25, "everySecs": 1.6, "noise": 1.2, "glow": 1.6 },
   "chime": { "secs": 8, "everySecs": 0.8, "noise": [0.5, 1.8] },
   "percussion": { "range": 5.5, "glowSecs": 6, "noise": 0.9, "reach": 1.2 },
+  "stone": { "each": 0.1, "most": 0.5, "sets": 0.35, "thaws": 0.3, "coughSecs": [2.4, 3.8], "coughNoise": 0.5 },
+  "hive": { "alarmSecs": 4, "apart": 12, "apartMult": 1.6, "nearTiles": 3.5, "speed": 1.05 },
+  "soft": { "eyes": 0.4 },
   "roll": { "speed": 3.6, "slow": 0.55, "tapSecs": 0.28, "cost": 10, "stun": 1.6, "knock": 6, "bang": 1.0, "noise": 0.8 },
   "pillar": { "falls": 2, "stun": 2.4, "reach": 1.1, "knock": 6, "noise": 1.8 },
   "magnet": { "range": 4.4, "speed": 2.2, "touch": 0.12, "clack": 0.8 },
@@ -188,7 +191,7 @@
     "beamPower": 1.0, "darkness": 0.006, "overhead": 0.55, "haze": 0.12, "partnerBeam": [[1.3, 2.2, 1.1], [3, 2.9, 1.3], [5, 3.2, 0.9]], "partnerHaze": 1.6, "stalkHaze": 3.2, "stalkBeam": [[1.1, 2, 2.4], [2.8, 2.6, 2.4], [4.7, 2.6, 1.8]], "monsterLight": 0.17, "lookLight": 0.55, "slowFrameMs": 26, "motes": 260, "grain": 0.05, "breathFog": 0.1,
     "lookAhead": 1.1, "cameraEase": 3.5, "fearZoom": 0.16, "threatRange": 6, "shakeTiles": 0.12,
     "wet": { "shells": 0.12, "springs": 0.3, "drips": 2.5, "hideSecs": 0.35, "mist": [0.5, 0.58, 0.64], "mistAlpha": 0.16, "mistReach": 9 },
-    "glowcap": "#66e0b8", "crystal": "#a98cff", "gemLight": [0.95, 0.72, 1.5], "hitStopSecs": 0.14, "deathSecs": 1.9
+    "glowcap": "#66e0b8", "crystal": "#a98cff", "gemLight": [0.95, 0.72, 1.5], "gazeLight": [0.16, 0.5, 0.2], "hiveLight": [0.95, 0.4, 0.62], "stoneGrey": [0.17, 0.18, 0.15], "hitStopSecs": 0.14, "deathSecs": 1.9
   },
   "minimap": {
     "width": 165, "height": 125, "widthTouch": 112, "heightTouch": 80, "topTouch": 78, "foot": 16, "alpha": 0.72, "seeTiles": 9, "nearTiles": 2.6,

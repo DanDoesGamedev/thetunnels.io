@@ -913,3 +913,69 @@ def sondehound():  # a Hound the size of a pony, grown and not born: purple meat
     r.add([(ball((-1.0, 0, .5), .07, (1.2, 1, 1)), ['t2'])], vein, 0); r.add([(ball((.66, q * .085, .785), .02), ['head']) for q in (1, -1)], vein, 0)
     return r, dict(spec, px=176, units=2.5), extra
 CAST.update(fungal_clicker=fungal_clicker, fungal_scout=fungal_scout, sondehound=sondehound)
+
+def stonesiren():  # a statue that walks: a woman in a long pleated gown, all of it stone gone green, and five snakes where her head was
+    skin = mat('stskin', (.13, .19, .14), (.42, .5, .4), 6, .5); cloth = mat('stcloth', (.09, .12, .1), (.34, .38, .32), 11, .8); scale = mat('stscale', (.06, .15, .06), (.3, .46, .18), 24, .7); glow = mat('stglow', (.5, .95, .4), (.8, 1., .6), 6, .1, 0, (.4, .85, .3))
+    N, K = 10, 5; J = {'root': (None, (0, 0, .92), (0, 0, 1.)), 'spine': ('root', (0, 0, 1.), (.01, 0, 1.2)), 'chest': ('spine', (.01, 0, 1.2), (.02, 0, 1.42)), 'armU+': ('chest', (.01, .17, 1.38), (-.01, .24, 1.1)), 'armL+': ('armU+', (-.01, .24, 1.1), (.13, .25, .86)), 'hand+': ('armL+', (.13, .25, .86), (.22, .24, .72))}; J = sided(J)
+    for i in range(N): a = i / N * 2 * pi; J[f'c{i}'] = ('root', (.11 * cos(a), .13 * sin(a), .92), (.24 * cos(a), .24 * sin(a), .08))
+    way = [i / K * 2 * pi for i in range(K)]; S = []
+    for i, a in enumerate(way):  # out of the neck, up, over and forward again, each its own way
+        c, s = cos(a), sin(a); p = [(.02 + .03 * c, .03 * s, 1.44), (.02 + .1 * c, .1 * s, 1.62), (.02 + .13 * c, .13 * s, 1.82 + .05 * (i % 2)), (.02 + .27 * c, .27 * s, 1.93 + .05 * (i % 2)), (.02 + .43 * c, .43 * s, 1.86 + .05 * (i % 2))]; S.append(p)
+        for j, n in enumerate('abc'): J[f's{i}{n}'] = ('chest' if not j else f's{i}{"abc"[j - 1]}', p[j], p[j + 1] if j < 2 else p[4])
+    r = Rig(J); P = [(chain([((0, 0, .9), (.13, .15)), ((0, 0, 1.08), (.09, .115)), ((.02, 0, 1.27), (.115, .145)), ((.015, 0, 1.38), (.075, .14))]), ['root', 'spine', 'chest'])] + [(ball((.09, q * .062, 1.27), .062), ['chest']) for q in (1, -1)]
+    for i in range(N * 2):
+        a = i / N * pi; c, s = cos(a), sin(a); w = 1 if i % 2 else .9; P.append((chain([((.1 * c, .12 * s, .96), .045), ((.165 * c * w, .18 * s * w, .68), .044), ((.21 * c * w, .22 * s * w, .36), .044), ((.26 * c * w, .27 * s * w, .05), .05)]), [f'c{(i // 2) % N}', f'c{((i + 1) // 2) % N}']))  # pleats
+    r.add(P, cloth, .012, .009, .03, 1)
+    A = [(chain([((.02, 0, 1.36), (.06, .11)), ((.02, 0, 1.43), .058), ((.02, 0, 1.49), .07)]), ['chest'])]
+    for q, k in SIDES:
+        A.append((chain([((.01, q * .14, 1.39), .055), ((0, q * .2, 1.3), .046), ((-.01, q * .24, 1.1), .037), ((.07, q * .25, .97), .033), ((.13, q * .25, .87), .024), ((.16, q * .25, .82), .032)]), ['armU' + k, 'armL' + k, 'hand' + k]))
+        for f in range(4): A.append((chain([((.17, q * (.225 + f * .017), .82), .012), ((.21, q * (.22 + f * .02), .75), .01), ((.22, q * (.22 + f * .02), .67), .005)]), ['hand' + k]))
+    r.add(A, skin, .009, .006, .05, 2); H, G = [], []
+    for i, (a, p) in enumerate(zip(way, S)):
+        c, s = cos(a), sin(a); js = [f's{i}{n}' for n in 'abc']; H.append((chain([(p[0], .045), (p[1], .042), (p[2], .038), (p[3], .034), (p[4], .03)]), js)); e = p[4]
+        H += [(ball((e[0] + .03 * c, e[1] + .03 * s, e[2] + .012), .05, (1.2, 1.2, .6)), js[2:]), (chain([(e, .04), ((e[0] + .1 * c, e[1] + .1 * s, e[2] + .014), .022)]), js[2:]), (chain([(e, .034), ((e[0] + .08 * c, e[1] + .08 * s, e[2] - .045), .014)]), js[2:])]
+        G += [(ball((e[0] + .075 * c, e[1] + .075 * s, e[2] - .012), .024), js[2:])] + [(ball((e[0] + .045 * c - q * .038 * s, e[1] + .045 * s + q * .038 * c, e[2] + .032), .011), js[2:]) for q in (1, -1)]
+    r.add(H, scale, .009, .004, .02, 1); r.add(G, glow, 0)
+    def snakes(d, t, k, reach=0):  # each sways by itself. reach: all of them strike the way she faces
+        for i, a in enumerate(way):
+            for j, n in enumerate('abc'): w = k * sin((t + i * .37 - j * .18) * 2 * pi); u = .5 * reach; d[f's{i}{n}'] = (w * cos(a) + u * (1 if j < 2 else .5), -w * sin(a), .6 * w)
+        return d
+    def hem(d, t, k, back=0):
+        for i in range(N): a = i / N * 2 * pi; w = .02 + k * sin((t + i * .3) * 2 * pi); d[f'c{i}'] = (w * cos(a) - back, w * sin(a), 0)
+        return d
+    def walk(t): p = t * 2 * pi; g = sin(p); return snakes(hem({'root': (-.03, .05 * g, .08 * g), 'spine': (-.02, -.04 * g, -.07 * g), 'armU+': (-.22 * g, .06, 0), 'armU-': (.22 * g, -.06, 0), 'armL+': (.12, 0, 0), 'armL-': (.12, 0, 0)}, t, .08, .05), t, .16)
+    def still(t): return snakes(hem({'spine': (0, .04, 0), 'armU+': (.05, .05, 0), 'armU-': (.0, -.05, 0)}, 0, .02), t, .12)
+    def wind(t): e = ease(t); return snakes(hem({'spine': (.08 * e, 0, 0), 'armU+': (.9 * e, .5 * e, 0), 'armU-': (.9 * e, -.5 * e, 0), 'armL+': (.5 * e, 0, 0), 'armL-': (.5 * e, 0, 0)}, 0, .02), t, .1, -.5 * e)
+    def lunge(t): e = ease(min(1, t * 1.6)); return snakes(hem({'root': (-.08 * e, 0, 0), 'spine': (-.22 * e, 0, 0), 'chest': (-.12 * e, 0, 0), 'armU+': (1.25 * e, .3 * (1 - e), 0), 'armU-': (1.25 * e, -.3 * (1 - e), 0), 'armL+': (.25, 0, 0), 'armL-': (.25, 0, 0)}, t, .03, .1 * e), t, .06, -1.1 * e)
+    return r, dict(px=192, units=2.7, anims={'freeze': (4, 2, still, 8), 'walk': (8, 7, walk, 8, 1.3), 'lunge': (5, 12, lunge, 8)}), {}
+
+def hivemind():  # a starved grey thing on stilts of arms and legs, folded under a brain it has outgrown. The skull stopped growing, and the rest did not
+    skin = mat('hskin', (.2, .21, .23), (.55, .56, .57), 7, .3, .2); brain = mat('hbrain', (.3, .1, .14), (.82, .52, .54), 9, .5, .3); vein = mat('hvein', (.16, .04, .12), (.4, .14, .3), 14, .3); void = mat('hvoid', (.01, .01, .012), (.04, .035, .04), 10, .1)
+    r = Rig(sided({'root': (None, (-.08, 0, .98), (-.06, 0, 1.06)), 'spine': ('root', (-.06, 0, 1.06), (.02, 0, 1.3)), 'chest': ('spine', (.02, 0, 1.3), (.12, 0, 1.52)), 'neck': ('chest', (.13, 0, 1.54), (.24, 0, 1.64)), 'head': ('neck', (.24, 0, 1.64), (.34, 0, 1.95)), 'armU+': ('chest', (.08, .16, 1.5), (.02, .42, 1.12)), 'armL+': ('armU+', (.02, .42, 1.12), (.26, .4, .58)), 'hand+': ('armL+', (.26, .4, .58), (.36, .38, .2)),
+        'legU+': ('root', (-.08, .09, .96), (.14, .2, .56)), 'legL+': ('legU+', (.14, .2, .56), (-.1, .19, .1)), 'foot+': ('legL+', (-.1, .19, .08), (.1, .2, .02))}))
+    P = [(chain([((-.1, 0, .96), .085), ((-.05, 0, 1.12), .066), ((.03, 0, 1.32), (.1, .115)), ((.1, 0, 1.47), (.08, .13)), ((.17, 0, 1.58), .042), ((.25, 0, 1.68), .045)]), ['root', 'spine', 'chest', 'neck'])]
+    P += [(ball((-.14 + i * .037, 0, 1.02 + i * .085), .024), ['spine', 'chest']) for i in range(7)]
+    for q, k in SIDES:
+        P += [(chain([((-.08, q * .08, .97), .06), ((.05, q * .15, .74), .036), ((.14, q * .2, .56), .038), ((.01, q * .2, .3), .024), ((-.1, q * .19, .09), .024), ((.0, q * .2, .035), .022), ((.12, q * .2, .015), .012)]), ['legU' + k, 'legL' + k, 'foot' + k]), (chain([((.07, q * .11, 1.5), .05), ((.05, q * .24, 1.38), .036), ((.02, q * .42, 1.12), .032), ((.15, q * .41, .84), .024), ((.26, q * .4, .58), .022), ((.29, q * .395, .5), .032)]), ['armU' + k, 'armL' + k, 'hand' + k])]
+        for f in range(4): P.append((chain([((.29, q * (.365 + f * .02), .5), .012), ((.35 + .012 * f, q * (.34 + f * .035), .34), .01), ((.35, q * (.34 + f * .034), .15), .004)]), ['hand' + k]))
+        for i in range(4): P.append((chain([((.0 + i * .035, q * .02, 1.2 + i * .075), .014), ((.09 + i * .03, q * .11, 1.19 + i * .07), .013), ((.13 + i * .02, q * .05, 1.2 + i * .06), .008)]), ['chest']))
+    P += [(ball((.34, 0, 1.68), .1, (1.05, .85, .95)), ['head']), (ball((.4, 0, 1.6), .055, (1, .8, .9)), ['head']), (chain([((.27, 0, 1.74), (.09, .1)), ((.29, 0, 1.82), (.13, .15))]), ['head'])]; r.add(P, skin, .01, .004, .05, 3)
+    r.add([(chain([((.445, -.03, 1.595), .008), ((.455, 0, 1.59), .009), ((.445, .03, 1.595), .008)]), ['head'])] + [(chain([((.42, q * .035, 1.7), .02), ((.41, q * .065, 1.715), .012)]), ['head']) for q in (1, -1)], void, 0)  # sealed slits where eyes were
+    c0 = Vector((.24, 0, 2.02)); R = Vector((.29, .25, .22)); B = [(ball(tuple(c0 + Vector((0, q * .085, 0))), .2, (1.28, .74, .96)), ['head']) for q in (1, -1)]; seed = 7
+    def rnd():
+        nonlocal seed; seed = (seed * 16807) % 2147483647; return seed / 2147483647
+    for i in range(46):  # folds: short worms that lie over the two halves
+        q = 1 if i % 2 else -1; u, v = rnd() * 2 * pi, rnd() * 1.75; pts = []
+        for j in range(5):
+            u += (rnd() - .5) * .95; v = max(.12, min(2.05, v + (rnd() - .5) * .6)); d = Vector((sin(v) * cos(u) * R.x, q * (.022 + abs(sin(v) * sin(u)) * (R.y - .02)), cos(v) * R.z)); pts.append((tuple(c0 + d * 1.0), .031))
+        B.append((chain(pts), ['head']))
+    r.add(B, brain, .009, .003, .03, 1)
+    r.add([(chain([((.2 + .1 * i, q * (.2 + .01 * i), 1.9 - .04 * i), .014), ((.2 + .06 * i, q * .16, 1.78 - .03 * i), .012), ((.22 + .03 * i, q * .07, 1.64 - .03 * i), .008)]), ['head']) for q in (1, -1) for i in range(3)] + [(chain([((-.02, .0, 1.98), .022), ((-.06, .02 * q, 1.75), .017), ((.0, .04 * q, 1.52), .01)]), ['head', 'chest']) for q in (1, -1)], vein, .008, .001)
+    def walk(t):  # long, careful, testing the floor with its fingers
+        p = t * 2 * pi; g, c = sin(p), cos(p); return {'root': (-.05, .06 * g, .1 * g), 'spine': (-.12, 0, -.08 * g), 'neck': (.05, 0, 0), 'head': (.1 + .03 * sin(2 * p), -.07 * g, .1 * g), 'legU+': (.5 * g, 0, 0), 'legL+': (-.65 * max(0, c), 0, 0), 'foot+': (-.2 * g, 0, 0), 'legU-': (-.5 * g, 0, 0), 'legL-': (-.65 * max(0, -c), 0, 0), 'foot-': (.2 * g, 0, 0), 'armU+': (.15 - .35 * g, .05, 0), 'armU-': (.15 + .35 * g, -.05, 0), 'armL+': (.25 + .15 * c, 0, 0), 'armL-': (.25 - .15 * c, 0, 0), 'hand+': (.2 * c, 0, 0), 'hand-': (-.2 * c, 0, 0)}
+    def idle(t): p = t / (4 / 6) * 2 * pi; return {'spine': (-.05 + .03 * sin(p), 0, 0), 'head': (.12, .1 * sin(p), .16 * sin(p)), 'armU+': (.2, .15, 0), 'armU-': (.2, -.15, 0), 'armL+': (.5 + .1 * sin(p), 0, 0), 'armL-': (.5 - .1 * sin(p), 0, 0), 'hand+': (.25 * sin(p + 1), 0, 0), 'hand-': (.25 * sin(p + 2), 0, 0)}
+    def wind(t): e = ease(t); q = .06 * sin(t * 19) * e; return {'spine': (.1 * e, 0, 0), 'chest': (.08 * e, 0, 0), 'head': (.12 - .3 * e, q, q), 'armU+': (.2 + 1.5 * e, .15 + .55 * e, 0), 'armU-': (.2 + 1.5 * e, -.15 - .55 * e, 0), 'armL+': (.5 + .6 * e, 0, 0), 'armL-': (.5 + .6 * e, 0, 0), 'hand+': (.5 * e + q * 3, 0, 0), 'hand-': (.5 * e - q * 3, 0, 0)}  # both hands out to somebody else's mind
+    def lunge(t): e = ease(min(1, t * 1.6)); b = snap(t); return {'root': (-.15 * e, 0, 0), 'spine': (-.3 * e, 0, 0), 'chest': (-.15 * e, 0, 0), 'head': (.35 * e, .2 * b, 0), 'legU+': (.5 * e, 0, 0), 'legL+': (-.3 * e, 0, 0), 'legU-': (-.45 * e, 0, 0), 'armU+': (1.5 * e, .3 * (1 - e), 0), 'armU-': (1.35 * e, -.3 * (1 - e), 0), 'armL+': (.4 * e, 0, 0), 'armL-': (.5 * e, 0, 0), 'hand+': (.6 * b, 0, 0), 'hand-': (.6 * b, 0, 0)}
+    return r, dict(px=208, units=3., anims={'freeze': (4, 3, idle, 8), 'walk': (8, 8, walk, 8, 2.), 'wind': (4, 5, wind, 8), 'lunge': (5, 12, lunge, 8)}), {}
+
+CAST.update(stonesiren=stonesiren, hivemind=hivemind)

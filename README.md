@@ -19,9 +19,11 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | No head, arms out in front. Arrives as time passes; slow, comes straight through rock, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; big and slow; feels a sprint from 22 tiles, and several swim ahead of you to box you in |
-| Flenser | A skinned bear, blind and heavy. Light on it or a sound close by makes it rear up and swing half a circle that way: you, monsters, crates, crumbling walls, Wallcreepers. Endless only, until its levels are built |
-| Giant Bat | Half blind. Follows and eats Mothrits, but prefers players. Calls straight ahead; a call that hits something alive tells it where that is. Endless only, until its levels are built |
-| Brightseeker | Deaf. Comes to the nearest light from far off, and charges whoever holds one, in a straight line. A wall holds it by the horn. Endless only, until its levels are built |
+| Flenser | A skinned bear, blind and heavy. Light on it or a sound close by makes it rear up and swing half a circle that way: you, monsters, crates, crumbling walls, Wallcreepers |
+| Giant Bat | Half blind. Follows and eats Mothrits, but prefers players. Calls straight ahead; a call that hits something alive tells it where that is |
+| Brightseeker | Deaf. Comes to the nearest light from far off, and charges whoever holds one, in a straight line. A wall holds it by the horn |
+| Stonesiren | No head, only a coat with five snakes in it, and each has a green light for eyes. Every light on you slows you by a tenth. A torch shuts them for a moment |
+| Hivemind | Boss of the Forest. Links one creature after another, and what one of them knows they all know. Once every hunter is linked it always knows where you are |
 | Mine-a-taur | Boss of the Mines. Blind, a lantern lashed over its face. Walks to the freshest bait, also when that is on your back, and charges in a straight line. Smear a crate with the smell and go another way |
 | Razorback | A faceless quill beast. Never bites. Every 6 seconds it throws three needles at the spot where you stand: keep moving, or keep a crate between you |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
@@ -37,7 +39,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
 
-**Modes:** thirty-seven story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life). Endless opens when the story is finished. Any level you have reached can be started again from its picture.
+**Modes:** fifty-two story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life). Endless opens when the story is finished. Any level you have reached can be started again from its picture.
 
 
 | Action | Keys (remappable) | Touch |
@@ -118,6 +120,7 @@ If it covers something of yours:
 | `gems.js` | The crystal pieces: beam crystals, thorns, pillars, rolling logs, magnets, chiming stones and shed glass. `iso-gems.js` draws them in 3D |
 | `mimics.js` | The Shardshedder, Crystalline Likeness and Sapphire Likeness, called like `hunters.js` |
 | `fungal.js` | The Fungal Creep: Sondebulbs, the Sondebloom, the eggs, the Fungal Clickers and the Sondehound. `iso-fungal.js` draws them in 3D |
+| `forest.js` | The Stonesiren and the Hivemind, called like `hunters.js`. `iso-forest.js` draws moss, cave trees and logs in 3D |
 | `cold.js` | Cold rooms, how much they slow you, and how mist creeps out from cold water |
 | `iso-water.js` | What water leaves behind, for the 3D view: its height in each room, springs, porous walls, mist |
 | `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
