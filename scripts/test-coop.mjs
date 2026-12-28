@@ -112,6 +112,11 @@ test('the guest sees walls crack and fall, and glowcaps glow', () => {
   const data = loadData(); const q = line({ map: room('S....r.u.*', '.....r....') }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.caps[0].t = 9; q.H.lamps[0].t = 5; q.sim.strikeWall(6.5, 1.5); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.walls[0].hits, data.gates.r.hits - 1); assert.ok(q.A.caps[0].t > 8); assert.ok(q.A.lamps[0].t > 4);
   q.sim.strikeWall(6.5, 1.5, 99); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.map[1][6], '.'); assert.equal(q.A.map[2][6], '.'); assert.ok(q.heard.some(e => e[0] === 'wall' && e[1].fell));
 });
+test('the guest sees who smells of bait, the trail, the spray, the needles, and that the gates open once the partner has left', () => {
+  const q = line({ map: room('S....§...®') }), wait = n => { for (let i = 0; i < n; i++) q.frame({}, {}); }; wait(20); q.H.players[0].gunk = 1; q.H.players[0].p.x = 3.5; q.H.pods[0].rest = 2; const c = q.H.creatures[0]; q.H.blobs.push({ x: 7.3, y: 1.6, vx: .01, vy: 0, left: 9, dart: 1, ang: 2, from: c }); wait(16);
+  assert.deepEqual(q.A.players.map(P => P.gunk), [1, 0]); assert.ok(q.A.scent.length); assert.ok(q.A.pods[0].open); const b = q.A.blobs.find(b => b.dart); assert.equal(b.ang, 2);
+  const g = pair(['##########', '#S..[...E#', '#...[...E#', '#...#)####', '##########'], { wires: [{ by: [[5, 3]], opens: [[4, 1], [4, 2]], secs: 1 }] }); g.a.p = { x: 8.5, y: 1.5 }; g.run(.2); assert.equal(g.a.layer, 'out'); assert.equal(g.G.layers.surf.map[1][4], ']'); g.run(3); assert.equal(g.G.layers.surf.map[1][4], ']');
+});
 test('two on a bridge: the second one goes through, and the first can still run for it', () => {
   const g = pair(['##############', '#S...&&&&....#', '#....&&&&....#', '##############'], { under: ['##############', '####x.....x###', '####x.....x###', '##############'] }); g.a.p = { x: 7.5, y: 1.5 }; g.b.p = { x: 4.6, y: 2.5 }; g.run(.1); assert.equal(g.G.bridges[0].by, g.a); g.run(.6, { ix: 1 }, { ix: 1 }); assert.ok(g.G.bridges[0].fall); g.run(1, { ix: 1 }); assert.ok(g.a.p.x > 9 && g.G.map[1][5] === 'w');
 });
