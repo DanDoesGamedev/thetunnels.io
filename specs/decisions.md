@@ -400,3 +400,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The stuck check walks every state of the water, for one and two players. It found a real trap in The Long Breath | dev: nobody may get stuck | only gates were checked |
 | 2026-12-28 | The level editor does not offer rooms that flood or their wheels yet. A shared copy of a built level keeps them | they need more than a letter on the map |  |
 | 2026-12-28 | Tile letters: `Θ` room that floods, `Ω` sluice wheel. Creatures: `Λ` Mongilesis, `Δ` Aligrat, `Ψ` Pearlsiren, `Σ` Snow-wight, `Ξ` Wightsmog, `Φ` Undine | the keyboard has run out |  |
+| 2026-12-28 | One Weeper more in The Held Breath, one Clicker Hunter more in The Echo Hall (one player only): the last levels had become easier than the first ones | difficulty test |  |
