@@ -16,7 +16,7 @@ import { createCinema } from './cinema.js';
 import { connect, newCode, cleanCode } from './link.js';
 import { createCavern } from './title.js';
 import { createTitle, arrows } from './menu.js';
-import { createSettings, optionDefaults, loadKeys } from './settings.js';
+import { createSettings, optionDefaults, loadKeys, keyCode } from './settings.js';
 import { cleanLook } from './look.js';
 import { createReadouts } from './readouts.js';
 
@@ -122,19 +122,19 @@ const BIND = loadKeys(store);
 const down = a => BIND[a].some(k => keys.has(k));
 function press(code, repeat) { // a key or a mouse button went down in play
   keys.add(code); if (repeat) return; const is = a => BIND[a].includes(code);
-  if (is('torch')) torchPressed = true; if (is('act')) actPressed = true; if (is('drop')) dropPressed = true; if (is('pause')) pause();
+  if (is('torch')) torchPressed = true; if (is('act')) actPressed = true; if (is('drop')) dropPressed = true; if (is('pause') || code === 'Escape') pause();
   for (const [a, other] of [['sprint', 'sneak'], ['sneak', 'sprint']]) if (is(a)) { toggled[a] = !toggled[a]; toggled[other] = false; }
 }
 const pause = () => { if (window.DDGDMenu) window.DDGDMenu.open(); else setState('pause'); };
 addEventListener('keydown', e => {
   if (settings.waiting || film.on) return; const typing = e.target.matches?.('input:not([type=checkbox], [type=range]), select');
   if (readouts.open && !e.repeat) { readouts.close(); if (e.key === 'Escape') return; }
-  if (state === 'play') { if (Object.values(BIND).flat().includes(e.code) && (e.ctrlKey || BIND.torch.includes(e.code))) e.preventDefault(); if (e.code === 'Backquote' && view.opts.dev) return tools(); return press(e.code, e.repeat); } // sneaking with Ctrl: no bookmarks or save dialogs
+  if (state === 'play') { if (Object.values(BIND).flat().includes(keyCode(e.code)) && !e.altKey && !e.metaKey) e.preventDefault(); if (e.code === 'Backquote' && view.opts.dev) return tools(); return press(keyCode(e.code), e.repeat); } // a key that plays the game does nothing else: no focus moving with Tab, no save dialog if you sneak with Ctrl
   if (e.key === 'Escape') { if (panelUp) closePanel(); else if (state === 'title') title.back(); else if (state === 'pause') setState('play'); return; }
   if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey && arrows(e, state === 'title' && !panelUp ? $(title.page) : $('overlay'))) e.preventDefault();
 });
-addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('beforeunload', e => { if (state === 'play' && [...keys].some(k => k.startsWith('Control'))) { letGo(); e.preventDefault(); } }); // no page may block Ctrl+W, so the browser asks before it closes the tab
+addEventListener('keyup', e => keys.delete(keyCode(e.code)));
+addEventListener('beforeunload', e => { if (state === 'play' && keys.has('Control')) { letGo(); e.preventDefault(); } }); // no page may block Ctrl+W, so the browser asks before it closes the tab
 canvas.addEventListener('contextmenu', e => e.preventDefault()); // Ctrl+click on a Mac
 canvas.addEventListener('mousemove', e => { mouse = [e.offsetX * devicePixelRatio, e.offsetY * devicePixelRatio]; mouseAt = view.now; });
 const freshStick = e => ({ id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
@@ -278,7 +278,7 @@ function renderHelp() { // data/help.json; {act} becomes the key it is bound to
     const d = document.createElement('div'); d.className = 'lib'; const cv = document.createElement('canvas'); cv.width = cv.height = 128; R.helpIcon(cv.getContext('2d'), h.icon, 128);
     const t = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'); b.textContent = h.title;
     const line = isTouch() && h.touch || h.text;
-    line.split(/(\{\w+\})/).forEach(part => { const m = part.match(/^\{(\w+)\}$/); if (!m) return s.append(part); const k = document.createElement('kbd'); k.textContent = keyName(BIND[m[1]]?.[0] || '?'); s.append(k); });
+    line.split(/(\{\w+\})/).forEach(part => { const m = part.match(/^\{(\w+)\}$/); if (!m) return s.append(part); const k = document.createElement('kbd'); k.textContent = keyLabel(m[1]); s.append(k); });
     t.append(b, s); if (h.more) { const m = document.createElement('small'); m.className = 'more'; m.textContent = h.more; t.append(m); }
     d.append(cv, t); list.append(d);
   }
@@ -370,7 +370,7 @@ $('btnInvite').addEventListener('click', async () => {
 
 // ---- presentation that follows the simulation: heartbeat, breath, library sightings ----
 let mutterT = .6, ecgT = 0, beatT = 0, panic = 0, breathPeriod = 4, lastSight = -99;
-const fillKeys = t => t.replace(/\{(\w+)\}/g, (_, a) => `‹${keyName(BIND[a]?.[0] || '?')}›`); // hud.js draws ‹E› as a key
+const fillKeys = t => t.replace(/\{(\w+)\}/g, (_, a) => `‹${keyLabel(a)}›`); // hud.js draws ‹E› as a key
 function showHints(dt) { // levels.json `hints`: a line of advice when you first come near a spot
   if (view.hintT > 0) view.hintT -= dt;
   if (!view.opts.hints || G.layer !== 'surf') { if (!view.opts.hints) view.hintT = 0; return; }
@@ -422,7 +422,7 @@ function present(dt) {
   if (dirty) saveLib(); view.map.look(dt);
 }
 
-const keyLabel = a => (isTouch() ? words('hand.' + a) : keyName(BIND[a][0] || '?'));
+const keyLabel = a => (isTouch() && data.text.hand[a] ? words('hand.' + a) : BIND[a]?.[0] ? keyName(BIND[a][0]) : '?');
 let btnSig = '';
 const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 72, 72); c.save(); c.translate(36, 36); draw(c); c.restore(); b.lastElementChild.textContent = text; };
 function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen

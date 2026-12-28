@@ -1,14 +1,20 @@
 // Settings. Each <section id="set-…" data-title="…"> in index.html becomes a tab; one with `hidden` stays out of the row until something shows it.
 // data-k: a sound setting (audio.js). data-o: an option (OPTIONS below, read as view.opts). Keys and mouse buttons, and the developer tools, are built here.
 import { make } from './menu.js';
+import { drawTouchGuide } from './stick.js';
 const $ = id => document.getElementById(id);
 
 export const optionDefaults = calm => ({ touchAim: true, hints: true, brightness: 0, hud: 1, shake: !calm, calm, captions: false, noSpiders: false, plainFont: false, contrast: false, speed: 1, toggleSprint: false, toggleSneak: false, vibrate: true, detail: 1, lefty: false, buttons: 1, dev: false });
-export const KEYS = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], torch: ['Space', 'KeyF'], sprint: ['ShiftLeft', 'ShiftRight'], sneak: ['ControlLeft', 'ControlRight', 'KeyC'], act: ['KeyE', 'Mouse0'], drop: ['KeyQ'], pause: ['KeyP', 'Escape'] };
-const isMouse = c => c.startsWith('Mouse');
+export const KEYS = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], torch: ['KeyF', 'Tab'], sprint: ['Space'], sneak: ['Shift', 'KeyC'], act: ['KeyE', 'Mouse0'], drop: ['KeyQ'], pause: ['KeyP'] }; // up to two for each action. Escape always opens the menu, so it is in none
+const SLOTS = 2, isMouse = c => c.startsWith('Mouse'), BEFORE = { up: 'KeyW,ArrowUp', down: 'KeyS,ArrowDown', left: 'KeyA,ArrowLeft', right: 'KeyD,ArrowRight', torch: 'Space,KeyF', sprint: 'ShiftLeft,ShiftRight', sneak: 'ControlLeft,ControlRight,KeyC', act: 'KeyE,Mouse0', drop: 'KeyQ', pause: 'KeyP,Escape' }; // the defaults up to 2.5
+export const keyCode = c => c.replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, '$1'); // the left and the right one are the same key
 
 export function loadKeys(store) {
   const BIND = structuredClone(KEYS), saved = store.get('keys', {}); if (saved.act && !saved.mouse) saved.act = [...saved.act, 'Mouse0']; // saved before the mouse button could be changed
+  if (!saved.slots) for (const k in BEFORE) { // saved up to 2.5: what you never changed gets the new default, and sneaking leaves Ctrl, because Ctrl+W closes the tab
+    if (!Array.isArray(saved[k])) continue; if (String(saved[k]) === BEFORE[k]) { delete saved[k]; continue; }
+    saved[k] = [...new Set(saved[k].map(keyCode))].filter(c => c !== 'Escape' && !(k === 'sneak' && c === 'Control')).slice(0, SLOTS); if (k === 'sneak' && !saved[k].length) delete saved[k];
+  }
   for (const k in BIND) if (Array.isArray(saved[k])) BIND[k] = saved[k]; else BIND[k] = BIND[k].filter(c => !Object.values(saved).flat().includes(c)); return BIND; // an action newer than your saved keys does not take one of them
 }
 
@@ -32,23 +38,28 @@ export function createSettings({ data, words, store, view, A, BIND, G, sim, on }
     const read = () => { if (chk) el.checked = from[k]; else { el.value = from[k]; out.value = Math.round(from[k] * 100) + '%'; } if (chk) el.closest('.mix')?.classList.toggle('off', !el.checked); }; read();
     el.addEventListener('input', () => { from[k] = chk ? el.checked : +el.value; read(); if (sound) A.saveSettings(); else { store.set('options', view.opts); on.option(k); if (k === 'dev') show('set-game'); } }); return { el, k, from, first, chk };
   });
-  $('btnResetSection').addEventListener('click', () => { A.ui(); for (const f of fields) if (f.el.closest('section').id === open && f.from[f.k] !== f.first) { if (f.chk) f.el.checked = f.first; else f.el.value = f.first; f.el.dispatchEvent(new Event('input')); } if (open === 'set-controls') { Object.assign(BIND, structuredClone(KEYS)); store.del('keys'); waiting = null; keys(); } });
+  $('btnResetSection').addEventListener('click', () => { A.ui(); for (const f of fields) if (f.el.closest('section').id === open && f.from[f.k] !== f.first) { if (f.chk) f.el.checked = f.first; else f.el.value = f.first; f.el.dispatchEvent(new Event('input')); } if (open === 'set-controls') { Object.assign(BIND, structuredClone(KEYS)); store.del('keys'); waiting = null; warn(''); keys(); } });
   const langs = data.lang.languages; if (langs.length > 1) { $('langRow').hidden = false; $('langPick').replaceChildren(...langs.map(l => new Option(l.name, l.id))); $('langPick').value = store.get('lang', 'en'); $('langPick').addEventListener('change', () => on.language($('langPick').value)); }
 
   // ---- keys and mouse buttons: choose an action, then press what should do it ----
   let waiting = null;
-  const keyName = c => (isMouse(c) ? words('settings.mouse', { n: words('settings.' + (['mouseLeft', 'mouseMiddle', 'mouseRight'][c.slice(5)] || 'mouseOther')) }) : c.replace(/^(Key|Digit|Arrow)/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace(/^Control(Left|Right)$/, 'Ctrl').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]));
-  function keys() {
-    $('keys').replaceChildren(...Object.entries(data.text.controls).map(([a, label]) => { const b = make('button', { className: 'ink keybtn' + (waiting === a ? ' wait' : BIND[a].length ? '' : ' none'), textContent: waiting === a ? words('settings.pressKey') : [...new Set(BIND[a].map(keyName))].join(' / ') || words('settings.noKey') }); b.dataset.a = a; b.setAttribute('aria-label', `${label}: ${b.textContent}`); b.addEventListener('click', () => { if (skip) { skip = false; return; } waiting = a; keys(); $('keys').querySelector('.wait').focus(); }); return make('div', { className: 'keyrow' }, make('span', { textContent: label }), b); }));
+  const keyName = c => (isMouse(c) ? words('settings.mouse', { n: words('settings.' + (['mouseLeft', 'mouseMiddle', 'mouseRight'][c.slice(5)] || 'mouseOther')) }) : c.replace(/^(Key|Digit|Arrow)/, '').replace(/^Control$/, 'Ctrl').replace(/^(Up|Down|Left|Right)$/, m => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[m]));
+  const is = (a, slot) => waiting?.a === a && waiting.slot === slot, warn = id => { $('keysNote').textContent = id ? words('settings.' + id) : ''; };
+  function keys() { // two buttons for each action
+    $('keys').replaceChildren(...Object.entries(data.text.controls).map(([a, label]) => make('div', { className: 'keyrow' }, make('span', { textContent: label }), ...Array.from({ length: SLOTS }, (_, slot) => {
+      const code = BIND[a][slot], b = make('button', { className: 'ink keybtn' + (is(a, slot) ? ' wait' : code ? '' : ' none'), textContent: is(a, slot) ? words('settings.pressKey') : code ? keyName(code) : words('settings.noKey') }); b.dataset.a = a; b.dataset.slot = slot; b.setAttribute('aria-label', words('settings.keyFor', { action: label, n: slot + 1, key: b.textContent }));
+      b.addEventListener('click', () => { if (skip) { skip = false; return; } waiting = { a, slot }; keys(); $('keys').querySelector('.wait').focus(); }); return b;
+    }))));
   }
   let skip = false; // the click that comes after a mouse button was chosen
-  function bind(code) {
-    const a = waiting; waiting = null; if (code !== 'Escape') { for (const k of Object.keys(BIND)) BIND[k] = BIND[k].filter(c => c !== code && (k !== a || isMouse(c) !== isMouse(code))); BIND[a] = [...BIND[a], code].sort((x, y) => isMouse(x) - isMouse(y)); store.set('keys', { ...BIND, mouse: true }); } // one key does one thing. An action can have a key and a mouse button
-    keys(); $('keys').querySelector(`[data-a=${a}]`)?.focus();
+  function bind(code) { // one key does one thing: it leaves the action that had it
+    const { a, slot } = waiting; waiting = null; if (code !== 'Escape') { const had = BIND[a][slot]; for (const k of Object.keys(BIND)) if (k !== a) BIND[k] = BIND[k].filter(c => c !== code); const row = [...BIND[a]], twin = row.indexOf(code); if (twin >= 0 && twin !== slot) row[twin] = had; row[slot] = code; BIND[a] = [...new Set(row.filter(Boolean))]; store.set('keys', { ...BIND, mouse: true, slots: true }); warn(code === 'Control' ? 'ctrlWarning' : ''); }
+    keys(); ($('keys').querySelector(`[data-a=${a}][data-slot="${slot}"]`))?.focus();
   }
-  addEventListener('keydown', e => { if (waiting) { e.preventDefault(); e.stopImmediatePropagation(); bind(e.code); } }, true);
-  addEventListener('pointerdown', e => { if (!waiting || e.pointerType !== 'mouse') return; if (e.button || e.target.dataset?.a === waiting) { e.preventDefault(); skip = !e.button; setTimeout(() => { skip = false; }, 400); bind('Mouse' + e.button); } else { waiting = null; keys(); } }, true); // the left button counts only on the row that is waiting: elsewhere it is a click like any other
+  addEventListener('keydown', e => { if (waiting) { e.preventDefault(); e.stopImmediatePropagation(); bind(keyCode(e.code)); } }, true);
+  addEventListener('pointerdown', e => { if (!waiting || e.pointerType !== 'mouse') return; if (e.button || is(e.target.dataset?.a, +e.target.dataset?.slot)) { e.preventDefault(); skip = !e.button; setTimeout(() => { skip = false; }, 400); bind('Mouse' + e.button); } else { waiting = null; keys(); } }, true); // the left button counts only on the row that is waiting: elsewhere it is a click like any other
   $('keys').addEventListener('contextmenu', e => e.preventDefault()); keys();
+  const phone = () => { const o = view.opts; $('touchGuide').replaceChildren(drawTouchGuide(data, words, o)); }; phone(); for (const f of fields) if (['lefty', 'touchAim'].includes(f.k)) f.el.addEventListener('input', phone);
 
   // ---- developer tools: Settings > Game > Developer tools, then this tab, or the ` key in play. What is changed here lasts until the page is closed ----
   const cheat = {}, changed = {}; G.cheat = null; let built = false; const leaves = (o, path = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'number' ? [path + k] : v && typeof v === 'object' ? leaves(v, `${path}${k}.`) : [])), hold = (o, path) => { const p = path.split('.'), last = p.pop(); return [p.reduce((q, k) => q[k], o), last]; };

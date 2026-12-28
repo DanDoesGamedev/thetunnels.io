@@ -39,9 +39,9 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 |---|---|---|
 | Walk | WASD / arrows | Drag on the left half |
 | Aim the torch | Mouse | Drag on the right half |
-| Torch on/off | Space / F | Torch |
-| Sprint | Shift | Drag past the ring |
-| Sneak (quiet, slow, torch lowered) | Ctrl / C | Stay in the small circle |
+| Torch on/off | F / Tab | Torch |
+| Sprint | Space | Drag past the ring |
+| Sneak (quiet, slow, torch lowered) | Shift / C | Stay in the small circle |
 | Use item, shove, drag | E / click | Round action button |
 | Drop or swap | Q | Drop |
 | Pause | P / Esc | ☰ |
