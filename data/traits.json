@@ -42,5 +42,7 @@
   "formsFromWater": {"text": "Gathers itself from the water around it.", "alone": true, "conflicts": []},
   "shedsGlass": {"text": "Leaves glass where it walks.", "alone": true, "conflicts": []},
   "stillWhenSeen": {"text": "Never moves while you can see it.", "alone": true, "conflicts": []},
-  "haunts": {"text": "Watches, vanishes, and meddles with things.", "alone": true, "conflicts": []}
+  "haunts": {"text": "Watches, vanishes, and meddles with things.", "alone": true, "conflicts": []},
+  "gazes": {"text": "Its lights slow you down.", "alone": true, "conflicts": []},
+  "linksOthers": {"text": "Joins the others into one mind.", "alone": true, "conflicts": []}
 }

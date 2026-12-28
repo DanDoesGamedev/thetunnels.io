@@ -416,3 +416,18 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The Library's pictures are a grid, 16 across | One long strip had passed the size a picture may have |  |
 | 2026-12-28 | Sounds of the Crystal pieces and creatures are made in code for now. Wanted recordings are listed in #141 | as with the other new creatures |  |
 | 2026-12-28 | In Endless the Shardshedder and the Crystalline Likeness join the Crystal cavern, with shards, synaestheacite and shed glass. The Sapphire Likeness does not | Bosses stay in the story |  |
+| 2026-12-28 | The Hivemind is the boss of the Forest: get out before it links the level. Linked creatures share a faint glow | dev, ticked on #137 |  |
+| 2026-12-28 | Coils moves from Crystal to the Forest, without its Clicker, Nightsmog and sharp rock. Two Serpents, three Hounds, one Brightseeker. A lever past the first Serpent opens the way to the key | level plan v4 | Coils stays in the middle of Crystal |
+| 2026-12-28 | Vine walls are the Wallcreepers the game already has | one plant, one rule |  |
+| 2026-12-28 | A log pillar breaks into twigs when it falls | nothing it does may shut a way | a trunk that stays lying |
+| 2026-12-28 | The Stonesiren's lights are not light to other monsters | otherwise she would feed Hounds and Brightseekers, and nobody could tell who draws whom |  |
+| 2026-12-28 | Slowdowns do not add up: stone, cold, smoke, webs. The worst one counts | the same rule as smoke and cold |  |
+| 2026-12-28 | A stone on the Hivemind's open head restarts the link it is working on | the boss needs one thing you can do to it, and stones are everywhere |  |
+| 2026-12-28 | What does not hunt (Mothrits) can be linked and glows, but does nothing new. Only hunters count for "all linked" | it stays readable |  |
+| 2026-12-28 | A howl on soft moss is as loud as ever. Only steps and the quiet voice are gone | you get one warning |  |
+| 2026-12-28 | A known Mothrit does not count as a kind of monster in the pacing check, and the Hivemind's level may have six kinds | plan v4 asks for five kinds in The Long Shade and six in The One Mind | four at most |
+| 2026-12-28 | Until the Fungal Creep has levels, both ways out of The Blue Double lead to the Forest | the ways out are there already |  |
+| 2026-12-28 | The Mongilesis, Gunksprayer and others that only one of the first two roads has shown get one more diary page in the Forest | whoever came the other way meets them here first |  |
+| 2026-12-28 | In Endless the Stonesiren, moss and cave trees join the Underground forest. The Hivemind does not. The Flenser and the Giant Bat are in the story now | bosses stay in the story |  |
+| 2026-12-28 | Tile letters: `Ф` soft moss, `Ц` log pillar, `Щ` cave tree, `Ч` `Ш` rolling log. Creatures: `Ю` Stonesiren, `Я` Hivemind | Cyrillic, shared out with the Fungal Creep |  |
+| 2026-12-28 | Sounds of the Forest are made in code for now. Wanted recordings: steps on moss, a trunk falling, a log rolling and stopping, snakes, stone creeping up a coat, the Hivemind's hum, a link | as with the other new creatures |  |

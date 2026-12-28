@@ -7,6 +7,7 @@ import { railSides } from './mine.js';
 import { wayOut } from './story.js';
 import { buildWet } from './iso-water.js';
 import * as GM from './iso-gems.js';
+import * as FO from './iso-forest.js';
 export const Q2 = Math.SQRT1_2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mod = (a, n) => ((a % n) + n) % n;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const hash = (x, y = 0, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
@@ -183,6 +184,8 @@ export function buildStill({ G, L, layer, data, tileSolid, F, tan = .7 }) { // t
     if (fl?.look === 'rags') for (let i = 0; i < 6; i++) { const a = rnd(x, y, i) * TAU, px = x + rnd(x, y, i + 20), py = y + rnd(x, y, i + 40); if (i < 4) blob(out, px, py, .02, .2 + .1 * rnd(x, y, i + 60), paint([[.24, .17, .1], [.15, .16, .13], [.3, .22, .15], [.17, .1, .08]][i], .4), { flat: .28, seed: i + x * 3 + y, n: 6, rough: .5 }); else tube(out, [px, py, .1], [px + Math.cos(a) * .22, py + Math.sin(a) * .22, .13], .03, .02, i % 2 ? WOOD : BRASS, { n: 5 }); }
     if (fl?.shards) GM.gravel(out, x, y); else if (fl?.plant === 'synaestheacite') GM.singer(out, x, y);
     if (gates[ch]?.look === 'lattice') { const on = (a, b) => gates[tile(x + a, y + b)]?.look === 'lattice' || tileSolid(tile(x + a, y + b)); GM.lattice(out, x, y, on(1, 0) && on(-1, 0)); }
+    if (fl?.soft) FO.moss(out, x, y); if (gates[ch]?.look === 'tree') { FO.tree(out, x, y, (a, b) => tileSolid(tile(a, b))); casts(cx, cy, .3, .3, 0, 1.9); }
+    if (ch === '#' && L.biome?.fern && rnd(x, y, 8) < L.biome.fern) FO.ferns(out, x, y, DIRS.filter(([dx, dy]) => tile(x + dx, y + dy) !== undefined && !tileSolid(tile(x + dx, y + dy)) && !floors[tile(x + dx, y + dy)]?.deep));
     if (hz?.look === 'crystal') GM.spines(out, x, y, DIRS.filter(([dx, dy]) => tile(x + dx, y + dy) !== undefined && !tileSolid(tile(x + dx, y + dy))));
     if (fl?.sound === 'gravel' && !fl.look) for (let i = 0; i < 9; i++) blob(out, x + rnd(x, y, i), y + rnd(x, y, i + 20), .03, .035 + .06 * rnd(x, y, i + 40), STONE, { flat: .65, seed: i + x, n: 3 });
     if (fl?.glows) for (let i = 0; i < 8; i++) { const a = i * 2.4, d = .07 + .045 * i, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d, h = .3 - .025 * i + .08 * rnd(x, y, i), r = .15 - .009 * i; tube(out, [px, py, 0], [px, py, h], .03, .025, paint([.62, .66, .56], .3), { n: 5, cap: false }); blob(out, px, py, h, r, paint(i % 3 ? [.2, .52, .46] : [.34, .66, .52], .9), { flat: .5, seed: i + x, n: 5, rough: .1 }); }
@@ -337,7 +340,7 @@ export function crankLamp(out, x, y, lit, turn) { // a lamp on an iron post, wit
 export function plate(out, x, y, down, lit, color) { box(out, x, y, .02, .44, .44, .03, paint([.13, .12, .11], .2)); box(out, x, y, .075 - .055 * down, .36, .36, .03, STONE); for (const q of [-1, 1]) for (const v of [0, 1]) box(out, x + (v ? 0 : q * .33), y + (v ? q * .33 : 0), .1 - .055 * down, v ? .36 : .03, v ? .03 : .36, .014, lit ? paint([.35, .62, .36], .6) : paint(color, 1.1)); }
 export function thing(out, o, turn) { // boulder, crate or log
   const { id, w, h } = o.def;
-  if (GM.thing(out, o)) return;
+  if (o.def.wood) return FO.log(out, o); if (GM.thing(out, o)) return;
   if (id === 'cart') cart(out, o.x, o.y, turn);
   else if (id === 'boulder') blob(out, o.x, o.y, w * .46, w * .49, STONE, { rough: .26, n: 11, seed: 4.2, turn });
   else if (id === 'log') { const v = h > w, l = Math.max(w, h) / 2, r = Math.min(w, h) * .44, e = v ? [0, 1] : [1, 0]; tube(out, [o.x - e[0] * l, o.y - e[1] * l, r], [o.x + e[0] * l, o.y + e[1] * l, r], r * 1.04, r * .94, WOOD, { n: 12 }); for (const [k, s] of [[-.4, 1], [.35, -1]]) tube(out, [o.x + e[0] * l * k, o.y + e[1] * l * k, r * 1.6], [o.x + e[0] * l * (k + .2) + e[1] * .16 * s, o.y + e[1] * l * (k + .2) + e[0] * .16 * s, r * 2.7], .05, .02, WOOD, { n: 5 }); }

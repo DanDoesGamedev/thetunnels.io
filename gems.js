@@ -39,7 +39,7 @@ export function traceRay({ x, y, dir }, { map, gates, crystalAt, opaque }, most)
 // q: what sim.js lends (see the call there)
 export function createGems(q) {
   const { G, T, gates, floors, hazards, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, mapChanged, moveObject, rectBlocked, tileSolid, tile, opaque, crystalAt, lights, shinesOn, tremble, weak } = q;
-  const here = () => G.players.filter(P => P.layer === q.layer()), glassRow = Object.values(hazards).find(h => h.kind === 'glass'), [SHARDS] = Object.entries(floors).find(([, f]) => f.shards);
+  const here = () => G.players.filter(P => P.layer === q.layer()), glassRow = Object.values(hazards).find(h => h.kind === 'glass');
   let cache = { at: -1 };
   function rays() { // worked out once for each moment. The view and the rules read the same lines
     if (cache.at !== G.now || cache.map !== G.map) cache = { at: G.now, map: G.map, list: G.gems.turners.map(o => ({ from: o, ...traceRay(o, { map: G.map, gates, crystalAt, opaque }, T.ray.most) })) };
@@ -85,20 +85,20 @@ export function createGems(q) {
       const r = o.roll, d = r.way * r.v * dt, nx = o.x + (r.across === 'x' ? d : 0), ny = o.y + (r.across === 'y' ? d : 0), at = { x: o.x, y: o.y }; r.v -= R.speed * R.slow * dt; let stop = r.v <= .4, bang = false;
       for (const c of G.creatures) if (!r.hit.has(c) && !c.within && !c.def.floats && Math.abs(c.x - nx) < o.def.w / 2 + .3 && Math.abs(c.y - ny) < o.def.h / 2 + .3) { r.hit.add(c); knock(c, r.across === 'x' ? (r.way > 0 ? 0 : Math.PI) : r.way * Math.PI / 2, R.stun, R.knock); if (c.def.heavy) bang = stop = true; }
       if (!stop && (!fits(o, nx, ny) || !moveObject(o, nx - o.x, ny - o.y, at))) bang = stop = true;
-      if (stop) { o.roll = null; mapChanged(); if (bang) { emitNoise(o.x, o.y, R.bang); emit('logStops', at); } } else if ((r.acc -= dt) <= 0) { r.acc = .35; emitNoise(o.x, o.y, R.noise); emit('logRolls', at); }
+      if (stop) { o.roll = null; mapChanged(); if (bang) { emitNoise(o.x, o.y, R.bang); emit(o.def.wood ? 'woodStops' : 'logStops', at); } } else if ((r.acc -= dt) <= 0) { r.acc = .35; emitNoise(o.x, o.y, R.noise); emit('logRolls', at); }
     }
   }
 
   // ---- pillars: the last shove tips one over, away from whoever gave it ----
-  function topple(w) {
+  function topple(w, kind) { // kind: its row in gates.json. `falls`: the floor it leaves
     const P = T.pillar, p = G.p, [k] = w.tiles, x = k.x + .5, y = k.y + .5, [dx, dy] = Math.abs(x - p.x) > Math.abs(y - p.y) ? [Math.sign(x - p.x), 0] : [0, Math.sign(y - p.y) || 1], spots = w.tiles.map(k => ({ x: k.x + .5, y: k.y + .5 }));
     for (let n = 1; n <= P.falls; n++) { const nx = x + dx * n, ny = y + dy * n; if (tileSolid(tile(nx, ny)) || q.objectAt(nx, ny)) break; spots.push({ x: nx, y: ny }); }
     G.crystals = G.crystals.filter(c => !spots.some(s => s.x === c.x && s.y === c.y)); const hit = new Set();
     for (const s of spots) {
-      if (G.map[Math.floor(s.y)][Math.floor(s.x)] === '.') G.map[Math.floor(s.y)][Math.floor(s.x)] = SHARDS; tremble(s.x, s.y);
+      if (G.map[Math.floor(s.y)][Math.floor(s.x)] === '.' && kind.falls) G.map[Math.floor(s.y)][Math.floor(s.x)] = kind.falls; tremble(s.x, s.y);
       for (const b of bodies()) { const at = posOf(b); if (hit.has(b) || b === q.me() || Math.hypot(at.x - s.x, at.y - s.y) > P.reach) continue; hit.add(b); knock(b, Math.atan2(at.y - y, at.x - x), P.stun, P.knock); }
     }
-    mapChanged(); emit('texture'); emitNoise(spots.at(-1).x, spots.at(-1).y, P.noise); stir(spots.at(-1), P.noise * T.noiseRange); emit('pillar', { x, y, dx, dy });
+    mapChanged(); emit('texture'); emitNoise(spots.at(-1).x, spots.at(-1).y, P.noise); stir(spots.at(-1), P.noise * T.noiseRange); emit('pillar', { x, y, dx, dy, wood: !!kind.wood });
   }
 
   // ---- magnets: move one and the other comes to it. Held, it can be pulled off again ----

@@ -33,6 +33,7 @@
     "ι": { "from": 4, "weight": 1.2, "room": "big", "max": 2 },
     "ξ": { "from": 6, "weight": 1, "room": "big", "max": 1, "help": "f" },
     "`": { "from": 5, "weight": 1.5, "room": "big", "max": 1, "help": "f" },
+    "Ю": { "from": 6, "weight": 1.5, "room": "big", "max": 1, "help": "f" },
     "Q": { "from": 4, "weight": 2, "room": "big", "max": 1, "floors": [], "help": "s" }
   },
   "mixes": { "from": 6, "chance": 0.6, "max": 1 },
@@ -49,7 +50,8 @@
   "stonesPerRoom": 0.25,
   "cart": { "from": 2, "chance": 0.2, "rails": [6, 12] },
   "rot": { "from": 4, "chance": 0.5, "patches": 2 },
-  "plants": { "u": { "from": 1, "perRoom": 0.5, "group": [2, 4] }, "-": { "from": 2, "perRoom": 0.12, "group": [1, 1] }, ";": { "from": 3, "perRoom": 0.1, "group": [1, 2] }, "!": { "from": 2, "perRoom": 0.08, "group": [2, 4], "moss": 0.5 }, "9": { "from": 3, "perRoom": 0.12, "group": [1, 2] }, "'": { "from": 2, "perRoom": 0.1, "group": [1, 1] }, "8": { "from": 3, "perRoom": 0.1, "group": [2, 4], "wall": true }, "α": { "from": 3, "perRoom": 0.2, "group": [2, 4] }, "ν": { "from": 3, "perRoom": 0.2, "group": [2, 3] }, "ς": { "from": 4, "perRoom": 0.12, "group": [1, 2] } },
+  "trees": { "perRoom": 1.4 },
+  "plants": { "Ф": { "from": 1, "perRoom": 0.7, "group": [5, 12] }, "u": { "from": 1, "perRoom": 0.5, "group": [2, 4] }, "-": { "from": 2, "perRoom": 0.12, "group": [1, 1] }, ";": { "from": 3, "perRoom": 0.1, "group": [1, 2] }, "!": { "from": 2, "perRoom": 0.08, "group": [2, 4], "moss": 0.5 }, "9": { "from": 3, "perRoom": 0.12, "group": [1, 2] }, "'": { "from": 2, "perRoom": 0.1, "group": [1, 1] }, "8": { "from": 3, "perRoom": 0.1, "group": [2, 4], "wall": true }, "α": { "from": 3, "perRoom": 0.2, "group": [2, 4] }, "ν": { "from": 3, "perRoom": 0.2, "group": [2, 3] }, "ς": { "from": 4, "perRoom": 0.12, "group": [1, 2] } },
   "badAir": { "from": 3, "chance": 0.3, "help": 0.8 },
   "crank": { "from": 3, "chance": 0.3 },
   "crystal": { "from": 3, "max": 5, "chance": { "crystal": 1 }, "other": 0.12 },

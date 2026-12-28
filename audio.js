@@ -107,8 +107,8 @@ export function levelDone() { [196, 247, 294, 392].forEach((f, i) => tone('trian
 export function footstep(floor = 'stone', vol = 1, pan = 0) {
   if (!ac || sample('step.' + floor, { to: 'steps', vol, pan })) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
   if (floor === 'rot') { f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(260, t + .16); } else
-  f.type = floor === 'twig' ? 'highpass' : 'lowpass'; if (floor !== 'rot') f.frequency.value = floor === 'water' ? 1400 : floor === 'twig' ? 1800 : floor === 'gravel' ? 2200 : 500;
-  n.connect(f); f.connect(g); g.connect(bus.steps); env(g, t, 0.005, vol * (floor === 'twig' ? 0.8 : floor === 'gravel' ? 0.45 : floor === 'rot' ? 0.6 : 0.35), floor === 'twig' ? 0.2 : 0.11);
+  f.type = floor === 'twig' ? 'highpass' : 'lowpass'; if (floor !== 'rot') f.frequency.value = floor === 'water' ? 1400 : floor === 'twig' ? 1800 : floor === 'gravel' ? 2200 : floor === 'moss' ? 260 : 500;
+  n.connect(f); f.connect(g); g.connect(bus.steps); env(g, t, 0.005, vol * (floor === 'twig' ? 0.8 : floor === 'gravel' ? 0.45 : floor === 'rot' ? 0.6 : floor === 'moss' ? 0.16 : 0.35), floor === 'twig' ? 0.2 : 0.11);
   n.start(t, Math.random()); n.stop(t + 0.2);
 }
 // One breath = inhale (air rushing in, rising) then exhale (longer, falling). panic 0..1 sets depth, speed, loudness and rasp.
@@ -280,5 +280,8 @@ export function answers(near) { ring(660, .8 * near, 1.8); ring(990, .6 * near, 
 export function omen(near) { ring(587, .9 * near, 1.4); ring(622, .7 * near, 1.4, .02); ring(1175, .3 * near, .9, .5); } // two notes that rub against each other: something is about to be done
 export function shatter(near) { if (near > 0) { burst('highpass', 5200, 2400, .7, .7 * near, .003, .5); thud(1.5 * near); for (let i = 0; i < 9; i++) ring(1700 + 330 * ((i * 4) % 9), .4 * near, .3, .05 + i * .05); } }
 export function crunch(near) { if (near > 0) { burst('highpass', 6800, 4200, .9, .4 * near, .003, .09); ring(3100, .25 * near, .16); ring(3900, .2 * near, .12, .04); } }
+export function trunk(near) { if (near > 0) { creak(1); burst('lowpass', 900, 160, .8, .9 * near, .004, .5); thud(1.6 * near); burst('highpass', 1900, 1100, .8, .5 * near, .003, .12); } } // wood gives, and comes down
+export function snakes(near) { if (near > 0) for (let i = 0; i < 3; i++) burst('bandpass', 5200 + 900 * i, 3600, 2.5, .22 * near, .05 + .05 * i, .5); }
+export function hum(near, up = 1) { if (near > 0) for (const [f, v] of [[92, .16], [138, .1], [184.6, .06]]) tone('triangle', f, f * up, v * near, .25, 1.3); } // the Hivemind: a fifth, a little out of tune
 export function clack(near) { thud(.7 * near); ring(780, .6 * near, .25); }
 export function rolls(near) { burst('lowpass', 260, 180, 1.2, .5 * near, .08, .3); ring(520, .08 * near, .2); }

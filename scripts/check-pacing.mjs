@@ -8,12 +8,13 @@
 // Every way through the story is walked (data/route.json), since what you know depends on the way you came.
 // Levels with no `theme` yet were laid out for the order before the forks: what they break is only listed, until their biome is rebuilt.
 // A cloud bites nobody: it is weather, and does not count as the new monster of a level.
-// A monster that hoards is only a nuisance and lives in the lairs of others, so once it is known it counts for neither.
+// A monster that hoards is only a nuisance and lives in the lairs of others, so once it is known it counts for neither. The same goes for a Mothrit, which bites nobody.
+// The Hivemind's level is about the others, so it may have as many kinds as the last level of the story.
 import { readFileSync } from 'node:fs';
 import { loadData } from './lib/bot.mjs';
 import { pagesOf, pageSpots } from '../content.js';
 import { routes } from '../story.js';
-let things = new Set(); const data = loadData(), { levels, creatures, diary, gates } = data, P = JSON.parse(readFileSync('data/balance.json', 'utf8')).pacing, errors = [], notes = [], met = new Set(); let known = new Set(), cloud = id => creatures.find(c => c.id === id).traits.includes('engulfs'), minor = id => known.has(id) && creatures.find(c => c.id === id).traits.includes('hoards'), name = id => creatures.find(c => c.id === id).name;
+let things = new Set(); const data = loadData(), { levels, creatures, diary, gates } = data, P = JSON.parse(readFileSync('data/balance.json', 'utf8')).pacing, errors = [], notes = [], met = new Set(); let known = new Set(), cloud = id => creatures.find(c => c.id === id).traits.includes('engulfs'), minor = id => known.has(id) && (c => c.traits.includes('hoards') || c.touch === 'bump')(creatures.find(c => c.id === id)), name = id => creatures.find(c => c.id === id).name;
 const mixes = Object.fromEntries(JSON.parse(readFileSync('data/creatures.json', 'utf8')).filter(c => c.mix).map(c => [c.id, c.mix])), ids = new Set(creatures.map(c => c.id));
 const find = (rows, ok) => rows.flatMap((r, y) => [...r].flatMap((c, x) => (ok(c) ? [{ c, x, y }] : [])));
 function steps(rows, { x, y }) { // walking distance to every tile, with doors open
@@ -27,7 +28,7 @@ for (const road of routes(data)) { known = new Set(); things = new Set(); rotTol
   const other = [...new Set([...L.map, ...(L.under || [])].join(''))].filter(c => (data.items[c] || data.floors[c] || data.hazards[c] || data.objects[c] && !(data.objects[c].pole < 0)) && !things.has(c) && c !== 'j'), start = find(L.map, c => c === 'S')[0], from = steps(L.map, start), at = m => from[m.y][m.x];
   if (fresh.length > P.newMonsters) say(`${fresh.length} new monsters at once: ${fresh.map(name).join(', ')}`);
   if (fresh.length && n >= P.basicsUntilLevel && other.length > P.newThings) say(`${other.length} new things on top of a new monster: ${other.join(' ')}`);
-  const cap = n + 1 === road.length ? P.kindsLast : P.kinds.findLast(([from]) => from <= n + 1)[1]; if (kinds.filter(k => !minor(k)).length > cap) say(`${kinds.length} kinds of monster, at most ${cap}`);
+  const cap = n + 1 === road.length || kinds.some(k => creatures.find(c => c.id === k).traits.includes('linksOthers')) ? P.kindsLast : P.kinds.findLast(([from]) => from <= n + 1)[1]; if (kinds.filter(k => !minor(k)).length > cap) say(`${kinds.length} kinds of monster, at most ${cap}`);
   for (const k of fresh) {
     for (const half of mixes[k] || []) if (!known.has(half)) say(`${name(k)} appears before ${name(half)}`);
     // The page comes first, whether the monster waits on land, lives below the first pool, or arrives on a clock. It lies on the way: picking it up costs few steps
