@@ -16,7 +16,7 @@ export function titled(raw) {
 export const pagesOf = (diary, n) => diary.filter(d => d.level === n).sort((a, b) => !!a.slip - !!b.slip || (a.part || 1) - (b.part || 1) || !a.creature - !b.creature);
 export function pageSpots(rows) { // [[x, y]], in steps from the start. What cannot be walked to comes last
   const spots = [], steps = new Map(); let q = []; rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'D') spots.push([x, y]); else if (c === 'S') { q.push([x, y]); steps.set(x + ',' + y, 0); } }));
-  for (const [x, y] of q) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = rows[b]?.[a], k = a + ',' + b; if (!c || '#v/8Øβδζρχφωσπ'.includes(c) || steps.has(k)) continue; steps.set(k, steps.get(x + ',' + y) + 1); q.push([a, b]); }
+  for (const [x, y] of q) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = rows[b]?.[a], k = a + ',' + b; if (!c || '#v/8ØДβδζρχφωσπ'.includes(c) || steps.has(k)) continue; steps.set(k, steps.get(x + ',' + y) + 1); q.push([a, b]); }
   const at = p => steps.get(p.join()) ?? 1e6; return spots.sort((a, b) => at(a) - at(b));
 }
 

@@ -46,7 +46,7 @@
   "calledOne": "Something answered it...",
   "calledMany": "It called the others...",
   "signalled": ["It's telling them where I am!", "That one's listening for the others..."],
-  "tornFree": "Off me!",
+  "blooms": "One of them is swelling up!", "sapDrops": "It is dripping. Everything will come for that.", "eggShakes": ["One of the eggs is moving.", "No. No, no. Not the egg."], "hatches": "Something got out of the egg.", "leverPulled": "It pulled the lever. It could not help itself.", "tornFree": "Off me!",
   "vineGrip": ["It's got my arm!", "The wall has hold of me!", "Vines! Let go!"],
   "vineTight": ["I can't walk away from it! Run!", "It's too strong! I have to run!"],
   "partnerHurt": "Something got your partner!",

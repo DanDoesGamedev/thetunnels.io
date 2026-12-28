@@ -103,6 +103,7 @@ function buildTexture() {
     for (let i = 0; i < 4; i++) { t.fillStyle = 'rgba(255,255,255,.04)'; t.fillRect(x * TS + hash(x, y, i) * TS, y * TS + hash(x, y, i + 9) * TS, 6, 2); }
   }
 }
+const capped = s => { ctx.fillStyle = '#e0653a'; for (const [x, y, r] of [[-.12, .06, .09], [.04, -.08, .07], [-.22, -.05, .06]]) { ctx.beginPath(); ctx.arc(s * x, s * y, s * r, 0, 7); ctx.fill(); } }; // mushrooms on its back
 const SHAPES = {
   weeper(c, s) { // tall hunched figure, drooping arms, G.face in hands
     ctx.beginPath(); ctx.ellipse(0, 0, s * .2, s * .32, 0, 0, 7); ctx.fill();
@@ -142,6 +143,8 @@ Object.assign(SHAPES, {
   clicker(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .2, 0, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .04;
     for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .08 * k, sd * s * .15); ctx.lineTo(s * (.12 * k + .05), sd * s * (.32 + .04 * Math.sin(now * 12 + k))); ctx.stroke(); }
     ctx.lineWidth = s * .06; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .2, k * s * .1); ctx.quadraticCurveTo(s * .4, k * s * .3, s * .54, k * s * .04); ctx.stroke(); } }, // two pincers, curving in
+  fungalClicker(c, s) { SHAPES.clicker(c, s); capped(s); }, fungalScout(c, s) { SHAPES.scout(c, s); capped(s); },
+  sondehound(c, s) { ctx.save(); SHAPES.hound(c, s); ctx.restore(); ctx.fillStyle = '#f07a2a'; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; ctx.beginPath(); ctx.ellipse(Math.cos(c.ang) * s * .22 + Math.cos(a) * s * .14, Math.sin(c.ang) * s * .22 + Math.sin(a) * s * .14, s * .09, s * .045, a, 0, 7); ctx.fill(); } }, // a ruff of petals
   scout(c, s) { ctx.rotate(c.ang); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .035; // an ant: three beads, six legs, two feelers
     for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s * .16 * k, sd * s * .2); ctx.lineTo(s * (.28 * k + .03 * Math.sin(now * 6 + k)), sd * s * .36); ctx.stroke(); }
     for (const [x, a, b] of [[-.26, .2, .15], [0, .11, .08], [.2, .12, .11]]) { ctx.beginPath(); ctx.ellipse(s * x, 0, s * a, s * b, 0, 0, 7); ctx.fill(); }
@@ -225,6 +228,8 @@ function drawPlants(sx, sy, s) { // moss, Wallcreepers, Mantrap Doors, smoke, an
   for (const q of [...G.players.filter(P => P.gunk && P.layer === G.layer).map(P => P.p), ...G.objects.filter(o => o.gunk > 0), ...G.items.filter(o => o.gunk > 0)]) disc(q.x, q.y, .6, '#7fae2c38'); for (const q of G.scent) disc(q.x, q.y, .22, `rgba(127,174,44,${.03 * q.t})`);
   for (const o of G.pods) if (o.plant === 'beam' && !o.open) { disc(o.x, o.y, .2, '#3a2a18'); disc(o.x, o.y, .14, '#8a683e'); }
   for (const o of G.pods) if (o.plant === 'reedling') for (let i = 0; i < 9; i++) { const k = o.open ? .12 : .01; disc(o.x + (hash(o.x, o.y, i) - .5) * .7 + Math.sin(now * 23 + i * 2) * k, o.y + (hash(o.x, o.y, i + 9) - .5) * .7 + Math.cos(now * 19 + i) * k, .08, i % 2 ? '#f0a8ea' : '#c79cf5'); }
+  for (const o of G.pods) if (o.plant === 'sondebulb') { disc(o.x, o.y, o.open ? .3 : .2, '#7a2f7a'); disc(o.x, o.y, o.open ? .25 : .15, o.open ? '#ffd27a' : '#f08a3c'); } else if (o.plant === 'sondebloom') { for (let i = 0; i < 7; i++) disc(o.x + Math.cos(i * .9) * .62, o.y + Math.sin(i * .9) * .62, .34, o.open ? '#6b4326' : i % 2 ? '#f2a04a' : '#e07a2c'); disc(o.x, o.y, .34, o.open ? '#4a2e1c' : '#ffd27a'); } else if (o.plant === 'sondeclutch') for (let i = 0; i < 7; i++) disc(o.x + Math.cos(i * 2.4) * .1 * i + (o.open && !i ? Math.sin(now * 40) * .06 : 0), o.y + Math.sin(i * 2.4) * .1 * i, i ? .15 : .22, !i && o.open ? '#ffd27a' : '#e0702c');
+  for (const m of view.mists || []) { const t = (now - m.at) / 4; if (t >= 0 && t < 1) disc(m.x, m.y, .5 + 2.6 * Math.sqrt(t), `rgba(240,130,40,${.3 * (1 - t)})`); }
   for (const P of G.players) if (P.vineN && P.layer === G.layer) { ctx.strokeStyle = '#7d9a3c'; ctx.lineWidth = s * .05 * P.vineN; ctx.beginPath(); ctx.moveTo(sx(P.vineX + .5), sy(P.vineY + .5)); ctx.lineTo(sx(P.p.x), sy(P.p.y)); ctx.stroke(); }
 }
 const drawPuffs = (sx, sy, s) => { for (const q of G.smoke) for (let i = 0; i < 14; i++) { const a = i * 2.4 + now * .2, d = Math.sqrt((i + .5) / 14) * q.r * .8; ctx.fillStyle = `rgba(80,190,70,${.22 * Math.min(1, q.t / 1.5)})`; ctx.beginPath(); ctx.arc(sx(q.x + Math.cos(a) * d), sy(q.y + Math.sin(a) * d), s * .7, 0, 7); ctx.fill(); } }; // green smoke: over everything that stands in it
@@ -328,8 +333,8 @@ function draw(view) {
     tag(L.x, L.y, data.t('tags.wallTorch'));
   }
   for (const q of G.remains) { ctx.save(); ctx.translate(sx(q.x), sy(q.y)); const k = Math.max(.25, q.left / T.devourSecs); ctx.scale(k, k);
-    ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .18, .4, 0, 7); ctx.fill();
-    if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawChunk(s);
+    ctx.fillStyle = q.sap ? '#f0a030' : '#8a1018'; ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .18, .4, 0, 7); ctx.fill();
+    if (q.sap) { /* only a pool */ } else if (q.kind === 'bait') { ctx.fillStyle = '#ecdcc2'; ctx.fillRect(s * .05, -s * .04, s * .22, s * .08); } else if (!view.gibs.some(g => g.home === q)) drawChunk(s);
     ctx.restore(); }
   goop.step(G.creatures, now); for (const q of goop.list) { ctx.fillStyle = `rgba(150,146,84,${.5 * q.a})`; ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * s, 0, 7); ctx.fill(); }
   for (const w of G.walls) if (w.hits > 0) for (const q of w.tiles) { ctx.strokeStyle = '#15110e'; ctx.lineWidth = s * .05; ctx.beginPath(); for (let i = 0; i < 1 + (1 - w.hits / w.of) * 6; i++) { const a = hash(q.x, q.y, i) * 6.28; ctx.moveTo(sx(q.x + .5), sy(q.y + .5)); ctx.lineTo(sx(q.x + .5 + Math.cos(a) * .25), sy(q.y + .5 + Math.sin(a) * .3)); ctx.lineTo(sx(q.x + .5 + Math.cos(a + .5) * .48), sy(q.y + .5 + Math.sin(a + .5) * .48)); } ctx.stroke(); } // cracks

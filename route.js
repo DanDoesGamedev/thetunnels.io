@@ -16,7 +16,7 @@ export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, sol
   const things = l => names[l] === G.layer ? G.objects : G.layers[names[l]]?.objects || [];
   const open = (l, x, y) => { const c = maps[names[l]]?.[y]?.[x]; return c !== undefined && c !== '#' && (!data.hazards[c] || cleared.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h)) && !gate(c) && !things(l).some(o => o.def.rides && Math.floor(o.x) === x && Math.floor(o.y) === y); }; // a cart does not budge for someone walking
   const tileCost = (l, x, y) => {
-    const c = maps[names[l]][y][x], f = data.floors[c]; let k = 1 + (f?.noise > 1 ? 1 : 0) + (f?.snap ? 2 : 0) + ({ chemshroom: 9, verdantsmoker: 3, beam: 6 }[f?.plant] || 0);
+    const c = maps[names[l]][y][x], f = data.floors[c]; let k = 1 + (f?.noise > 1 ? 1 : 0) + (f?.snap ? 2 : 0) + ({ chemshroom: 9, verdantsmoker: 3, beam: 6, sondebulb: 1.5, sondeclutch: 6 }[f?.plant] || 0);
     if (l === 1) k += .4; if (data.gates[c]?.tight) k += 4;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (data.hazards[maps[names[l]][y + dy]?.[x + dx]]) k += 1.5;
     if (things(l).some(o => Math.abs(x + .5 - o.x) < o.def.w / 2 + .2 && Math.abs(y + .5 - o.y) < o.def.h / 2 + .2)) k += 14; // can be pushed, but go round if possible

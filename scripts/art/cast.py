@@ -880,3 +880,36 @@ def shardshedder():  # a slow, low rock-eater the size of a sow: smooth stone hi
     return r, dict(px=176, units=2.6, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 9, walk, 8, 1.3), 'lunge': (4, 10, lunge, 8)}), {}
 
 CAST.update(shardshedder=shardshedder)
+
+def overgrown(fn, colours):  # one of the others, in other colours: what the Fungal Creep has got into
+    global mat
+    plain = mat; mat = lambda name, c1, c2, *rest, **k: plain('f' + name, *colours.get(name, (c1, c2)), *rest, **k)
+    try: return fn()
+    finally: mat = plain
+def caps(r, spots, stem, cap, under):  # mushrooms: (x, y, z, height, width, bone), each leaning away from the middle
+    def top(x, y, z, h): return (x + (x + .1) * h * .25, y * (1 + h * .9), z + h)
+    r.add([(chain([((x, y, z - .03), w * .3), (top(x, y, z, h), w * .22)]), [b]) for x, y, z, h, w, b in spots], stem, .006, .002)
+    r.add([(ball(top(x, y, z, h), w, (1, 1, .52)), [b]) for x, y, z, h, w, b in spots], cap, .007, .006, .04, 2)
+    r.add([(ball(tuple(np.array(top(x, y, z, h)) - (0, 0, w * .22)), w * .82, (1, 1, .22)), [b]) for x, y, z, h, w, b in spots], under, 0)
+def spores(): return mat('fstem', (.4, .33, .2), (.72, .6, .4), 14, .3), mat('fcap', (.5, .12, .02), (.98, .42, .08), 7, .4, .2), mat('funder', (.9, .5, .15), (1, .72, .3), 20, .2, 0, (.3, .12, .02))
+
+def fungal_clicker():  # a Clicker Hunter that something has moved into: caps along its back, one great shelf where a face would be
+    r, spec, extra = overgrown(clicker, {'shell': ((.07, .025, .05), (.34, .13, .16)), 'blade': ((.3, .16, .05), (.8, .5, .2)), 'joint': ((.05, .02, .03), (.2, .1, .1))}); stem, cap, under = spores()
+    caps(r, [(.3, .06, .6, .12, .1, 'head'), (.36, -.09, .56, .08, .075, 'head'), (.16, .1, .64, .2, .12, 'root'), (.1, -.13, .62, .15, .1, 'root'), (-.02, .02, .64, .27, .15, 'root'), (-.13, -.16, .58, .14, .085, 'root'), (-.16, .15, .58, .18, .11, 'root'), (-.3, -.04, .56, .2, .12, 'tail'), (-.42, .08, .48, .13, .08, 'tail'), (-.46, -.09, .46, .1, .07, 'tail')], stem, cap, under)
+    r.add([(chain([((.02, q * .2, .5), .02), ((.0, q * .3, .36), .012), ((.04, q * .31, .2), .003)]), ['root']) for q in (1, -1)] + [(chain([((-.2, q * .18, .48), .018), ((-.26, q * .25, .32), .01), ((-.22, q * .25, .2), .002)]), ['root']) for q in (1, -1)], under, 0)
+    return r, spec, extra
+def fungal_scout():  # the listening one, with a garden on its tail end, and puffballs at the tips of its feelers
+    r, spec, extra = overgrown(scout, {'ashell': ((.08, .02, .07), (.38, .12, .3)), 'ajaw': ((.3, .16, .05), (.8, .5, .2)), 'ajoint': ((.05, .02, .04), (.24, .1, .16))}); stem, cap, under = spores()
+    caps(r, [(-.26, .04, .7, .26, .13, 'tail'), (-.36, -.12, .66, .2, .11, 'tail'), (-.4, .13, .66, .17, .1, 'tail'), (-.52, .0, .62, .24, .12, 'tail'), (-.6, -.1, .56, .13, .075, 'tail'), (-.2, -.13, .64, .13, .08, 'tail'), (.36, .07, .72, .13, .085, 'head'), (.42, -.08, .7, .09, .065, 'head')], stem, cap, under)
+    r.add([(ball((.98, q * .3, .8), .05), ['tip' + k]) for q, k in SIDES], under, 0); return r, spec, extra
+def sondehound():  # a Hound the size of a pony, grown and not born: purple meat, shelves of fungus down its spine, a ruff of petals like the flower it came from
+    r, spec, extra = overgrown(hound, {'flesh': ((.09, .02, .07), (.36, .12, .26)), 'hide': ((.3, .08, .02), (.8, .32, .08)), 'gum': ((.5, .2, .02), (1, .55, .12))}); stem, cap, under = spores(); vein = mat('fvein', (.7, .24, .03), (1, .5, .12), 16, .3, 0, (.4, .14, .02)); petal = mat('fpetal', (.6, .16, .03), (1, .5, .14), 5, .5, .3)
+    ruff = []
+    for ring, (x, l, n) in enumerate(((.42, .27, 9), (.34, .2, 7))):
+        for i in range(n): a = pi * (-.18 + 1.36 * i / (n - 1)); c, s = cos(a), sin(a); ruff.append((chain([((x, c * .1, .69 + s * .1), .05), ((x - .06, c * (.1 + l * .55), .69 + s * (.1 + l * .55)), (.022, .075)), ((x - .16, c * (.1 + l), .69 + s * (.1 + l)), (.008, .03))]), ['neck']))
+    r.add(ruff, petal, .01, .008, .04, 2)
+    caps(r, [(.18, .04, .74, .16, .1, 'chest'), (.08, -.07, .73, .2, .12, 'chest'), (-.06, .06, .7, .17, .11, 'root'), (-.18, -.05, .71, .23, .13, 'root'), (-.32, .06, .71, .16, .1, 'hips'), (-.42, -.04, .69, .13, .08, 'hips')], stem, cap, under)
+    r.add([(chain([((.3 - i * .1, q * .16, .7), .012), ((.26 - i * .1, q * .185, .56), .014), ((.31 - i * .1, q * .14, .45), .005)]), ['chest' if i < 2 else 'root' if i < 5 else 'hips']) for i in range(7) for q in (1, -1)], vein, 0)
+    r.add([(ball((-1.0, 0, .5), .07, (1.2, 1, 1)), ['t2'])], vein, 0); r.add([(ball((.66, q * .085, .785), .02), ['head']) for q in (1, -1)], vein, 0)
+    return r, dict(spec, px=176, units=2.5), extra
+CAST.update(fungal_clicker=fungal_clicker, fungal_scout=fungal_scout, sondehound=sondehound)
