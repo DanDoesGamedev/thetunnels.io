@@ -1,7 +1,9 @@
 // The Fungal Creep: each step from a sound to a hound, and the Clickers that dart. Run: node --test scripts/test-fungal.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { loadData } from './lib/bot.mjs';
 import { scene } from './lib/scene.mjs';
+import { createSim, seededRng } from '../sim.js';
 const room = (...rows) => { const w = Math.max(...rows.map(r => r.length)), W = '#'.repeat(w + 2); return [W, ...rows.map(r => '#' + r.padEnd(w, '.') + '#'), W]; }, fires = (log, k) => log.filter(([t]) => t === k).length, E = ''.padEnd(16, '.');
 const noise = (q, x, y, r = 5) => q.G.events.push({ x, y, r, t: q.T.noiseEventSecs, at: q.G.now }), empty = n => Array(n).fill(E), bulbs = room(...empty(2), 'S...Б..Б..Б..Б.', ...empty(2));
 
