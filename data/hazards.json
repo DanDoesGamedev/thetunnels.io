@@ -67,5 +67,13 @@
   "plant": "creeper",
   "color": "#7d9a3c",
   "rule": "Creeps along the walls. It takes hold of you and pulls, harder with every lash, until you cannot walk away from it. Run for a second and it tears. Fire burns it back."
+ },
+ "Ø": {
+  "name": "mineshaft",
+  "kind": "pit",
+  "color": "#0b0a09",
+  "quips": ["Whoa. Whoa! There is no floor.", "That goes all the way down.", "One more step, and that was me."],
+  "death": "Fell down a mineshaft",
+  "rule": "A hole with a wooden rim and no bottom. Walk up to it and you catch yourself. Run into it and you are gone. Monsters go round it."
  }
 }

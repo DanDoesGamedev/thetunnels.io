@@ -21,7 +21,8 @@
  "webStart": 10, "webReach": 26, "webLay": 2.2, "webRange": 7, "webSpeed": 7, "webEverySecs": 5, "webAimSecs": 0.4, "runRange": 2.5, "webRunRange": 9,
  "marks": "", "marksTiles": 5, "grudge": 1.5, "preyBias": 6, "strayTiles": 1.5, "maulSecs": 1, "maulNoise": 0.9, "chargeFrom": 2.2, "crashSecs": 2, "chargeRestSecs": 2.5,
  "findRange": 7, "restlessSecs": 60, "clawDeg": 170, "clawReach": 1.8, "clawForce": 4, "clawPush": 1.2, "clawNoise": 0.7, "clawRestSecs": 0.9, "rearSecs": 0.75, "furySecs": 1.6, "feelTiles": 0.9, "missDeg": 70,
- "mothTiles": 12, "echoSecs": 4, "echoSpeed": 11, "echoTiles": 14, "stuckSecs": 2.6,
+ "beamSway": 0, "chargeSense": 0, "mothTiles": 12, "echoSecs": 4, "echoSpeed": 11, "echoTiles": 14, "stuckSecs": 2.6,
+ "needles": 3, "needleDeg": 5, "needleSpeed": 6.5, "needleRange": 7, "needleEverySecs": 6, "needleNoise": 0.6,
  "wrapSecs": 12, "wrapBusySecs": 3, "shriek": 1.1, "shriekSecs": 3,
  "fetchTiles": 24, "fetchEverySecs": 14, "beckon": 1.8, "giveUpSecs": 40, "tapSecs": 0.8, "tapNoise": 0.6, "disguiseTiles": 0,
  "biteRange": 1.9, "gapeSecs": 0.45, "lungeSecs": 0.4, "lungeSpeed": 5.5, "gulpSecs": 1.1, "dazeSecs": 0.25, "fleeSpeed": 4.2, "wailNoise": 1.1, "wailEverySecs": 1.1,
@@ -32,7 +33,7 @@
   "bite": "AAGH! It tore a chunk out of my {where}!", "biteWhere": ["arm", "leg", "side"],
   "death": "Killed by {name}",
   "drain": "It drank your battery dry!",
-  "arriveThought": "Something is following me...", "arrive": "You hear it coming behind you.",
+  "arriveThought": "Something is following me...", "arrive": "You hear it coming behind you.", "wake": "It wakes.",
   "secs": 2
  }
 }

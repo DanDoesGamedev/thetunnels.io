@@ -22,6 +22,8 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Flenser | A skinned bear, blind and heavy. Light on it or a sound close by makes it rear up and swing half a circle that way: you, monsters, crates, crumbling walls, Wallcreepers. Endless only, until its levels are built |
 | Giant Bat | Half blind. Follows and eats Mothrits, but prefers players. Calls straight ahead; a call that hits something alive tells it where that is. Endless only, until its levels are built |
 | Brightseeker | Deaf. Comes to the nearest light from far off, and charges whoever holds one, in a straight line. A wall holds it by the horn. Endless only, until its levels are built |
+| Mine-a-taur | Boss of the Mines. Blind, a lantern lashed over its face. Walks to the freshest bait, also when that is on your back, and charges in a straight line. Smear a crate with the smell and go another way |
+| Razorback | A faceless quill beast. Never bites. Every 6 seconds it throws three needles at the spot where you stand: keep moving, or keep a crate between you |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
 | Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2.5 seconds it comes anyway. A sprint, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
 | Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it comes in great leaps, in a straight line, through crumbling walls and other monsters |
@@ -35,7 +37,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
 
-**Modes:** thirty-three story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life). Endless opens when the story is finished. Any level you have reached can be started again from its picture.
+**Modes:** thirty-seven story levels on Easy, Normal or Hard, then **Endless** (generated levels, one life). Endless opens when the story is finished. Any level you have reached can be started again from its picture.
 
 
 | Action | Keys (remappable) | Touch |

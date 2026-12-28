@@ -5,6 +5,7 @@
   "r": { "name": "crumbling wall", "color": "#6a5f55", "opens": "shove", "solid": true, "opaque": true, "hits": 7, "rule": "Shove it again and again and it falls. Everything near by will hear." },
   "y": { "name": "cracked wall", "color": "#4f4a45", "opens": "blast", "becomes": "r", "solid": true, "opaque": true, "rule": "Shoving does nothing. A blast or something very heavy shakes it loose, and then it crumbles like the others." },
   "0": { "name": "wall window", "color": "#57514a", "solid": true, "window": true, "rule": "A wall with holes in it. Light, sound and anything you throw go through. Nothing that walks does." },
+  "¦": { "name": "iron fence", "color": "#6f6a62", "solid": true, "window": true, "look": "fence", "rule": "Bars, bolted into the rock. Light, sound and anything you throw go through. Nothing that walks does, and nothing opens it." },
   "q": { "name": "tight gap", "color": "#3a332d", "solid": true, "tight": true, "rule": "Only you fit, sideways, with your hand empty. You cannot run in there, and nothing can follow." },
   "*": { "name": "crank lamp", "color": "#b98a3c", "use": "crank", "verb": "Crank", "solid": true, "rule": "Hold the button to turn the handle. It lights the whole hall and runs on for a while. Everything hears it." },
   "@": { "name": "mirror crystal", "color": "#8f78d8", "solid": true, "opaque": true, "mirror": true, "rule": "Throws a beam on, and in a corner turns it round the bend. Whatever comes to light comes to the crystal, not to you." },

@@ -53,6 +53,12 @@
   "mantrap": { "smells": 3.2, "fear": 0.5, "openSecs": 0.6, "snapSecs": 0.38, "idleSecs": 1.5, "restSecs": 1.2, "knock": 5 },
   "moss": { "rate": 0.4, "half": 20, "most": 0.8, "bleedMult": 1, "reach": 4, "everySecs": 0.3, "glowSecs": 8, "shownSecs": 0.4, "light": [0.9, 3.6, 0.45] },
   "creeper": { "rate": 0.4, "half": 14, "most": 0.7, "bleedMult": 1, "reach": 5, "grabs": 0.3, "lets": 2, "everySecs": 1.2, "pulls": [0.3, 0.55, 0.8, 1.1], "breakSecs": 1, "restSecs": 2.5, "catches": 1.6, "burnRate": 9 },
+  "beam": { "reach": 0.44, "stone": 0.4, "noise": 1.5 },
+  "unfoldSecs": 1.6, "unfoldNear": 0.8,
+  "needle": { "hit": 0.36, "spareSecs": 5, "stunSecs": 0.5 },
+  "gunk": { "secs": 25, "goreSecs": 3, "cleanSecs": 10, "smells": 8, "trailTiles": 1, "trailSecs": 8, "sniff": 3.5, "reach": 0.6 },
+  "sprayer": { "reach": 1.15, "stone": 0.9, "restSecs": 3, "noise": 0.5 },
+  "pit": { "slack": 0.12, "sayEverySecs": 2.5 },
   "reedling": { "startSecs": 0.35, "everySecs": 1.1, "noise": 0.95, "glow": 2.4 },
   "rot": { "rate": 0.55, "half": 22, "most": 1.1, "bleedMult": 3, "reach": 6, "slowPerSec": 0.1, "least": 0.2, "leastMonster": 0.4, "woundSecs": 4, "sayEvery": 0.5, "reaches": [0.09, 0.17], "shake": 2, "catches": 1.3, "burnRate": 9, "restSecs": 8 },
   "stick": { "radius": 68, "aimRadius": 50, "dead": 6, "sneak": 0.45, "run": 1.25, "grip": 0.08, "edge": 12 },
@@ -161,7 +167,7 @@
   "captionSecs": 2.2,
   "iso": {
     "meshPerTile": 12, "wallHeight": 1.75, "lip": 0.24, "dayRange": 7, "dayLight": [3.4, 3.9, 4.3], "shaft": 0.11, "exitTagTiles": 9,
-    "crystalLow": 0.7, "poolDepth": 0.17, "swimDepth": 0.45, "bound": 0.55, "flare": { "reach": 2.2, "light": [9, 3.6, 1.9] }, "block": { "wide": 0.2, "least": 0.3, "perTile": 0.7, "most": 0.94 },
+    "crystalLow": 0.7, "poolDepth": 0.17, "pitDepth": 2.2, "pitLight": { "r": 2.2, "c": [0.34, 0.46, 0.55] }, "swimDepth": 0.45, "bound": 0.55, "flare": { "reach": 2.2, "light": [9, 3.6, 1.9] }, "block": { "wide": 0.2, "least": 0.3, "perTile": 0.7, "most": 0.94 },
     "beamPower": 1.0, "darkness": 0.006, "overhead": 0.55, "haze": 0.12, "partnerBeam": [[1.3, 2.2, 1.1], [3, 2.9, 1.3], [5, 3.2, 0.9]], "partnerHaze": 1.6, "stalkHaze": 3.2, "stalkBeam": [[1.1, 2, 2.4], [2.8, 2.6, 2.4], [4.7, 2.6, 1.8]], "monsterLight": 0.17, "lookLight": 0.55, "slowFrameMs": 26, "motes": 260, "grain": 0.05, "breathFog": 0.1,
     "lookAhead": 1.1, "cameraEase": 3.5, "fearZoom": 0.16, "threatRange": 6, "shakeTiles": 0.12,
     "glowcap": "#66e0b8", "crystal": "#a98cff", "hitStopSecs": 0.14, "deathSecs": 1.9

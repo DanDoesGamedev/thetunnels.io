@@ -353,3 +353,32 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The roar follows a blow on a monster as well as on you, and it is loud: it calls whatever hears. So a lured Hound buys 2.5 seconds on the bones, not a whole meal | dev, on #127 |  |
 | 2026-12-28 | In The Bone Yard gates close both ways out. A lever in a chamber beyond the lair opens them, and they stay open: running from a clock on top of the Warden would be too much. With two players there are two levers, in two chambers, and each has to be pulled | dev, on #127: "a switch from a chamber leaving the lair" | no key and nothing to fetch |
 | 2026-12-28 | Diary pages are placed anew once every level is in, not biome by biome | dev, on #127 |  |
+| 2026-12-28 | Tile letters for the mines: `Ø` mineshaft, `¤` ore, `¶` standing beam, `¦` iron fence, `µ` Mine-a-taur. Plain keyboard characters are used up | #128 |  |
+| 2026-12-28 | A mineshaft is a hazard, not a floor: monsters on foot treat it as a wall, so nothing can be lured in and nothing is lost. A knock stops at the edge: only your own sprint kills you | #128: "sprint in = instant death, walk = catch yourself" | monsters falling in |
+| 2026-12-28 | The shaft has a timber lip and no sound of its own yet. The draught is still a suggestion on the issue, not ticked | #128 |  |
+| 2026-12-28 | Wall torches come back, only in the old mines and only three to five a level. Creatures that walk to light walk to them | #128 asks for more wall torches | no torches on the walls anywhere (2026-12-26) |
+| 2026-12-28 | The Mine-a-taur and the boss of #135 are one creature, with the lantern lashed over its face | dev, on #135 |  |
+| 2026-12-28 | Of the bait gunk (#135) only what the boss level needs is built: a smeared start, crates that take the smell, haze and flies. Gunksprayers, washing it off elsewhere, and smearing your partner wait for #135 | #128, #135 | all of #135 at once |
+| 2026-12-28 | The boss charges in the open and through crumbling and cracked walls, so its run can open the short way in The Lamp Below, as a flare in the bad air can | #128 |  |
+| 2026-12-28 | The Shaft is not built: it needs the Razorback (#137). The old mines have eight levels until then | level plan v4 |  |
+| 2026-12-28 | The Snatcher now first appears in The Relay, behind bars, taking a Weeper you hold with your light. A level names a monster it shows this way (`shown`), and then the rule that a new monster comes alone does not apply: it cannot reach you | level plan v4, note on The Relay | first met in The Low Ceiling |
+| 2026-12-28 | The Gloom is left out of The Long Wait: Patience is already the one new monster there, and the first pages about the Gloom are in the Crystal cavern | one new monster a level | the plan has one Gloom there |
+| 2026-12-28 | The Winding Gear has two Hunters, not three. With three, two bots won 0 of 8. The Relay and The Long Push have one Hound less with two players, for the same reason | bot plays | plan v4 counts |
+| 2026-12-28 | Patience stands in The Long Wait from the start, arms crossed, for 40 seconds. Bump into it and it wakes 1.6 seconds later | dev, on #126 | it arrived from nowhere after 30 seconds |
+| 2026-12-28 | The Black Damp has no boulder and no chemshrooms: with the Nightsmog new, two new things beside it is the limit | pacing rule | the plan lists both |
+| 2026-12-28 | The Lamp Below starts clean. In the first room lies the page about the boss's sense of smell, right behind it a tight gap with a Gunksprayer on each side. The gap takes only an empty hand, so nothing can be thrown through first: nobody gets past clean | dev, on #128 / #135 | a `gunked` start, which is gone |
+| 2026-12-28 | Gunksprayers are met twice before that, in The Shaft (with a page, a crate to push through first, and a puddle) and in The Long Wait | dev: at least one level before, with its own page |  |
+| 2026-12-28 | Monsters do not set off Gunksprayers. They smell of worse, and a door that is always empty teaches nothing | #135 |  |
+| 2026-12-28 | The smell does not run out by itself on a player. Water or the next level takes it off. Bosses other than the Mine-a-taur, and what hunts by blood, do not care about it; monsters that move in their own way (Shade, Gloom, Weaver and so on) keep to their own habits | #135, simplest rule |  |
+| 2026-12-28 | Of two players in a spraying doorway only the first is hit, if the second follows within three seconds. Both can be smeared if they dawdle | #135 | only one can be gunked |
+| 2026-12-28 | The Razorback is built, and The Shaft with it | dev, #137 | The Shaft is not built |
+| 2026-12-28 | The Needle Walk is built as well: plan v4 meets the Razorback there first, alone, on every way through | level plan v4, #127, #137 | The Needle Walk is not built |
+| 2026-12-28 | A needle wounds a monster that stands in the way, by the same rule as you, once per 5 seconds | monster rules: predictable monsters become tools |  |
+| 2026-12-28 | The Gloom now first appears in The Shaft on the way through the mines, so its first page is there | plan v4 puts one there; one new monster a level | first pages in The Hollow Dark |
+| 2026-12-28 | Design rule: nobody can ever be shut in, in a two-player part or anywhere else. Checked in CI by check-stuck.mjs. It found The Relay, The Winding Gear and The Split Dive: when one player left, the other could stand behind a gate that needs two | dev, on PR 151 |  |
+| 2026-12-28 | When one player has left the level, every gate opens and stays open for the other | dev: nobody may get stuck |  |
+| 2026-12-28 | The far lever in The Relay and the far winch in The Winding Gear open their gate for good (`keeps`) | dev: nobody may get stuck | both had to be worked again for the partner |
+| 2026-12-28 | Version 2.7 comes after all rule and biome revisions of the current version, 2.8 after the new biomes are in and the sounds are recorded | dev |  |
+| 2026-12-28 | Tile letters: `§` Gunksprayer, `®` Razorback | #135, #137 |  |
+| 2026-12-28 | With two players The Lamp Below has one Hound less | bot plays |  |
+| 2026-12-28 | One Weeper more in The Held Breath, one Clicker Hunter more in The Echo Hall (one player only): the last levels had become easier than the first ones | difficulty test |  |

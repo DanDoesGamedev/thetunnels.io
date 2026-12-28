@@ -1,11 +1,11 @@
-// The minds of the Flenser, the Giant Bat and the Brightseeker. Like hunters.js: no drawing, sound or DOM.
+// The minds of the Flenser, the Giant Bat, the Brightseeker and the Mine-a-taur. Like hunters.js: no drawing, sound or DOM.
 // Each moves its monster for one step and returns true while it is after somebody. `q` is what sim.js lends them (see the call there).
 // `rear` (0 to 1) is how far one is into its warning: the picture shows it. `caught`: the players its blow lands on this step, wherever they stand.
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function createBeasts(q) {
-  const { G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace, eyes, hears, strikeWall, moveObject, mapChanged, untouchable } = q;
+  const { G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace, eyes, hears, strikeWall, moveObject, mapChanged, untouchable, solid, pitAt } = q;
   const heading = (a, b) => Math.atan2(b.y - a.y, b.x - a.x), seen = (c, o, range) => dist(c, o) < range * eyes() && hasLOS(c.x, c.y, o.x, o.y);
   function loudly(c, loud) { const r = loud * T.noiseRange; G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); if (loud >= T.ringMinLoud) G.rings.push({ x: c.x, y: c.y, r, loud, t: 0 }); }
   const turn = (c, to, most) => { const off = wrap(to - c.ang); c.ang = wrap(c.ang + clamp(off, -most, most)); return Math.abs(off); };
@@ -74,5 +74,49 @@ export function createBeasts(q) {
     c.rear = Math.max(0, c.rear - dt * 3); if (!c.last) { prowl(c, v, dt); return false; } const L = c.last; if (!best) L.t -= dt; // the light is gone: it goes to where it was
     if (dist(c, L) > .6 ? !walkTowards(c, L.x, L.y, L.f ||= flowField(L.x, L.y), v) && !best : !best) c.last = null; else if (L.t <= 0) c.last = null; return !!best?.P;
   }
-  return [['clawsBlindly', flail], ['huntsMoths', hawk], ['chargesLight', dazzle]];
+  // ---- the Mine-a-taur: blind, and it always knows where bait is, also when the bait is you. What smells freshest comes first: meat, a crate you leaned on, then you ----
+  function track(c, dt, { here }) {
+    const D = c.def, v = D.speed * pace() * dt; c.rear ??= 0; c.intent = false; const sway = D.beamSway * Math.sin((c.ph = (c.ph ?? rng() * 9) + dt) * .8); c.beams = [{ x: c.x, y: c.y, r: D.beamRange, half: D.beamDeg * Math.PI / 360, ang: c.ang + (c.charge || c.rear ? 0 : sway) }];
+    if (c.rest > 0) { c.rest -= dt; return false; }
+    if (c.charge) { // one straight line. A wall stops it hard, a shaft or a crate only stops it
+      const x = c.x, y = c.y, s = D.chargeSpeed * pace() * dt, [ux, uy] = [Math.cos(c.ang), Math.sin(c.ang)], load = G.objects.find(o => Math.abs(c.x + ux * .7 - o.x) < o.def.w / 2 + .1 && Math.abs(c.y + uy * .7 - o.y) < o.def.h / 2 + .1), brink = [.5, .9].some(d => pitAt(c.x + ux * d, c.y + uy * d));
+      c.intent = true; if ((c.charge.noise -= dt) <= 0) { c.charge.noise = D.chargeNoiseSecs; loudly(c, D.chargeNoise); }
+      if (load) { gore(c, load); return true; } if (brink) { c.charge = null; c.rest = D.chargeRestSecs / 2; return false; }
+      move(c, ux * s, uy * s, .3); c.charge.left -= s;
+      for (const o of G.creatures) if (o !== c && !untouchable(o) && !o.within && !o.def.heavy && !(o.stun > 0) && dist(o, c) < D.ramRange) { stagger(o, D.ramSecs, c.ang); emit('crash', { c, soft: true }); }
+      const hit = Math.hypot(c.x - x, c.y - y) < s * .6; if (hit) { strikeWall(c.x + ux * .8, c.y + uy * .8, 99); loudly(c, D.crashNoise); emit('crash', { c }); } if (hit || c.charge.left <= 0) { c.charge = null; c.rest = hit ? D.stuckSecs : D.chargeRestSecs / 2; } return true;
+    }
+    const near = list => list.sort((a, b) => dist(a.at, c) - dist(b.at, c))[0], to = near(G.remains.filter(r => r.kind === 'bait').map(r => ({ at: r, meat: r }))) || near(G.objects.filter(o => o.gunk > 0).map(o => ({ at: o, load: o }))) || near(G.items.filter(q => q.gunk > 0).map(q => ({ at: q, meat: q }))) || near(here.filter(P => P.gunk).map(P => ({ at: P.p, P })));
+    if (!to) { const noise = hears(c); if (noise) { c.heardAt = noise.e.at; const { x, y } = noise.e; c.goal = { x, y, f: flowField(x, y) }; } const g = c.goal; if (!g || dist(c, g) < .8 || !walkTowards(c, g.x, g.y, g.f, v)) { c.goal = null; prowl(c, v, dt); } return !!c.goal; }
+    c.goal = c.search = c.stroll = null; const { at } = to, far = dist(at, c), off = Math.abs(wrap(heading(c, at) - c.ang));
+    if (to.meat && far < D.feedReach + .4) { to.meat.left = to.meat.gunk = 0; return roar(c); } if (to.load && far < D.ramRange + .7) { gore(c, to.load); return true; }
+    if (c.rear > 0 || far > D.chargeFrom && far < D.chargeSense && !(c.cool > 0) && straight(c, at, to.load)) { // it lowers the lantern: from here it goes where you are now
+      if (!c.rear) emit('voice', { c, alert: true }); c.intent = true; if (c.rear < .6) turn(c, heading(c, at), D.turnSpeed * 2 * dt); c.rear = Math.min(1, c.rear + dt / D.rearSecs); if (c.rear >= 1) { c.rear = 0; c.cool = D.chargeRestSecs + 1; if (off < .5) c.charge = { left: D.chargeTiles, noise: 0 }; } return true;
+    }
+    if (!c.scent || dist(c.scent, at) > .7 || c.scent.of !== (to.P || at)) c.scent = { x: at.x, y: at.y, of: to.P || at, f: around(at, to.load) }; if (!walkTowards(c, at.x, at.y, c.scent.f, v)) prowl(c, v, dt); return !!to.P;
+  }
+  const around = (at, load) => (load ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [at.x + a * (load.def.w / 2 + .5), at.y + b * (load.def.h / 2 + .5)]).filter(([x, y]) => !solid(x, y)).map(([x, y]) => flowField(x, y))[0] : null) || flowField(at.x, at.y); // to the open side of a crate
+  const straight = (c, at, load) => { const d = dist(c, at) - (load ? load.def.w / 2 + .5 : 0), a = heading(c, at); for (let i = .4; i < d; i += .3) for (const s of [-.3, .3]) if (solid(c.x + Math.cos(a) * i - Math.sin(a) * s, c.y + Math.sin(a) * i + Math.cos(a) * s)) return false; return true; };
+  function roar(c) { c.charge = null; c.rear = 0; c.rest = T.gunk.goreSecs; loudly(c, c.def.roarNoise); emit('roar', { c }); return false; }
+  function gore(c, o) { // it tears at the crate until the smell is gone
+    o.gunk = 0; o.clean = T.gunk.cleanSecs; strikeAside(c, o); emit('crash', { c }); roar(c);
+  }
+  function strikeAside(c, o) { const x = o.x - c.x, y = o.y - c.y, alongX = Math.abs(x) > Math.abs(y); if (o.def.crush || o.def.rides) return; for (let i = 0; i < 8; i++) { o.acc = 0; if (!moveObject(o, alongX ? Math.sign(x) * .1 : 0, alongX ? 0 : Math.sign(y) * .1)) break; } mapChanged(); emit('scrape', o.def); }
+  // ---- the Razorback: it never bites. It throws needles at where you are, not at where you will be, and waits for something else to finish you ----
+  function quill(c, dt, { here }) {
+    const D = c.def, v = D.speed * pace() * dt; c.rear ??= 0; c.harmless = true; c.intent = false; c.reload = Math.max(0, (c.reload || 0) - dt);
+    const found = here.filter(P => dist(c, P.p) < sight(c, P) && hasLOS(c.x, c.y, P.p.x, P.p.y)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0], noise = found ? null : hears(c);
+    if (c.rear > 0) { // its quills stand up. From here it goes through with it, even if you are gone
+      c.intent = true; c.stroll = c.search = null; if (found) c.aim = { x: found.p.x, y: found.p.y }; turn(c, heading(c, c.aim), D.turnSpeed * 3 * dt); c.rear = Math.min(1, c.rear + dt / D.rearSecs); if (c.rear >= 1) { c.rear = 0; c.reload = D.needleEverySecs; volley(c); } return true;
+    }
+    if (found && !c.reload && dist(found.p, c) < D.needleRange) { c.rear = .01; c.aim = { x: found.p.x, y: found.p.y }; emit('voice', { c, alert: true }); return true; }
+    if (noise) c.heardAt = noise.e.at; const to = found?.p || noise?.e; if (to && (!c.goal || dist(c.goal, to) > 1.5)) c.goal = { x: to.x, y: to.y, t: D.searchSecs, f: flowField(to.x, to.y) }; const g = c.goal; if (g && !found) g.t -= dt;
+    if (g && g.t > 0 && (!found || dist(c, g) > D.standOff)) { if (dist(c, g) > .8 && walkTowards(c, g.x, g.y, g.f, v)) return true; } // it comes closer, and then it wanders about near you
+    if (g) { c.home = [c.x, c.y]; c.homeF = null; c.stroll = null; if (!found) c.search = null; c.goal = found ? { ...g, t: D.searchSecs } : null; c.idle = Math.min(c.idle ?? 0, .5); } prowl(c, v / D.prowlMult * D.strollMult, dt); return !!found;
+  }
+  function volley(c) { // a cluster, thrown at one spot
+    const D = c.def, a = heading(c, c.aim); loudly(c, D.needleNoise); emit('needles', { c, x: c.x, y: c.y });
+    for (let i = 0; i < D.needles; i++) { const b = a + (i - (D.needles - 1) / 2) * D.needleDeg * Math.PI / 180; G.blobs.push({ x: c.x, y: c.y, vx: Math.cos(b) * D.needleSpeed, vy: Math.sin(b) * D.needleSpeed, left: D.needleRange * 1.5, dart: 1, ang: b, from: c }); }
+  }
+  return [['throwsNeedles', quill], ['clawsBlindly', flail], ['huntsMoths', hawk], ['chargesLight', dazzle], ['tracksBait', track]];
 }

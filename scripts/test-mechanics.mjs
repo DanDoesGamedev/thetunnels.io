@@ -182,7 +182,7 @@ test('Patience comes from any distance, which nothing else does', () => {
   assert.ok(far('T') > .5); assert.ok(far('W') < .1);
 });
 test('Patience arrives late, is slow, cannot be stopped, and one touch is the end', () => {
-  const d = loadData(), n = d.levels.findIndex(L => L.timed), sim = createSim(d, { rng: () => .5 }), { G } = sim; sim.load(n); const after = d.levels[n].timed[0].after; G.creatures = [];
+  const d = loadData(), n = d.levels.findIndex(L => L.timed); delete d.levels[n].timed[0].at; const sim = createSim(d, { rng: () => .5 }), { G } = sim; sim.load(n); const after = d.levels[n].timed[0].after; G.creatures = [];
   const run = s => { for (let t = 0; t < s && G.state === 'play'; t += .05) sim.step(.05, {}); }, it = () => G.creatures.find(c => c.def.id === 'T');
   run(after - 2); assert.ok(!it()); run(4); assert.ok(it(), 'it is here'); assert.ok(it().def.speed < d.T.playerSpeed * .5); it().stun = 0; run(60); assert.equal(G.state, 'dead'); assert.ok(it().def.heavy && !it().def.eats);
 });
@@ -617,7 +617,7 @@ test('a valve lets air into the water below for as long as it is held, or for go
 test('any hit stuns, unless the monster is heavy: a shove, a stone, a flare, bait', () => {
   const d = loadData(), hit = (id, held) => { const { G, run } = scene(room('S....' + id + '....', '..........', '..........')), c = G.creatures[0]; c.def = { ...c.def, speed: 0, touchRange: 0 }; if (held) G.held = held; else { c.x = G.p.x + .8; c.y = G.p.y; } let stun = 0; run(.02, { act: true, aim: 0, aimDist: 7 }); for (let i = 0; i < 30; i++) { stun = Math.max(stun, c.stun || 0); run(1 / 60); } return stun; };
   for (const how of ['', 's', 'f', 'm']) { assert.ok(hit('W', how) > .3, `Weeper: ${how || 'shove'}`); assert.equal(hit('T', how), 0, `Patience: ${how || 'shove'}`); }
-  assert.deepEqual(d.creatures.filter(c => c.heavy).map(c => c.name).sort(), ['Angler', 'Flenser', 'Patience', 'Serpent', 'Warden', 'Weaver']);
+  assert.deepEqual(d.creatures.filter(c => c.heavy).map(c => c.name).sort(), ['Angler', 'Flenser', 'Mine-a-taur', 'Patience', 'Serpent', 'Warden', 'Weaver']);
 });
 test('the bite rule: nothing that has bitten you bites again until it has eaten the piece, or a boss has roared', () => {
   const d = loadData(); let checked = 0;

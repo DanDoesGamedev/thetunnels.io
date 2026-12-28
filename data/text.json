@@ -45,6 +45,9 @@
   "vineGrip": ["It's got my arm!", "The wall has hold of me!", "Vines! Let go!"],
   "vineTight": ["I can't walk away from it! Run!", "It's too strong! I have to run!"],
   "partnerHurt": "Something got your partner!",
+  "sprayed": "Ugh! It is all over me. I smell like bait.",
+  "washed": "Clean again.",
+  "smeared": "It rubs off. Now the crate stinks more than I do.",
   "planks": "Those planks will not hold again.",
   "bumped": ["It flew right into me!", "Shoo! Get off!", "Quiet! Be quiet!"],
   "knocked": ["Oof!", "That hit me!", "My ribs..."],
@@ -193,7 +196,7 @@
  },
  "rules": {
   "noWayIn": "no way in (S)", "noWayOut": "no way out (E)", "crowdsStart": "{name} stands {n} steps from the way in, and at least {least} are needed", "clicksAtKey": "{name} stands {n} steps from the key, and at least {least} are needed",
-  "waits": "{name} waits {n} steps from the way out, and no locked door comes before it (at least {least})", "snatchers": "more than one Snatcher", "theme": "a theme is {least} to {most} mechanics, not {n}", "themeNames": "its theme names \"{key}\", which is not in it"
+  "waits": "{name} waits {n} steps from the way out, and no locked door comes before it (at least {least})", "snatchers": "more than one Snatcher", "noWash": "a Gunksprayer, and no water anywhere to wash it off", "theme": "a theme is {least} to {most} mechanics, not {n}", "themeNames": "its theme names \"{key}\", which is not in it"
  },
  "library": {
   "monsters": "Monsters", "environment": "Environment", "places": "Places", "place": "{biome}. Level {n}.", "progress": "Fully studied: {n}/{of}. Meet a monster, then find every part of its diary entry.",
