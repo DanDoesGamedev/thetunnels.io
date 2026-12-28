@@ -10,7 +10,17 @@
   "braced": "It's braced!",
   "noBody": "My hands go right through it!",
   "cough": ["*cough* *cough*", "*cough* Can't... breathe...", "*hack* It's in my throat!", "*cough* Can't see... *cough*"],
-  "rot": ["It's gripping my boots. Keep moving.", "The floor is holding on to me.", "Ugh. It's alive. Don't stop here."],
+  "handFull": ["Not with this in my hand.", "I need that hand to get through."],
+  "rotGrip": [
+   ["It's got my b…", "What am I standing i…", "That isn't moss, that's…", "My feet are st…"],
+   ["No, no, let g…", "It moved. It mo…", "Keep walking. Keep w…"],
+   ["Something touched my an…", "Lift your feet. Lift y…", "It pulled. It just p…"],
+   ["Tighter. It's getting t…", "I can't lift my…"],
+   ["It's round my leg, it's ro…", "It has got ho…"],
+   ["Teeth. It's got t…", "It is going to b…"],
+   ["Off. Off, get o…", "Not here, not h…"],
+   ["It's rearing u…", "Now, now, n…"]
+  ],
   "noThrow": "Can't throw down here.",
   "tonic": "Slow breaths. I can do this.",
   "notHurt": "I'm not hurt. Better keep it.",
@@ -18,6 +28,9 @@
   "saveAir": "Better save it for the water.",
   "air": "Air!",
   "needsDoor": "This needs a door.",
+  "needsSocket": "This belongs in a stone socket.",
+  "moreSigils": "It holds. {n} more to find.",
+  "wrongRunes": ["That was not it. And that was loud.", "Wrong. The runes must be written down somewhere."],
   "notNow": "Not now.",
   "torchLow": "The torch is dying...",
   "torchDead": "The torch is dead.",
@@ -29,6 +42,8 @@
   "calledMany": "It called the others...",
   "signalled": ["It's telling them where I am!", "That one's listening for the others..."],
   "tornFree": "Off me!",
+  "vineGrip": ["It's got my arm!", "The wall has hold of me!", "Vines! Let go!"],
+  "vineTight": ["I can't walk away from it! Run!", "It's too strong! I have to run!"],
   "partnerHurt": "Something got your partner!",
   "planks": "Those planks will not hold again.",
   "bumped": ["It flew right into me!", "Shoo! Get off!", "Quiet! Be quiet!"],
@@ -40,6 +55,7 @@
   "grabbed": { "text": "{Item}. {rule}", "secs": 5 },
   "battery": { "text": "Battery +{n}", "secs": 2 },
   "unlocked": { "text": "The lock gives way.", "secs": 3 },
+  "emptySocket": { "text": "An empty socket, the size of a fist. Something is missing.", "secs": 3 },
   "locked": { "text": "Locked. The key must be somewhere near.", "secs": 3 },
   "leftFirst": { "text": "You are out. Now your partner has to make it.", "secs": 5 },
   "partnerOut": { "text": "Your partner is out. Find the way up.", "secs": 5 },
@@ -64,20 +80,22 @@
  },
  "readouts": {
   "torch": { "name": "Torch", "tip": "Torch: {n}% charge", "text": "Runs down while it is lit. Near empty, the beam shrinks and flickers, and it no longer counts as a bright light. Turn it off to save it." },
-  "stamina": { "name": "Stamina", "tip": "Stamina: {n}%", "text": "Running and shoving use it up. Empty, you are tired: you can't run or shove until some of it comes back." },
-  "noise": { "name": "Noise", "tip": "Noise you make: {n}%", "text": "How loud you are. Some monsters hunt by sound. Sneaking is almost silent, and running carries furthest." },
+  "stamina": { "name": "Stamina", "tip": "Stamina: {n}%", "text": "Running and shoving use it up. It comes back two seconds after you stop running, and the ring at your feet shows how much is left. Empty, you are tired: you can't run or shove until some of it comes back." },
+  "noise": { "name": "Noise", "tip": "Noise you make: {n}%", "text": "How loud you are. Some monsters hunt by sound. Sneaking is silent, and running carries furthest." },
   "fear": { "name": "Fear", "tip": "Fear: {n}%", "text": "Rises while something hunts you, faster when it is close. Past half you are afraid: your torch hand shakes and you no longer walk straight." },
   "life": { "name": "Heartbeat", "tip": "Health: {n}%", "text": "Green and steady is unhurt. Red and fast means you are bleeding, and the next hit kills. A bandage stops it." },
   "air": { "name": "Air", "tip": "Air: {n}%", "text": "Runs out under water. Bubbles mark air pockets, and the bright shaft is the way up." },
   "close": "The level waits. Press anything to go on.", "closeCoop": "Your partner is still playing. Press anything to go on."
  },
- "hand": { "shove": "Shove", "break": "Break", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
- "tags": { "battery": "Battery", "diary": "Diary page", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner" },
+ "hand": { "shove": "Shove", "break": "Break", "squeeze": "Squeeze", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
+ "tags": { "battery": "Battery", "diary": "Diary entry", "slip": "Old parchment", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner", "rune": "{n}. {rune}" },
+ "runes": ["Moth", "Eye", "Tide", "Thorn"],
  "screens": {
   "title": { "head": "THE TUNNELS", "button": "Play" },
   "pause": { "head": "Paused", "sub": "", "button": "Resume" },
   "dead": { "head": "You were taken", "sub": "", "button": "Try again" },
   "win": { "head": "The tunnels go on", "sub": "That was not the way out. The story continues in Endless, which is now open.", "button": "Play the story again" },
+  "made": { "head": "Out again", "sub": "{name} is beaten.", "button": "Play it again" },
   "deep": { "head": "You reached depth {n}", "sub": "", "button": "New run" }
  },
  "title": {
@@ -145,10 +163,40 @@
  },
  "scores": { "head": "Level times", "total": "Story time, with every retry", "record": "best yet", "best": "best {time}", "tab": "Times", "about": "Your fastest way through each level, from its start to its stairs.", "level": "Level", "one": "One player", "two": "Two players", "none": "Finish a level to put a time here." },
  "credits": { "head": "Credits", "intro": "Play the intro", "outro": "Play the ending", "view": "View credits", "locked": "Finish the story first" },
+ "heat": {
+  "head": "Danger maps", "level": "Level", "plays": "Plays", "phone": "As on a phone: slower thumbs", "go": "Play it", "all": "Score every level", "rooms": "A number for each room", "under": "Under water",
+  "danger": "Danger", "fear": "Fear", "torch": "Torch", "low": "low", "high": "high", "empty": "empty", "full": "full",
+  "playing": "{level}: {n} of {of}", "done": "{level}: played {n} times.", "doneAll": "Every level is scored.",
+  "won": "Won {n} of {of}.", "hits": "{n} wounds in a play.", "time": "{n} seconds a play.", "bites": "{name}: {n}% of the wounds.", "hazard": "Rock, spikes and rot",
+  "score": "Score", "wins": "Won", "wounds": "Wounds"
+ },
+ "custom": {
+  "head": "Custom Levels", "editor": "Level Editor", "none": "No levels here yet. Make one, or paste a code somebody gave you.", "paste": "A level's code", "add": "Add", "added": "{name} is in the list.", "have": "You already have that one.",
+  "beaten": "Beaten, as it is now", "unbeaten": "Not beaten yet", "stats": "Played {plays}, won {wins}. Best: {best}", "play": "Play", "edit": "Edit", "copy": "Edit a copy", "remove": "Delete", "sure": "Really delete?", "toEditor": "Back to the editor", "together": "Custom level", "storyInstead": "None, play the story"
+ },
+ "editor": {
+  "head": "Level Editor", "unnamed": "Untitled", "name": "Name of the level", "board": "The map. Arrow keys move the square, Enter draws.", "tools": "Tools", "pieces": "Pieces", "undo": "Undo", "redo": "Redo", "play": "Play it", "heat": "Danger map", "check": "Check", "share": "Share", "more": "More", "close": "Close", "above": "Go up", "below": "Under water",
+  "tool": { "paint": "Draw", "box": "Fill a box", "move": "Move the map", "wire": "Wire", "note": "Note", "light": "Wall torch" },
+  "tip": { "move": "Drag the map. Two fingers or the wheel zoom, with any tool.", "wire": "Tap a lever, lock, winch, valve, plate, socket or turning stone. Then tap what it works.", "note": "Tap where the words should appear. Tap a note to change it.", "light": "Tap to hang a torch, next to a wall. Tap it again to take it away." },
+  "group": { "ground": "Ground", "hazards": "Hazards", "doors": "Doors", "beasts": "Monsters", "items": "Items", "objects": "Heavy things" },
+  "piece": { "floor": "floor", "rock": "rock", "start": "way in", "exit": "way out", "battery": "battery", "swim": "water", "air": "air pocket", "wayUp": "way up" },
+  "about": { "floor": "Keep every passage two tiles wide.", "rock": "Solid. The edge of the map is always rock.", "start": "Where you begin. There is only one.", "exit": "Two or three tiles side by side, against a wall.", "battery": "Charges the torch. With two players there are none.", "swim": "Room to swim in.", "air": "A place to breathe. Breathing takes a moment.", "wayUp": "Under deep water, where you can climb out." },
+  "panel": { "wire": "Wire", "note": "Note", "faults": "Check", "heat": "Danger map", "share": "Share", "more": "More" },
+  "wire": { "gate": "Tap the heavy gate or stone door it opens. Tap more switches to need them all.", "runes": "Tap the stone door, then the floor where each carved stone lies, in the order of the turning stones. {n} to go.", "valve": "Go under water and tap where the air comes out.", "secs": "Seconds until it shuts", "fall": "Seconds until it sinks", "stays": "Stays open", "any": "Any one of them is enough", "remove": "Remove this wire" },
+  "note": "What it says", "for": { "all": "Always", "one": "One player", "two": "Two players" },
+  "noFaults": "Nothing to say. Now beat it.", "heatWait": "The bot is playing.", "score": "{n} of 100", "heatSum": "Won {won} of {of}. {hits} wounds and {secs} seconds a play.",
+  "canShare": "You got out of it, so you may share it.", "beatFirst": "Play it and get out first. Every change after that has to be beaten again.", "copyCode": "Copy the code", "copyRow": "Copy as a row of levels.json", "copied": "Copied.", "copyByHand": "Copy it from the box.",
+  "width": "Width", "height": "Height", "biome": "Kind of place", "exit": "Way out", "exitAuto": "One that fits", "from": "Start from a story level", "fromNone": "Choose one", "paste": "Open a code", "pasteHere": "Paste it here", "open": "Open", "new": "New level",
+  "badCode": "That is not a level code, or a part of it is missing.", "badLevel": "There is no level in there that this game can read.", "notSaved": "This browser does not let the level be saved. Copy it before you leave.",
+  "fault": { "start": "It needs one way in.", "exit": "It needs a way out.", "edge": "The edge has to be rock all round.", "noUnder": "There is deep water, but nothing below it.", "noWater": "There is a map under water, but no deep water to go in by.", "noWayUp": "Nobody could climb out of the water: it needs a way up.", "narrow": "Too narrow at {x}, {y}. Passages are two tiles wide.", "loose": "The {name} is not on a wire.", "runes": "A rune door needs one judging stone and a carved stone for each turning stone: {n}.", "sigils": "{n} sockets, but only {of} sigils.", "key": "There is a locked door and no key.", "plate": "There is an iron grate and no pressure plate.", "noRoute": "The bot sees no way from the start to the way out, or to the key." }
+ },
+ "rules": {
+  "noWayIn": "no way in (S)", "noWayOut": "no way out (E)", "waits": "{name} waits {n} steps from the way out, and no locked door comes before it (at least {least})", "snatchers": "more than one Snatcher", "theme": "a theme is {least} to {most} mechanics, not {n}", "themeNames": "its theme names \"{key}\", which is not in it"
+ },
  "library": {
-  "monsters": "Monsters", "environment": "Environment", "places": "Places", "two": "Two players: {text}", "samePlace": "The same tunnels, without the batteries.", "place": "{biome}. Level {n}.", "progress": "Fully studied: {n}/{of}. Meet a monster, then find its diary page.",
-  "diary": "Diary", "pages": "Pages found: {n}/{of}.", "missedOne": "There is a page you missed in {level}.", "missedMany": "There are {n} pages you missed in {level}.",
-  "unknown": "????", "needsPage": "You have seen it. Find the diary page that explains it.", "unseen": "Not yet encountered.", "unfound": "Not yet discovered."
+  "monsters": "Monsters", "environment": "Environment", "places": "Places", "place": "{biome}. Level {n}.", "progress": "Fully studied: {n}/{of}. Meet a monster, then find every part of its diary entry.",
+  "diary": "Diary", "pages": "Entries found: {n}/{of}.", "parts": "{n}/{of} entries collected", "torn": "???", "slips": "On older paper", "hereOnly": "Only what is in this level", "nothingHere": "Nothing here to write about.",
+  "unknown": "????", "needsPage": "You have seen it. Find the diary entry that explains it.", "unseen": "Not yet encountered.", "unfound": "Not yet discovered."
  },
  "settings": {
   "master": "Master", "mute": "Mute all", "sounds": "Sounds", "ambience": "Ambience", "volume": "{name} volume",

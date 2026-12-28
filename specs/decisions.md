@@ -294,3 +294,38 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | A partner who drops out, or puts the game in the background, stops the game for both. 3 seconds are counted down on both screens before it goes on (`coop.json` `resumeSecs`). A dropped guest keeps trying for 10 minutes (`retries`) instead of 30 seconds. If the host closes the page the game is lost, because it is played on their computer | #103 | the game stopping only when the relay noticed |
 | 2026-12-28 | Both players get a diary page either of them picks up. It was meant to be so already: the guest's screen looked the page up as an item and failed | #103 | |
 | 2026-12-28 | The map shows your partner only on Easy, like the monsters | #103 | partner on every map |
+| 2026-12-28 | A full sprint lasts 2.7 seconds instead of 3.6, and stamina waits 2 seconds after a sprint before it comes back. Shoving does not start that wait | #110: sprinting blindly was the usual answer | |
+| 2026-12-28 | Sneaking makes no noise on any floor, plain rock included: rock could not be louder than gravel. A floor can say otherwise with `sneakNoise`; none does yet | #110 | sneaking cut noise to 30% |
+| 2026-12-28 | One number for how far a monster notices you (`senseMult`) is gone. It is `lightSight` when a light is on you and `darkSight` when not. Weeper 5 and 12 tiles, Shade 5 and 8, Snatcher 8 and 14, Phanthom 10 and 16; the Hound, Gloom, Hoarder, Ghoulcub and Mothrit see far by light only. A mix takes the better of its two halves | #109 | `senseMult`, `lightRange`, `torchPull` |
+| 2026-12-28 | The Library shows six stats as pictures with their level under them. A monster still has no name on your lips until you have its page; the line about a drained battery no longer names the Wick | #109 | stats as a list of words |
+| 2026-12-28 | The Hound never charges light. It walks to it, finds you from 5 tiles when you are lit, howls, and runs only in a pack of two or more. One flare still draws it off, even from you. Levels that used the charge, for the rebuild: The Long Wait, The Bone Yard, Coils | #111 | `angeredByLight`, now `seeksLight` |
+| 2026-12-28 | The Scout trails you instead of biting: "very slow" means standing still for 1.8 seconds. Its hearing goes from 3 to 2.2, its speed from 2.1 to 1.7. The Hunter goes from 4.2 to 3.8 and runs up to 5 tiles on past the end of a trail | #112 | |
+| 2026-12-28 | Patience goes through rock, one touch still kills, and it cannot touch you from inside it. The Phanthom flees from every sprint it can see, also one away from it. The Low Ceiling keeps one Snatcher of four | #113 | the Phanthom that lopes after a runner |
+| 2026-12-28 | The Angler charges twice as fast, in leaps of 2.4 tiles. New art waits | #114 | |
+| 2026-12-28 | Entries come in parts and are placed by the game, nearest first, so a map only says where entries may lie. Owned ones never come back. A Library from before counts one found page as every part | #116 | one page per monster |
+| 2026-12-28 | The notes on what changes for two players are gone from the data (`two`): they gave too much away and spoke from outside the game. Ten slips of old parchment take their place, for one player too | #116 | "Library entries must say how things change with player count" (2026-12-26) |
+| 2026-12-28 | The Library's sight stats show on meeting a monster, the rest with its first entry, the rule and the tags with the last. A thing in the cave still tells its rule once seen, because you can see what it does | #116 | |
+| 2026-12-28 | How to play is a page of the Library. The title keeps a shortcut to it, the pause menu does not | #116 | its own panel |
+| 2026-12-28 | A pointer that is coarse counts as a phone, tablets included | #117 | |
+| 2026-12-28 | The rot's words are text for now. Its own level is The Rot Garden, which comes with the Fungal Creep | #115 | |
+| 2026-12-28 | The level rules bind a level once it names a `theme`, which is what rebuilding it adds. The older 33 are only listed, so the checks stay green until their turn | #120 | |
+| 2026-12-28 | Danger maps run in the browser with the same bot as the tests, so the bot moved out of `scripts/`. One player only for now. Nothing about real play is kept | #118 | |
+| 2026-12-28 | The bot with thumbs that act 0.15 s late wins 70% where the quick one wins 92%, and 87% with the half second of grace. Wounds per level: 0.37, 0.86, 0.38. So 0.5 s stays (12 plays a level, `node scripts/test-difficulty.mjs 12 --phone`) | #117, #145 | |
+| 2026-12-28 | Cracked walls, wall windows and tight gaps are rows of `gates.json`. No level uses them yet: they go in as each biome is rebuilt | #122 | |
+| 2026-12-28 | The look of switches per biome is the colour of their metal, not a new shape, so a lever is always a lever | #122 | |
+| 2026-12-28 | Sigil doors and rune doors come together, and rune doors belong to the Blackstone caves. A wrong try is only loud for now: the bolt and the spikes come with the new traps | #121 | |
+| 2026-12-28 | Any sigil fits any socket. Three different ones would mean walking back with the wrong one, one hand at a time | #121 | |
+| 2026-12-28 | Runes are new each time, so nobody can look them up, and stay the same on a retry, so finding them is not wasted | #121 | |
+| 2026-12-28 | The way in is worked out from the way out before it, so the two cannot disagree and nothing needs checking by hand | #121 | |
+| 2026-12-28 | Puzzles have a page of their own, `puzzles.md`, with Borrowed Air as the example. Of the ideas in the issue only light through bars is in it, because no other was ticked | #123 | |
+| 2026-12-28 | The level editor is for every player, reached by `?editor_enabled=true`. Levels are shared by a copied code, kept on the device, and never touch the story or Endless | #119 | |
+| 2026-12-28 | "Beaten" belongs to the exact level: any change afterwards has to be beaten again before the code can be copied. The row for `levels.json` can always be copied | #119 | |
+| 2026-12-28 | Diary pages, monsters on a timer and strays are left out of custom levels: they belong to the story | #119 | |
+| 2026-12-28 | Two players can play a custom level: the host picks it and it is sent along. Only solo plays count in the list | #119 | |
+| 2026-12-28 | All plants of #124 in one module and one change, not one pull request each: moss, creepers and rot share one way of growing, and smoke is shared with the Nightsmog | #124 | "one PR per plant" |
+| 2026-12-28 | Smoke slows by a tenth, for the Nightsmog as well | dev, #124: a common smoke effect | the Nightsmog's walking speed of 2.4 |
+| 2026-12-28 | Monsters set off Verdantsmokers and Chemshrooms too; a thrown stone sets off a Chemshroom and lights Faerie Moss. They answer to a step or a knock, not to who made it | #124 | |
+| 2026-12-28 | A Wallcreeper does no harm by itself. A Mantrap Door throws you out on the side you are nearer to, and shuts by itself once nobody it can smell is near | #124 | |
+| 2026-12-28 | Endless grows plants by biome: glowcaps everywhere, Verdantsmokers and moss in most, thorns mostly in the Blackstone. Mantrap Doors are for story levels only: a made-up level could shut you out. No story level uses the new plants yet; they come with the rebuilt levels | #124, #126 | |
+| 2026-12-28 | Smoke is one common effect that slows by 20%. The Nightsmog keeps its own 30%, eats torchlight and blocks the view | dev, on 2.6 | the tenth for all smoke, set earlier the same day |
+| 2026-12-28 | How much a cloud slows is a number on the creature (`smokeSlow`), so the rarer Wightsmog can be a data row when its biome is built. In two kinds of smoke at once the thicker one counts; they do not add up | dev, #124 | |

@@ -16,7 +16,10 @@ const LIBRARY = {
   d: { map: room({ 1: wall, 5: '####dd#####' }), tiles: 3.6, up: .7 }, g: { map: room({ 5: '####gg#####', 1: '#p........#' }), tiles: 3.6, up: .6 }, p: { tiles: 1.9, map: room({ 5: '#....p....#' }) },
   torch: { map: room({ 1: wall, 2: wall, 3: wall, 4: wall }), lights: [{ x: 5.5, y: 5.5, r: 3.2 }], tiles: 2.6, up: .9, dark: true }, exit: { map: room({ 1: wall, 2: wall, 3: wall, 4: '####EE#####', 5: '#...EE....#' }), tiles: 5, up: .5 },
   stone: { map: room({ 5: '#....s....#' }), tiles: .7 }, flare: { map: room({ 5: '#....f....#' }), tiles: .7 }, bait: { map: room({ 5: '#....m....#' }), tiles: .7 }, tonic: { map: room({ 5: '#....t....#' }), tiles: .7, up: .08 }, airsack: { map: room({ 5: '#....a....#' }), tiles: .7, up: .08 }, bandage: { map: room({ 5: '#....b....#' }), tiles: .7 }, key: { map: room({ 5: '#....k....#' }), tiles: .7 },
-  r: { map: room({ 1: wall, 4: '####rr#####' }), tiles: 3.2, up: .6 }, u: { map: room({ 5: '#....u....#' }), tiles: 1.5, up: .15 },
+  r: { map: room({ 1: wall, 4: '####rr#####' }), tiles: 3.2, up: .6 }, y: { map: room({ 1: wall, 4: '####yy#####' }), tiles: 3.2, up: .6 }, 0: { map: room({ 1: wall, 4: '####00#####' }), tiles: 3.2, up: .6 }, q: { map: room({ 1: wall, 2: wall, 3: '#####q#####', 4: '#####q#####' }), tiles: 3.2, up: .6 },
+  5: { map: room({ 1: wall, 4: '####55#####' }), wires: [{ by: [], opens: [[4, 4], [5, 4]] }], tiles: 3.6, up: .7 }, 1: { map: room({ 5: '#....1....#' }), wires: [{ by: [[5, 5]] }], tiles: 2, up: .5 }, 3: { map: room({ 5: '#....3....#' }), wires: [{ by: [[5, 5]] }], tiles: 2, up: .5 }, 4: { map: room({ 5: '#....4....#' }), wires: [{ by: [[5, 5]] }], tiles: 2, up: .4 }, sigil: { map: room({ 5: '#....6....#' }), tiles: .7 },
+  u: { map: room({ 5: '#....u....#' }), tiles: 1.5, up: .15 }, '-': { map: room({ 5: '#....-....#' }), tiles: 2.3, up: .6 }, ';': { map: room({ 5: '#....;....#' }), tiles: 1.5, up: .2 }, "'": { map: room({ 5: "#...''....#", 6: "#....'....#" }), tiles: 3.4, up: .1, glow: true },
+  '!': { map: room({ 5: '#...!!....#', 6: '#...!!....#' }), tiles: 2.8 }, '/': { map: room({ 1: wall, 2: wall, 3: wall, 4: '###/////###' }), tiles: 3.4, up: .6 }, 8: { map: room({ 1: wall, 2: wall, 3: wall, 4: '####888####' }), tiles: 3.4, up: .5 }, '}': { map: room({ 1: wall, 4: '#####}#####' }), tiles: 2.8, up: .7 },
   '|': { map: room({ 1: wall, 2: wall, 3: '####.######', 4: '#####|#####', 5: '#####|#####', 6: '#####|#####' }), tiles: 4 }, '*': { map: room({ 5: '#....*....#' }), tiles: 2.6, up: .8 },
   h: { map: room({ 1: wall, 2: wall, 3: wall, 4: '##hhhhhhh##', 5: '##hhhhhhh##', 6: '##hhhhhhh##', 7: '##hhhhhhh##' }), tiles: 5, at: [6.5, 5.6], to: [2.6, 5.6], up: .4 }, '@': { map: room({ 1: wall, 2: wall, 3: wall, 4: '#####@#####', 5: '#.........#' }), tiles: 3.2, up: .7 },
   '&': { map: room({ 3: '#wwwwwwwww#', 4: '#wwwwwwwww#', 5: '#..&&&&&..#', 6: '#..&&&&&..#', 7: '#wwwwwwwww#' }), tiles: 5.4 }, z: { map: room({ 4: '#..zzzzz..#', 5: '#..zzzzz..#', 6: '#..zzzzz..#' }), under: room(), tide: .55, tiles: 4.6 },
@@ -46,11 +49,11 @@ if (job === 'library' || job === 'clouds') {
   await start(); await page.addStyleTag({ content: 'body > *:not(canvas), #game { visibility: hidden !important }' }); const SET = job === 'clouds' ? CLOUDS : LIBRARY, order = Object.keys(SET);
   for (const [i, key] of order.entries()) {
     const shot = SET[key], { tiles = 3, up = 0 } = shot;
-    await page.evaluate(({ map, under, tide, wires, lights = [], tiles, dark, at = [5, 8.4], to = [5.5, 5.5] }) => {
+    await page.evaluate(({ map, under, tide, wires, lights = [], tiles, dark, glow, at = [5, 8.4], to = [5.5, 5.5] }) => {
       const { sim, G, view, data, data: { T } } = __tunnels; view.opts.calm = true; view.opts.brightness = 1; T.coneAngleDeg = 84; __art.camera.viewTiles = tiles;
       Object.assign(T.iso, { grain: 0, motes: 0, haze: .02, fearZoom: 0, lookAhead: Math.hypot(to[0] - at[0], to[1] - at[1]) }); // the camera sits on the subject; whoever holds the torch is out of the picture
       sim.setSource(() => ({ name: '', map: map.map((r, y) => (y === 8 ? r.slice(0, 5) + 'S' + r.slice(6) : r)), music: data.levels[0].music, wires, lights, under, decor: [] })); sim.load(0); if (tide) { G.flood.phase = 'rise'; G.flood.t = tide * T.flood.riseSecs; }
-      G.p.x = at[0]; G.p.y = at[1]; G.face = Math.atan2(to[1] - at[1], to[0] - at[0]); if (dark) G.battery = 0; for (const c of G.creatures) { c.def = { ...c.def, speed: 0, dim: 0 }; c.size = 1.5; }
+      G.p.x = at[0]; G.p.y = at[1]; G.face = Math.atan2(to[1] - at[1], to[0] - at[0]); if (dark) G.battery = 0; if (glow) { G.battery = 0; for (const k of G.moss.cells.keys()) if (k % 2) G.moss.glow.set(k, 9); } for (const c of G.creatures) { c.def = { ...c.def, speed: 0, dim: 0 }; c.size = 1.5; }
     }, { ...shot, tiles });
     await frames(5); await page.screenshot({ path: `${tmp}/${i}.png`, clip: { x: 0, y: Math.round(128 - up * .82 * 256 / tiles), width: 256, height: 256 } });
   }

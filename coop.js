@@ -3,12 +3,14 @@
 
 import { packRot, unpackRot } from './rot.js';
 
+import { mossLight } from './plants.js';
+
 import { packLook, unpackLook } from './hunters.js';
 
-const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'choke', 'rotT', 'webT', 'shock', 'cranking'];
+const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'choke', 'rotT', 'squeeze', 'webT', 'shock', 'cranking', 'vineN', 'vineX', 'vineY', 'thick'];
 const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
-const WORLD = new Set(['texture', 'level', 'dead', 'win', 'left', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'signal', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'tide', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // happens to the place, not to one player
-const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'signal', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'lever', 'tick', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast']); // only for those on the same layer
+const WORLD = new Set(['texture', 'level', 'dead', 'win', 'left', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'signal', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'tide', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast', 'slide', 'puff', 'budOpens', 'budShuts', 'mossLit']); // happens to the place, not to one player
+const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'signal', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'lever', 'tick', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast', 'slide', 'puff', 'budOpens', 'budShuts', 'mossLit']); // only for those on the same layer
 export const isWorld = type => WORLD.has(type);
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
@@ -32,20 +34,20 @@ export function createHost(sim, data) {
     event(type, v, who) { if (type !== 'texture' && type !== 'level' && !(NEARBY.has(type) && G.players[sim.eyeOf(1)].layer !== G.layer)) events.push([type, pack(type, v) ?? null, who]); },
     receive(m) { // what the guest pressed
       const n = q => (Number.isFinite(q) ? q : 0), opt = q => (Number.isFinite(q) ? q : undefined); if (!(m.n > seen)) return; seen = m.n; age = 0;
-      input = { ix: n(m.ix), iy: n(m.iy), aim: opt(m.aim) ?? null, aimDist: opt(m.d), sprint: !!m.s, sneak: !!m.k, hold: !!m.h }; for (const k of ['torch', 'act', 'drop']) if (m[k]) press[k] = true;
+      input = { ix: n(m.ix), iy: n(m.iy), aim: opt(m.aim) ?? null, aimDist: opt(m.d), sprint: !!m.s, sneak: !!m.k, hold: !!m.h, thumbs: !!m.f }; for (const k of ['torch', 'act', 'drop']) if (m[k]) press[k] = true;
     },
     take(dt) { if ((age += dt) > C.staleSecs) input = {}; const q = { ...input, ...press }; press = {}; return q; }, // a press counts once, however late it arrives
     fresh() { sent = {}; seen = 0; events = []; }, // the guest starts from nothing
     snapshot() {
       if (loads !== G.loads) { loads = G.loads; sent = {}; }
       const out = sim.as(sim.eyeOf(1), () => { // what the guest sees: their partner's view once they are out
-        const w = G.layer, rows = G.map.map(r => r.join('')), key = rows.join('/'), m = sent[w] === key ? undefined : rows; sent[w] = key; const K = sent[w + 'Rot'] === G.rot.v ? undefined : packRot(G.rot); sent[w + 'Rot'] = G.rot.v; const webs = G.webs.length, spun = (sent[w + 'webs'] ?? 0) !== webs ? G.webs.flatMap(q => [num(q.x), num(q.y)]) : undefined; sent[w + 'webs'] = webs;
+        const w = G.layer, rows = G.map.map(r => r.join('')), key = rows.join('/'), m = sent[w] === key ? undefined : rows; sent[w] = key; const K = sent[w + 'Rot'] === G.rot.v ? undefined : packRot(G.rot); sent[w + 'Rot'] = G.rot.v; const grown = G.moss.v + '/' + G.vines.v, green = sent[w + 'Green'] === grown ? undefined : [packRot(G.moss), packRot(G.vines)]; sent[w + 'Green'] = grown; const webs = G.webs.length, spun = (sent[w + 'webs'] ?? 0) !== webs ? G.webs.flatMap(q => [num(q.x), num(q.y)]) : undefined; sent[w + 'webs'] = webs;
         const list = (a, f) => a.map(o => [idOf(o), ...f(o).map(num)]);
         return {
-          a: seen, A: num(age), n: G.loads, l: G.level, s: G.state, t: num(G.levelTime), g: G.gateOpen, f: G.fallen, d: G.deathNote, r: G.run, w, m, K, webs: spun, blobs: list(G.blobs, q => [q.x, q.y]),
+          a: seen, A: num(age), n: G.loads, l: G.level, s: G.state, t: num(G.levelTime), g: G.gateOpen, f: G.fallen, d: G.deathNote, r: G.run, w, m, K, green, moss: G.moss.cells.size ? [[...G.moss.glow].flatMap(([k, t]) => [k, num(t)]), [...G.moss.shown.keys()]] : undefined, smoke: list(G.smoke, q => [q.x, q.y, q.r, q.t]), pods: G.pods.map(o => [num(o.x), num(o.y), o.plant, o.open ? 1 : 0]), webs: spun, blobs: list(G.blobs, q => [q.x, q.y]),
           P: G.players.map(P => [num(P.p.x), num(P.p.y), P.near ? idOf(P.near) : 0, P.grab ? G.layers[P.layer].objects.indexOf(P.grab) : -1, ...FIELDS.map(k => num(P[k]))]),
           c: G.creatures.map(c => [c.def.id, num(c.x), num(c.y), num(c.ang), (c.lit ? 1 : 0) + (c.go ? 2 : 0) + (c.within ? 4 : 0) + (c.aimT > 0 ? 8 : 0) + (c.hp < c.def.health ? 64 : 0) + (c.busy > 0 ? 128 : 0) + (c.gape != null ? 16 : 0) + (c.broken ? 32 : 0) + (c.webT > 0 || c.silk > 0 ? 256 : 0), num(Math.max(0, c.stun || 0)), num(c.woke || 0), c.feed ? idOf(c.feed) : 0, c.segs ? c.segs.flatMap(s => [num(s.x), num(s.y)]) : 0, num(c.size || 0), num(c.settle || 0), c.carry && !c.carry.loose ? c.carry.q.ch || c.carry.q.kind : 0, packLook(c) && packLook(c).map(num)]),
-          o: G.objects.map(o => [num(o.x), num(o.y)]), W: G.walls.map(w => w.hits), C: G.caps.map(q => [num(q.warm), num(q.t)]), M: G.lamps.map(q => num(q.t)), B: G.bridges.map(b => (b.worn ? 1 : 0)), z: G.flood && [G.flood.phase, num(G.flood.t)], V: G.wires.map(q => [num(q.open), q.done ? 1 : 0, ...q.devs.map(d => num(d.t))]), i: list(G.items, q => [q.kind, q.ch ?? 0, q.x, q.y]), h: list(G.shots, q => [q.ch, q.x, q.y, q.left]), F: list(G.flares, q => [q.x, q.y, q.r, q.t, q.held ? 1 : 0, q.flame ? 1 : q.on ? 2 : 0]),
+          o: G.objects.map(o => [num(o.x), num(o.y)]), W: G.walls.map(w => (w.whole ? -1 : w.hits)), C: G.caps.map(q => [num(q.warm), num(q.t)]), M: G.lamps.map(q => num(q.t)), B: G.bridges.map(b => (b.worn ? 1 : 0)), z: G.flood && [G.flood.phase, num(G.flood.t)], V: G.wires.map(q => [num(q.open), q.done ? 1 : 0, q.code || 0, ...q.devs.map(d => num(d.t))]), i: list(G.items, q => [q.kind, q.ch ?? 0, q.x, q.y]), h: list(G.shots, q => [q.ch, q.x, q.y, q.left]), F: list(G.flares, q => [q.x, q.y, q.r, q.t, q.held ? 1 : 0, q.flame ? 1 : q.on ? 2 : 0]),
           T: list(G.trail, q => [q.x, q.y, q.t]), R: list(G.rings, q => [q.x, q.y, q.r, q.loud, q.t, q.call ? 1 : q.echo ? 2 : 0]), q: list(G.remains, q => [q.x, q.y, q.left, q.kind]), e: events,
         };
       });
@@ -63,7 +65,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
   return {
     // Every press, and otherwise a few times a second. Returns what to send, or null
     press(input, dt) {
-      if (loads < 0) return null; wait -= dt; const m = { ix: num(input.ix || 0), iy: num(input.iy || 0), aim: num(input.aim ?? null), d: num(input.aimDist), s: input.sprint ? 1 : 0, k: input.sneak ? 1 : 0, h: input.hold ? 1 : 0 }, now = !!(input.torch || input.act || input.drop), turned = `${Math.sign(m.ix)}${Math.sign(m.iy)}${m.s}${m.k}${m.h}`;
+      if (loads < 0) return null; wait -= dt; const m = { ix: num(input.ix || 0), iy: num(input.iy || 0), aim: num(input.aim ?? null), d: num(input.aimDist), s: input.sprint ? 1 : 0, k: input.sneak ? 1 : 0, h: input.hold ? 1 : 0, f: input.thumbs ? 1 : 0 }, now = !!(input.torch || input.act || input.drop), turned = `${Math.sign(m.ix)}${Math.sign(m.iy)}${m.s}${m.k}${m.h}`;
       if (wait > 0 && !now && (turned === last || wait > 1 / C.inputHz - .02)) return null;
       wait = 1 / C.inputHz; last = turned; for (const k of ['torch', 'act', 'drop']) if (input[k]) m[k] = 1; m.n = ++n; marks.set(n, clock); marks.delete(n - 60); return m;
     },
@@ -73,18 +75,21 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
       const own = G.players[1]; own.layer = m.P[1][4]; sim.look(); const me = G.players[sim.eyeOf(1)], moved = seen !== m.w; seen = m.w; // layer is the first of FIELDS
       Object.assign(G, { state: m.s, levelTime: m.t, gateOpen: m.g, fallen: m.f, deathNote: m.d, run: m.r }); me.layer = m.w;
       let texture = moved; if (m.m) m.m.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (G.map[y][x] !== row[x]) { G.map[y][x] = row[x]; texture = true; } }); // the map keeps its identity: the drawn cave hangs on it
-      if (m.K) unpackRot(G.rot, m.K);
+      if (m.K) unpackRot(G.rot, m.K); if (m.green) { unpackRot(G.moss, m.green[0]); unpackRot(G.vines, m.green[1]); }
+      if (m.moss) { const [lit, shown] = m.moss; G.moss.glow = new Map(Array.from({ length: lit.length / 2 }, (_, i) => [lit[i * 2], lit[i * 2 + 1]])); G.moss.shown = new Map(shown.map(k => [k, 1])); G.moss.light = mossLight(G.moss, data.tunables); }
+      const pods = G.pods; G.pods = m.pods.map(([x, y, plant, open]) => Object.assign(pods.find(o => o.x === x && o.y === y) || { x, y, plant }, { open: !!open }));
       const now = new Map(), at = ([, x, y]) => ({ x, y });
       G.remains = list(now, m.q, at, (o, [, x, y, left, kind]) => Object.assign(o, { x, y, left, kind }));
       G.items = list(now, m.i, () => ({}), (o, [, kind, ch, x, y]) => Object.assign(o, { kind, ch, x, y, def: data.items[ch] }));
       G.shots = list(now, m.h, r => ({ x: r[2], y: r[3] }), (o, [, ch, x, y, left], old) => { Object.assign(o, { ch, def: data.items[ch], left }); if (old) glide(o, x, y); });
+      G.smoke = list(now, m.smoke, at, (o, [, x, y, r, t]) => Object.assign(o, { r, t }));
       G.blobs = list(now, m.blobs, at, (o, [, x, y], old) => { if (old) glide(o, x, y); }); if (m.webs) G.webs = Array.from({ length: m.webs.length / 2 }, (_, i) => ({ x: m.webs[i * 2], y: m.webs[i * 2 + 1] })); G.flares = list(now, m.F, at, (o, [, x, y, r, t, held, how], old) => { Object.assign(o, { r, t, held: !!held, flame: how === 1, on: how === 2 }); if (old) glide(o, x, y); }); G.trail = list(now, m.T, at, (o, [, , , t]) => { o.t = t; }); G.rings = list(now, m.R, at, (o, [, , , r, loud, t, call]) => Object.assign(o, { r, loud, t, call: call === 1, echo: call === 2 })); known = now;
       G.creatures.length = Math.min(G.creatures.length, m.c.length);
       m.c.forEach(([id, x, y, ang, bits, stun, woke, feed, segs, size, settle, carry, look], i) => {
         let c = G.creatures[i]; if (c?.def.id !== id) c = G.creatures[i] = { def: sim.defById[id], x, y }; if (fresh || moved) { c.x = x; c.y = y; }
         glide(c, x, y); Object.assign(c, { ang, size, settle, lit: !!(bits & 1), go: !!(bits & 2), within: !!(bits & 4), aimT: bits & 8 ? 1 : 0, hp: bits & 64 ? 1 : undefined, busy: bits & 128 ? 1 : 0, carry: carry ? { q: data.items[carry] ? { kind: 'item', ch: carry, def: data.items[carry] } : { kind: carry } } : null, gape: bits & 16 ? 1 : null, broken: !!(bits & 32), webT: bits & 256 ? 1 : 0, stun, woke, feed: known.get(feed) || null }); unpackLook(c, look); if (segs) { c.segs ??= []; for (let k = 0; k * 2 < segs.length; k++) { const s = c.segs[k] ??= { x: segs[k * 2], y: segs[k * 2 + 1] }; glide(s, segs[k * 2], segs[k * 2 + 1]); } }
       });
-      m.W.forEach((hits, i) => { G.walls[i].hits = hits; }); m.C.forEach(([warm, t], i) => Object.assign(G.caps[i], { warm, t })); m.M.forEach((t, i) => { G.lamps[i].t = t; }); m.B.forEach((worn, i) => { G.bridges[i].worn = !!worn; }); if (m.z) [G.flood.phase, G.flood.t] = m.z; m.V.forEach(([open, done, ...ts], i) => { const q = G.wires[i]; q.open = open; q.done = !!done; ts.forEach((t, k) => { q.devs[k].t = t; }); });
+      m.W.forEach((hits, i) => { const w = G.walls[i]; w.whole = hits < 0; w.hits = w.whole ? w.of : hits; }); m.C.forEach(([warm, t], i) => Object.assign(G.caps[i], { warm, t })); m.M.forEach((t, i) => { G.lamps[i].t = t; }); m.B.forEach((worn, i) => { G.bridges[i].worn = !!worn; }); if (m.z) [G.flood.phase, G.flood.t] = m.z; m.V.forEach(([open, done, code, ...ts], i) => { const q = G.wires[i]; q.code = code || null; q.open = open; q.done = !!done; ts.forEach((t, k) => { q.devs[k].t = t; }); });
       m.o.forEach(([x, y], i) => glide(G.objects[i], x, y));
       m.P.forEach(([x, y, near, grab, ...rest], i) => {
         const P = G.players[i]; FIELDS.forEach((k, j) => { if (i !== 1 || !LOCAL.has(k) || fresh) P[k] = rest[j]; }); P.near = known.get(near) || null; P.grab = P.layer === m.w ? G.objects[grab] || null : null;

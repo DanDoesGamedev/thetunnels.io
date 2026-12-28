@@ -1,5 +1,5 @@
 {
-  "note": "Rules for generated levels (gen.js). `monsters`: from = first depth it can appear, weight = how often, room = where it likes to be (leaf = dead end, big = largest rooms, any), lights = wall fires in its room, floors = noisy ground around it, water = needs a swim, land = how often it is out of the water instead, stray = how often it turns up in a level with no deep water, timed = arrives late, brings = who always comes with it, and how many of them at least, help = an item left somewhere that works against it, company = never without at least that many of these.",
+  "note": "Rules for generated levels (gen.js). `monsters`: from = first depth it can appear, weight = how often, room = where it likes to be (leaf = dead end, big = largest rooms, any), lights = wall fires in its room, floors = noisy ground around it, water = needs a swim, land = how often it is out of the water instead, stray = how often it turns up in a level with no deep water, timed = arrives late, brings = who always comes with it, and how many of them at least, help = an item left somewhere that works against it, company = never without at least that many of these. `plants`: perRoom = how many patches for each room, times `plants` of the biome (biomes.json; none if not set there), group = tiles in a patch, wall = grows on the rock, moss = how often faerie moss starts in the middle of it.",
   "monsters": {
     "W": { "from": 1, "weight": 4, "room": "any" },
     "H": { "from": 1, "weight": 4, "room": "big", "help": "f" },
@@ -39,6 +39,7 @@
   "stonesPerRoom": 0.25,
   "cart": { "from": 2, "chance": 0.2, "rails": [6, 12] },
   "rot": { "from": 4, "chance": 0.5, "patches": 2 },
+  "plants": { "u": { "from": 1, "perRoom": 0.5, "group": [2, 4] }, "-": { "from": 2, "perRoom": 0.12, "group": [1, 1] }, ";": { "from": 3, "perRoom": 0.1, "group": [1, 2] }, "!": { "from": 2, "perRoom": 0.08, "group": [2, 4], "moss": 0.5 }, "'": { "from": 2, "perRoom": 0.1, "group": [1, 1] }, "8": { "from": 3, "perRoom": 0.1, "group": [2, 4], "wall": true } },
   "badAir": { "from": 3, "chance": 0.3, "help": 0.8 },
   "crank": { "from": 3, "chance": 0.3 },
   "crystal": { "from": 3, "max": 5, "chance": { "crystal": 1 }, "other": 0.12 },

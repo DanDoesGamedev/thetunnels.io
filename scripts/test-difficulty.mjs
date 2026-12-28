@@ -1,5 +1,5 @@
 // Difficulty simulation: bots play every level on every difficulty with fixed seeds, and the win rates must make sense.
-// Run: node scripts/test-difficulty.mjs [runs per level] [--table to skip the checks]
+// Run: node scripts/test-difficulty.mjs [runs per level] [--table to skip the checks] [--phone to compare a laptop with a phone]
 // The "person" bot sees and hears about as much as a player, reacts late and wanders. Read the numbers as "how hard is this
 // level compared with that one", not as real win rates. Limits live in data/balance.json.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -11,7 +11,7 @@ if (!isMainThread) {
   parentPort.on('message', job => {
     const data = cache[job.difficulty] ??= loadData(job.difficulty), out = { ...job, won: 0, hits: 0, time: 0, battery: 0, killers: {} };
     for (let seed = 1; seed <= job.runs; seed++) {
-      const r = play(data, { level: job.level, seed, policy: job.policy, maxSecs: 240 });
+      const r = play(data, { level: job.level, seed, policy: job.policy, maxSecs: 240, phone: job.phone });
       out.won += r.won; out.hits += r.hits; out.time += r.time; out.battery += r.minBattery; if (!r.won) out.killers[r.cause] = (out.killers[r.cause] || 0) + 1;
     }
     parentPort.postMessage(out);
@@ -25,7 +25,13 @@ if (!isMainThread) {
     const w = new Worker(new URL(import.meta.url)), next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); ok(); } };
     w.on('message', r => { res.push(r); next(); }); w.on('error', fail); next();
   }))); return res; };
+  const phones = args.includes('--phone'); if (phones) { jobs.length = 0; for (let level = 0; level < base.levels.length; level++) [null, { lag: base.tunables.heat.phoneLag, help: false }, { lag: base.tunables.heat.phoneLag, help: true }].forEach((phone, kind) => jobs.push({ difficulty: 'normal', policy: 'person', level, runs, phone, kind })); }
   const res = await simulate(jobs);
+  if (phones) { // the same person on a laptop, on a phone, and on a phone with the grace that phones get (tunables.json `thumbBiteSecs`)
+    const at = (k, l) => res.find(r => r.kind === k && r.level === l), show = r => `${Math.round(r.won / r.runs * 100)}% ${(r.hits / r.runs).toFixed(1)}`.padStart(14), mean = (k, f) => base.levels.reduce((s, _, l) => s + f(at(k, l)), 0) / base.levels.length;
+    console.log(`wins and hits, ${runs} runs`.padEnd(24) + ['laptop', 'phone', 'phone, helped'].map(q => q.padStart(14)).join('')); base.levels.forEach((L, l) => console.log(`${l + 1} ${L.name}`.padEnd(24) + [0, 1, 2].map(k => show(at(k, l))).join('')));
+    console.log('average'.padEnd(24) + [0, 1, 2].map(k => `${Math.round(mean(k, r => r.won / r.runs * 100))}% ${mean(k, r => r.hits / r.runs).toFixed(2)}`.padStart(14)).join('')); process.exit(0);
+  }
   const get = (d, p, l) => res.find(r => r.difficulty === d && r.policy === p && r.level === l), pct = r => Math.round(r.won / r.runs * 100), avg = (d, p) => base.levels.reduce((s, _, l) => s + pct(get(d, p, l)), 0) / base.levels.length;
   const hurt = d => base.levels.reduce((s, _, l) => s + get(d, 'person', l).hits / runs, 0) / base.levels.length; // hits per level: moves long before win rates do
   const cols = [...base.difficulty.map(d => [d.id, 'person']), ['normal', 'torch'], ['normal', 'rush']];

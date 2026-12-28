@@ -29,8 +29,9 @@
       <nav>
         <button id="btnStory" class="slip" disabled><b data-t="title.story"></b><small id="storyAt"></small></button>
         <button id="btnEndless" class="slip" disabled><b data-t="title.endless"></b><small id="endlessAt"></small></button>
+        <button id="btnCustom" class="slip" hidden><b data-t="custom.head"></b></button>
       </nav>
-      <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="options" data-t="menu.options"></button><button data-panel="credits" data-t="credits.head"></button><a class="ddgd-quit" href="/" data-t="menu.quit"></a></div>
+      <div class="more"><button data-panel="library" data-at="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="options" data-t="menu.options"></button><button data-panel="credits" data-t="credits.head"></button><a class="ddgd-quit" href="/" data-t="menu.quit"></a></div>
     </section>
     <section class="leaf" id="pgWho">
       <h2 id="whoHead"></h2>
@@ -39,6 +40,12 @@
         <div id="lookFields"><label class="field"><span data-t="look.name"></span><input id="lookName" autocomplete="off" spellcheck="false" enterkeyhint="done"></label></div>
       </div>
       <nav class="pair"><button id="btnSolo" class="slip"><b data-t="title.solo"></b></button><button id="btnCoop" class="slip"><b data-t="title.coop"></b></button></nav>
+      <button class="back" data-t="menu.back"></button>
+    </section>
+    <section class="leaf" id="pgCustom">
+      <h2 data-t="custom.head"></h2>
+      <div class="paper"><p id="customNote" role="status"></p><ul id="customList"></ul><form id="customForm"><input id="customCode" autocomplete="off" spellcheck="false" data-spoken="custom.paste"><button class="ink" data-t="custom.add"></button></form></div>
+      <nav><button id="btnEditor" class="slip"><b data-t="custom.editor"></b></button></nav>
       <button class="back" data-t="menu.back"></button>
     </section>
     <section class="leaf" id="pgSolo">
@@ -62,6 +69,7 @@
           <button id="btnInvite" class="ink" data-t="coop.invite"></button>
         </div>
         <p id="coopStatus" role="status"></p>
+        <label class="row" id="coopCustomRow" hidden><span data-t="custom.together"></span><select id="coopCustom"></select></label>
         <div id="coopWhere"></div>
       </div>
       <nav><button id="btnCoopStart" class="slip" disabled><b></b></button></nav>
@@ -78,10 +86,11 @@
     <button id="btnDeeper" class="slip" hidden data-t="title.endless"></button>
     <button id="btnPlay" class="slip"></button>
     <button id="btnTitle" class="slip" hidden data-t="menu.toTitle"></button>
-    <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="options" data-t="menu.options"></button></div>
+    <div class="more"><button data-panel="library" data-t="menu.library"></button><button data-panel="options" data-t="menu.options"></button></div>
     <div id="library" class="paper" hidden>
       <h2 data-t="menu.library"></h2>
       <div class="tabs" id="libTabs"></div>
+      <label id="libHere" class="here" hidden><input type="checkbox" checked> <span data-t="library.hereOnly"></span></label>
       <div id="libList"></div>
       <button id="btnLibBack" class="ink" data-t="menu.back"></button>
     </div>
@@ -140,11 +149,6 @@
     <div id="credits" class="paper" hidden>
       <div id="creditList"></div>
       <button id="btnCreditsBack" class="ink" data-t="menu.back"></button>
-    </div>
-    <div id="help" class="paper" hidden>
-      <h2 data-t="menu.help"></h2>
-      <div id="helpList"></div>
-      <button id="btnHelpBack" class="ink" data-t="menu.back"></button>
     </div>
   </div>
   <div id="fade"></div>

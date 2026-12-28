@@ -11,6 +11,7 @@ const BOOT = () => new Path2D('M7 2h7v9.5c0 1.6 1.2 2.3 3 2.8l2.6.7c1.6.5 2.4 1.
 const LUNGS = () => new Path2D('M11 2h2v7.200c3-2.6 5.2-1.7 6.7 1.5 1.7 3.7 2.3 7 1.8 9.5-.5 2-3 1.9-5 .7-2.2-1.3-2.9-3-2.9-5.600v-3.500h-3.200v3.500c0 2.6-.7 4.3-2.9 5.6-2 1.2-4.5 1.3-5-.7-.5-2.5.1-5.8 1.8-9.500C5.8 7.5 8 6.6 11 9.200z');
 let boot, lungs, pen = BONE; // pen: what a glyph is drawn with
 const shape = (c, path, col) => { c.fillStyle = col; c.fill(path); };
+const eye = c => { c.strokeStyle = pen; c.fillStyle = pen; c.lineWidth = 1.9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(2, 16.5); c.quadraticCurveTo(12, 7.5, 22, 16.5); c.quadraticCurveTo(12, 25, 2, 16.5); c.stroke(); c.beginPath(); c.arc(12, 16.3, 2.6, 0, TAU); c.fill(); };
 export const GLYPHS = {
   noise(c, v) { // rings spreading over the floor from a footfall, like the ones round your feet
     c.fillStyle = pen; c.beginPath(); c.ellipse(12, 14, 2.6, 1.7, 0, 0, TAU); c.fill(); const a = c.globalAlpha;
@@ -21,6 +22,20 @@ export const GLYPHS = {
     lid(); c.fillStyle = high ? '#ffe9e4' : pen; c.fill(); c.save(); c.clip(); c.fillStyle = high ? RED : '#6a4a86'; c.beginPath(); c.arc(12, 12, 5, 0, TAU); c.fill(); c.fillStyle = DARK; c.beginPath(); c.arc(12, 12, 3.3 - 2 * clamp(v), 0, TAU); c.fill(); c.restore(); lid(); c.strokeStyle = high ? RED : pen; c.lineWidth = 1.3; c.stroke();
   },
   stamina(c, tired) { shape(c, boot ??= BOOT(), tired ? '#e08a5a' : pen); },
+  lightSight(c) { eye(c); c.beginPath(); for (const a of [-2.3, -1.57, -.84]) { c.moveTo(12 + Math.cos(a) * 11, 17 + Math.sin(a) * 11); c.lineTo(12 + Math.cos(a) * 15, 17 + Math.sin(a) * 15); } c.stroke(); }, // an eye under rays, and an eye under a moon
+  darkSight(c) { eye(c); c.fillStyle = pen; c.beginPath(); c.arc(12, 4.5, 4, -.6, 2.7); c.arc(13.4, 3.1, 3.7, 2.5, -.4, true); c.fill(); },
+  hearing(c) { c.strokeStyle = pen; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(6.5, 10); c.bezierCurveTo(6, 0, 19, 0, 18.5, 9.5); c.bezierCurveTo(18, 14, 14, 14, 13.5, 18.5); c.bezierCurveTo(13, 22.5, 8, 22.5, 7.5, 18.5); c.moveTo(10, 10); c.bezierCurveTo(10, 5, 15, 5, 15, 9); c.bezierCurveTo(15, 12, 11.5, 12, 11.5, 15); c.stroke(); },
+  harm(c) { c.fillStyle = pen; c.beginPath(); c.moveTo(3, 4); c.quadraticCurveTo(12, 8.5, 21, 4); c.lineTo(18.5, 20); c.lineTo(14.5, 9); c.lineTo(9.5, 9); c.lineTo(5.5, 20); c.closePath(); c.fill(); }, // fangs
+  fright(c) { c.fillStyle = pen; c.beginPath(); c.moveTo(9, 2); c.lineTo(16, 2); c.lineTo(13.5, 15.5); c.lineTo(10.5, 15.5); c.closePath(); c.fill(); c.beginPath(); c.arc(12, 20, 2.3, 0, TAU); c.fill(); },
+  page(c) { c.strokeStyle = pen; c.lineWidth = 1.9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(5, 2.5); c.lineTo(15, 2.5); c.lineTo(19.5, 7); c.lineTo(19.5, 21.5); c.lineTo(5, 21.5); c.closePath(); for (const [y, to] of [[10, 16], [13.5, 16], [17, 12.5]]) { c.moveTo(8.5, y); c.lineTo(to, y); } c.stroke(); },
+  beast(c) { c.fillStyle = pen; c.beginPath(); c.moveTo(3, 21.5); c.bezierCurveTo(3, 8, 5, 6, 6, 1.5); c.lineTo(10, 6); c.lineTo(14, 6); c.lineTo(18, 1.5); c.bezierCurveTo(19, 6, 21, 8, 21, 21.5); c.lineTo(16.5, 18); c.lineTo(12, 21.5); c.lineTo(7.5, 18); c.closePath(); c.moveTo(7, 11); c.lineTo(10.5, 13.5); c.lineTo(7.5, 14); c.closePath(); c.moveTo(17, 11); c.lineTo(16.5, 14); c.lineTo(13.5, 13.5); c.closePath(); c.fill('evenodd'); },
+  cave(c) { c.fillStyle = pen; c.beginPath(); c.moveTo(1, 22); c.lineTo(3.5, 9); c.lineTo(9, 3); c.lineTo(16, 2.5); c.lineTo(21, 9.5); c.lineTo(23, 22); c.lineTo(17, 22); c.bezierCurveTo(17.5, 13, 15, 9.5, 12, 9.5); c.bezierCurveTo(8.5, 9.5, 6.8, 13, 7, 22); c.closePath(); c.fill(); },
+  stairs(c) { c.strokeStyle = pen; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(2.5, 21); c.lineTo(7.5, 21); c.lineTo(7.5, 15.5); c.lineTo(12.5, 15.5); c.lineTo(12.5, 10); c.lineTo(17.5, 10); c.lineTo(17.5, 4.5); c.lineTo(22, 4.5); c.stroke(); },
+  clock(c) { c.strokeStyle = pen; c.lineWidth = 2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.arc(12, 12, 9.5, 0, TAU); c.moveTo(12, 6); c.lineTo(12, 12.5); c.lineTo(16, 15); c.stroke(); },
+  help(c) { // a lantern, for whoever is new down here
+    c.strokeStyle = c.fillStyle = pen; c.lineWidth = 1.9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.arc(12, 5.5, 4, Math.PI, 0); c.moveTo(6.5, 8.500); c.lineTo(17.5, 8.500); c.moveTo(7.5, 8.500); c.lineTo(6, 19); c.moveTo(16.5, 8.500); c.lineTo(18, 19); c.moveTo(5, 21.5); c.lineTo(19, 21.5); c.lineTo(18, 19); c.lineTo(6, 19); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(12, 10.5); c.bezierCurveTo(16, 14.5, 14.5, 17.5, 12, 17.5); c.bezierCurveTo(9.5, 17.5, 8, 14.5, 12, 10.5); c.fill();
+  },
   air(c, low) { shape(c, lungs ??= LUNGS(), low ? RED : pen); },
   torch(c, on) { // a hand torch, with its beam when lit
     c.fillStyle = pen; c.beginPath(); c.roundRect(1, 9.5, 10, 5, 1.5); c.fill(); c.beginPath(); c.moveTo(11, 9.5); c.lineTo(15, 7); c.lineTo(15, 17); c.lineTo(11, 14.5); c.fill();
@@ -53,12 +68,16 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     L.forEach((l, i) => { let x = cx - l.w / 2; const y = foot - (L.length - 1 - i) * lh; for (const word of l.words) { for (const b of word) { if (isCap(b)) x += cap(c, b.slice(1, -1), x, y, fs, u) + 3 * u; else { say(c, b, x, y, col, u); x += c.measureText(b).width; } } x += sp; } }); return foot - L.length * lh;
   }
   const ring = (c, x, y, r, col, alpha, w) => { c.save(); c.globalAlpha = alpha; c.strokeStyle = col; c.lineWidth = 1.5 * w; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.restore(); }, knob = (c, x, y, r, col) => { c.fillStyle = col + '88'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
-  const ease = { noise: 0, fear: 0, stamina: 0, air: 0, torch: 0 }; let was = 0;
+  const ease = { noise: 0, fear: 0, stamina: 0, air: 0, torch: 0, ring: 0 }; let was = 0;
 
   return function hud(ctx, W, H, u, view, cx, cy, s) { // cx, cy: your feet on screen. s: about how tall you are
     const FONT = hudFont(view); bold = view.opts.contrast;
     const dpr = devicePixelRatio || 1, pad = 14 * dpr, still = view.opts.calm, blink = still ? 1 : .55 + .45 * Math.sin(view.now * 9);
     if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
+    const breath = G.stamina / T.staminaMax; ease.ring += ((breath < .995 && G.state === 'play' ? 1 : 0) - ease.ring) * .12; if (ease.ring > .02 && cx != null) { // your breath, as a ring on the ground at your feet
+      const rx = s * T.hudRing.width, ry = rx * T.hudRing.flat, bit = (to, col, a, w) => { ctx.globalAlpha = a * ease.ring; ctx.strokeStyle = col; ctx.lineWidth = w * u; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, -TAU / 4, -TAU / 4 + TAU * to); ctx.stroke(); };
+      bit(1, BONE, .16, 2.4); if (breath > .01) bit(breath, G.tired ? '#d98350' : BONE, T.hudRing.alpha, 2.4); ctx.globalAlpha = 1;
+    }
     if (view.aimStick) { const st = view.aimStick, x = st.ox * dpr, y = st.oy * dpr, r = T.stick.aimRadius * dpr; ring(ctx, x, y, r, GOLD, .33, dpr); knob(ctx, x + st.x * r, y + st.y * r, 12 * dpr, GOLD); } // right thumb: aims
     if (view.stick) { // left thumb: inside the small circle you sneak, out to the ring you walk, past it you run. The part you are in is brighter
       const st = view.stick, S = T.stick, x = st.ox * dpr, y = st.oy * dpr, r = S.radius * dpr, runs = st.gait === 'run', col = runs && G.tired ? '#e08a5a' : BONE;

@@ -7,28 +7,28 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Creature | Rule |
 |---|---|
 | Weeper | Freezes when the torch is on it |
-| Hound | Charges any torch or flare it sees; hears well; nearly blind in the dark, where it only walks to sounds; howls for the others |
+| Hound | Walks to light and to sound; hears other monsters from far off; howls when it finds you; runs only when two or more are after you |
 | Mothrit | Drawn to light; the brighter it is, the faster and louder it flies; bumps you |
 | Shade | Walks through rock, blind and harmless inside it; backs away from light |
 | Wick | Drains your torch, faster the closer it is; wanders aimlessly without a torch near; no use for fire, it wants electricity |
 | Clicker Hunter | Blind and rather deaf; runs to the loudest noise, faster than you walk; always hears a Scout |
-| Clicker Scout | Blind and slow, with the best ears; rattles, which calls every Hunter to what it heard |
+| Clicker Scout | Blind and slow; trails you at a distance, clicking, and calls every Hunter to where you are; bites only those who stand still |
 | Gloom | Never leaves the wall; as fast as you walk |
 | Serpent | A giant: one tile thick, 13 long. Slow, goes where it likes, fills a passage. Goes for bait. Heavy |
 | Dread | Follows and stands off; the longer it stands, the more it frightens you; attacks when you break |
-| Patience | No head, arms out in front. Arrives as time passes; slow, unstoppable, kills with one touch |
+| Patience | No head, arms out in front. Arrives as time passes; slow, comes straight through rock, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; big and slow; feels a sprint from 22 tiles, and several swim ahead of you to box you in |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
-| Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2 seconds it comes anyway. A sprint at it, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
-| Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
+| Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2.5 seconds it comes anyway. A sprint, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
+| Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it comes in great leaps, in a straight line, through crumbling walls and other monsters |
 | Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves. It hurts you and drops you at the start of the level. A monster goes back to its own zone, and the second time it is gone; heavy ones it cannot lift. It waits 6 seconds at the start of a level |
 | Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles. A loud noise, a flare or a stone sets it off from further away, and then it does not leap |
 | Warden | Owns the bones; attacks whatever stands on them, monsters before you, and never leaves them. Charges in a straight line, faster than a sprint. Stops to eat any meat on them |
 | Hoarder | A nuisance; carries things (flares and bait too, never keys) home to its lair, which lies inside a Warden's or a Weaver's if there is one, and screams if it sees you in there |
 | Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
 | Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on, yours or a monster's. Webs you to slow you down, then walks over. A monster it wraps up for a while |
-| Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you to 2.4 and makes you cough aloud. Harmless alone. A flare shrinks it |
+| Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you by 30% and makes you cough aloud. Harmless alone. A flare shrinks it |
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
 
@@ -65,7 +65,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 - Static, no build step. Serve the folder (e.g. `npx serve .`) and open `index.html`.
 - Content lives in `data/*.json` (levels, creatures, floors, hazards, props, diary, tunables).
 - Every word on screen is in `data/text.json`, and every monster number is in `data/creatures.json`. See [Changing words and monsters](#changing-words-and-monsters).
-- Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level; `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
+- Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level, `--phone` compares a laptop with a phone (slower presses, `heat.phoneLag` in `tunables.json`); `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
 - Design: `specs/design.md`. Choices: `specs/decisions.md` (append-only).
 
 ## Hub integration
@@ -107,6 +107,7 @@ If it covers something of yours:
 | `ui.css`, `assets/ui/` | The parchment: colours, letters and paper for every menu |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `rot.js` | Barnacle rot: how it creeps and burns. Numbers: `rot` in `tunables.json` |
+| `plants.js`, `iso-plants.js` | The plants: what they do, and how they look. Moss and Wallcreepers grow by the rule in `rot.js` |
 | `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
@@ -201,6 +202,10 @@ Everything a designer or a translator changes is a row in `data/*.json`. Words s
 | `data/lang.json` | Says where the words are in each file, and which languages exist. A new kind of text gets a line there |
 | `data/library.json` | What the Library rates, its sections, and the hint on each greyed-out entry |
 | `readouts.js` | Hovertext, popups and the long-press ring on the torch, stamina, noise, fear, heartbeat and air. Words: `readouts` in `data/text.json`; time: `long_press_ms` in `data/tunables.json` |
+| `rules.js`, `specs/level-rules.md` | The level rules that can be counted, and all of them in words |
+| `bot.js`, `scripts/lib/bot.mjs` | The headless player, and the loader that scripts use with it |
+| `heat.html`, `heat.js`, `heat-page.js`, `heat-worker.js` | The danger maps: open `/heat.html`, pick a level, the bot plays it and colours it. `heat.js` does the counting and the drawing, for the level editor too |
+| `editor.html`, `editor.js`, `editor.css`, `custom.js` | The level editor: open the game with `?editor_enabled=true`, then Custom Levels, Level Editor. `custom.js` keeps the levels, makes and reads the codes, and says what is wrong with a level. *Share, Copy as a row* gives the row for `data/levels.json` |
 | `library.js`, `library.css` | The Library: its tabs, and what an entry shows at each stage |
 | `lang.js` | Puts a translation over the English |
 
@@ -222,13 +227,17 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Hints in a level | `hints` in `data/levels.json` |
 | The order of the levels | `data/level-order.json`, by name |
 | What is different for one or two players in a level | `with` in `data/levels.json`: `"with": { "1": [[x, y, "f"]], "2": [[x, y, "u"]] }`, `.` clears a tile |
-| What the Library says about two players | `two` on the row of a monster, item, object, floor, hazard, gate, prop or level |
+| A diary entry | A row in `data/diary.json`: `level`, what it is about (`creature`, or `about`: the letter of a tile, or the `id` of an item or object), `part` and the words. Then a `D` on the map of that level. `slip` instead of `part`: old parchment from two people |
 | Kinds of place, and what lives there more often | `data/biomes.json`. A level belongs to the biome that names it |
 | Crank lamp | `crank` in `data/tunables.json` |
 | Mirror crystal (`@`), echo hall (floor `h`) | `crystal` and `echo` in `data/tunables.json`; how often Endless has them, in `data/generator.json`. How light is thrown: `mirror.js` |
 | Rotten bridge, flood room | `&` and `z` on the map, always with an `under` map; `bridge`, `sunkSecs` and `flood` in `data/tunables.json`. Put a way up (`x`) under dry floor at every edge |
+| Plants | On a map: `u` glowcaps, `-` Verdantsmoker, `;` Chemshroom, `'` Faerie Moss (starts there), `!` thornspikes, `/` thorn wall, `8` rock with a Wallcreeper, `}` Mantrap Door. Numbers: `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper` in `data/tunables.json`. How many Endless has: `plants` in `data/generator.json` and `data/biomes.json` |
 | Mine cart and bad air | `cart` and `badAir` in `data/tunables.json`. On a map: `_` rails (one line, no forks), `j` a cart standing on them, `$` bad air |
 | Levers, twin locks, winches, air valves, wired plates | `wires` in `data/levels.json`: `{ "by": [[x, y]], "opens": [[x, y]] }`, or `"air"` for pockets under water; `"1": {...}` changes a wire for one player. Times are `wire` in `data/tunables.json` |
+| Stone doors | `5` on a map, opened by a wire: `"wires": [{ "by": [[x, y], ...], "signs": [[x, y], ...], "opens": [[x, y], ...] }]`. Sockets `1` and sigils `6`, or turning stones `3` (left to right), one judging stone `4` and as many `signs` |
+| Ways out | rows in `data/exits.json`; a level can name one with `exit` |
+| Cracked walls, wall windows, tight gaps | `y`, `0`, `q` on a map; rows in `data/gates.json`; `gap` in `data/tunables.json` |
 | Crumbling walls, glowcaps, nerve | `hits` in `data/gates.json`; `wall...`, `glowcap` and `nerve` in `data/tunables.json` |
 | How to play, diary, sound captions | `data/help.json`, `data/diary.json`, `captions` in `data/audio.json` |
 | What Arachnophobia swaps | `data/phobia.json`: drawings and words |
@@ -243,11 +252,15 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `health` | How many wounds it survives (2, like you). Only another monster can wound it: code calls `wound(c, by)`, and the wounded one runs from `by` for the rest of the level |
 | `damage`, `touchRange` | Wounds per bite (you have 2), how close counts as touching |
 | `heavy`, `stunMult`, `knockMult`, `braceSecs` | Hits do not stun it and shoves do not move it; for the others, how long and how far a hit works, and how long until a shove works again |
-| `senseMult`, `hearMult`, `smellRange`, `trailReach` | How far it notices you, hears and smells blood; how far it reaches for the next footprint |
-| `darkSight`, `lightSight` | How far it sees you with your torch off, and with it on |
+| `hearMult`, `smellRange`, `trailReach` | How well it hears (every row must say, 0 is deaf), how far it smells blood; how far it reaches for the next footprint |
+| `darkSight`, `lightSight` | How far it notices you with your torch off, and with it on or in some other light. Every row must say; 0 is blind |
 | `scare`, `scareGrow`, `scareSecs`, `scareFade` | How frightening it is: more scare is felt sooner and from further off. How much that grows, over how many seconds of standing still, and how much faster it fades when it moves |
 | `scaredAt`, `calmAt`, `standOff` | For `knowsWhenScared`: the fear (0 to 1) that makes it attack, the fear that makes it stop, and how far off it stands |
-| `rageSpeed`, `rageSecs` | For `angeredByLight`: how fast it charges, and how long it goes on after losing the light |
+| `rageSpeed`, `rageSecs`, `packSize`, `findRange`, `signalSecs`, `hearKin` | For `seeksLight`: how fast it runs once `packSize` of them are after you, from how near it finds a lit player, how long it stops to howl then, and how well it hears other monsters |
+| `runOnTiles` | For `followsTrail`: how far it runs on the way you were going once the trail ends |
+| `slideNoise`, `slideSecs` | The sound a long body makes as it moves, and how often |
+| `twitchAt`, `twitchSpeed`, `twitchSecs` | For `stalksUnseen`: when it twitches a step forward while you hold its eye |
+| `boundTiles` | For `chargesWhenSeen`: how long one leap of its charge is |
 | `huntSecs`, `tireSecs`, `restSecs` | For `clingsToWalls`: how long it hunts after last noticing you, how long before it tires, how long it rests |
 | `strollMult` | How fast a `crossesWalls` monster crosses the level when it is not hunting, as a share of `speed` |
 | `wanders`, `zone`, `prowlMult`, `idleSecs` | Whether it ambles about when nothing disturbs it, how far from its home (tiles), how fast (share of `speed`), and the shortest and longest rest between walks |
@@ -258,7 +271,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `homeless` | It has no zone: it drifts anywhere until something draws it |
 | `signal` | For `signals`: how far its rattle carries to those with `heedsSignals` (0: never), every `callEverySecs` |
 | `flankTiles` | For `boxesIn`: how far ahead of a fast swimmer the pack aims |
-| `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
+| `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
 | `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). How wide a patch is: `webSize` (tiles each way) in `tunables.json`. What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
 | `segments`, `segmentGap` | For `roamsRandomly`: a body of many parts that follow the head's exact path |

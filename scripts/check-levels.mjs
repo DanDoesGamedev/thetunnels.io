@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { checkMine } from './lib/mine-check.mjs';
 const levels = JSON.parse(readFileSync('data/levels.json', 'utf8'));
-const blocked = new Set(['#', 'v', '^', '*', '@', '(', ')', '{', '?']), slim = '|'; // slim passages are the exception: one tile wide, and you cannot run in them
+const blocked = new Set(['#', 'v', '/', '8', '^', '!', '*', '@', '(', ')', '{', '?', 'y', '0', 'q', '1', '3', '4']), slim = '|'; // slim passages are the exception: one tile wide, and you cannot run in them
 const errors = [];
 // A flood room drains on its own beat: any water it can cut off must hold an air pocket (o) or a way up (x), so whoever is in it can wait.
 const floods = (map, x, y) => map[y][x] === 'z' || !'.#'.includes(map[y][x]) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => map[y + b]?.[x + a] === 'z').length > 2; // something standing in a flood room, as sim.js reads it
@@ -24,5 +24,13 @@ function check(name, rows) {
   }
 }
 for (const l of levels) { check(l.name, l.map); checkMine(l.name, l, errors); if (l.under) { check(l.name + ' (under)', l.under); checkAir(l.name, l.map, l.under); } }
+for (const l of levels) for (const n of [1, 2]) { const count = [l.map, l.under || []].flat().join('').split('K').length - 1 + (l.with?.[n] || []).filter(q => q[2] === 'K').length; if (count > 1) errors.push(`${l.name}: ${count} Snatchers. One is enough: it follows you everywhere`); }
+const gates = JSON.parse(readFileSync('data/gates.json', 'utf8')), biomes = JSON.parse(readFileSync('data/biomes.json', 'utf8')).rows, exits = JSON.parse(readFileSync('data/exits.json', 'utf8')).rows;
+for (const b of biomes) if (exits.filter(e => e.biomes.includes(b.id)).length < 2) errors.push(`${b.name}: needs at least two kinds of way out in data/exits.json`);
+for (const l of levels) {
+  if (l.exit && !exits.some(e => e.id === l.exit)) errors.push(`${l.name}: no way out called ${l.exit}`);
+  const sockets = [...l.map.join('')].filter(c => c === '1').length, sigils = [...l.map.join('')].filter(c => c === '6').length; if (sigils < sockets) errors.push(`${l.name}: ${sockets} sockets and ${sigils} sigils`);
+  for (const w of l.wires || []) { const uses = w.by.map(([x, y]) => gates[l.map[y][x]]?.use), runes = uses.filter(u => u === 'rune').length; if (runes && (uses.filter(u => u === 'seal').length !== 1 || (w.signs || []).length !== runes || w.signs.some(([x, y]) => l.map[y]?.[x] !== '.'))) errors.push(`${l.name}: a rune door needs one judging stone (4) and one carved stone (signs) on plain floor for each turning stone (3)`); }
+}
 if (errors.length) { console.error(errors.slice(0, 25).join('\n')); if (errors.length > 25) console.error(`...and ${errors.length - 25} more`); process.exit(1); }
 console.log(`levels OK: ${levels.length} levels, all passages at least 2 tiles wide, or marked slim`);

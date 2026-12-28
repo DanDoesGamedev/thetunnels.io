@@ -6,6 +6,7 @@
 // A monster that hoards is only a nuisance and lives in the lairs of others, so once it is known it counts for neither.
 import { readFileSync } from 'node:fs';
 import { loadData } from './lib/bot.mjs';
+import { pagesOf, pageSpots } from '../content.js';
 const data = loadData(), { levels, creatures, diary, gates } = data, P = JSON.parse(readFileSync('data/balance.json', 'utf8')).pacing, errors = [], known = new Set(), minor = id => known.has(id) && creatures.find(c => c.id === id).traits.includes('hoards'), things = new Set(), name = id => creatures.find(c => c.id === id).name;
 const mixes = Object.fromEntries(JSON.parse(readFileSync('data/creatures.json', 'utf8')).filter(c => c.mix).map(c => [c.id, c.mix])), ids = new Set(creatures.map(c => c.id));
 const find = (rows, ok) => rows.flatMap((r, y) => [...r].flatMap((c, x) => (ok(c) ? [{ c, x, y }] : [])));
@@ -14,6 +15,7 @@ function steps(rows, { x, y }) { // walking distance to every tile, with doors o
   for (const [i, j] of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rows[j + b][i + a] !== '#' && d[j + b][i + a] === Infinity) { d[j + b][i + a] = d[j][i] + 1; q.push([i + a, j + b]); }
   return d;
 }
+let rotTold = false; const leafOf = (L, i, k) => { const n = pagesOf(diary, i).findIndex(d => d.creature === k && !d.slip), p = pageSpots(L.map)[n]; return p && { x: p[0], y: p[1] }; }; // where its first entry in this level lies
 levels.forEach((L, i) => {
   const say = t => errors.push(`${i + 1} ${L.name}: ${t}`), here = find(L.map, c => ids.has(c)), kinds = [...new Set([...here, ...find(L.under || [], c => ids.has(c)), ...(L.timed || []).map(t => ({ c: t.id }))].map(m => m.c))], fresh = kinds.filter(k => !known.has(k));
   const other = [...new Set([...L.map, ...(L.under || [])].join(''))].filter(c => (data.items[c] || data.floors[c] || data.hazards[c] || data.objects[c]) && !things.has(c)), start = find(L.map, c => c === 'S')[0], from = steps(L.map, start), at = m => from[m.y][m.x];
@@ -23,14 +25,15 @@ levels.forEach((L, i) => {
   for (const k of fresh) {
     for (const half of mixes[k] || []) if (!known.has(half)) say(`${name(k)} appears before ${name(half)}`);
     // The page comes first, whether the monster waits on land, lives below the first pool, or arrives on a clock. It lies on the way: picking it up costs few steps
-    const first = here.filter(m => m.c === k).sort((a, b) => at(a) - at(b))[0] || (find(L.under || [], c => c === k).length ? find(L.map, c => data.floors[c]?.deep).sort((a, b) => at(a) - at(b))[0] : null), leaf = find(L.map, c => c === 'D')[diary.filter(d => d.level === i).findIndex(d => d.creature === k)];
+    const first = here.filter(m => m.c === k).sort((a, b) => at(a) - at(b))[0] || (find(L.under || [], c => c === k).length ? find(L.map, c => data.floors[c]?.deep).sort((a, b) => at(a) - at(b))[0] : null), leaf = leafOf(L, i, k);
     if (!leaf) say(`no page about ${name(k)}`); else if (!first ? at(leaf) > P.pageTiles : at(leaf) >= at(first)) say(`the page about ${name(k)} is ${at(leaf)} steps in, too late`);
     else if (first) { const off = at(leaf) + steps(L.map, leaf)[first.y][first.x] - at(first); if (off > P.pageDetour) say(`the page about ${name(k)} is ${off} steps out of the way`); }
     const mine = here.filter(m => m.c === k).sort((a, b) => at(a) - at(b))[0]; if (!mine) continue; // timed, or under water
-    const near = steps(L.map, mine), page = diary.filter(d => d.level === i).findIndex(d => d.creature === k), spot = find(L.map, c => c === 'D')[page];
+    const near = steps(L.map, mine), spot = leafOf(L, i, k);
     for (const m of here) if (m.c !== k && !minor(m.c)) { if (at(m) < at(mine)) say(`${name(m.c)} is met before the new ${name(k)}`); if (near[m.y][m.x] < P.aloneTiles) say(`${name(m.c)} is ${near[m.y][m.x]} steps from the new ${name(k)}, needs ${P.aloneTiles}`); }
     if (!spot || at(spot) >= at(mine)) say(`the page about ${name(k)} is not before it`);
   }
+  if (!rotTold) { const n = pagesOf(diary, i).findIndex(d => d.about === '%'), p = pageSpots(L.map)[n], rot = find(L.map, c => c === '%').map(at); if (rot.length) { rotTold = true; if (!p || from[p[1]][p[0]] >= Math.min(...rot)) say('the barnacle rot comes before its diary entry'); } else if (p) rotTold = true; }
   for (const m of here) { const d = steps(L.map, m), pack = new Set(here.filter(o => !minor(o.c) && d[o.y][o.x] <= P.groupTiles).map(o => o.c)); if (pack.size > P.together) say(`${[...pack].map(name).join(', ')} all wait within ${P.groupTiles} steps of each other`); }
   if (process.argv.includes('--table')) console.log(`${i + 1} ${L.name}`.padEnd(24), 'new:', (fresh.map(name).join(', ') || '-').padEnd(12), 'also:', kinds.filter(k => known.has(k)).map(name).join(', ') || '-', other.length ? `  other new: ${other.join(' ')}` : '');
   for (const q of L.strays || []) if (!known.has(q.id) && !kinds.includes(q.id)) say(`${name(q.id)} may crawl out before its page`);

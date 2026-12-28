@@ -10,9 +10,9 @@ for (const c of raw.creatures) for (const k of traitConflicts(c.traits, raw.trai
 for (const { id } of raw.difficulty) {
   const { T, creatures: C } = loadData(id), k = T.monsterSpeedMult ?? 1, walk = T.playerSpeed, sprint = walk * T.sprintMult, swim = walk * T.swimMult, margin = 0.9;
   for (const c of C) {
-    const v = Math.max(c.speed, c.traits.includes('angeredByLight') || c.traits.includes('weaves') ? c.rageSpeed : 0, c.traits.includes('chargesWhenSeen') ? c.chargeSpeed ?? raw.creatureDefaults.chargeSpeed : 0) * k;
+    const v = Math.max(c.speed, c.traits.includes('seeksLight') || c.traits.includes('weaves') ? c.rageSpeed : 0, 0) * k, charge = (c.chargeSpeed ?? raw.creatureDefaults.chargeSpeed) * k;
     if (v >= sprint * margin) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not clearly slower than sprint (${sprint.toFixed(2)})`);
-    if (c.traits.includes('guardsGround') && c.chargeSpeed * k <= sprint) errors.push(`${id}: ${c.name} charges at ${(c.chargeSpeed * k).toFixed(2)}, which you can outrun: it is meant to be sidestepped`);
+    if (['guardsGround', 'chargesWhenSeen'].some(t => c.traits.includes(t)) && charge <= sprint) errors.push(`${id}: ${c.name} charges at ${charge.toFixed(2)}, which you can outrun: it is meant to be sidestepped`);
     if (c.traits.includes('feelsMotion') && v >= swim * T.kickMult * margin) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not clearly slower than fast swimming (${(swim * T.kickMult).toFixed(2)})`);
     if (c.traits.includes('amphibious') && !c.traits.includes('feelsMotion') && !c.traits.includes('chargesWhenSeen') && v >= swim * 1.02) errors.push(`${id}: ${c.name} (${v.toFixed(2)}) is not slower than swimming (${swim.toFixed(2)})`);
   }

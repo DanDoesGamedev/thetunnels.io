@@ -4,7 +4,7 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 2.1 | weekend | solo; 2 online (experimental) | Vanilla JS, WebGL 2 + canvas | Darkwood |
+| live 2.6 | weekend | solo; 2 online (experimental) | Vanilla JS, WebGL 2 + canvas | Darkwood |
 
 **Kill if:** every creature is beaten by "keep the torch on it".
 
@@ -47,23 +47,30 @@ flowchart LR
 - One free hand, one held item; the other hand has the torch
 - Every monster is one puzzle, and no two share it. One monster's puzzle should fight another's: the light that holds a Weeper calls Mothrit, whose noise calls Clicker Hunters
 - Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings. A Clicker Scout's rattle reaches Clicker Hunters and nobody else
+- On a touch screen a monster has to stay on you for half a second before it bites (`thumbBiteSecs`), because thumbs are slower than keys. It goes by the player bitten, not by the room. A charge, a leap or a drop from the ceiling hits at once: it gave its warning already
 - Every hit stuns: a shove, a stone, a flare, bait. Heavy ones (Serpent, Angler and the other big ones) are not stunned or moved, and the Library says so. After a shove a monster braces for a while, so nobody can be held for ever. A cart or an explosion still knocks a heavy one
 - The bite rule: whatever bites tears out meat and stops to eat it (`devourSecs`). Nothing bites again before that, so being bitten buys time to get away. Patience does not eat: one touch is the end
-- The Clicker Hunter is the fast one and the usual one. The Scout is slow, hears three times as well, and rattles about what it hears; a Hunter hears the rattle and runs to the sound, not to the Scout. Each is met alone first, and together only later
-- The Hound has good ears and bad eyes. In the dark it walks to sounds; only light makes it charge
+- The Clicker Hunter is the fast one and the usual one. The Scout is slow, hears half as well again, and rattles about what it hears; a Hunter hears the rattle and runs to the sound, not to the Scout.
+- The Hound walks to light and to sound, and hears other monsters from twice as far as you. When it finds you it stands and howls for half a second, then follows. It runs only while at least two of them are after you, so one alone can be walked away from
+- The Clicker Scout trails you at a distance, clicking, and tells the Hunters where you are. It bites only those who stand still, and loses you after 6 quiet seconds. A Clicker Hunter that reaches the end of your trail runs on the way you were going: go quiet and turn off
 - The Wick feeds on electricity: more the closer it is, faint sparks showing which way they go. Wall fires mean nothing to it. With no torch near it drifts without a home
 - The Serpent is a moving obstacle: 1 tile thick, 13 long, slow, and random. Give it a wide berth, or put bait down
 - The Gloom's arms lie on the wall behind it; only the front two reach into the room
 - Siltclaws are big and slow, and feel only a sprint from far off (`kickRipple`). Several plan ahead: some follow, some swim to where you will be. Quiet water sends them home
 - Undisturbed monsters amble slowly inside their own zone, and go back to it after a hunt. The Shade crosses the whole level, the Serpent goes where it goes, Patience always comes
 - The Weaver feels only what moves on its web, so the floor is the puzzle: bare floor hides you, and a stone on web sends it away. Settings > Arachnophobia makes it a beetle with glue. It hunts monsters on its web too: it webs them and wraps them up for 12 seconds, without a wound
-- A monster's first diary page lies before it or beside it, never after
+- Diary entries are written in parts, torn at the edges (`part` in `diary.json`): two for a monster, three for a boss or a tough one that comes back, two or one for a thing in the cave. The first part lies near the way in, before the monster and before the first rot; the later ones further off, or in a later level. The game puts them on the `D`s of the map by itself, nearest first. What you own never lies there again (with a partner: what you both own)
+- Old parchment (`slip`): what two people left each other. In their words, never as a rule. Not counted, not mentioned before you find one
 - Water monsters rarely crawl out on land (`strays` in `levels.json`, `land` in `generator.json`). A Siltclaw on land feels running feet
 - Sprinting and loud floors make noise; noise pulls hearers and leaves a trail. Hearers go to the loudest noise, so a stone beats a footstep
-- Sneaking is slow and nearly silent, and lowers the torch: less light for the same charge
+- Every monster has three senses of its own: sight in light, sight in the dark, and hearing (`lightSight`, `darkSight`, `hearMult`). Most see far by light and little without. The Weeper and the Shade, which light stops, are the other way round, and so are the Phanthom and the Snatcher. The Vigil, Dread and Likeness see well both ways. The rest are blind and hear, smell or feel
+- Sprinting empties the stamina in under 3 seconds, and it starts to come back 2 seconds after you stop (`staminaRestSecs`). A ring at your feet shows it while it is not full
+- Sneaking is slow and silent on every floor, unless the floor has a `sneakNoise` (floors.json), and lowers the torch: less light for the same charge
 - Fear: each monster has a `scare`. More of it is felt sooner and from further off. A monster that is hunting you, up close, is by far the worst; one that is not after you frightens about half as much. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
 - Nightsmog: comes to a lit torch, dim lights and wall fires; blind to you in the dark; deaf. A strong light (`lights()`) burns it down to its first size and holds it. It has no teeth: put it near things that do
-- Barnacle rot: grows on the level clock, faster while small, three times as fast under someone who bleeds. It grips every monster that walks, too (`treads`)
+- Smoke is one thing (tunables `smoke`), whoever makes it: the Nightsmog or a Verdantsmoker. It hides what is in it, slows you by 20% and makes you cough, and a cough is heard. A creature can have its own `smokeSlow`: the Nightsmog slows by 30%, and also eats torchlight. In two at once the thicker one counts
+- Plants (`plants.js`), each with one rule. Verdantsmoker: whatever brushes past it sets free a cloud of smoke. Chemshroom: steps and stones set it off; it stuns monsters, wounds and stuns players, and sets off bad air, cracked walls and other Chemshrooms. Thornspikes and thorn walls: spikes and sharp rock that grew. Faerie Moss: creeps over the floor and hides what lies there, spikes too; a torch shows it, and a foot or a stone lights it tile by tile, with real light. Wallcreeper: creeps along rock, holds whoever comes close and pulls harder with each of four lashes; only running for a second tears it; fire burns it back. Mantrap Door: opens for a player who bleeds or is afraid, and bites one who does not run through
+- Barnacle rot: you talk to yourself every half second on it, in lines that never end, worse each time (`think.rotGrip`), and it reaches for you at one and two seconds before it stabs at four. It grows on the level clock, faster while small, three times as fast under someone who bleeds. It grips every monster that walks, too (`treads`)
 - Every level starts on a full torch, for one player and for two
 - A monster has 2 health, as you do, but hardly anything can harm one: only what calls `wound` in sim.js. The first wound tears out meat, and the monster flees whatever did it for as long as it lives. The second kills it. Heavy monsters cannot be harmed
 - The Warden owns its bones (`+`), a sizeable lair: it attacks what stands on them, other monsters before players, and nothing off them. Far off, it rears up and charges in one straight line, faster than a sprint, to the edge of the bones; into a wall it stuns itself, and a crumbling wall falls. What it tears off anybody it stops to eat, and any other meat on its bones too, so meat, a monster or your own flesh buys you the way across. Heavy monsters and Hoarders it leaves alone
@@ -72,6 +79,15 @@ flowchart LR
 - A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
 - The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clicker Hunters. It stops and opens up before it bites, so step aside
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
+- Custom levels (only with `?editor_enabled=true` in the address, for now): a list apart from the story and Endless, with its own numbers. Nothing in it unlocks, saves or scores anything else. A level is a row like those of `levels.json`, shared as a code. Its maker has to get out of it, as it is now, before the code can be copied. Whatever comes in as a code goes through `cleanLevel` first
+- Doors. A key door (`d`) takes any key, and a level can have several. A stone door (`5`) opens for good, by a wire (`wires` of the level), in one of two ways:
+  - Sigils: every socket (`1`) wants a sigil (`6`), one in the hand at a time. Any sigil fits any socket
+  - Runes: each turning stone (`3`) shows one of four runes, and the judging stone (`4`) tests them. The right runes are drawn new each time the level is made, and kept on a retry. They are carved on flat stones on the floor (`signs`), with notches for the place in the row. A wrong try is loud. Blackstone caves only
+- Ways out are rows of `data/exits.json`: stone steps, winding steps, a hole, a path, a rock slope, a miners' ladder, all with the same silver light. Each biome has at least two (checked). A level can name one (`exit`); otherwise its name picks one that fits its biome. The next level, Endless too, always starts beside the other end of the same one
+- Cracked walls (`y`): hands do nothing. A blast, a cart at the end of its line or any other heavy blow shakes one loose, and it becomes a crumbling wall. Placed near something that can do it
+- Wall windows (`0`): light, sound and thrown things go through, bodies do not
+- Tight gaps (`q`): `act` with an empty hand to go in sideways. Forced sneaking (so a weaker torch), slower still (`gap` in `data/tunables.json`), no running. Nothing follows. In 2-player each goes on their own
+- Levers, locks, winches, valves and plates are made of the metal of their biome (`switches` in `data/biomes.json`)
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
 - Rotten bridge (`&`): carries one body across, once. The next one goes through, you or a monster. Weightless ones (`floats`) do not count, crates are not taken, and there is always a swim
@@ -102,6 +118,11 @@ flowchart LR
 - Mixed monsters take every trait of both parents; conflicting traits are refused by `data/traits.json`
 - Something wedged: Restart level in the menu (in Endless, End this run)
 - Monsters follow passages, never rock, except the Shade, which crosses rock but never stops in it; surfacing never drops you inside a wall
+
+- Patience walks straight at you, through rock. The Serpent makes a small, soft sound as it slides
+- The Phanthom twitches a step nearer after 1.5 seconds of being stared at and charges after 2.5. It runs from anyone who sprints, whichever way
+- At most one Snatcher in a level (`check-levels.mjs`)
+- The Angler charges in leaps at 8 tiles a second, faster than any sprint: step aside
 
 ### Co-op (experimental, `data/coop.json`)
 - Two players, the same levels; each has their own torch, hand, wounds, fear and air
@@ -163,3 +184,6 @@ flowchart LR
 ---
 
 Decisions go in [`decisions.md`](decisions.md) (append-only).
+
+## Danger maps
+`/heat.html` lets the test bot play a level many times and colours every tile. Danger, fear and torch are three maps and never one. A level scores 0 to 100: half of it for how often it is lost, a third for wounds, the rest for time spent hunted (`heat.weights`). Each room has its own number. The scores are advice: they compare levels, and nothing is blocked by them. Real players are not recorded

@@ -2,12 +2,21 @@
 import { translate } from './lang.js';
 
 // Every file in data/ that the game reads. The browser, the test bot and the translation script all use this list; a new file goes here. `creature-defaults` is read as data.creatureDefaults
-export const FILES = ['tunables', 'levels', 'level-order', 'creatures', 'creature-defaults', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia', 'looks', 'library', 'cinematics', 'credits', 'lang'];
+export const exitOf = (data, L) => { const all = data.exits.rows, own = all.filter(e => e.biomes.includes(L.biome?.id)); return L.exit?.id ? L.exit : all.find(e => e.id === L.exit) || (own.length ? own : all)[[...(L.name || L.title || '')].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 7) % (own.length || all.length)]; }; // a level's kind of way out: its own, or one that fits its biome
+export const FILES = ['tunables', 'levels', 'level-order', 'creatures', 'creature-defaults', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'exits', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia', 'looks', 'library', 'cinematics', 'credits', 'lang'];
 export const keyFor = file => (file === 'creature-defaults' ? 'creatureDefaults' : file);
 
 // A level's `name` is how other files find it, so it never changes. `title` is what the player reads: the same, unless translated. A diary page without an `id` is called after its level: "Footfalls/2"
 export function titled(raw) {
   const n = {}; return { ...raw, levels: raw.levels.map(L => ({ ...L, title: L.title ?? L.name })), diary: raw.diary.map(d => { n[d.level] = (n[d.level] || 0) + 1; return { ...d, id: d.id ?? `${d.level}/${n[d.level]}` }; }) };
+}
+
+// Where a level's diary entries lie: the first parts near the way in, the later ones further off, and what two people left each other last of all. `D` on the map marks the places, `part` and `slip` in diary.json the order
+export const pagesOf = (diary, n) => diary.filter(d => d.level === n).sort((a, b) => !!a.slip - !!b.slip || (a.part || 1) - (b.part || 1) || !a.creature - !b.creature);
+export function pageSpots(rows) { // [[x, y]], in steps from the start. What cannot be walked to comes last
+  const spots = [], steps = new Map(); let q = []; rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'D') spots.push([x, y]); else if (c === 'S') { q.push([x, y]); steps.set(x + ',' + y, 0); } }));
+  for (const [x, y] of q) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = rows[b]?.[a], k = a + ',' + b; if (!c || '#v/8'.includes(c) || steps.has(k)) continue; steps.set(k, steps.get(x + ',' + y) + 1); q.push([a, b]); }
+  const at = p => steps.get(p.join()) ?? 1e6; return spots.sort((a, b) => at(a) - at(b));
 }
 
 export const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m); // "{name} drained you" + { name } -> words
@@ -41,7 +50,8 @@ export function combine(a, b, table, extra = {}) {
   if (traitConflicts(traits, table).length) return null;
   return { ...b, ...a, id: extra.id ?? a.id + b.id, color: blend(a.color, b.color), aura: b.color, speed: Math.round((a.speed + b.speed) * 5) / 10,
     rule: traits.map(t => table[t].text).join(' '), touch: ['kill', 'drain', 'bump'].find(t => a.touch === t || b.touch === t), eats: (a.eats !== false || b.eats !== false), wakes: a.wakes !== false && b.wakes !== false,
-    call: Math.max(a.call || 0, b.call || 0), ...extra, traits, parts: [a.id, b.id] };
+    call: Math.max(a.call || 0, b.call || 0), ...Object.fromEntries(['lightSight', 'darkSight', 'hearMult'].map(k => [k, Math.max(a[k] || 0, b[k] || 0)])), // the better of the two
+    ...extra, traits, parts: [a.id, b.id] };
 }
 
 // Difficulty presets are rows of overrides for tunables.json (data/difficulty.json). T is changed in place, so everything reading it follows.
