@@ -381,3 +381,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | Version 2.7 comes after all rule and biome revisions of the current version, 2.8 after the new biomes are in and the sounds are recorded | dev |  |
 | 2026-12-28 | Tile letters: `§` Gunksprayer, `®` Razorback | #135, #137 |  |
 | 2026-12-28 | With two players The Lamp Below has one Hound less | bot plays |  |
+| 2026-12-28 | One Weeper more in The Held Breath, one Clicker Hunter more in The Echo Hall (one player only): the last levels had become easier than the first ones | difficulty test |  |
