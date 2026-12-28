@@ -1,7 +1,7 @@
 // The level rules that can be counted (specs/level-rules.md), for the check, the level editor and made-up levels. No drawing or DOM.
 import { fullCreature } from './content.js';
 
-const LIGHT = ['freezeWhenLit', 'clawsBlindly', 'chargesLight', 'fleeWhenLit', 'seeksLight', 'drawnToLight', 'drainsTorch', 'chargesWhenSeen', 'stalksUnseen', 'fearsTwoLights', 'engulfs', 'dimsTorch', 'sings', 'unseen', 'huntsInPack', 'stillWhenSeen', 'haunts'];
+const LIGHT = ['freezeWhenLit', 'clawsBlindly', 'chargesLight', 'fleeWhenLit', 'seeksLight', 'drawnToLight', 'drainsTorch', 'chargesWhenSeen', 'stalksUnseen', 'fearsTwoLights', 'engulfs', 'dimsTorch', 'sings', 'unseen', 'huntsInPack', 'stillWhenSeen', 'haunts', 'gazes'];
 const rowsOf = L => [...L.map, ...(L.under || [])], charsOf = L => new Set([...rowsOf(L).join(''), ...(L.timed || []).map(t => t.id)]);
 
 export function mechanicsOf(data, L) { // what a level is made of: [{ key, name, light, must }]. light: it reacts to light. must: it has to come back in a second level
@@ -15,20 +15,20 @@ export function whereabouts(data) { // every monster, hazard, floor, gate and ob
   for (const m of mechanicsOf(data, every)) all.set(m.key, { ...m, levels: [] });
   data.levels.forEach((L, i) => { for (const m of mechanicsOf(data, L)) all.get(m.key).levels.push(i); }); return [...all.values()];
 }
-function stepsFrom(map, from, shut = '#v/80¦βδζρχφωσ') { const d = new Map([[from.join(), 0]]), q = [from]; for (const [x, y] of q) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = map[b]?.[a], k = a + ',' + b; if (!c || shut.includes(c) || d.has(k)) continue; d.set(k, d.get(x + ',' + y) + 1); q.push([a, b]); } return d; }
+function stepsFrom(map, from, shut = '#v/80¦βδζρχφωσЩ') { const d = new Map([[from.join(), 0]]), q = [from]; for (const [x, y] of q) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = map[b]?.[a], k = a + ',' + b; if (!c || shut.includes(c) || d.has(k)) continue; d.set(k, d.get(x + ',' + y) + 1); q.push([a, b]); } return d; }
 const find = (map, test) => map.flatMap((r, y) => [...r].flatMap((c, x) => (test(c) ? [[x, y, c]] : [])));
 
 export function levelRules(data, L) { // the rules this level breaks, in words
   const R = data.tunables.levelRules, out = [], ids = new Set(data.creatures.map(c => c.id)), exit = find(L.map, c => c === 'E')[0], start = find(L.map, c => c === 'S')[0], name = id => data.creatures.find(c => c.id === id).name, say = (id, v) => out.push(data.t('rules.' + id, v));
   if (!start) say('noWayIn'); if (!exit) say('noWayOut'); if (!start || !exit) return out;
   // Nobody waits at the stairs, unless a locked door comes first: then the last room is part of the puzzle behind it
-  const near = stepsFrom(L.map, exit.slice(0, 2), '#v/80¦βδζρχφωσd'), locked = !near.has(start.slice(0, 2).join());
+  const near = stepsFrom(L.map, exit.slice(0, 2), '#v/80¦βδζρχφωσЩd'), locked = !near.has(start.slice(0, 2).join());
   if (!locked) for (const [x, y, c] of find(L.map, c => ids.has(c))) if (near.get(x + ',' + y) < R.exitClear) say('waits', { name: name(c), n: near.get(x + ',' + y), least: R.exitClear });
   if (find(rowsOf(L), c => c === 'K').length > 1) say('snatchers');
   if (find(L.map, c => data.floors[c]?.plant === 'gunksprayer').length && !find(rowsOf(L), c => data.floors[c]?.sound === 'water').length && !find(rowsOf(L), c => data.creatures.find(d => d.id === c)?.traits.includes('tracksBait')).length) say('noWash');
   const own = new Map(mechanicsOf(data, L).map(m => [m.key, m]));
   if (L.theme) { // room to look round first, and nothing with ears beside what you have to fetch
-    const clear = (from, least, id, ok) => { if (!from) return; const d = stepsFrom(L.map, from.slice(0, 2), '#v/80¦βδζρχφωσd'); for (const [x, y, c] of find(L.map, ok)) if (d.get(x + ',' + y) < least) say(id, { name: name(c), n: d.get(x + ',' + y), least }); };
+    const clear = (from, least, id, ok) => { if (!from) return; const d = stepsFrom(L.map, from.slice(0, 2), '#v/80¦βδζρχφωσЩd'); for (const [x, y, c] of find(L.map, ok)) if (d.get(x + ',' + y) < least) say(id, { name: name(c), n: d.get(x + ',' + y), least }); };
     clear(start, R.startClear, 'crowdsStart', c => ids.has(c)); clear(find(L.map, c => c === 'k')[0], R.clickerClear, 'clicksAtKey', c => c === 'C' || c === 'e');
   }
   if (L.theme) { if (L.theme.length < R.theme[0] || L.theme.length > R.theme[1]) say('theme', { least: R.theme[0], most: R.theme[1], n: L.theme.length }); for (const k of L.theme) if (!own.has(k)) say('themeNames', { key: k }); }

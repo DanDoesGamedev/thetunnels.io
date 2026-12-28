@@ -7,6 +7,7 @@ import { tameShape } from './content.js';
 import { mist } from './iso-water.js';
 import { DIRS4 } from './gems.js';
 import { rayHue, reflect, twin } from './iso-gems.js';
+import { eyesShut, gazes } from './forest.js';
 export function createGoop(T) { // what a slimy monster leaves on the floor: only to look at, and soon gone. Both views draw it
   let last = new Map(), list = [];
   return { get list() { return list; }, step(creatures, now) {
@@ -57,8 +58,10 @@ function buildTexture() {
       g.addColorStop(0, up ? 'rgba(225,245,255,.95)' : 'rgba(120,210,255,.6)'); g.addColorStop(1, 'rgba(120,210,255,0)'); t.fillStyle = g; t.fillRect(px - 8, py - 8, TS + 16, TS + 16);
     }
     const gt = gates[G.map[y][x]];
-    if (gt?.opens === 'shove') { t.fillStyle = '#2a2521'; t.fillRect(px, py, TS, TS); for (let i = 0; i < 9; i++) { t.fillStyle = i % 2 ? gt.color : '#7d7166'; t.beginPath(); t.ellipse(px + (i % 3 + .5) * TS / 3, py + (Math.floor(i / 3) + .5) * TS / 3, TS * .18, TS * .15, hash(x, y, i) * 3, 0, 7); t.fill(); } }
+    if (gt?.look === 'trunk') { for (const [r, c] of [[.44, '#3a2a18'], [.38, '#a5854f'], [.26, '#7a5c38'], [.2, '#a5854f'], [.08, '#7a5c38']]) { t.fillStyle = c; t.beginPath(); t.arc(px + TS / 2, py + TS / 2, TS * r, 0, 7); t.fill(); } }
+    else if (gt?.opens === 'shove') { t.fillStyle = '#2a2521'; t.fillRect(px, py, TS, TS); for (let i = 0; i < 9; i++) { t.fillStyle = i % 2 ? gt.color : '#7d7166'; t.beginPath(); t.ellipse(px + (i % 3 + .5) * TS / 3, py + (Math.floor(i / 3) + .5) * TS / 3, TS * .18, TS * .15, hash(x, y, i) * 3, 0, 7); t.fill(); } }
     if (gt?.opens === 'blast') { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.strokeStyle = '#0d0b0a'; t.lineWidth = 3; t.beginPath(); t.moveTo(px + 14, py); t.lineTo(px + 19, py + 9); t.lineTo(px + 11, py + 18); t.lineTo(px + 18, py + TS); t.moveTo(px + 11, py + 18); t.lineTo(px + 2, py + 24); t.stroke(); }
+    if (gt?.look === 'tree') { t.fillStyle = '#2c2116'; for (let i = 0; i < 7; i++) { t.beginPath(); t.ellipse(px + TS / 2 + Math.cos(i * .9) * TS * .3, py + TS / 2 + Math.sin(i * .9) * TS * .3, TS * .2, TS * .13, i * .9, 0, 7); t.fill(); } for (const [r, c] of [[.42, '#4a3a26'], [.32, '#6b5537'], [.2, '#4a3a26'], [.09, '#6b5537']]) { t.fillStyle = c; t.beginPath(); t.arc(px + TS / 2, py + TS / 2, TS * r, 0, 7); t.fill(); } }
     if (gt?.look === 'lattice') { t.strokeStyle = gt.color; t.lineWidth = 3; for (let i = -1; i < 3; i++) { t.beginPath(); t.moveTo(px + i * 12, py); t.lineTo(px + i * 12 + 20, py + TS); t.moveTo(px + i * 12 + 20, py); t.lineTo(px + i * 12, py + TS); t.stroke(); } }
     else if (gt?.window) { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.fillStyle = '#14110f'; for (const [a, b] of [[5, 5], [18, 5], [5, 18], [18, 18]]) t.fillRect(px + a, py + b, 9, 9); }
     if (gt?.tight) { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.fillStyle = '#0d0b0a'; const side = sim.tileSolid(G.map[y][x - 1]) && !gates[G.map[y][x - 1]]?.tight; side ? t.fillRect(px + 12, py, 8, TS) : t.fillRect(px, py + 12, TS, 8); }
@@ -71,6 +74,7 @@ function buildTexture() {
     if (fl?.echoes) { const long = G.halls.find(h => x >= h.x && y >= h.y && x < h.x + h.w && y < h.y + h.h)?.long; t.fillStyle = fl.color; long ? t.fillRect(px, py + 15, TS, 2) : t.fillRect(px + 15, py, 2, TS); }
     else if (fl?.spans) { t.fillStyle = '#0b1c28'; t.fillRect(px, py, TS, TS); const br = G.bridges.find(b => b.tiles.some(q => q.x === x && q.y === y)); t.fillStyle = fl.color; for (let i = 0; i < 4; i++) if (hash(x, y, i + 80) > (br?.worn ? .3 : .07)) br?.along === 'y' ? t.fillRect(px, py + i * TS / 4 + 1, TS, TS / 4 - 2) : t.fillRect(px + i * TS / 4 + 1, py, TS / 4 - 2, TS); }
     else if (fl?.rail) { const on = railSides(G.map, x, y, G.map[y][x]), mx = px + TS / 2, my = py + TS / 2; for (const [a, b] of on.length ? on : [[1, 0]]) { t.fillStyle = '#4a3520'; for (const k of [4, 12]) t.fillRect(mx + a * k - (a ? 2 : 11), my + b * k - (b ? 2 : 11), a ? 4 : 22, b ? 4 : 22); t.fillStyle = '#8d857a'; for (const q of [-8, 6]) t.fillRect(a ? Math.min(mx, mx + a * TS / 2) : mx + q, b ? Math.min(my, my + b * TS / 2) : my + q, a ? TS / 2 : 2, b ? TS / 2 : 2); } }
+    else if (fl?.soft) { t.fillStyle = 'rgba(70,104,42,.85)'; t.fillRect(px, py, TS, TS); for (let i = 0; i < 14; i++) { t.fillStyle = i % 3 ? fl.color : '#7da24c'; t.beginPath(); t.arc(px + hash(x, y, i + 150) * TS, py + hash(x, y, i + 170) * TS, 3 + 4 * hash(x, y, i + 190), 0, 7); t.fill(); } }
     else if (fl?.shards) { t.fillStyle = 'rgba(40,34,70,.7)'; t.fillRect(px, py, TS, TS); for (let i = 0; i < 16; i++) { const a = hash(x, y, i + 90) * TS, b = hash(x, y, i + 110) * TS, r = 2 + 3 * hash(x, y, i + 130); t.fillStyle = i % 3 ? fl.color : '#e6dcff'; t.beginPath(); t.moveTo(px + a - r, py + b); t.lineTo(px + a + r * .4, py + b - r); t.lineTo(px + a + r, py + b + r * .6); t.fill(); } }
     else if (fl) { t.fillStyle = fl.color + 'cc'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .46, TS * .4, hash(x, y, 70) * 3, 0, 7); t.fill();
       t.strokeStyle = 'rgba(255,255,255,.15)'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .3, TS * .22, 0, 0, 7); t.stroke(); }
@@ -138,6 +142,8 @@ Object.assign(SHAPES, {
   likeness(c, s) { ctx.fillStyle = '#5b5f4c'; ctx.beginPath(); ctx.arc(0, 0, s * .22, 0, 7); ctx.fill(); ctx.fillStyle = c.def.color; ctx.beginPath(); ctx.arc(0, 0, s * .11, 0, 7); ctx.fill(); }, // the coat and the head of a survivor, and nothing on it
   crystalline(c, s) { ctx.rotate(c.ang); ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, r = s * (i % 2 ? .27 : .2); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill(); ctx.fillStyle = '#ffffff66'; ctx.beginPath(); ctx.moveTo(-s * .1, -s * .12); ctx.lineTo(s * .12, -s * .02); ctx.lineTo(-s * .04, s * .1); ctx.fill(); }, // a figure with edges
   sapphire(c, s) { SHAPES.crystalline(c, s * 1.15); },
+  stonesiren(c, s) { ctx.beginPath(); ctx.arc(0, 0, s * .27, 0, 7); ctx.fill(); ctx.fillStyle = '#55614a'; ctx.beginPath(); ctx.arc(0, 0, s * .14, 0, 7); ctx.fill(); const shut = eyesShut(c); (c.gaze || [0, 1, 2, 3, 4].map(i => i * 1.257)).forEach((a, i) => { const w = a + .25 * Math.sin(now * 3 + i), x = Math.cos(a) * s * .44, y = Math.sin(a) * s * .44; ctx.strokeStyle = '#6f8f4c'; ctx.lineWidth = s * .07; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(w) * s * .25, Math.sin(w) * s * .25, x, y); ctx.stroke(); ctx.fillStyle = shut ? '#46513a' : '#9dff9a'; ctx.beginPath(); ctx.arc(x, y, s * .055, 0, 7); ctx.fill(); }); }, // no head, five snakes
+  hivemind(c, s) { ctx.rotate(c.ang); ctx.fillStyle = '#8d8d92'; ctx.beginPath(); ctx.ellipse(-s * .05, 0, s * .16, s * .26, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#8d8d92'; ctx.lineWidth = s * .05; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, k * s * .22); ctx.quadraticCurveTo(s * .2, k * s * .48, s * .44, k * s * .3); ctx.stroke(); } const p = 1 + .06 * Math.sin(now * 2.2); ctx.fillStyle = c.def.color; for (const k of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * .04, k * s * .1, s * .2 * p, s * .13 * p, 0, 0, 7); ctx.fill(); } ctx.strokeStyle = '#8f4a5c'; ctx.lineWidth = s * .02; for (let i = -2; i < 3; i++) { ctx.beginPath(); ctx.moveTo(s * (.04 + i * .06), -s * .2); ctx.quadraticCurveTo(s * (.08 + i * .06), 0, s * (.04 + i * .06), s * .2); ctx.stroke(); } },
   shedder(c, s) { ctx.rotate(c.ang); ctx.fillStyle = '#5a5568'; ctx.beginPath(); ctx.ellipse(0, 0, s * .4, s * .28, 0, 0, 7); ctx.ellipse(s * .42, 0, s * .16, s * .12, 0, 0, 7); ctx.fill(); ctx.fillStyle = c.def.color; for (let i = 0; i < 11; i++) { const a = i * 2.4, r = s * .055 * Math.sqrt(i), x = Math.cos(a) * r * 1.4 - s * .04, y = Math.sin(a) * r; ctx.beginPath(); ctx.moveTo(x - s * .12, y - s * .02); ctx.lineTo(x + s * .05, y - s * .05); ctx.lineTo(x + s * .05, y + s * .05); ctx.fill(); } },
   clicker(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .2, 0, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .04;
     for (const k of [-1, 0, 1]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .08 * k, sd * s * .15); ctx.lineTo(s * (.12 * k + .05), sd * s * (.32 + .04 * Math.sin(now * 12 + k))); ctx.stroke(); }
@@ -216,6 +222,9 @@ function drawGems(sx, sy, s, echoes) { // the pieces of the crystal caves that m
   for (const q of S.glass) for (let i = 0; i < 6; i++) { const x = q.x + (hash(q.x * 2, q.y * 2, i) - .5) * .75, y = q.y + (hash(q.x * 2, q.y * 2, i + 9) - .5) * .75, a = i * 1.3; ctx.fillStyle = i % 2 ? '#d6f2fa' : '#8fc4d4'; ctx.beginPath(); ctx.moveTo(sx(x), sy(y)); ctx.lineTo(sx(x + Math.cos(a) * .16), sy(y + Math.sin(a) * .16)); ctx.lineTo(sx(x + Math.cos(a + .6) * .08), sy(y + Math.sin(a + .6) * .08)); ctx.fill(); }
   for (const q of echoes) { const k = (now - q.at) / T.echo.secs; if (k > 1) continue; disc(q.sx + (q.x - q.sx) * k, q.sy + (q.y - q.sy) * k, .3, 'rgba(170,140,255,.5)'); }
 }
+function drawGazes(sx, sy, s) { // a Stonesiren's lights: weak, green, and only as far as rock lets them
+  for (const b of G.creatures.filter(c => c.gaze).flatMap(gazes)) { const g = ctx.createRadialGradient(sx(b.x), sy(b.y), 0, sx(b.x), sy(b.y), b.r * s); g.addColorStop(0, 'rgba(110,240,130,.3)'); g.addColorStop(1, 'rgba(110,240,130,.04)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx(b.x), sy(b.y)); for (let i = 0; i <= 6; i++) { const a = b.ang + b.half * (i / 3 - 1); let d = .1; while (d < b.r && !sim.opaque(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d)) d += .15; ctx.lineTo(sx(b.x + Math.cos(a) * d), sy(b.y + Math.sin(a) * d)); } ctx.fill(); }
+}
 function drawPlants(sx, sy, s) { // moss, Wallcreepers, Mantrap Doors, smoke, and what has hold of you
   const disc = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx(x), sy(y), r * s, 0, 7); ctx.fill(); };
   for (const q of G.moss.cells.values()) { const lit = G.moss.glow.has(q.y * 4096 + q.x); if (sim.mossHides(q.x, q.y)) for (let i = 0; i < 4; i++) disc(q.x + .25 + .5 * (i % 2), q.y + (i < 2 ? .25 : .75), .34, i % 2 ? '#214a3c' : '#2a5a45'); else for (let i = 0; i < 4; i++) disc(q.x + .2 + .6 * (i % 2), q.y + (i < 2 ? .2 : .8), .07, lit ? '#8dffc8' : '#3f7a5e'); }
@@ -239,7 +248,7 @@ function drawRot(sx, sy, s) {
 }
 function drawCreature(c, x, y, s) {
   if (c.hid) return; if (c.size) return drawSmog(c, x, y, s);
-  c._sx = x; c._sy = y;
+  c._sx = x; c._sy = y; if (c.linked) { const r = s * (.75 + .06 * Math.sin(now * 2.2)), g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, '#f27aa455'); g.addColorStop(1, '#f27aa400'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); } // one of the Hivemind's
   if (c.feed) { x += (Math.random() - .5) * s * .12; y += (Math.random() - .5) * s * .12; }
   ctx.save(); ctx.translate(x, y); ctx.fillStyle = c.def.color; ctx.globalAlpha *= (c.within ? .3 : c.lit ? 1 : .85) * (typeof c.form === 'number' ? .1 + .7 * c.form : 1);
   if (c.def.aura) { // a mixed monster glows with its second half
@@ -287,6 +296,7 @@ function drawPlayer(view, x, y, s) {
   if (hurt && !G.lost) blob(-s * .04, -s * .02, s * .1, s * .08, blood);
   if (G.bandaged && !hurt) { ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = s * .06; ctx.beginPath(); const by = -s * .02; ctx.moveTo(-s * .14, by - s * .06); ctx.lineTo(s * .08, by + s * .04); ctx.moveTo(-s * .12, by + s * .05); ctx.lineTo(s * .08, by - s * .05); ctx.stroke(); }
   blob(s * .04, 0, s * .12, s * .12, '#e9c9a0'); blob(s * .0, 0, s * .1, s * .115, '#4a3a2c');
+  if (G.stone > .02) { ctx.globalAlpha *= G.stone * 1.7; blob(0, 0, s * .23, s * .28, '#8a8d82'); ctx.globalAlpha = 1; } // going grey
   ctx.fillStyle = '#f5c542'; ctx.fillRect(s * .16, s * .1, s * .22, s * .07); // torch in hand
   if (G.shoveT > 0) { const k = Math.sin(G.shoveT / .25 * Math.PI); blob(s * (.2 + .25 * k), -s * .14, s * .1, s * .06, '#e9c9a0'); blob(s * (.2 + .25 * k), s * .02, s * .1, s * .06, '#e9c9a0'); }
   if (G.held) drawItem(ctx, itemDefs[G.held], s * .26, -s * .18, s * .14);
@@ -335,9 +345,9 @@ function draw(view) {
   for (const w of G.walls) if (w.hits > 0) for (const q of w.tiles) { ctx.strokeStyle = '#15110e'; ctx.lineWidth = s * .05; ctx.beginPath(); for (let i = 0; i < 1 + (1 - w.hits / w.of) * 6; i++) { const a = hash(q.x, q.y, i) * 6.28; ctx.moveTo(sx(q.x + .5), sy(q.y + .5)); ctx.lineTo(sx(q.x + .5 + Math.cos(a) * .25), sy(q.y + .5 + Math.sin(a) * .3)); ctx.lineTo(sx(q.x + .5 + Math.cos(a + .5) * .48), sy(q.y + .5 + Math.sin(a + .5) * .48)); } ctx.stroke(); } // cracks
   for (const q of G.caps) if (q.t > 0) { ctx.fillStyle = T.iso.glowcap; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(sx(q.x + (hash(q.x, q.y, i) - .5) * .6), sy(q.y + (hash(q.x, q.y, i + 9) - .5) * .6), s * .09, 0, 7); ctx.fill(); } }
   if (G.layer === 'surf') for (const w of G.wires) for (const q of w.devs) if (q.use !== 'plate' && q.use !== 'receptor') { const X = sx(q.x), Y = sy(q.y), a = q.t * 3; ctx.fillStyle = '#3a342c'; ctx.fillRect(X - s * .32, Y - s * .32, s * .64, s * .64); ctx.fillStyle = w.done || q.t > 0 ? '#ffd27a' : G.L.biome?.switches || gates[sim.tile(q.x, q.y)]?.color || '#888'; ctx.beginPath(); if (q.use === 'lock') ctx.rect(X - s * .15, Y - s * .2, s * .3, s * .4); else ctx.arc(X, Y, s * .2, 0, 7); ctx.fill(); ctx.strokeStyle = '#d6a748'; ctx.lineWidth = s * .06; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * s * .3, Y + Math.sin(a) * s * .3); ctx.stroke(); }
-  drawGems(sx, sy, s, view.echoes || []);
+  drawGems(sx, sy, s, view.echoes || []); drawGazes(sx, sy, s);
   for (const q of G.lamps) if (q.use !== 'strike') { const X = sx(q.x), Y = sy(q.y); ctx.fillStyle = '#4b4238'; ctx.beginPath(); ctx.arc(X, Y, s * .36, 0, 7); ctx.fill(); ctx.fillStyle = q.t > 0 ? '#ffe2a0' : '#8a7a58'; ctx.beginPath(); ctx.arc(X, Y, s * .2, 0, 7); ctx.fill(); const a = q.t * 5; ctx.strokeStyle = '#d6a748'; ctx.lineWidth = s * .07; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * s * .42, Y + Math.sin(a) * s * .42); ctx.stroke(); }
-  for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || (o.def.pole ? OBJECTS.magnet : o.def.rolls ? OBJECTS.prism : OBJECTS.crate))(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
+  for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || (o.def.wood ? OBJECTS.log : o.def.pole ? OBJECTS.magnet : o.def.rolls ? OBJECTS.prism : OBJECTS.crate))(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
   for (const f of G.flares) { const fl = (f.flame ? 3 : 1) + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
   for (const c of G.creatures) if (c.def.traits.includes('amphibious') && data.floors[sim.tile(c.x, c.y)]?.deep) { ctx.strokeStyle = '#7fb6c0'; ctx.lineWidth = s * .03; for (let i = 0; i < 3; i++) { const k = (now * .7 + i / 3) % 1; ctx.globalAlpha = .45 * (1 - k); ctx.beginPath(); ctx.arc(sx(c.x), sy(c.y), s * (.25 + .8 * k), 0, 7); ctx.stroke(); } ctx.globalAlpha = 1; } // a swimmer stirs the pool
   for (const c of G.creatures) drawCreature(c, sx(c.x), sy(c.y), s);
@@ -420,7 +430,7 @@ function draw(view) {
   // eyes in the dark
   for (const c of G.creatures) {
     const d = Math.hypot(c.x - G.p.x, c.y - G.p.y);
-    if (!c.hid && !(c.form < .3) && (!c.lit || sim.mistOver(c) > .4 && d > 2) && d < T.eyeRange) {
+    if (!c.hid && !(c.form < .3) && (!c.lit || sim.mistOver(c) > .4 && d > 2) && d < T.eyeRange * (!c.def.floats && floors[sim.tile(c.x, c.y)]?.soft ? T.soft.eyes : 1)) {
       ctx.fillStyle = c.def.color; ctx.globalAlpha = .9 * (1 - d / T.eyeRange);
       const r = s * .05, ex = sx(c.x), ey = sy(c.y); if ((now * .37 + c.def.speed * 7 + c.def.id.charCodeAt(0) * .13) % 1 > .96) { ctx.globalAlpha = 1; continue; } // they blink
       ctx.fillRect(ex - r * 3, ey - r, r * 2, r * 2); ctx.fillRect(ex + r, ey - r, r * 2, r * 2); ctx.globalAlpha = 1;

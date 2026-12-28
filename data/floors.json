@@ -198,5 +198,6 @@
   "rule": "The walls here are full of holes. A sluice wheel lets the water in over your head, or out again. What lies on the floor stays on it."
  },
   "α": { "name": "crystal shards", "shards": true, "noise": 1.3, "speed": 0.9, "sound": "gravel", "color": "#b9a2f2", "hint": "The floor glitters, and it does not like being walked on.", "rule": "Crunches under any foot, not only yours, and shines when your torch finds it. Sneak and it makes no sound." },
-  "ν": { "name": "synaestheacite", "plant": "synaestheacite", "noise": 1, "speed": 1, "sound": "stone", "color": "#7fe6c8", "hint": "You could swear your torch rang a bell.", "rule": "A crystal that turns light into sound. Shine on it and it chimes, over and over, until the light goes. Whatever hunts by ear comes to the crystal, not to you." }
+  "ν": { "name": "synaestheacite", "plant": "synaestheacite", "noise": 1, "speed": 1, "sound": "stone", "color": "#7fe6c8", "hint": "You could swear your torch rang a bell.", "rule": "A crystal that turns light into sound. Shine on it and it chimes, over and over, until the light goes. Whatever hunts by ear comes to the crystal, not to you." },
+  "Ф": { "name": "soft moss", "soft": true, "noise": 0.25, "speed": 1, "sound": "moss", "color": "#5f8a3a", "hint": "It gives under your foot, and says nothing.", "rule": "Thick, pale and quiet. You can walk on it and almost nothing hears you. It hides their steps too: whatever stands on it makes no sound, and you see its eyes much later." }
 }

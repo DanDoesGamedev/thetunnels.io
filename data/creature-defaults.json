@@ -1,5 +1,5 @@
 {
- "endlessOnly": false, "shedSecs": 4, "trickSecs": 12, "warnSecs": 1.5, "showSecs": 1.6, "shutSecs": 6, "stoneNoise": 1.1, "boss": false, "roarNoise": 1.2, "size": 1, "health": 2, "damage": 1, "touchRange": 0.55, "heavy": false, "segments": 0, "segmentGap": 0.32,
+ "endlessOnly": false, "snakes": 5, "gazeTiles": 6.5, "gazeHalf": 11, "gazeTurn": 0.45, "gazeSpread": 0.05, "sweep": 0.28, "relightSecs": 1.2, "linkTiles": 20, "linkSecs": 11, "joltSecs": 4, "shedSecs": 4, "trickSecs": 12, "warnSecs": 1.5, "showSecs": 1.6, "shutSecs": 6, "stoneNoise": 1.1, "boss": false, "roarNoise": 1.2, "size": 1, "health": 2, "damage": 1, "touchRange": 0.55, "heavy": false, "segments": 0, "segmentGap": 0.32,
  "smellRange": 10, "trailReach": 2.4,
  "scare": 1, "scareGrow": 0, "scareSecs": 12, "scareFade": 2.5, "scaredAt": 0.9, "calmAt": 0.45, "standOff": 5,
  "rageSpeed": 4, "rageSecs": 1.2, "huntSecs": 8, "tireSecs": 26, "restSecs": 8, "strollMult": 0.7,

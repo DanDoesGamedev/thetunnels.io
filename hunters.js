@@ -2,6 +2,7 @@
 // Each mind moves its monster for one step and returns true while it is hunting someone. `q` is what sim.js lends them (see the call there).
 // They mark a monster `harmless` when touching it does nothing, and `intent` when nothing may distract it (bait, for one).
 
+import { eyesShut } from './forest.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const overhead = c => c.def.traits.includes('hangsFromCeiling'); // out of reach: no shove, stone or crate gets to it
 export const untouchable = c => !!c.def.cloud || overhead(c); // smoke, or up on the ceiling: nothing on the floor can hit, floor or grab it
@@ -120,8 +121,8 @@ export function createHunters(q) {
 }
 
 // What a partner's screen needs to know to draw one of these: a short list of numbers, or 0 for everyone else (coop.js).
-export const packLook = c => (c.form !== undefined ? [7, c.form] : c.def?.traits.includes('tracksBait') ? [6, c.rear || 0, c.charge ? 1 : 0, ...(c.beams ? [c.beams[0].r, c.beams[0].half, c.beams[0].ang] : [])] : c.ghosts ? [1, c.veil, ...c.ghosts.flatMap(g => [g.x, g.y, g.dim])] : c.beams ? [2, c.focus, c.beams[0].r, c.beams[0].half, ...c.beams.map(b => b.ang), c.charge?.phase ?? 0] : c.wind !== undefined ? [3, c.wind] : c.sit !== undefined ? [4, c.sit ? 1 : 0, c.leap ? 1 : 0] : c.rear || c.rear === 0 && c.charge ? [5, c.rear, c.charge ? 1 : 0] : 0);
+export const packLook = c => (c.gaze ? [8, eyesShut(c) ? 1 : 0, ...c.gaze] : c.mull !== undefined ? [9, c.mull, c.daze > 0 ? 1 : 0] : c.form !== undefined ? [7, c.form] : c.def?.traits.includes('tracksBait') ? [6, c.rear || 0, c.charge ? 1 : 0, ...(c.beams ? [c.beams[0].r, c.beams[0].half, c.beams[0].ang] : [])] : c.ghosts ? [1, c.veil, ...c.ghosts.flatMap(g => [g.x, g.y, g.dim])] : c.beams ? [2, c.focus, c.beams[0].r, c.beams[0].half, ...c.beams.map(b => b.ang), c.charge?.phase ?? 0] : c.wind !== undefined ? [3, c.wind] : c.sit !== undefined ? [4, c.sit ? 1 : 0, c.leap ? 1 : 0] : c.rear || c.rear === 0 && c.charge ? [5, c.rear, c.charge ? 1 : 0] : 0);
 export function unpackLook(c, v) {
   if (!v) { if (c.rear !== undefined) { c.rear = 0; c.charge = null; } return; } const [k, a, ...r] = v;
-  if (k === 1) { c.veil = a; c.ghosts ||= [{}, {}]; c.ghosts.forEach((g, i) => Object.assign(g, { x: r[i * 3], y: r[i * 3 + 1], dim: r[i * 3 + 2] })); } else if (k === 2) { c.focus = a; c.phase = r[4] || 0; c.beams = r.slice(2, 4).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 5) { c.rear = a; c.charge = r[0] ? {} : null; } else if (k === 6) { c.rear = a; c.charge = r[0] ? {} : null; if (r.length > 1) c.beams = [{ x: c.x, y: c.y, r: r[1], half: r[2], ang: r[3] }]; } else if (k === 7) c.form = a; else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
+  if (k === 8) { c.shut = !!a; c.gaze = r; } else if (k === 9) { c.mull = a; c.daze = r[0]; } else if (k === 1) { c.veil = a; c.ghosts ||= [{}, {}]; c.ghosts.forEach((g, i) => Object.assign(g, { x: r[i * 3], y: r[i * 3 + 1], dim: r[i * 3 + 2] })); } else if (k === 2) { c.focus = a; c.phase = r[4] || 0; c.beams = r.slice(2, 4).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 5) { c.rear = a; c.charge = r[0] ? {} : null; } else if (k === 6) { c.rear = a; c.charge = r[0] ? {} : null; if (r.length > 1) c.beams = [{ x: c.x, y: c.y, r: r[1], half: r[2], ang: r[3] }]; } else if (k === 7) c.form = a; else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
 }

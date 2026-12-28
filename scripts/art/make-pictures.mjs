@@ -34,6 +34,7 @@ const LIBRARY = {
   'β': { map: room({ 1: wall, 4: '####βββ####' }), tiles: 3.4, up: .6 }, 'π': { map: room({ 5: '#....π....#' }), tiles: 3.4, up: .9 }, 'δ': { map: room({ 1: wall, 2: wall, 3: wall, 4: '#####δ#####' }), tiles: 3.2, up: .7 }, 'ζ': { map: room({ 5: '#....ζ....#' }), rays: [[5, 5, 0]], tiles: 2.6, up: .6 }, 'ρ': { map: room({ 5: '#....ρ....#' }), wires: [{ by: [[5, 5]] }], tiles: 2.4, up: .6 },
   'γ': { map: room({ 1: wall, 4: '####γγ#####' }), tiles: 3, up: .5 }, 'χ': { map: room({ 5: '#....χ....#' }), tiles: 2.2, up: .5 }, 'φ': { map: room({ 5: '#....φ....#' }), tiles: 1.9, up: .4 }, 'ω': { map: room({ 4: '#..ωωωωω..#', 3: '#..ωωωωω..#', 2: '#..ωωωωω..#' }), tiles: 3.6, at: [5.5, 5.8], to: [5.5, 3], up: .4 },
   crystalLog: { map: room({ 5: '#....λ....#' }), tiles: 2.8, up: .25 }, magnetRed: { map: room({ 5: '#....μ....#' }), tiles: 1.9, up: .4 }, magnetBlue: { map: room({ 5: '#....η....#' }), tiles: 1.9, up: .4 },
+  'Ф': { map: room({ 4: '#...ФФФ...#', 5: '#...ФФФ...#', 6: '#...ФФФ...#' }), tiles: 2.8 }, 'Ц': { map: room({ 5: '#....Ц....#' }), tiles: 3.2, up: .9 }, 'Щ': { map: room({ 5: '#....Щ....#' }), tiles: 3.4, up: .9 }, rollingLog: { map: room({ 5: '#....Ч....#' }), tiles: 2.8, up: .25 },
   cart: { map: room({ 5: '#.___j___.#' }), tiles: 2.4, up: .35 }, boulder: { map: room({ 5: '#....O....#' }), tiles: 3.6, up: .5 }, crate: { map: room({ 5: '#....c....#' }), tiles: 2, up: .35 }, log: { map: room({ 5: '#....l....#' }), tiles: 2.6, up: .25 },
 };
 

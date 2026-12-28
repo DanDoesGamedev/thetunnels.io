@@ -17,6 +17,7 @@ import { createPlants, mossHides, sow } from './plants.js';
 import { createSwimmers, crosses } from './swimmers.js';
 import { createGems, findGems } from './gems.js';
 import { createMimics } from './mimics.js';
+import { createForest } from './forest.js';
 import { chill, coldAt, mistAt, readCold } from './cold.js';
 
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -27,7 +28,7 @@ const HIDES = ['unseen', 'stillWhenSeen', 'haunts']; // these decide for themsel
 const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.slice(1), rule: d.rule });
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'restT', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
-  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'thumbs', 'squeeze', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock', 'vineN', 'vineT', 'vineRun', 'vineX', 'vineY', 'vineCd', 'thick', 'gunk', 'needleT', 'coldT', 'fog', 'haunt', 'grabAt', 'glassT', 'onGlass']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet. vineN: how many times a Wallcreeper has pulled, 0 if it has not got you
+  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'thumbs', 'squeeze', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock', 'vineN', 'vineT', 'vineRun', 'vineX', 'vineY', 'vineCd', 'thick', 'gunk', 'needleT', 'coldT', 'fog', 'haunt', 'grabAt', 'glassT', 'onGlass', 'stone', 'stoneT']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet. vineN: how many times a Wallcreeper has pulled, 0 if it has not got you
 const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs', 'pods', 'moss', 'vines', 'smoke', 'scent', 'gems'];
 export function createSim(data, { rng = Math.random, emit: send = () => {}, owned = () => false } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
@@ -219,7 +220,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     for (const P of G.players) {
       Object.assign(P, {
         layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
-        stamina: T.staminaMax, restT: 0, tired: false, thumbs: false, squeeze: 0, sprinting: false, sneaking: false, cranking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0, choke: 0, coughT: 0, rotT: 0, rotWound: 0, webT: 0, webRun: 0, vx: 0, vy: 0, still: 0, shock: 0, vineN: 0, vineT: 0, vineRun: 0, vineX: 0, vineY: 0, vineCd: 0, thick: 0, gunk: 0, needleT: 0, coldT: 0, fog: 0, haunt: -9, grabAt: 0, glassT: 0, onGlass: null,
+        stamina: T.staminaMax, restT: 0, tired: false, thumbs: false, squeeze: 0, sprinting: false, sneaking: false, cranking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0, choke: 0, coughT: 0, rotT: 0, rotWound: 0, webT: 0, webRun: 0, vx: 0, vy: 0, still: 0, shock: 0, vineN: 0, vineT: 0, vineRun: 0, vineX: 0, vineY: 0, vineCd: 0, thick: 0, gunk: 0, needleT: 0, coldT: 0, fog: 0, haunt: -9, grabAt: 0, glassT: 0, onGlass: null, stone: 0, stoneT: 0,
       });
       if (P.i) as(P.i, () => { for (const [dx, dy] of [[.6, 0], [0, .6], [-.6, 0], [0, -.6]]) if (!blockedAt(start[0] + dx, start[1] + dy, T.playerRadius)) { P.p = { x: start[0] + dx, y: start[1] + dy }; break; } }); // beside your partner, not inside them
       P.battery = T.batteryMax; if (fresh) P.held = null; // every level starts on a full torch
@@ -300,7 +301,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     const w = G.walls.find(w => w.hits > 0 && w.tiles.some(q => q.x === Math.floor(x) && q.y === Math.floor(y))); if (!w) return false;
     if (w.whole) { if (force > 1) loosen(w); emitNoise(x, y, T.wallNoise); emit('wall', { x, y, fell: false }); return true; } // a cracked wall: hands do nothing to it, a blast or a heavy blow leaves it crumbling
     w.hits = Math.max(0, w.hits - force); const fell = !w.hits; emitNoise(x, y, fell ? T.wallFallNoise : T.wallNoise); emit('wall', { x, y, fell });
-    if (fell) { const falls = gates[G.map[w.tiles[0].y][w.tiles[0].x]]?.topples; for (const q of w.tiles) G.map[q.y][q.x] = '.'; mapChanged(); emit('texture'); if (falls) GEMS.topple(w); }
+    if (fell) { const was = gates[G.map[w.tiles[0].y][w.tiles[0].x]]; for (const q of w.tiles) G.map[q.y][q.x] = '.'; mapChanged(); emit('texture'); if (was?.topples) GEMS.topple(w, was); }
     return true;
   }
   function loosen(w) { w.whole = false; for (const q of w.tiles) G.map[q.y][q.x] = gates[G.map[q.y][q.x]].becomes; mapChanged(); emit('texture'); }
@@ -672,7 +673,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
         const hole = gates[tile(nx, ny)]?.window; if (!hole && (s.left <= 0 || solid(nx, ny))) { land(s); return false; } // it does not come to rest in a hole in the wall
         s.x = nx; s.y = ny; PLANTS.strike(nx, ny, 0, s);
-        const c = s.def.stun && G.creatures.find(q => !untouchable(q) && !q.within && gapToBody(q, s) < (q.segs ? q.def.touchRange * .7 : .5)); if (c) { if (!c.def.heavy) stagger(c, s.def.stun, Math.atan2(s.vy, s.vx)); emit('hitCreature', c); land(s); return false; }
+        const c = s.def.stun && G.creatures.find(q => !untouchable(q) && !q.within && gapToBody(q, s) < (q.segs ? q.def.touchRange * .7 : .5)); if (c) { if (!c.def.heavy) stagger(c, s.def.stun, Math.atan2(s.vy, s.vx)); else FOREST.jolt(c); emit('hitCreature', c); land(s); return false; }
       }
       return true;
     });
@@ -926,9 +927,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     G.fog = Math.max(0, Math.min(1, G.fog + (haunted && !coldAt(G.cold, G.p.x, G.p.y) ? dt : -dt) / T.mist.fadeSecs)); G.coldT = Math.max(0, Math.min(K.secs, was + (cold ? dt : -dt * K.thaw)));
     if (cold) K.says.forEach((at, i) => { if (was < at && G.coldT >= at) think('cold.' + i); });
   }
-  const slowdown = () => Math.max(G.choke * G.thick, chill(G.coldT, T.cold)); // smoke and cold do not add up: the worst one counts
+  const slowdown = () => Math.max(G.choke * G.thick, chill(G.coldT, T.cold), G.stone); // smoke, cold and a Stonesiren's lights do not add up: the worst one counts
   function breathe(dt) {
-    freeze(dt); const c = inCloud(G.p) || PLANTS.smokeAt(G.p), coughs = PLANTS.smokeAt(G.p) || G.creatures.some(q => engulfing(q, G.p) && !q.def.chills); if (c) G.thick = Math.max(PLANTS.smokeAt(G.p) ? T.smoke.slow : 0, ...G.creatures.filter(q => engulfing(q, G.p)).map(q => q.def.smokeSlow || T.smoke.slow));
+    freeze(dt); FOREST.petrify(dt); const c = inCloud(G.p) || PLANTS.smokeAt(G.p), coughs = PLANTS.smokeAt(G.p) || G.creatures.some(q => engulfing(q, G.p) && !q.def.chills); if (c) G.thick = Math.max(PLANTS.smokeAt(G.p) ? T.smoke.slow : 0, ...G.creatures.filter(q => engulfing(q, G.p)).map(q => q.def.smokeSlow || T.smoke.slow));
     const was = G.choke; G.choke = Math.max(0, Math.min(1, G.choke + (c ? dt : -dt) / T.chokeSecs)); if (!c) { G.coughT = Math.min(G.coughT, T.coughSecs[0] * .5); return; }
     if (!was) G.coughT = .4; if (!coughs || (G.coughT -= dt) > 0) return;
     const [a, b] = T.coughSecs; G.coughT = a + rng() * (b - a); emitNoise(G.p.x, G.p.y, T.coughNoise); emit('cough'); think('cough');
@@ -1172,7 +1173,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   // Patience walks straight at you, through rock if it has to. It cannot touch you from inside it.
   function come(c, dt, { speed }) { const d = dist(c, G.p); c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); const k = Math.min(1, speed / (d || 1)); c.x += (G.p.x - c.x) * k; c.y += (G.p.y - c.y) * k; c.within = !outside(c); return true; }
   const MIMICS = createMimics({ G, T, rng, emit, dist, hasLOS, walkTowards, fieldAt, playerField, prowl, pace: pace_, sight, as, blockedAt, emitNoise, tile, floors, me: () => me, gems: () => GEMS });
-  const MINDS = [...HUNTERS, ...BEASTS, ...SWIMMERS.minds, ...MIMICS.minds, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
+  const FOREST = createForest({ G, T, rng, emit, dist, hasLOS, walkTowards, flowField, fieldAt, playerField, prowl, pace: pace_, sight, hunts, as, think, coughs: loud => { emitNoise(G.p.x, G.p.y, loud); emit('cough'); }, me: () => me });
+  const MINDS = [...HUNTERS, ...BEASTS, ...SWIMMERS.minds, ...MIMICS.minds, ...FOREST.minds, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
   const slowed = c => (c.lit && c.dim && ['freezeWhenLit', 'fleeWhenLit'].some(k => c.def.traits.includes(k)) ? T.weakTorch.creep : 1); // what a bright light stops, a weak one only slows
   function swallow(c) { // the bite rule, for every monster that bites: it has a piece of you, and until that is eaten it does not bite again
     c.rush = null; c.bitAt = G.now; if (c.def.boss) { c.foe = c.target = null; return roar(c); } c.full = T.devourSecs; c.meal = G.remains.at(-1); if (!c.def.eats || c.def.traits.includes('clingsToWalls')) Object.assign(c.meal, { x: c.x, y: c.y }); // those that do not come for meat keep it in their jaws
@@ -1191,7 +1193,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   }
   function thinkCreature(c, dt, here) { // here: the players on its layer
     me = choose(c, here); const prey = me, away = here.map(P => dist(c, P.p));
-    const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), held = () => c.lit && !c.dim && tr.includes('freezeWhenLit'); // light beats everything else it wants
+    const D = c.def, tr = D.traits, p = G.p, d = dist(c, p), field = playerField(), path = fieldAt(field, c.x, c.y), held = () => c.lit && !c.dim && (tr.includes('freezeWhenLit') || tr.includes('gazes')); // light beats everything else it wants
     const beams = here.filter(P => as(P.i, () => inBeam(c.x, c.y))), full = beams.filter(P => !weak(P)), by = full[0] || beams[0]; // whose torch is on it
     const shone = lights().filter(f => shinesOn(f, c)), strong = shone.filter(f => f.strong).length;
     c.lit = !!by || shone.length > 0; c.dim = c.lit && !full.length && !shone.length; // dim: nothing but torches on their last pip
@@ -1213,6 +1215,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
         if (rd > (r.reach || D.feedReach)) { r.field ??= flowField(r.x, r.y); if (get(c, r, speed, dt)) { trail(c); return false; } } else { r.eaters++; c.feed = r; return false; }
       }
     }
+    if (FOREST.called(c, dt, path)) { c.go = c.near = false; trail(c); rustle(c); return false; }
     let go = path < sight(c, me), tx = p.x, ty = p.y, tf = field;
     if (tr.includes('smellsBlood') && G.hp < T.healthMax && path < D.smellRange && !G.gunk) go = true;
     const follow = () => { if (c.target) { go = true; tx = c.target.x; ty = c.target.y; tf = c.target.f; } else go = false; };
@@ -1246,7 +1249,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (c.broken) return false; // it will not hurt anyone again
     c.vt -= dt; const near = d < D.voiceRange && go, [soon, late] = D.voiceEverySecs;
     if (near && !c.near) { emit('voice', { c, alert: true }); c.vt = soon; if (D.call && c.callCd <= 0 && !tr.includes('seeksLight')) callOthers(c); }
-    else if (d < D.voiceRange && c.vt <= 0 && !D.flapNoise && !c.within) { emit('voice', { c }); c.vt = soon + rng() * (late - soon); }
+    else if (d < D.voiceRange && c.vt <= 0 && !D.flapNoise && !c.within && !(floors[tile(c.x, c.y)]?.soft && !D.floats)) { // on soft moss it can come close without a sound
+      emit('voice', { c }); c.vt = soon + rng() * (late - soon); }
     c.near = near;
       if (c.within) return false; rustle(c); if (D.cloud || c.harmless || ['none', 'drain'].includes(D.touch) || c.busy > 0 || c.full > 0) return false; // no teeth in a cloud, none to spare in a fight, and none for you while it still has your last piece
     if (tr.includes('fearsTwoLights') && !(c.gape >= D.gapeSecs)) return false; // an eye that is shut has no teeth
