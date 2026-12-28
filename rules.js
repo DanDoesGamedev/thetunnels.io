@@ -1,7 +1,7 @@
 // The level rules that can be counted (specs/level-rules.md), for the check, the level editor and made-up levels. No drawing or DOM.
 import { fullCreature } from './content.js';
 
-const LIGHT = ['freezeWhenLit', 'fleeWhenLit', 'seeksLight', 'drawnToLight', 'drainsTorch', 'chargesWhenSeen', 'stalksUnseen', 'fearsTwoLights', 'engulfs', 'dimsTorch'];
+const LIGHT = ['freezeWhenLit', 'clawsBlindly', 'chargesLight', 'fleeWhenLit', 'seeksLight', 'drawnToLight', 'drainsTorch', 'chargesWhenSeen', 'stalksUnseen', 'fearsTwoLights', 'engulfs', 'dimsTorch'];
 const rowsOf = L => [...L.map, ...(L.under || [])], charsOf = L => new Set([...rowsOf(L).join(''), ...(L.timed || []).map(t => t.id)]);
 
 export function mechanicsOf(data, L) { // what a level is made of: [{ key, name, light, must }]. light: it reacts to light. must: it has to come back in a second level

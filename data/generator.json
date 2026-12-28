@@ -23,6 +23,9 @@
     "A": { "from": 3, "weight": 2, "room": "big", "max": 2, "help": "s" },
     "Y": { "from": 5, "weight": 2, "room": "big", "max": 1 },
     "K": { "from": 5, "weight": 2, "room": "any", "max": 1 },
+    "7": { "from": 7, "weight": 1.5, "room": "big", "max": 1, "help": "s" },
+    ">": { "from": 5, "weight": 1.5, "room": "big", "max": 1, "brings": { "M": 2 } },
+    "`": { "from": 5, "weight": 1.5, "room": "big", "max": 1, "help": "f" },
     "Q": { "from": 4, "weight": 2, "room": "big", "max": 1, "floors": [], "help": "s" }
   },
   "mixes": { "from": 6, "chance": 0.6, "max": 1 },

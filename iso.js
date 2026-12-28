@@ -329,6 +329,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     s.lean += ((c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
     s.solid += ((c.lit ? 1 : 0) - s.solid) * Math.min(1, dt * 7); if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
     s.open = c.gape != null ? (s.open || 0) + dt * A.lunge.fps : 0;
+    if (c.rear > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.rear * (A.wind.frames - .01)); } if (c.charge && A.charge) { anim = 'charge'; f = Math.floor(now * A.charge.fps) % A.charge.frames; }
     if (c.wind > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.wind * A.wind.frames); }
     else if (c.gape != null) { anim = 'lunge'; f = Math.floor(s.open); } // it opens, and stays open
     else if (c.broken && A.cower && s.moving < .3) { anim = 'cower'; f = Math.floor((view.opts.calm ? 0 : now * A.cower.fps) + s.seed) % A.cower.frames; }
@@ -535,6 +536,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     if (G.grab) { const o = G.grab, a = o.def.w / 2, b = o.def.h / 2; ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(...toScreen(o.x + a * i, o.y + b * j)); ctx.closePath(); ctx.stroke(); }
     for (const q of G.trail) ring(q.x, q.y, .16 * (1.6 - q.t / T.trailSecs * .6), `rgba(170,205,255,${.4 * Math.min(1, q.t / T.trailSecs)})`, 1.5);
     for (const q of G.rings) { const k = q.t / T.ringSecs; ring(q.x, q.y, q.r * Math.sqrt(k), `rgba(${q.call ? '255,70,60' : q.echo ? '200,160,255' : '190,215,255'},${ringAlpha(T, q)})`, (q.call ? 2 : 1) + clamp(q.loud, 0, 1)); }
+    for (const c of G.creatures) if (c.rear > 0) { const k = c.def.traits.includes('clawsBlindly') ? c.def.clawReach * .5 : 0; ring(c.x + Math.cos(c.ang) * k, c.y + Math.sin(c.ang) * k, k * 1.25 || .75 - .4 * c.rear, `rgba(255,90,70,${.35 + .6 * c.rear})`, 2.5); } // where the blow will land
     for (const c of G.creatures) if (c.wind > 0) ring(c.x, c.y, .75 - .5 * c.wind, `rgba(255,90,70,${.35 + .6 * c.wind})`, 2.5); // it is about to drop: move
     for (const { c, s: w, sheet, fade } of cast) {
       const d = Math.hypot(c.x - p.x, c.y - p.y); if (c.woke > 0 && d < T.eyeRange * 1.6) { const [X, Y] = toScreen(c.x, c.y, 1.9); ctx.font = `bold ${s * .4}px ${hudFont(view)}`; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', X, Y); }

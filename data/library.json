@@ -1,7 +1,7 @@
 {
  "_about": "The Library. `stats`: what a monster's page rates, always in words, worked out from its real numbers so it cannot go out of date. `from`: the stats in creatures.json that count (the largest wins); `with`: only for monsters with one of these traits. `bands`: below the first number is low, below the second medium, the rest high; 0 is none. `fixed`: a trait or a kind of touch that decides it. `sight`: true if seeing the monster tells you, otherwise its diary page does. `tags`: facts shown as labels, `if` a stat is true or it has a `trait`. `hints`: what a greyed-out entry says before you have met it; a `hint` on the row itself wins.",
  "stats": [
-  { "id": "speed", "icon": "stamina", "name": "Speed", "sight": true, "from": ["speed", { "stat": "rageSpeed", "with": ["seeksLight", "weaves"] }, { "stat": "chargeSpeed", "with": ["chargesWhenSeen"] }], "bands": [2.5, 3.5] },
+  { "id": "speed", "icon": "stamina", "name": "Speed", "sight": true, "from": ["speed", { "stat": "rageSpeed", "with": ["seeksLight", "weaves"] }, { "stat": "chargeSpeed", "with": ["chargesWhenSeen", "chargesLight"] }], "bands": [2.5, 3.5] },
   { "id": "fright", "icon": "fright", "name": "Fright", "sight": true, "from": ["scare"], "bands": [0.8, 1.2] },
   { "id": "harm", "icon": "harm", "name": "Harm", "from": ["damage"], "bands": [1, 2], "fixed": { "none": "none", "bump": "low", "drain": "low" } },
   { "id": "lightSight", "icon": "lightSight", "name": "Sight in light", "from": ["lightSight"], "bands": [6, 8] },
@@ -45,7 +45,10 @@
    "I": "Something mutters, and your dropped things are gone.",
    "J": "You know that coat.",
    "V": "Something sticky hangs across the tunnel. It trembles.",
-   "P": "The dark ahead is darker than it should be."
+   "P": "The dark ahead is darker than it should be.",
+   "7": "Something heavy breathes through its teeth. The wall beside it has been opened.",
+   ">": "Where did all the Mothrits go?",
+   "`": "A dry whirr, a long way off, turning towards your lamp."
   },
   "hazards": { "^": "Rusty points in the dust.", "v": "The rock has an edge to it.", "%": "The floor has a pulse.", "!": "Green, and sharper than iron.", "/": "The wall has grown claws.", "8": "Something on the wall leans towards you." },
   "floors": {

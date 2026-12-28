@@ -39,6 +39,6 @@ levels.forEach((L, i) => {
   for (const q of L.strays || []) if (!known.has(q.id) && !kinds.includes(q.id)) say(`${name(q.id)} may crawl out before its page`);
   kinds.forEach(k => known.add(k)); other.forEach(c => things.add(c));
 });
-for (const c of creatures) if (!known.has(c.id)) errors.push(`${c.name} is never met`);
+for (const c of creatures) if (!c.endlessOnly && !known.has(c.id)) errors.push(`${c.name} is never met`);
 if (errors.length) { console.error([...new Set(errors)].map(e => 'pacing: ' + e).join('\n')); process.exit(1); }
 console.log(`pacing OK: ${levels.length} levels, never more than ${P.newMonsters} new monster each`);

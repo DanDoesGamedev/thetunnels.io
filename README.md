@@ -19,6 +19,9 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | No head, arms out in front. Arrives as time passes; slow, comes straight through rock, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; big and slow; feels a sprint from 22 tiles, and several swim ahead of you to box you in |
+| Flenser | A skinned bear, blind and heavy. Light on it or a sound close by makes it rear up and swing half a circle that way: you, monsters, crates, crumbling walls, Wallcreepers. Endless only, until its levels are built |
+| Giant Bat | Half blind. Follows and eats Mothrits, but prefers players. Calls straight ahead; a call that hits something alive tells it where that is. Endless only, until its levels are built |
+| Brightseeker | Deaf. Comes to the nearest light from far off, and charges whoever holds one, in a straight line. A wall holds it by the horn. Endless only, until its levels are built |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
 | Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2.5 seconds it comes anyway. A sprint, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
 | Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it comes in great leaps, in a straight line, through crumbling walls and other monsters |
@@ -108,6 +111,7 @@ If it covers something of yours:
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `rot.js` | Barnacle rot: how it creeps and burns. Numbers: `rot` in `tunables.json` |
 | `plants.js`, `iso-plants.js` | The plants: what they do, and how they look. Moss and Wallcreepers grow by the rule in `rot.js` |
+| `beasts.js` | The Flenser, Giant Bat and Brightseeker, called by `sim.js` in the same way as `hunters.js` |
 | `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |

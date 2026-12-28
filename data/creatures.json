@@ -547,5 +547,116 @@
   "range": 3.5,
   "dim": 0.8,
   "scare": 0.3
+ },
+ {
+  "id": "7",
+  "name": "Flenser",
+  "endlessOnly": true,
+  "call": 0,
+  "wakes": false,
+  "speed": 2,
+  "traits": [
+   "clawsBlindly"
+  ],
+  "lightSight": 0,
+  "darkSight": 0,
+  "hearMult": 1.1,
+  "touch": "kill",
+  "heavy": true,
+  "size": 1.35,
+  "strollMult": 0.5,
+  "voiceEverySecs": [
+   3,
+   7
+  ],
+  "color": "#a5483c",
+  "rule": "It cannot see you. Light on its skin or a sound close by makes it rear up and swing at that side, half a circle wide. Whatever is there gets it: you, a monster, a crate, a crumbling wall. Get behind it, or make it swing where you want.",
+  "lore": "A bear, once. Something took its hide, its eyes and its ears, and left it the hooks.",
+  "sound": {
+   "voice": "snort",
+   "pitch": 48
+  },
+  "shape": "flenser",
+  "scare": 1.4,
+  "zone": 6,
+  "text": {
+   "seen": "Oh no. It has no skin.",
+   "bite": "AAGH! The hooks went right through my {where}!"
+  }
+ },
+ {
+  "id": ">",
+  "name": "Giant Bat",
+  "endlessOnly": true,
+  "call": 0,
+  "wakes": false,
+  "speed": 3,
+  "traits": [
+   "huntsMoths"
+  ],
+  "lightSight": 2.5,
+  "darkSight": 2.5,
+  "hearMult": 1.7,
+  "floats": true,
+  "treads": false,
+  "touch": "kill",
+  "color": "#6b5a5e",
+  "findRange": 7,
+  "searchSecs": 3,
+  "flapSecs": 1.1,
+  "swaySpeed": 2.2,
+  "zone": 9,
+  "prowlMult": 0.8,
+  "idleSecs": [
+   0.1,
+   0.8
+  ],
+  "rule": "Half blind, with good ears. It follows Mothrits and eats them, but it would rather have you. Now and then it calls straight ahead. If the call hits something alive, it knows where that is, so step out of the line.",
+  "lore": "It clears a cave of wings, and then it starts on the rest.",
+  "sound": {
+   "voice": "flutter",
+   "pitch": 420,
+   "rate": 0.55
+  },
+  "shape": "bat",
+  "scare": 0.9,
+  "text": {
+   "seen": "That bat is bigger than I am!"
+  }
+ },
+ {
+  "id": "`",
+  "name": "Brightseeker",
+  "endlessOnly": true,
+  "call": 0,
+  "wakes": false,
+  "speed": 2.8,
+  "traits": [
+   "chargesLight"
+  ],
+  "lightSight": 15,
+  "darkSight": 0,
+  "hearMult": 0,
+  "floats": true,
+  "treads": false,
+  "touch": "kill",
+  "color": "#9fb06a",
+  "chargeSpeed": 8.5,
+  "chargeFrom": 6.5,
+  "chargeTiles": 9,
+  "searchSecs": 4,
+  "crashNoise": 1.1,
+  "zone": 6,
+  "rule": "Deaf. It sees any light from far off and comes to the nearest one. If you are the one holding it, it folds back and charges in a straight line. Switch off before it goes, or step aside: a wall holds it by the horn for a while.",
+  "lore": "Wings like wet glass, a horn, and two scythes held as if in prayer.",
+  "sound": {
+   "voice": "skitter",
+   "pitch": 3200
+  },
+  "shape": "lacewing",
+  "scare": 1.2,
+  "text": {
+   "seen": "It is looking at my torch."
+  }
  }
 ]
