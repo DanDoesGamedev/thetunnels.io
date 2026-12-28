@@ -187,7 +187,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   async function waterlines(name, s) { // for a swimmer's sheet: where across each frame the middle of the body meets the water, which is where its rings spread from
     const def = Object.values(sim.defById).find(d => d.traits.includes('amphibious') && spriteOf(d) === name); if (!def) return null;
     const img = await createImageBitmap(await fetch(art.folder + s.file).then(r => r.blob())), w = img.width / s.cols, h = img.height / s.rows, g = new OffscreenCanvas(img.width, img.height).getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-    const cut = s.foot + (F.swimDepth * def.size - F.poolDepth) * CE / (s.units * def.size), from = Math.max(0, Math.round((1 - cut - .08) * h)), rows = Math.max(1, Math.round(.08 * h));
+    const cut = s.foot + ((s.sunk ?? F.swimDepth) * def.size - F.poolDepth) * CE / (s.units * def.size), from = Math.max(0, Math.round((1 - cut - .08) * h)), rows = Math.max(1, Math.round(.08 * h));
     return Array.from({ length: s.cols * s.rows }, (_, n) => { const px = g.getImageData(Math.round(n % s.cols * w), Math.round(Math.floor(n / s.cols) * h) + from, Math.round(w), rows).data; let lo = 1e9, hi = -1; for (let i = 3; i < px.length; i += 4) if (px[i] > 76) { const x = (i - 3) / 4 % Math.round(w); lo = Math.min(lo, x); hi = Math.max(hi, x); } return hi < 0 ? 0 : (lo + hi + 1) / 2 / w - .5; });
   }
   // sprite sheets are big, so only the ones this level needs are kept
@@ -340,7 +340,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const a = sheet.anims[anim], d = mod(Math.round((-ang + .75 * Math.PI - from) / TAU * a.dirs), a.dirs), n = a.at + d * a.frames + clamp(frame, 0, a.frames - 1), w = 1 / sheet.cols, h = 1 / sheet.rows; return [n % sheet.cols * w, Math.floor(n / sheet.cols) * h, w, h];
   }
   function animate(c, dt) { // null while its sheet is still loading
-    const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheetOf(c.def, s.lunge >= 0); s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
+    const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheetOf(c.def, s.lunge >= 0), deep = G.layer === 'under'; s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
     const toYou = Math.atan2(G.p.y - c.y, G.p.x - c.x), want = c.def.traits.includes('clingsToWalls') || c.gape != null || c.broken && s.moving < .3 ? c.ang : c.stun > 0 || c.lit && s.moving < .3 ? toYou : c.feed ? Math.atan2(c.feed.y - c.y, c.feed.x - c.x) : d > .002 ? Math.atan2(dy, dx) : c.def.traits.includes('hearsNoise') && !c.go || c.def.traits.includes('weaves') ? c.ang : toYou; s.ang += wrap(want - s.ang) * Math.min(1, dt * (c.lit ? 3 : 9));
     s.lean += ((c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
     s.solid += ((c.lit ? 1 : 0) - s.solid) * Math.min(1, dt * 7); if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
@@ -361,6 +361,8 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     else if (c.focus > .5) { anim = 'lunge'; f = 1 + Math.floor(now * 9) % 2; } // snarling at you
     else if (c.sit === false) f = 0; // on its feet again
     else { anim = still; f = Math.floor((now + s.seed) * A[still].fps) % A[still].frames; }
+    if (A.under && deep && anim !== 'lunge') { f = anim === 'walk' ? f : Math.floor((now + s.seed) * A.under.fps) % A.under.frames; anim = 'under'; } // `under`: how it holds itself when all of it shows
+    else if (A.under && !deep && anim === 'lunge') { anim = still; f = 0; }
     return { c, s, sheet: S, anim, f };
   }
   function shown(q, dt) { // what hides, or has not gathered itself yet, fades in and out. Fully there: no `fade` at all
@@ -373,7 +375,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
       return { ...q, ghost: true, c: { def: c.def, x: g.x, y: g.y, lit: g.dim < .6 }, s: { ...s, lean: 0, ang: w.ang, seed: s.seed + 3 + i * 5 }, anim: 'walk', f: Math.floor(w.step / W.stride * W.frames + i * 3) % W.frames, fade: c.veil * g.dim };
     })];
   }
-  const over = c => G.layer !== 'under' && data.floors[sim.tile(c.x, c.y)]?.deep, swims = c => over(c) && c.def.traits.includes('amphibious'), sunk = c => (swims(c) ? F.swimDepth * c.def.size : 0); // how deep a body lies in a pool. Only swimmers touch the water: what floats, flies or is half there leaves it alone
+  const over = c => G.layer !== 'under' && data.floors[sim.tile(c.x, c.y)]?.deep, swims = c => over(c) && c.def.traits.includes('amphibious'), sunk = c => (swims(c) ? (sheets[spriteOf(c.def)]?.sunk ?? F.swimDepth) * c.def.size : 0); // how deep a body lies in a pool (`sunk` in art.json: this one deeper than most). Only swimmers touch the water: what floats, flies or is half there leaves it alone
   const stalks = q => { // where an Angler's lights hang: its sheet says where they are drawn in each frame
     const { bulbs, cols, rows } = q.sheet; if (!bulbs || !q.c.beams) return []; const f = pose(q.sheet, q.anim, q.f, q.s.ang), b = bulbs[Math.round(f[1] * rows) * cols + Math.round(f[0] * cols)], swap = Math.sin(q.s.ang) + Math.cos(q.s.ang) > 0 ? 0 : 2; // which of the two is on the left
     return q.c.beams.map((beam, i) => { const k = (i * 2 + swap) % 4, dx = b[k] / 100 * Q2; return { ...beam, x: q.c.x, y: q.c.y, tx: q.c.x + dx, ty: q.c.y - dx, z: b[k + 1] / 100 / CE - sunk(q.c) }; });
@@ -571,7 +573,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
       const d = Math.hypot(c.x - p.x, c.y - p.y); if (c.woke > 0 && d < T.eyeRange * 1.6) { const [X, Y] = toScreen(c.x, c.y, 1.9); ctx.font = `bold ${s * .4}px ${hudFont(view)}`; ctx.fillStyle = `rgba(255,80,60,${Math.min(1, c.woke)})`; ctx.fillText('!', X, Y); }
       if (c.def.disguiseTiles && G.players.length > 1 && d > c.def.disguiseTiles && !(G.state === 'dead') && sim.hasLOS(p.x, p.y, c.x, c.y)) mateTag(c.x, c.y); // it wears your partner's name, until you are close
       const foggy = sim.mistOver(c); if (fade < .3 || (c.lit && !(foggy > .4 && d > 2)) || d > T.eyeRange || (now * .37 + c.def.speed * 7 + w.seed) % 1 > .96) continue; // eyes in the dark, and they blink
-      if (!sheet.eyes) continue; const [fx, side, z] = sheet.eyes, co = Math.cos(w.ang), si = Math.sin(w.ang); for (const q of [-1, 1]) { const [X, Y] = toScreen(c.x + co * fx - si * side * q * 1.3, c.y + si * fx + co * side * q * 1.3, z), r = s * .075, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#fff'); g.addColorStop(.25, c.def.color); g.addColorStop(1, c.def.color + '00'); ctx.globalAlpha = .95 * (1 - d / T.eyeRange) * (fade ?? 1); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); } ctx.globalAlpha = 1;
+      if (!sheet.eyes) continue; const [fx, side, z] = sheet.eyes, co = Math.cos(w.ang), si = Math.sin(w.ang); for (const q of [-1, 1]) { const [X, Y] = toScreen(c.x + co * fx - si * side * q * 1.3, c.y + si * fx + co * side * q * 1.3, z - sunk(c)), r = s * .075, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#fff'); g.addColorStop(.25, c.def.color); g.addColorStop(1, c.def.color + '00'); ctx.globalAlpha = .95 * (1 - d / T.eyeRange) * (fade ?? 1); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); } ctx.globalAlpha = 1;
     }
     for (const c of G.creatures) if (!c.def.cloud && !c.hid && !sheetOf(c.def) && Math.hypot(c.x - p.x, c.y - p.y) < 7 && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange)) { // its picture is still loading: its outline with eyes, never eyes alone (#107)
       const [X, Y] = toScreen(c.x, c.y, 0), h = s * 1.9 * (c.def.size || 1), n = art.silhouettes.order.indexOf(spriteOf(c.def)), px = art.silhouettes.px; if (shades && n >= 0) ctx.drawImage(shades, n * px, 0, px, px, X - h / 2, Y - h * .92, h, h);
