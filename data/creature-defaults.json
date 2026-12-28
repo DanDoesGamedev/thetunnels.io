@@ -28,7 +28,7 @@
  "text": {
   "seen": "A {name}!",
   "bite": "AAGH! It tore a chunk out of my {where}!", "biteWhere": ["arm", "leg", "side"],
-  "death": "The {name}. {rule}",
+  "death": "Killed by {name}",
   "drain": "The {name} drained your battery!",
   "arriveThought": "Something is following me...", "arrive": "You hear it coming behind you.",
   "secs": 2

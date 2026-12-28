@@ -16,6 +16,10 @@ for (const m of all.matchAll(/data-(?:t|spoken)="([\w.]+)"/g)) need(m[1], 'index
 for (const [group, rows] of Object.entries(text)) if (!['controls', 'screens', 'readouts'].includes(group)) for (const k of Object.keys(rows)) if (!new RegExp(`['".]${k}['"]`).test(all)) errors.push(`text.json: nothing uses ${group}.${k}`);
 for (const [f, src] of Object.entries(code)) for (const line of src.split('\n')) if (!/console\.|new Error/.test(line)) for (const [q] of line.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g)) if (/^.[A-Z*][\w*']*[!.?,:]? .*[a-z]{2}/.test(q)) errors.push(`${f}.js has words in the code: ${q.slice(0, 50)}`);
 
+for (const [f, src] of Object.entries(code)) for (const [q] of src.matchAll(/(?:textContent|innerText|placeholder|title|alt)(?: = |: )(?:'[^']*[A-Za-z]{2}[^']*'|"[^"]*[A-Za-z]{2}[^"]*")|setAttribute\('aria-label', '[^']+'/g)) errors.push(`${f}.js types a word a player sees: ${q.slice(0, 60)}`);
+{ const page = readFileSync('index.html', 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/<(head|script|style)[\s\S]*?<\/\1>/g, '').replace('<p id="loading">Loading…</p>', ''); // shown before any word has loaded
+  for (const [, q] of page.matchAll(/>([^<>]*[A-Za-z][^<>]*)</g)) errors.push(`index.html types a word a player sees: ${q.trim().slice(0, 50)}`); for (const [q] of page.matchAll(/\s(?:placeholder|title|alt|aria-label)="[^"]*[A-Za-z][^"]*"/g)) errors.push(`index.html types a word a player sees:${q}`); }
+
 const D = J('creature-defaults'), REQUIRED = { id: 'string', name: 'string', color: 'string', shape: 'string', touch: 'string', rule: 'string', lore: 'string', speed: 'number', traits: 'object', sound: 'object' }, OTHER = ['mix', 'timed', 'two', 'hint'], traits = J('traits'), kind = v => (Array.isArray(v) ? 'list' : typeof v);
 for (const c of J('creatures')) {
   if (!c.mix) for (const [k, t] of Object.entries(REQUIRED)) if (typeof c[k] !== t) errors.push(`${c.name}: "${k}" is missing or not a ${t}`);

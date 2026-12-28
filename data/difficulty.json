@@ -1,5 +1,5 @@
 [
-  { "id": "easy", "name": "Easy", "blurb": "A full map that shows you and the monsters. Slower monsters, a longer torch, quieter feet.", "map": "full", "mapEntities": true,
+  { "id": "easy", "name": "Easy", "blurb": "A full map that shows you and the monsters. Slower monsters, a longer torch, quieter feet.", "map": "full", "mapEntities": true, "tips": true,
     "tunables": { "monsterSpeedMult": 0.78, "batteryDrainPerSec": 1.3, "batteryPickup": 45, "noiseRange": 6.5, "creatureSense": 7.5, "bandagesPerLevel": 2 } },
   { "id": "normal", "name": "Normal", "blurb": "The map fills in as you explore. It does not show you or the monsters.", "default": true, "map": "explored", "tunables": {} },
   { "id": "hard", "name": "Hard", "blurb": "No map, ever. Faster monsters, a hungrier torch, louder feet, fewer bandages.", "map": "none",

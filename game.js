@@ -187,7 +187,7 @@ function setState(s) {
   if (s === 'title') { const saved = store.get('save', null); if (saved) difficulty = data.difficulty.find(d => d.id === saved.difficulty) || difficulty; renderDifficulty(); A.stopMusic(); title.home(); return; }
   if (s !== 'win') film.stop(); $('overlay').classList.toggle('won', s === 'win'); $('scores').hidden = s !== 'win'; if (s === 'win') renderScores(); $('btnDeeper').hidden = s !== 'win' || !!party;
   const deep = s === 'dead' && G.endless, says = k => words(`screens.${deep ? 'deep' : s}.${k}`, { n: G.level + 1 });
-  $('ovTitle').textContent = says('head'); $('ovSub').textContent = s === 'dead' ? (party && G.fallen !== sim.viewer ? words('coop.partnerDied') : tame(G.deathNote)) : says('sub');
+  $('ovTitle').textContent = says('head'); $('ovSub').textContent = s === 'dead' ? (party && G.fallen !== sim.viewer ? words('coop.partnerDied', { name: partnerName(), cause: tame(G.deathNote) }) : tame(G.deathNote)) : says('sub');
   const over = s === 'win' || s === 'dead'; $('btnTitle').hidden = !over; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = words('share.button'); if (over) renderStats();
   $('btnPlay').textContent = says('button'); if (!isTouch()) $('btnPlay').focus();
 }
@@ -317,6 +317,7 @@ const dev = ['localhost', '127.0.0.1'].includes(location.hostname) && Q.get('rel
 const status = id => { $('coopStatus').textContent = id ? words('coop.' + id, { name: partnerName() }) : ''; };
 const partnerName = () => (party?.look?.name || words('tags.partner'));
 function renderCoop() {
+  $('coopCode').placeholder = words('coop.codeLike');
   const room = party?.link.role === 'host'; $('coopDoor').hidden = !!party; $('coopAbout').hidden = !!party; $('coopRoom').hidden = !room || party.ready; $('coopWhere').hidden = !room; $('btnCoopStart').hidden = !room; $('btnCoopStart').disabled = !party?.ready; if (room) $('coopShown').textContent = party.link.code;
 }
 function openRoom(role, code) {
@@ -371,9 +372,9 @@ $('btnInvite').addEventListener('click', async () => {
 // ---- presentation that follows the simulation: heartbeat, breath, library sightings ----
 let mutterT = .6, ecgT = 0, beatT = 0, panic = 0, breathPeriod = 4, lastSight = -99;
 const fillKeys = t => t.replace(/\{(\w+)\}/g, (_, a) => `‹${keyLabel(a)}›`); // hud.js draws ‹E› as a key
-function showHints(dt) { // levels.json `hints`: a line of advice when you first come near a spot
+function showHints(dt) { // levels.json `hints`: a line of advice when you first come near a spot, on a difficulty with `tips`
   if (view.hintT > 0) view.hintT -= dt;
-  if (!view.opts.hints || G.layer !== 'surf') { if (!view.opts.hints) view.hintT = 0; return; }
+  if (!view.opts.hints || !data.currentDifficulty.tips || G.layer !== 'surf') { if (!view.opts.hints) view.hintT = 0; return; }
   for (const h of G.L.hints || []) if (!hintsSeen.has(h) && Math.hypot(h.x - G.p.x, h.y - G.p.y) < h.r) {
     hintsSeen.add(h); view.hint = fillKeys(tame(isTouch() && h.touch || h.text)); view.hintT = T.hintSecs; return;
   }

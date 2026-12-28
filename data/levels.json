@@ -89,7 +89,7 @@
    "########################################",
    "##....######.....########.....##########",
    "#.......###....s..#####........#########",
-   "#..S...........#............B..#########",
+   "#..S..s........#............B..#########",
    "#..............................#########",
    "##......###......D.....,,..D...#########",
    "####...#####........#####.....##########",
@@ -120,13 +120,6 @@
     "r": 2,
     "text": "Hold {sprint} to sprint. It is loud, and loud steps leave a trail. Hold {sneak} to sneak.",
     "touch": "Drag past the ring to run. It is loud, and loud steps leave a trail. Stay in the small circle to sneak."
-   },
-   {
-    "x": 15.5,
-    "y": 3.5,
-    "r": 2,
-    "text": "Your free hand holds one thing. Throw a stone with {act} to make noise somewhere else.",
-    "touch": "Your free hand holds one thing. Throw a stone to make noise somewhere else."
    },
    {
     "x": 14.5,
