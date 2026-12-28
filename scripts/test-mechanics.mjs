@@ -182,7 +182,7 @@ test('Patience comes from any distance, which nothing else does', () => {
   assert.ok(far('T') > .5); assert.ok(far('W') < .1);
 });
 test('Patience arrives late, is slow, cannot be stopped, and one touch is the end', () => {
-  const d = loadData(), n = d.levels.findIndex(L => L.timed), sim = createSim(d, { rng: () => .5 }), { G } = sim; sim.load(n); const after = d.levels[n].timed[0].after; G.creatures = [];
+  const d = loadData(), n = d.levels.findIndex(L => L.timed); delete d.levels[n].timed[0].at; const sim = createSim(d, { rng: () => .5 }), { G } = sim; sim.load(n); const after = d.levels[n].timed[0].after; G.creatures = [];
   const run = s => { for (let t = 0; t < s && G.state === 'play'; t += .05) sim.step(.05, {}); }, it = () => G.creatures.find(c => c.def.id === 'T');
   run(after - 2); assert.ok(!it()); run(4); assert.ok(it(), 'it is here'); assert.ok(it().def.speed < d.T.playerSpeed * .5); it().stun = 0; run(60); assert.equal(G.state, 'dead'); assert.ok(it().def.heavy && !it().def.eats);
 });

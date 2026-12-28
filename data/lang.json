@@ -13,7 +13,7 @@
   "exits": ["rows.*.name", "rows.*.tag"],
   "items": ["*.name", "*.rule", "*.hint", "*.verb"],
   "objects": ["*.name", "*.rule", "*.hint"],
-  "props": ["*.name", "*.rule", "*.hint", "*.goal", "*.seen", "*.tag"],
+  "props": ["*.name", "*.rule", "*.hint", "*.goal", "*.seen", "*.tag", "*.two"],
   "levels": ["*.title", "*.hints.*.text", "*.hints.*.touch"],
   "diary": ["*.text"],
   "help": ["*.title", "*.text", "*.touch", "*.more"],

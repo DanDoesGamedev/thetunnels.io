@@ -284,7 +284,7 @@ function draw(view) {
     let ox = 0, oy = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G.map[Math.floor(L.y) + dy]?.[Math.floor(L.x) + dx] === '#') { ox = dx * .42; oy = dy * .42; }
     const fx = sx(L.x + ox), fy = sy(L.y + oy), fl = 1 + Math.sin(now * 13 + L.x) * .15;
     ctx.fillStyle = '#4a3320'; ctx.fillRect(fx - s * .05, fy - s * .02, s * .1, s * .14); ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(fx, fy - s * .08, s * .07 * fl, s * .12 * fl, 0, 0, 7); ctx.fill();
-    tag(L.x, L.y, props.torch.name + ' (not for taking)');
+    tag(L.x, L.y, data.t('tags.wallTorch'));
   }
   for (const q of G.remains) { ctx.save(); ctx.translate(sx(q.x), sy(q.y)); const k = Math.max(.25, q.left / T.devourSecs); ctx.scale(k, k);
     ctx.fillStyle = '#8a1018'; ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .18, .4, 0, 7); ctx.fill();

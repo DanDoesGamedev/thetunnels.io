@@ -79,6 +79,8 @@ flowchart LR
 - The Likeness never bites. It fetches a monster and leads it to where you were when it left: be somewhere else. With a partner it wears their name tag until you are close. In Endless it never comes without at least two monsters it can fetch
 - A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
 - The Flenser senses nobody. Light on its skin turns it to that side, up to 35° off; a sound close by turns it there, and it walks to one further off. It rears up for three quarters of a second, a ring shows where the blow lands, and it swings half a circle: players, monsters, crates, logs, crumbling and cracked walls, Wallcreepers. It cannot be shoved. So it is a danger and a tool: get behind it, or make it swing at what is in your way
+- The Mine-a-taur (boss of the Mines) is blind. A miner's lantern lashed across its horns hides its face and throws a long beam, so you see it coming. It walks to the freshest bait it can smell, wherever that is: meat first, then a smeared crate, then a smeared player. Within 8 tiles and in a straight line it lowers the lantern for about a second and charges, faster than a sprint, and cannot turn. A wall stops it hard and holds it for 2.4 seconds; a crumbling or cracked wall takes the blow. It stops at the lip of a mineshaft. It tears at a smeared crate until the smell is gone, and roars. With nobody smeared it goes by sound
+- A smeared player (`gunked` in a level) starts The Lamp Below stinking of bait, and nothing there washes it off. Green haze and flies show it. Lean on a crate or a log and it takes the smell for 25 seconds. With two players only one of you is smeared
 - The Giant Bat eats Mothrits by the same rules as every meal: a bite wounds, the second kills, the meat is eaten. It takes the healthiest one in range first. While a player is within 7 tiles in the open it bites no Mothrit and eats nothing. Every 4 seconds that it has nobody, it calls: the call flies straight ahead, you see it go, and whatever alive it hits is found
 - The Brightseeker is the Clicker turned round: deaf, and sees any light from 15 tiles. It goes to the nearest one, whoever or whatever makes it. A player with a light within 6.5 tiles gets a warning (it folds back) and then a charge in a line; switch off in time and there is none. A wall holds it for 2.6 seconds
 - The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clicker Hunters. It stops and opens up before it bites, so step aside
@@ -102,6 +104,9 @@ flowchart LR
 - Echo hall (floor `h`): any sound loud enough to draw a ring, whoever makes it, comes back a second later from the further end, 1.6 times as loud. Stone pipes mark the two ends
 - Mine cart (`j` on rails `_`): shove it and it rolls to the end of its rails, rattling. It knocks aside whatever is on them, monsters and players, without a wound. A flare thrown into it rides along. At the end it hits a crumbling wall with all its weight. One line of rails, no forks, and always a way round the cart
 - Bad air (`$`): safe with a torch. Any flare in or right beside it sets the whole pocket off, once. In the haze you are wounded; beside it you are thrown; monsters stagger for 3.5 seconds; crumbling walls within reach fall; everything near wakes. The flames are flares that last under a second, so whatever reacts to fire reacts to them
+- Mineshaft (`Ø`): walk up to one and you catch yourself on the edge, with a remark. Run into one and you are gone. A knock never throws you in. It has a timber lip, seen before a sprint gets there. Monsters on foot never step into one; crates stop at it; whatever you throw lands at the edge
+- Standing beam (`¶`): bump it, hit it, or shove a crate past it and it falls, very loudly. Fallen, it is only timber on the floor. Monsters step round them, unless they are after somebody
+- Ore (`¤`): louder underfoot than loose stones. Iron fence (`¦`): bars for good. Light, sound and throws go through, nothing that walks does
 - Wires tie a device to a gate `[` or to air: lever `)` (runs out, ticks faster near the end), twin locks `(` (two keys, two people, 2 s), winch `{` (hold, sinks when let go, a log or crate props it), valve `?` (air below while held), plate `p` (its own gate only). Nothing closes on a body. A held item keeps the hand busy, except a key at a lock
 - Alone, every wire has an easier version: a longer lever, one lock, a slow winch, a crate for the plate, valves that stay open
 - Loose stones, twigs and puddles sound under monsters too. Sneaking keeps you quiet on them
@@ -114,7 +119,7 @@ flowchart LR
 - The save remembers the way you took. In the level grid the first level of the way you did not take is open too, so you can go back for it
 - **The Tunnels** are earthy and mossy, the lightest place but one. They teach light, sound and pushing. The Bone Yard ends them: one Warden on a lair that fills the way across. You never fight it. Hounds come to a light and everything comes to a Ghoulcub's scream, over the bones, and while it roars over them you cross. A lever in a chamber beyond the bones opens the gates to both ways out
 - Blackstone caves hold the hardest levels: wide caves joined by narrow passages
-- The dark is deep, so the torch matters: no torches on the walls anywhere. Crystal cavern is lighter (`light` in `biomes.json`)
+- The dark is deep, so the torch matters: no torches on the walls, except a few in the old mines, where the lamps still burn (`lights`). What comes to light comes to them too. Crystal cavern is lighter (`light` in `biomes.json`)
 - Barnacle rot and Nightsmogs are common in the later story and in Endless
 - A biome makes monsters likelier, never exclusive. Water monsters can turn up far from water, once in a long while
 - Under water, sprint swims fast: more air, and ripples the Siltclaw feels. Slow strokes hide you
@@ -126,7 +131,7 @@ flowchart LR
 - Something wedged: Restart level in the menu (in Endless, End this run)
 - Monsters follow passages, never rock, except the Shade, which crosses rock but never stops in it; surfacing never drops you inside a wall
 
-- Patience walks straight at you, through rock. The Serpent makes a small, soft sound as it slides
+- Patience walks straight at you, through rock. In a level it can stand near the start with its arms crossed (`at` in `timed`): it wakes on its time, or a moment after somebody bumps into it. The Serpent makes a small, soft sound as it slides
 - The Phanthom twitches a step nearer after 1.5 seconds of being stared at and charges after 2.5. It runs from anyone who sprints, whichever way
 - At most one Snatcher in a level (`check-levels.mjs`)
 - The Angler charges in leaps at 8 tiles a second, faster than any sprint: step aside

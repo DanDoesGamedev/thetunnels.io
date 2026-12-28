@@ -6,5 +6,10 @@
   "goal": "Find the way up to daylight.",
   "seen": "Daylight! Get to it.",
   "tag": "The way out"
+ },
+ "torch": {
+  "name": "wall torch",
+  "color": "#6a4a24",
+  "rule": "A lamp the miners left burning on the wall. It will not come off, and whatever loves light comes to it.", "two": "It is a light for both of you, and for whatever loves light."
  }
 }
