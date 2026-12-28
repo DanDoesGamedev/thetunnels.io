@@ -51,6 +51,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
   };
   // Nothing it wants can be reached: the water has to go up or down somewhere first. Which wheel, and the way there
   let wheel = null, wheelFor = ''; const waterNow = () => [G.held, G.layer, G.basins.map(F => F.phase), G.wires.map(w => w.up), G.wires.flatMap(w => w.devs.map(q => q.t))].join();
+  const glassBy = (x, y, near) => G.gems.glass.some(g => Math.abs(g.x - x) < near && Math.abs(g.y - y) < near && Math.hypot(g.x - G.p.x, g.y - G.p.y) < 6); // glass it is near enough to see
   const wheelPath = danger => {
     const by = q => (l, x, y) => l === 'surf' && Math.abs(x + .5 - q.x) + Math.abs(y + .5 - q.y) < 1.1, at = i => (l, x, y) => l === 'surf' ? G.layers.surf.items.some(q => i(q) && Math.floor(q.x) === x && Math.floor(q.y) === y) : G.layers.under.items.some(q => i(q) && Math.floor(q.x) === x && Math.floor(q.y) === y);
     const now = waterNow(); if (now === wheelFor && wheel) { const r = route(sim, data, { danger, goal: by(wheel) })?.path; if (r) return r; }
@@ -79,7 +80,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     if ((planT -= dt) <= 0 || !path) {
       planT = care ? .3 : .6;
       const other = G.layer === 'surf' ? G.layers.under : G.layers.surf, across = (other?.creatures || []).filter(c => !human || seen.has(c)).map(c => ({ c, d: dist(c, p) })).sort((a, b) => a.d - b.d);
-      const danger = !care || ghost ? undefined : (l, x, y) => { let k = 0; for (const { c, d } of l === G.layer ? near : across) { if (d > 11) break; const q = bodyGap(c, { x, y }); const r = berth(c); if (q < r) k += (harmless(c) ? 3 : 10) * (r - q) * (lightRule(c) && c.lit ? .5 : 1); } if (l === 'surf' && sim.rotAt(x, y)) k += 1.5; return k; };
+      const danger = !care || ghost ? undefined : (l, x, y) => { let k = 0; for (const { c, d } of l === G.layer ? near : across) { if (d > 11) break; const q = bodyGap(c, { x, y }); const r = berth(c); if (q < r) k += (harmless(c) ? 3 : 10) * (r - q) * (lightRule(c) && c.lit ? .5 : 1); } if (l === 'surf' && sim.rotAt(x, y)) k += 1.5; if (l === 'surf' && G.layer === 'surf' && glassBy(x, y, .2)) k += 4; return k; };
       path = null; const early = (G.L.solve || []).find(q => q.early && undone(q)); if (early) path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && x === early.use[0] && y === early.use[1] })?.path;
       if (todo) { path = todo.go && route(sim, data, { danger, goal: todo.go })?.path; if (!path) path = [{ layer: G.layer, x: p.x, y: p.y }]; }
       if (care && G.battery < 60 && G.layer === 'surf') { const r = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && G.items.some(i => i.kind === 'battery' && Math.floor(i.x) === x && Math.floor(i.y) === y) }); if (r && r.cost < 14 && r.path.every(q => q.layer === 'surf')) path = r.path; }
@@ -146,8 +147,8 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     const wx = p.x + dx / d * .6, wy = p.y + dy / d * .6; if (data.gates[sim.tile(wx, wy)]?.opens === 'shove') { stuckT = 0; aim = face = Math.atan2(dy, dx); if (G.held) drop = true; else act = !(G.shoveT > 0) && G.stamina >= T.wallShoveCost && !G.tired; } // in the way: break it down
     if (data.gates[sim.tile(wx, wy)]?.tight && !(G.squeeze > 0)) { stuckT = 0; aim = face = Math.atan2(dy, dx); if (G.held) drop = true; else act = true; } // sideways, with nothing in the hand
     if (ghost) for (const P of G.players) if (G.layers[P.layer]) { P.graceT = 9; const L = G.layers[P.layer]; L.creatures = L.creatures.filter(c => dist(c, P.p) > T.shoveRange); } // cannot be hurt, nor pinned at a winch: proves the map itself can be finished
-    const sneak = care && !sprint && near.some(n => n.d < 7 && !n.c.go && n.c.def.hearMult > 1); // on tiptoe past the ones that listen
-    const mine = { ix, iy, aim, sprint, sneak, torch: want !== G.torchOn, act, drop, hold: false };
+    const sneak = care && !sprint && near.some(n => n.d < 7 && !n.c.go && n.c.def.hearMult > 1) || care && G.layer === 'surf' && glassBy(p.x, p.y, 1); // on tiptoe past the ones that listen, and over glass
+    const mine = { ix, iy, aim, sprint: sprint && !sneak, sneak, torch: want !== G.torchOn, act, drop, hold: false };
     if (!fetched && (forKey ? !G.layers.surf.map.some(r => r.some(c => data.gates[c]?.opens === 'key')) : crateAt() < .5)) { fetched = true; steps.length = 0; }
     const second = !fetched && cleared() && holdPlate(); if (fetched && plate && !walk?.done) { walk = sim.as(1, () => route(sim, data, { danger: (l, x, y) => (dist({ x, y }, plate) < 1.6 ? 9 : 0), goal: (l, x, y) => l === G.players[0].layer && x === Math.floor(p.x) && y === Math.floor(p.y) }))?.path || []; steps.push(...walk); walk.done = true; }
     const at = !errands && (G.L.solve || []).find(q => q.use && dist({ x: q.use[0] + .5, y: q.use[1] + .5 }, p) < .5 && (q.turn ? undone(q) : !(G.wires[q.wire].up && G.wires[q.wire].devs.every(o => o.use !== 'winch' || G.wires[q.wire].open > .98)))), can = at && sim.handAt();

@@ -254,10 +254,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const beamOn = () => G.torchOn && G.battery > 0;
   function inBeam(x, y) {
     if (!beamOn()) return false;
-    const dx = x - G.p.x, dy = y - G.p.y, d = Math.hypot(dx, dy);
-    if (d <= coneReach() && (d <= .4 || Math.abs(wrap(Math.atan2(dy, dx) - G.face)) <= coneHalf()) && hasLOS(G.p.x, G.p.y, x, y)) return true;
-    return thrown().some(b => litBy(b, x, y));
+    return straight(x, y) || thrown().some(b => litBy(b, x, y));
   }
+  function straight(x, y) { const dx = x - G.p.x, dy = y - G.p.y, d = Math.hypot(dx, dy); return d <= coneReach() && (d <= .4 || Math.abs(wrap(Math.atan2(dy, dx) - G.face)) <= coneHalf()) && hasLOS(G.p.x, G.p.y, x, y); }
+  const twice = (x, y) => straight(x, y) && thrown().some(b => litBy(b, x, y)); // the torch itself, and the same torch off a crystal
   // What mirror crystal does with a beam ({ x, y, ang, half, reach }), and with this player's torch. Worked out once for each moment
   let glass = { at: -1, map: null, seen: new Map() };
   function mirrored(s) {
@@ -1195,7 +1195,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     const beams = here.filter(P => as(P.i, () => inBeam(c.x, c.y))), full = beams.filter(P => !weak(P)), by = full[0] || beams[0]; // whose torch is on it
     const shone = lights().filter(f => shinesOn(f, c)), strong = shone.filter(f => f.strong).length;
     c.lit = !!by || shone.length > 0; c.dim = c.lit && !full.length && !shone.length; // dim: nothing but torches on their last pip
-    c.glare = full.length + strong > 1 || strong > 0 && beams.length > 0; // two bright lights at once, or a flare and any torch
+    c.glare = full.length + strong > 1 || strong > 0 && beams.length > 0 || G.crystals.length > 0 && full.some(P => as(P.i, () => twice(c.x, c.y))); // two bright lights at once, a flare and any torch, or one torch that also comes off a crystal
     const speed = (c.rage > 0 ? D.rageSpeed : D.speed) * (c.stranded ? T.flood.strandedMult : 1) * pace_() * dt * slowed(c);
     c.stay = c.was && dist(c, c.was) < .3 ? c.stay + dt : ((c.was = { x: c.x, y: c.y }), 0); // how long it has been in one place
     for (const k of ['shoveCd', 'cool', 'rage', 'busy', 'full']) c[k] = Math.max(0, (c[k] || 0) - dt);

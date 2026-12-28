@@ -310,7 +310,7 @@
   "searchSecs": 5,
   "goop": 0.24,
   "color": "#e4d2b4",
-  "rule": "One light is nothing to it. Two bright ones at once, or a flare and a torch, and it rolls into a corner and never comes back. When it opens, step aside.",
+  "rule": "One light is nothing to it. Two bright ones at once, a flare and a torch, or one torch that reaches it straight and off a crystal as well, and it rolls into a corner and never comes back. When it opens, step aside.",
   "lore": "An eye as big as a mine cart. What it sees, it wants to bite.",
   "sound": {
    "voice": "squelch",
@@ -630,7 +630,6 @@
  {
   "id": "`",
   "name": "Brightseeker",
-  "endlessOnly": true,
   "call": 0,
   "wakes": false,
   "speed": 2.8,
