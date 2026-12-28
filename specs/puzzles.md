@@ -52,4 +52,8 @@ The puzzle is always the same question: *who holds the light while you are gone?
 | Magnets and a plate behind bars | To drag slowly, best in the dark | Synaestheacite, Clickers, a Brightseeker |
 | Chiming stone | To be somewhere else in time | Clickers, an echo hall |
 | Crystal pillar | Three shoves, then a crash | Whatever feels or hears, a Weaver's web |
+| Sondebulbs | To be quiet, or loud on purpose: a line of them carries a sound to a place you cannot stand in | Clickers, which run to the far end of the line and pull what is there |
+| Sondebloom | A lot of noise, and to be gone in 10 seconds | Everything that eats, all in one place that is not yours |
+| Eggs | Silence, or a loud short cut right beside them | A Sondehound, and the Clickers it calls |
+| Mantrap Door | Blood or fear, and then a sprint | Packs that smell blood |
 | Mirror Rock | To look at the wall, not at the room | Anything that is hidden, glass on the floor |

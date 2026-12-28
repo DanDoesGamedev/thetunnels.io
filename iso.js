@@ -211,6 +211,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const near = (c, d) => Math.hypot(c.x - G.p.x, c.y - G.p.y) < d, want = new Set(), keep = new Set(), under = G.layer === 'under', dive = under || scene.water.some(([x, y]) => near({ x, y }, 9)), person = (n, look, blank) => { want.add(bodyFor(n, look)); for (const [part] of layersOf(data, look, blank)) want.add(headFor(part, n)); };
     for (const P of G.players) if (P.i === G.i || P.layer === G.layer) { const lost = sim.as(P.i, lostSheet); for (const n of ['survivor', 'survivor-sneak', lost, lost && lost + '-sneak', dive && 'survivor-swim']) if (n) person(n, lookOf(P.i)); }
     for (const c of G.creatures) { const n = spriteOf(c.def), as = art.sprites[n]?.as; if (near(c, 13)) { if (as) { person(as, copied(), true); person(as + '-sneak', copied(), true); } else want.add(n); } else if (near(c, 18)) keep.add(as ? bodyFor(as, copied()) : n); }
+    if (G.pods.some(o => ['sondebloom', 'sondeclutch'].includes(o.plant) && near(o, 13)) && !G.L.grows) want.add(spriteOf(data.creatures.find(c => c.born))); // what may hatch here
     if (!sheets[bodyFor('survivor', lookOf(G.i))]) keep.add(sheets.survivor ? 'survivor' : 'survivor-f'); // never without a body
     for (const n of Object.keys(sheets)) if (want.has(n) || keep.has(n)) want.add(n); needed = want;
     for (const [n, s] of Object.entries(sheets)) if (!needed.has(n)) { gl.deleteTexture(s.col); gl.deleteTexture(s.nor); delete sheets[n]; coming.delete(n); } needed.forEach(sheet);

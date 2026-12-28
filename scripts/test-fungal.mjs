@@ -37,3 +37,8 @@ const den = room(...empty(9)); const hound = (map = den) => { const q = scene(ma
 test('light blinds the Sondehound: it runs from it, and comes back from another side', () => {
   const q = hound(), { G, run, T } = q, c = G.creatures[0]; G.torchOn = true; G.cheat = { god: true }; for (let i = 0; i < 40 && !(c.blind > 0); i++) run(.1, { aim: 0 }); assert.ok(c.blind > 0); assert.ok(c.harmless); const d = Math.hypot(c.x - G.p.x, c.y - G.p.y); G.torchOn = false; run(1.2, { aim: 0 }); assert.ok(Math.hypot(c.x - G.p.x, c.y - G.p.y) > d); run(3.2); assert.ok(!(c.blind > 0)); let near = 9; for (let i = 0; i < 150; i++) { run(.1); near = Math.min(near, Math.hypot(c.x - G.p.x, c.y - G.p.y)); } assert.ok(near < 1, near); });
 test('in the dark it comes for you, and its mist makes no sound', () => { const q = hound(), { G, run, log } = q; G.torchOn = false; G.cheat = { god: true }; run(10); assert.ok(fires(log, 'orangeMist') > 0); assert.ok(Math.hypot(G.creatures[0].x - G.p.x, G.creatures[0].y - G.p.y) < 3); });
+test('The Answer: running on the loose stones by the gate opens it, by way of the bulbs and the Clicker', () => {
+  const data = loadData(), sim = createSim(data, { rng: seededRng(1) }); sim.load(data.levels.findIndex(L => L.name === 'The Answer')); const { G } = sim; let opened = 0;
+  for (let t = 0; t < 12 && !opened; t += 1 / 60) { G.graceT = 9; if (!t) { G.p.x = 35.5; G.p.y = 26.5; } if (Math.abs(G.p.x - 35.5) > 1.6) G.p.x = 35.5; sim.step(1 / 60, { ix: Math.floor(t * 2) % 2 ? 1 : -1, sprint: true }); if (G.wires[0].up) opened = t; }
+  assert.ok(opened > 2 && opened < 12, `opened after ${opened}`);
+});
