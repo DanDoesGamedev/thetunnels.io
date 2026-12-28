@@ -22,7 +22,7 @@
   "speed": 0.9,
   "sound": "gravel",
   "color": "#6b6a66",
-  "rule": "Crunches under any foot, not only yours. Sneak to cross it quietly.", "two": "Cross it one at a time."
+  "rule": "Crunches under any foot, not only yours. Sneak and it makes no sound.", "two": "Cross it one at a time."
  },
  "w": {
   "name": "deep water",

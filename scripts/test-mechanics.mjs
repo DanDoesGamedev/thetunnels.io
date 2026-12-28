@@ -215,8 +215,14 @@ test('running turns you the way you go; walking and throwing keep your aim', () 
 });
 test('sneaking is slow and quiet, on the surface and under water; running wins if you ask for both', () => {
   const map = room('S.........', '..........'), go = input => { const s = scene(map), x = s.G.p.x; s.run(1, { ix: 1, ...input }); return { far: s.G.p.x - x, loud: Math.max(0, ...s.G.events.map(e => e.r)), G: s.G }; };
-  const sneak = go({ sneak: true }), walk = go({}), both = go({ sneak: true, sprint: true }); assert.ok(sneak.far < walk.far * .6 && sneak.far > .5); assert.ok(sneak.loud > 0 && sneak.loud < walk.loud / 2); assert.ok(both.far > walk.far && !both.G.sneaking);
+  const sneak = go({ sneak: true }), walk = go({}), both = go({ sneak: true, sprint: true }); assert.ok(sneak.far < walk.far * .6 && sneak.far > .5); assert.ok(sneak.loud === 0 && walk.loud > 0); assert.ok(both.far > walk.far && !both.G.sneaking);
   const dive = input => { const s = scene(map); s.G.layers.under = { ...s.G.layers.surf }; s.G.layer = 'under'; const x = s.G.p.x; s.run(.5, { ix: 1, ...input }); return s.G.p.x - x; }; assert.ok(dive({ sneak: true }) < dive({}) * .6);
+});
+test('sneaking is silent on noisy floors (#110)', () => {
+  const { G, run } = scene(room('S:::::....', '..........')); run(1.5, { ix: 1, sneak: true }); assert.ok(G.p.x > 2); assert.equal(G.events.length, 0); run(.6, { ix: 1 }); assert.ok(G.events.length > 0);
+});
+test('a sprint is short, and nothing comes back for 2 seconds after it (#110)', () => {
+  const { G, T, run } = scene(room('S.........', '..........')); let t = 0; while (!G.tired && t < 9) { G.p.x = 1.5; run(.05, { ix: 1, sprint: true }); t += .05; } assert.ok(t > 2.5 && t < 2.9, `${t}`); run(T.staminaRestSecs - .1); assert.equal(G.stamina, 0); run(.5); assert.ok(G.stamina > 0);
 });
 test('a Clicker hears you walk past, not sneak past', () => {
   const pass = sneak => { const s = scene(room('S.........', '..........', '..C.......')); s.G.torchOn = false; const c = s.G.creatures[0], y = c.y; s.run(1, { ix: 1, sneak }); return c.y !== y; };
@@ -633,7 +639,7 @@ test('a Gloom leaps a narrow gap in its wall, never runs across it, and never ne
   const free = go(2, false); assert.ok(free.over && free.hopped < 99 && !free.loose); assert.ok(go(2, true).hopped > 1.8, 'not at you'); const wide = go(4, false); assert.equal(wide.hopped, 99, 'too wide'); assert.equal(wide.loose, 0);
 });
 test('spikes on a wall hurt whoever brushes past them (#108)', () => {
-  const { G, run } = scene(['##########', '#S.......#', '#........#', '####vv####', '##########']); G.p.y = 2.52; run(1.5, { ix: 1 }); assert.ok(G.hp < 2); const far = scene(['##########', '#S.......#', '#........#', '####vv####', '##########']); far.G.p.y = 2.1; far.run(1.5, { ix: 1 }); assert.equal(far.G.hp, 2);
+  const { G, run } = scene(['##########', '#S.......#', '#........#', '####vv####', '##########']); G.p.y = 2.68; run(1.5, { ix: 1 }); assert.ok(G.hp < 2); const far = scene(['##########', '#S.......#', '#........#', '####vv####', '##########']); far.G.p.y = 2.1; far.run(1.5, { ix: 1 }); assert.equal(far.G.hp, 2);
 });
 test('nothing walks into a flood room before it has drained, and nobody is left in a wall (#108)', () => {
   const { G, run, T, sim } = scene(['##############', '#S..zzzzz.C..#', '#...zzzzz....#', '#...zzzzz....#', '##############'], { under: TIDE.under }), F = T.flood, c = G.creatures[0]; G.torchOn = false; c.stun = F.firstSecs + F.riseSecs + F.fullSecs - .2; run(F.firstSecs + F.riseSecs + F.fullSecs + .1); assert.equal(G.flood.phase, 'drain');

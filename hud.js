@@ -53,12 +53,16 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     L.forEach((l, i) => { let x = cx - l.w / 2; const y = foot - (L.length - 1 - i) * lh; for (const word of l.words) { for (const b of word) { if (isCap(b)) x += cap(c, b.slice(1, -1), x, y, fs, u) + 3 * u; else { say(c, b, x, y, col, u); x += c.measureText(b).width; } } x += sp; } }); return foot - L.length * lh;
   }
   const ring = (c, x, y, r, col, alpha, w) => { c.save(); c.globalAlpha = alpha; c.strokeStyle = col; c.lineWidth = 1.5 * w; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.restore(); }, knob = (c, x, y, r, col) => { c.fillStyle = col + '88'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
-  const ease = { noise: 0, fear: 0, stamina: 0, air: 0, torch: 0 }; let was = 0;
+  const ease = { noise: 0, fear: 0, stamina: 0, air: 0, torch: 0, ring: 0 }; let was = 0;
 
   return function hud(ctx, W, H, u, view, cx, cy, s) { // cx, cy: your feet on screen. s: about how tall you are
     const FONT = hudFont(view); bold = view.opts.contrast;
     const dpr = devicePixelRatio || 1, pad = 14 * dpr, still = view.opts.calm, blink = still ? 1 : .55 + .45 * Math.sin(view.now * 9);
     if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, G.fade)})`; ctx.fillRect(0, 0, W, H); }
+    const breath = G.stamina / T.staminaMax; ease.ring += ((breath < .995 && G.state === 'play' ? 1 : 0) - ease.ring) * .12; if (ease.ring > .02 && cx != null) { // your breath, as a ring on the ground at your feet
+      const rx = s * T.hudRing.width, ry = rx * T.hudRing.flat, bit = (to, col, a, w) => { ctx.globalAlpha = a * ease.ring; ctx.strokeStyle = col; ctx.lineWidth = w * u; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, -TAU / 4, -TAU / 4 + TAU * to); ctx.stroke(); };
+      bit(1, BONE, .16, 2.4); if (breath > .01) bit(breath, G.tired ? '#d98350' : BONE, T.hudRing.alpha, 2.4); ctx.globalAlpha = 1;
+    }
     if (view.aimStick) { const st = view.aimStick, x = st.ox * dpr, y = st.oy * dpr, r = T.stick.aimRadius * dpr; ring(ctx, x, y, r, GOLD, .33, dpr); knob(ctx, x + st.x * r, y + st.y * r, 12 * dpr, GOLD); } // right thumb: aims
     if (view.stick) { // left thumb: inside the small circle you sneak, out to the ring you walk, past it you run. The part you are in is brighter
       const st = view.stick, S = T.stick, x = st.ox * dpr, y = st.oy * dpr, r = S.radius * dpr, runs = st.gait === 'run', col = runs && G.tired ? '#e08a5a' : BONE;
