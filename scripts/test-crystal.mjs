@@ -114,3 +114,6 @@ test('every trick in a level works something that is there, and every seal can b
     const seals = L.map.join('').split('ρ').length - 1; if (!seals) continue; const sim = createSim(data, { rng: seededRng(1) }); sim.load(data.levels.indexOf(L)); let hit = 0; for (let i = 0; i < 4; i++) { for (const o of sim.G.gems.turners) o.dir = i; sim.step(1 / 60, {}); if (sim.rays().some(r => r.hit === 'ρ')) hit++; } assert.ok(hit, L.name);
   }
 });
+test('Mirror Rock is deep enough to show the room before it', () => {
+  for (const L of loadData().levels) L.map.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'ω') for (const [a, b] of [[1, 0], [0, 1]]) if (!'#ω'.includes(L.map[y + b][x + a])) assert.equal(L.map[y - b * 2][x - a * 2], 'ω', `${L.name} ${x},${y}`); })); // the two sides the camera sees
+});
