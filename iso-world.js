@@ -12,7 +12,7 @@ const fbm = (x, y, k, n = 4) => { let s = 0, a = .5; for (let i = 0; i < n; i++)
 // ---- shapes ----
 export const WOOD = { m: 1 }, STONE = { m: 5 }, PAPER = { m: 3 }, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 export const paint = (c, shine = .1) => ({ m: 4, c: typeof c === 'string' ? hex(c) : c, shine });
-const IRON = paint([.36, .34, .33], .8), RUST = paint([.38, .27, .2], .35), BRASS = paint([.72, .54, .24], 1.1), RAIL = paint([.5, .46, .42], 1.4), TUB = paint([.4, .25, .17], .5), BONE = paint([.78, .72, .58], .2), FLESH = paint([.52, .13, .11], .7);
+const CRACK = paint([.015, .012, .01], .1), IRON = paint([.36, .34, .33], .8), RUST = paint([.38, .27, .2], .35), BRASS = paint([.72, .54, .24], 1.1), RAIL = paint([.5, .46, .42], 1.4), TUB = paint([.4, .25, .17], .5), BONE = paint([.78, .72, .58], .2), FLESH = paint([.52, .13, .11], .7);
 function put(out, x, y, z, nx, ny, nz, mat, u = 0, v = 0, c = mat.c) {
   const ao = .55 + .45 * smooth(0, .5, z); if (mat.m === 4) out.push(x, y, z, nx, ny, nz, ao, c[0], c[1], 4, c[2], mat.shine); else out.push(x, y, z, nx, ny, nz, ao, .35, 0, mat.m, u, v);
 }
@@ -214,6 +214,18 @@ export function rubble(out, tiles, whole) { // a wall of loose stones. whole: 1 
     blob(out, x + 1 / 6 + (i % 3) / 3 + (hash(x, y, i) - .5) * (.12 + loose), y + 1 / 6 + Math.floor(i % 9 / 3) / 3 + (hash(x, y, i + 30) - .5) * (.12 + loose), .24 + layer * .44, .27 + .06 * hash(x, y, i + 60), STONE, { flat: .95, seed: i + x * 3 + y, n: 4, rough: .5 });
   }
 }
+export function cracked(out, tiles) { // one solid face of rock, split by a black crack from top to bottom
+  for (const { x, y } of tiles) {
+    for (const z of [.36, 1.08]) blob(out, x + .5, y + .5, z, .62, STONE, { flat: .72, seed: x * 5 + y + z * 3, n: 7, rough: .16 });
+    for (const [a, b] of DIRS) { let p = null; for (let i = 0; i <= 6; i++) { const s = (hash(x * 7 + i, y * 5, a + b * 2 + 9) - .5) * .42, q = [x + .5 + a * .6 + (a ? 0 : s), y + .5 + b * .6 + (b ? 0 : s), .06 + i * .24]; if (p) tube(out, p, q, .035 + .02 * (i % 2), .03, CRACK, { n: 4, cap: false }); if (p && i % 2) tube(out, q, [q[0] + (a ? 0 : s * .8), q[1] + (b ? 0 : s * .8), q[2] + .2], .02, .004, CRACK, { n: 3, cap: false }); p = q; } }
+  }
+}
+export function pierced(out, tiles) { // a wall with holes at the height of your chest
+  for (const { x, y } of tiles) { blob(out, x + .5, y + .5, .26, .62, STONE, { flat: .5, seed: x + y * 3, n: 7, rough: .2 }); blob(out, x + .5, y + .5, 1.42, .6, STONE, { flat: .3, seed: x * 3 + y, n: 7, rough: .2 }); for (const [a, b] of [[.04, .04], [.96, .04], [.04, .96], [.96, .96], [.5, .5]]) tube(out, [x + a, y + b, .4], [x + a, y + b, 1.4], .1 + .05 * hash(x, y, a * 9 + b), .12, STONE, { n: 6, cap: false }); }
+}
+export function gap(out, x, y, along) { // two leaning slabs with a black slit between them. along: which way you go through, 'x' or 'y'
+  for (const s of [-1, 1]) for (const z of [.4, 1.05]) blob(out, x + .5 + (along === 'x' ? 0 : s * .46), y + .5 + (along === 'x' ? s * .46 : 0), z, .34, STONE, { flat: 1.1, seed: x + y * 2 + s + z, n: 6, rough: .24, long: 1.35, rot: along === 'x' ? 0 : Math.PI / 2 });
+}
 export function planks(out, br, still) { // a footbridge: two beams, posts at the ends and boards across. still(x, y): is that tile up? Worn, it sags and gapes
   const X = br.along === 'x', at = (s, d) => (X ? [s, d] : [d, s]), S = br.tiles.map(q => (X ? q.x : q.y)), D = br.tiles.map(q => (X ? q.y : q.x)), s0 = Math.min(...S), s1 = Math.max(...S) + 1, d0 = Math.min(...D), d1 = Math.max(...D) + 1, up = (s, d) => still(...at(Math.floor(s), Math.floor(d))), sag = s => (br.worn ? -.1 : -.03) * Math.sin((s - s0) / (s1 - s0) * Math.PI);
   for (const d of [d0 + .14, d1 - .14]) {
@@ -243,11 +255,11 @@ export function cart(out, x, y, rot) { // an iron tub on four wheels, open at th
   part(0, 0, .26, .4, .3, .035, WOOD); part(0, 0, .36, .38, .33, .03, TUB); for (const q of [-1, 1]) { part(0, q * .36, .56, .42, .03, .22, TUB); part(q * .42, 0, .56, .03, .38, .22, TUB); part(0, q * .38, .79, .46, .035, .025, IRON); part(q * .44, 0, .79, .035, .4, .025, IRON); part(q * .22, .395, .56, .025, .012, .22, IRON); part(q * .22, -.395, .56, .025, .012, .22, IRON); part(q * .5, 0, .28, .06, .05, .04, IRON); }
   for (const q of [-1, 1]) for (const w of [-1, 1]) tube(out, at(q * .25, w * .25, .2), at(q * .25, w * .33, .2), .12, .12, IRON, { n: 10 });
 }
-export function device(out, x, y, use, on, turn) { // levers, locks, winches and valves, each on its own post. on: 0..1
-  box(out, x, y, .05, .26, .26, .05, STONE); const lit = paint([.95, .72, .3], 2);
-  if (use === 'lever') { box(out, x, y, .36, .14, .2, .28, IRON); const a = .75 - 1.5 * on, tx = x + Math.sin(a) * .42 * Q2, ty = y - Math.sin(a) * .42 * Q2, tz = .6 + Math.cos(a) * .5; tube(out, [x, y, .58], [tx, ty, tz], .035, .03, RUST); blob(out, tx, ty, tz + .03, .08, on ? lit : paint([.55, .12, .08], .6), { n: 5, rough: .05 }); }
-  else if (use === 'lock') { box(out, x, y, .5, .2, .2, .42, WOOD, 0, 2); box(out, x, y, .72, .22, .22, .17, on ? lit : BRASS); for (const [dx, dy] of [[1, 0], [0, 1]]) box(out, x + dx * .225, y + dy * .225, .71, dx ? .01 : .03, dy ? .01 : .03, .07, paint([.05, .04, .03], .1)); }
-  else { const h = use === 'winch' ? .72 : .85, r = use === 'winch' ? .3 : .24, mat = use === 'winch' ? RUST : paint([.32, .5, .58], 1); if (use === 'winch') { box(out, x - .22, y + .22, .4, .06, .06, .4, WOOD, 0, 2); box(out, x + .22, y - .22, .4, .06, .06, .4, WOOD, 0, 2); tube(out, [x - .26, y + .26, h], [x + .26, y - .26, h], .13, .13, WOOD, { n: 10 }); } else tube(out, [x, y, .05], [x, y, h], .09, .07, IRON, { n: 8 });
+export function device(out, x, y, use, on, turn, color) { // levers, locks, winches and valves, each on its own post, in the metal of the biome. on: 0..1
+  box(out, x, y, .05, .26, .26, .05, STONE); const metal = paint(color, 1.1); box(out, x, y, .115, .2, .2, .02, metal); const lit = paint([.95, .72, .3], 2);
+  if (use === 'lever') { box(out, x, y, .36, .14, .2, .28, metal); const a = .75 - 1.5 * on, tx = x + Math.sin(a) * .42 * Q2, ty = y - Math.sin(a) * .42 * Q2, tz = .6 + Math.cos(a) * .5; tube(out, [x, y, .58], [tx, ty, tz], .035, .03, RUST); blob(out, tx, ty, tz + .03, .08, on ? lit : paint([.55, .12, .08], .6), { n: 5, rough: .05 }); }
+  else if (use === 'lock') { box(out, x, y, .5, .2, .2, .42, WOOD, 0, 2); box(out, x, y, .72, .22, .22, .17, on ? lit : metal); for (const [dx, dy] of [[1, 0], [0, 1]]) box(out, x + dx * .225, y + dy * .225, .71, dx ? .01 : .03, dy ? .01 : .03, .07, paint([.05, .04, .03], .1)); }
+  else { const h = use === 'winch' ? .72 : .85, r = use === 'winch' ? .3 : .24, mat = metal; if (use === 'winch') { box(out, x - .22, y + .22, .4, .06, .06, .4, WOOD, 0, 2); box(out, x + .22, y - .22, .4, .06, .06, .4, WOOD, 0, 2); tube(out, [x - .26, y + .26, h], [x + .26, y - .26, h], .13, .13, WOOD, { n: 10 }); } else tube(out, [x, y, .05], [x, y, h], .09, .07, IRON, { n: 8 });
     const cx = x + .2, cy = y + .2, at = a => [cx + Math.cos(a) * r * Q2, cy - Math.cos(a) * r * Q2, h + Math.sin(a) * r]; tube(out, [x, y, h], [cx, cy, h], .04, .04, IRON); for (let i = 0; i < 10; i++) tube(out, at(i / 10 * TAU + turn), at((i + 1) / 10 * TAU + turn), .028, .028, on ? lit : mat, { n: 5, cap: false }); for (let i = 0; i < 4; i++) tube(out, [cx, cy, h], at(i / 4 * TAU + turn), .02, .02, mat, { n: 4, cap: false }); }
 }
 export function crankLamp(out, x, y, lit, turn) { // a lamp on an iron post, with a handle at the side
@@ -255,7 +267,7 @@ export function crankLamp(out, x, y, lit, turn) { // a lamp on an iron post, wit
   const a = turn * TAU, hx = x + .2, hy = y + .2, px = Math.cos(a) * .17, pz = .62 + Math.sin(a) * .17; tube(out, [x, y, .62], [hx, hy, .62], .025, .025, BRASS); tube(out, [hx, hy, .62], [hx + px * Q2, hy - px * Q2, pz], .022, .022, BRASS); tube(out, [hx + px * Q2, hy - px * Q2, pz], [hx + px * Q2 + .1, hy - px * Q2 + .1, pz], .032, .032, WOOD);
   tube(out, [x, y, 1.15], [x, y, 1.45], .17, .17, paint(lit ? [1, .86, .55] : [.36, .33, .27], lit ? 3 : 1.6), { n: 10 }); tube(out, [x, y, 1.45], [x, y, 1.62], .23, .05, IRON, { n: 10 }); for (let i = 0; i < 4; i++) { const k = i * TAU / 4 + .4; tube(out, [x + Math.cos(k) * .19, y + Math.sin(k) * .19, 1.13], [x + Math.cos(k) * .19, y + Math.sin(k) * .19, 1.47], .015, .015, IRON, { n: 4, cap: false }); }
 }
-export function plate(out, x, y, down, lit) { box(out, x, y, .02, .44, .44, .03, paint([.13, .12, .11], .2)); box(out, x, y, .075 - .055 * down, .36, .36, .03, STONE); for (const q of [-1, 1]) for (const v of [0, 1]) box(out, x + (v ? 0 : q * .33), y + (v ? q * .33 : 0), .1 - .055 * down, v ? .36 : .03, v ? .03 : .36, .014, lit ? paint([.35, .62, .36], .6) : BRASS); }
+export function plate(out, x, y, down, lit, color) { box(out, x, y, .02, .44, .44, .03, paint([.13, .12, .11], .2)); box(out, x, y, .075 - .055 * down, .36, .36, .03, STONE); for (const q of [-1, 1]) for (const v of [0, 1]) box(out, x + (v ? 0 : q * .33), y + (v ? q * .33 : 0), .1 - .055 * down, v ? .36 : .03, v ? .03 : .36, .014, lit ? paint([.35, .62, .36], .6) : paint(color, 1.1)); }
 export function thing(out, o, turn) { // boulder, crate or log
   const { id, w, h } = o.def;
   if (id === 'cart') cart(out, o.x, o.y, turn);

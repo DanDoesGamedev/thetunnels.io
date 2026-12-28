@@ -695,3 +695,21 @@ test('rot: you mutter every half second and never finish, and it reaches for you
   Object.assign(G.p, { x: G.p.x + 2, y: G.p.y }); run(2.3); const said = of('chat'), reach = of('lash'); assert.ok(said.length >= 5, said.join(' / ')); for (const [i, line] of said.slice(0, 5).entries()) assert.ok(data.text.think.rotGrip[i].includes(line), line); assert.ok(said.every(l => l.endsWith('…')));
   assert.equal(reach.length, 2); assert.ok(reach[0] < reach[1]); run(2); assert.equal(G.run.hits, 1);
 });
+test('a cracked wall: hands do nothing, a blast makes it crumble, and then hands will do (#122)', () => {
+  const { G, sim, run } = scene(['##########', '#S.y.....#', '#..y.....#', '##########']); G.p.x = 2.6; for (let i = 0; i < 12; i++) run(.7, { act: true, aim: 0 }); assert.equal(sim.tile(3.5, 1.5), 'y');
+  sim.strikeWall(3.5, 1.5, 7); assert.equal(sim.tile(3.5, 1.5), 'r'); assert.equal(sim.tile(3.5, 2.5), 'r'); for (let i = 0; i < 9; i++) { G.stamina = 100; G.tired = false; run(.7, { act: true, aim: 0 }); } assert.equal(sim.tile(3.5, 1.5), '.');
+  const air = scene(['##########', '#S....y..#', '#...$$y..#', '##########']); air.G.held = 'f'; air.run(.3, { act: true, aim: Math.atan2(1, 3), aimDist: 3.2 }); air.run(4); assert.equal(air.sim.tile(6.5, 1.5), 'r', 'bad air shakes it loose');
+});
+test('a wall window lets light and stones through, and nobody else (#122)', () => {
+  const { G, sim, run } = scene(['##########', '#S..0..W.#', '#...0....#', '##########']); assert.ok(sim.hasLOS(1.5, 1.5, 7.5, 1.5)); assert.ok(sim.solid(4.5, 1.5)); run(.3, { aim: 0 }); assert.ok(G.creatures[0].lit);
+  G.held = 's'; run(1.5, { act: true, aim: 0, aimDist: 6 }); assert.ok(G.items.some(i => i.ch === 's' && i.x > 5), 'the stone is on the far side'); run(4, { ix: 1, aim: 0 }); assert.ok(G.p.x < 4);
+});
+test('a tight gap: only you, sideways, slowly and with an empty hand (#122)', () => {
+  const map = ['##########', '#S.qqq...#', '#..####..#', '##########'], { G, sim, run } = scene(map); run(1, { ix: 1, aim: 0 }); assert.ok(G.p.x < 3, 'you do not just walk in'); assert.equal(sim.handAt().do, 'squeeze');
+  G.held = 's'; run(.1, { act: true, aim: 0 }); assert.ok(!(G.squeeze > 0)); G.held = null; G.shots.length = G.items.length = 0; run(.5, { act: true, ix: 1, aim: 0, sprint: true }); assert.ok(G.squeeze > 0 && G.sneaking && !G.sprinting);
+  let secs = 0; while (G.p.x < 6.6 && secs < 20) { run(.1, { ix: 1, sprint: true }); secs += .1; } assert.ok(G.p.x > 6.5 && secs > 2, `through in ${secs}`); run(.4, { ix: 1 }); assert.equal(G.squeeze, 0); assert.ok(!G.sneaking);
+  sim.spawn('H', 1.5, 1.5); G.torchOn = false; run(6, {}); assert.ok(G.creatures[0].x < 3.1);
+});
+test('a mine cart goes back up its line (#122)', () => {
+  const { G, run } = scene(['##########', '#Sj_____.#', '#........#', '##########']), o = () => G.objects[0]; G.p.x = 1.6; run(.1, { act: true, aim: 0 }); run(4); assert.ok(o().x > 7); G.p.x = 8.4; G.p.y = 1.5; G.stamina = 100; run(.1, { act: true, aim: Math.PI }); run(4); assert.ok(o().x < 3);
+});

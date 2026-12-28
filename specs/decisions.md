@@ -311,3 +311,5 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The level rules bind a level once it names a `theme`, which is what rebuilding it adds. The older 33 are only listed, so the checks stay green until their turn | #120 | |
 | 2026-12-28 | Danger maps run in the browser with the same bot as the tests, so the bot moved out of `scripts/`. One player only for now. Nothing about real play is kept | #118 | |
 | 2026-12-28 | The bot with thumbs that act 0.15 s late wins 70% where the quick one wins 92%, and 87% with the half second of grace. Wounds per level: 0.37, 0.86, 0.38. So 0.5 s stays (12 plays a level, `node scripts/test-difficulty.mjs 12 --phone`) | #117, #145 | |
+| 2026-12-28 | Cracked walls, wall windows and tight gaps are rows of `gates.json`. No level uses them yet: they go in as each biome is rebuilt | #122 | |
+| 2026-12-28 | The look of switches per biome is the colour of their metal, not a new shape, so a lever is always a lever | #122 | |

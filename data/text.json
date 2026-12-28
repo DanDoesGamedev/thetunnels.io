@@ -10,6 +10,7 @@
   "braced": "It's braced!",
   "noBody": "My hands go right through it!",
   "cough": ["*cough* *cough*", "*cough* Can't... breathe...", "*hack* It's in my throat!", "*cough* Can't see... *cough*"],
+  "handFull": ["Not with this in my hand.", "I need that hand to get through."],
   "rotGrip": [
    ["It's got my b…", "What am I standing i…", "That isn't moss, that's…", "My feet are st…"],
    ["No, no, let g…", "It moved. It mo…", "Keep walking. Keep w…"],
@@ -80,7 +81,7 @@
   "air": { "name": "Air", "tip": "Air: {n}%", "text": "Runs out under water. Bubbles mark air pockets, and the bright shaft is the way up." },
   "close": "The level waits. Press anything to go on.", "closeCoop": "Your partner is still playing. Press anything to go on."
  },
- "hand": { "shove": "Shove", "break": "Break", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
+ "hand": { "shove": "Shove", "break": "Break", "squeeze": "Squeeze", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
  "tags": { "battery": "Battery", "diary": "Diary entry", "slip": "Old parchment", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner" },
  "screens": {
   "title": { "head": "THE TUNNELS", "button": "Play" },

@@ -60,6 +60,7 @@
   "hitGraceSecs": 1.2,
   "thumbBiteSecs": 0.5,
   "heat": { "plays": 24, "maxSecs": 240, "nearTiles": 7, "beforeSecs": 6, "phoneLag": 0.15, "weights": [50, 35, 15] },
+  "gap": { "speed": 0.55, "enterSecs": 1.4 },
   "levelRules": { "exitClear": 8, "theme": [2, 3] },
   "hitSlowSecs": 1.0,
   "hitSlowMult": 0.45,

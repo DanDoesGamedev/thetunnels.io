@@ -54,7 +54,7 @@
    "h": "Your voice comes back late.", "&": "Old planks over a long drop.", "z": "Weed on the walls, high above your head.", "_": "Two iron lines into the dark.", "$": "The air tastes of eggs and coins."
   },
   "gates": {
-   "d": "Wood, iron, and no handle.", "g": "You can see through it, but not get through it.", "p": "A square of floor that gives a little.", "r": "Dust runs out of the cracks.",
+   "d": "Wood, iron, and no handle.", "g": "You can see through it, but not get through it.", "p": "A square of floor that gives a little.", "r": "Dust runs out of the cracks.", "y": "One long crack, and it does not care about your shoulder.", "0": "Somebody could look at you through that.", "q": "Too narrow for a coat. Too narrow for most things.",
    "*": "A cold lamp with a handle.", "@": "Your light, looking back at you.", "[": "Too heavy to be opened by hand.", "(": "Two keyholes, far apart.",
    ")": "It ticks once it is pulled.", "{": "A chain that goes up into the dark.", "?": "A wheel on a pipe that breathes."
   },

@@ -77,6 +77,10 @@ flowchart LR
 - A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
 - The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clicker Hunters. It stops and opens up before it bites, so step aside
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
+- Cracked walls (`y`): hands do nothing. A blast, a cart at the end of its line or any other heavy blow shakes one loose, and it becomes a crumbling wall. Placed near something that can do it
+- Wall windows (`0`): light, sound and thrown things go through, bodies do not
+- Tight gaps (`q`): `act` with an empty hand to go in sideways. Forced sneaking (so a weaker torch), slower still (`gap` in `data/tunables.json`), no running. Nothing follows. In 2-player each goes on their own
+- Levers, locks, winches, valves and plates are made of the metal of their biome (`switches` in `data/biomes.json`)
 - Crumbling walls (`r`): 7 quick shoves bring one down, each cheap in stamina and very loud. Monsters can break them too (`strikeWall`)
 - The empty hand works what is near it: crank a lamp, drag a crate, break a loose wall. A monster within shoving distance always turns it back into a shove
 - Rotten bridge (`&`): carries one body across, once. The next one goes through, you or a monster. Weightless ones (`floats`) do not count, crates are not taken, and there is always a swim

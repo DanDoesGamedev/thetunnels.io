@@ -116,6 +116,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     }
     if (!sent && !act && sim.gapTo(cart) < T.grabReach && (loaded() ? !G.held : G.held === load.send)) { if (!sprint) { act = true; aim = Math.atan2(cart.y - p.y, cart.x - p.x); } } if (cart?.path) sent = true;
     const wx = p.x + dx / d * .6, wy = p.y + dy / d * .6; if (data.gates[sim.tile(wx, wy)]?.opens === 'shove') { stuckT = 0; aim = face = Math.atan2(dy, dx); if (G.held) drop = true; else act = !(G.shoveT > 0) && G.stamina >= T.wallShoveCost && !G.tired; } // in the way: break it down
+    if (data.gates[sim.tile(wx, wy)]?.tight && !(G.squeeze > 0)) { stuckT = 0; aim = face = Math.atan2(dy, dx); if (G.held) drop = true; else act = true; } // sideways, with nothing in the hand
     if (ghost) for (const P of G.players) if (G.layers[P.layer]) { P.graceT = 9; const L = G.layers[P.layer]; L.creatures = L.creatures.filter(c => dist(c, P.p) > T.shoveRange); } // cannot be hurt, nor pinned at a winch: proves the map itself can be finished
     const sneak = care && !sprint && near.some(n => n.d < 7 && !n.c.go && n.c.def.hearMult > 1); // on tiptoe past the ones that listen
     const mine = { ix, iy, aim, sprint, sneak, torch: want !== G.torchOn, act, drop, hold: false };
