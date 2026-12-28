@@ -285,3 +285,11 @@ export function snakes(near) { if (near > 0) for (let i = 0; i < 3; i++) burst('
 export function hum(near, up = 1) { if (near > 0) for (const [f, v] of [[92, .16], [138, .1], [184.6, .06]]) tone('triangle', f, f * up, v * near, .25, 1.3); } // the Hivemind: a fifth, a little out of tune
 export function clack(near) { thud(.7 * near); ring(780, .6 * near, .25); }
 export function rolls(near) { burst('lowpass', 260, 180, 1.2, .5 * near, .08, .3); ring(520, .08 * near, .2); }
+
+// ---- the Fungal Creep ----
+export function repeats(k, pan = 0) { if (k > 0) { sample('voice.click', { vol: .25 * k, pan, rate: .6 }); tone('triangle', 330, 290, .16 * k, .02, .16); tone('sine', 495, 420, .09 * k, .03, .2, .03); burst('bandpass', 900, 500, 3, .12 * k, .02, .14); } } // your own sound, said back by something small and hollow
+export function swells(near) { if (near > 0) { tone('sawtooth', 48, 130, .16 * near, .3, .7); burst('bandpass', 260, 900, 4, .5 * near, .3, .7); for (let i = 0; i < 4; i++) tone('triangle', 180 + 70 * i, 240 + 90 * i, .06 * near, .05, .2, .2 + i * .16); } } // wet skin stretching
+export function drips(near) { for (let i = 0; i < 4; i++) tone('sine', 520 - 60 * i, 190, .14 * near, .005, .16, i * .13 + (i % 2) * .05); splat(.5 * near); }
+export function wilts(near) { burst('lowpass', 900, 220, .7, .4 * near, .1, .9); tone('triangle', 260, 70, .1 * near, .05, .9); }
+export function eggRattles(near, secs = 4) { for (let t = 0, i = 0; t < secs; t += Math.max(.07, .34 - .07 * t), i++) { tone('square', 190 + 40 * (i % 3), 120, .05 * near * (.4 + t / secs), .002, .05, t); tone('sine', 90, 60, .12 * near * (.3 + t / secs), .004, .08, t + .02); } } // knocking from the inside, faster and faster
+export function shell(near) { if (near > 0) { burst('highpass', 1800, 700, .8, .6 * near, .003, .25); splat(near); thud(1.2 * near); tone('sawtooth', 70, 38, .2 * near, .1, 1.1, .15); } }

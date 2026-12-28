@@ -119,6 +119,7 @@ If it covers something of yours:
 | `swimmers.js` | The Mongilesis, Aligrat, Pearlsiren, Snow-wight and Undine, called in the same way, and how three of them follow you in and out of the water |
 | `gems.js` | The crystal pieces: beam crystals, thorns, pillars, rolling logs, magnets, chiming stones and shed glass. `iso-gems.js` draws them in 3D |
 | `mimics.js` | The Shardshedder, Crystalline Likeness and Sapphire Likeness, called like `hunters.js` |
+| `fungal.js` | The Fungal Creep: Sondebulbs, the Sondebloom, the eggs, the Fungal Clickers and the Sondehound. `iso-fungal.js` draws them in 3D |
 | `forest.js` | The Stonesiren and the Hivemind, called like `hunters.js`. `iso-forest.js` draws moss, cave trees and logs in 3D |
 | `cold.js` | Cold rooms, how much they slow you, and how mist creeps out from cold water |
 | `iso-water.js` | What water leaves behind, for the 3D view: its height in each room, springs, porous walls, mist |
@@ -242,6 +243,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Hints in a level | `hints` in `data/levels.json` |
 | The order of the levels | `data/level-order.json`, by name |
 | The road through the story, and where it forks | `data/route.json`: steps of one kind of place, or two to choose between. The last level before a choice has `forks` in `data/levels.json`: `[{ "to": "mines", "at": [x, y], "exit": "ladder" }]`, one for each way out. What you see through it is `beyond` in `data/biomes.json` |
+| How far the fungus grows in a level | `grows` in `data/levels.json`: 1 = bulbs that only repeat, 2 = as far as eggs that never hatch, not set = all of it. Numbers: `sondebulb`, `sondebloom`, `sondeclutch` and `fungal` in `data/tunables.json`. A creature with `born` is never drawn on a map: it hatches |
 | What is different for one or two players in a level | `with` in `data/levels.json`: `"with": { "1": [[x, y, "f"]], "2": [[x, y, "u"]] }`, `.` clears a tile |
 | A diary entry | A row in `data/diary.json`: `level`, what it is about (`creature`, or `about`: the letter of a tile, or the `id` of an item or object), `part` and the words. Then a `D` on the map of that level. `slip` instead of `part`: old parchment from two people |
 | Kinds of place, and what lives there more often | `data/biomes.json`. A level belongs to the biome that names it |

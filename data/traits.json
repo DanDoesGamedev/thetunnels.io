@@ -43,6 +43,8 @@
   "shedsGlass": {"text": "Leaves glass where it walks.", "alone": true, "conflicts": []},
   "stillWhenSeen": {"text": "Never moves while you can see it.", "alone": true, "conflicts": []},
   "haunts": {"text": "Watches, vanishes, and meddles with things.", "alone": true, "conflicts": []},
+  "darts": {"text": "Moves in quick darts, left and right.", "needs": "hearsNoise", "conflicts": []},
+  "hatched": {"text": "Light blinds it, and it comes back from the other side.", "alone": true, "conflicts": []},
   "gazes": {"text": "Its lights slow you down.", "alone": true, "conflicts": []},
   "linksOthers": {"text": "Joins the others into one mind.", "alone": true, "conflicts": []}
 }

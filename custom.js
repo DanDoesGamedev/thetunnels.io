@@ -38,7 +38,7 @@ export async function fromCode(data, code) { // throws an error whose message is
 
 // ---- what may be in a level ----
 export function letters(data, under = false) { // every letter that can stand on a map
-  const own = data.creatures.filter(c => !c.parts).map(c => c.id); return new Set(under ? ['#', '.', 'x', 'o', 'v', 'B', ...own, ...Object.keys(data.items)] : ['#', '.', 'S', 'E', 'B', 'n', ...own, ...['floors', 'hazards', 'gates', 'objects', 'items'].flatMap(f => Object.keys(data[f])).filter(k => k.length === 1 && !data.gates[k]?.state)]);
+  const own = data.creatures.filter(c => !c.parts && !c.born).map(c => c.id); return new Set(under ? ['#', '.', 'x', 'o', 'v', 'B', ...own, ...Object.keys(data.items)] : ['#', '.', 'S', 'E', 'B', 'n', ...own, ...['floors', 'hazards', 'gates', 'objects', 'items'].flatMap(f => Object.keys(data[f])).filter(k => k.length === 1 && !data.gates[k]?.state)]);
 }
 export function cleanLevel(data, raw) { // a copy with nothing in it that the game does not know. Throws if there is no level in there
   const E = data.tunables.editor, bad = () => { throw new Error('badLevel'); }; if (!raw || typeof raw !== 'object') bad();
@@ -58,7 +58,7 @@ export function cleanLevel(data, raw) { // a copy with nothing in it that the ga
   const wire = w => { const by = spots(w.by, q => data.gates[at(q)]?.use && !ALONE.includes(data.gates[at(q)].use) || data.gates[at(q)]?.plate), opens = spots(w.opens, q => data.gates[at(q)]?.opens === 'wire'), air = L.under ? spots(w.air, ([x, y]) => L.under[y][x] === '.' || L.under[y][x] === 'o') : [], signs = spots(w.signs, q => at(q) === '.'), fills = rooms(w.fills), drains = rooms(w.drains), out = { by, ...(opens.length && { opens }), ...(air.length && { air }), ...(signs.length && { signs }), ...(fills.length && { fills }), ...(drains.length && { drains }) }; for (const k of ['secs', 'fallSecs', 'within']) if (Number.isFinite(w[k])) out[k] = num(w[k], .5, 60); for (const k of ['any', 'stays']) if (w[k] === true) out[k] = true; for (const n of [1, 2]) if (w[n] && typeof w[n] === 'object') { const o = {}; for (const k of ['secs', 'fallSecs', 'within']) if (Number.isFinite(w[n][k])) o[k] = num(w[n][k], .5, 60); for (const k of ['any', 'stays']) if (typeof w[n][k] === 'boolean') o[k] = w[n][k]; out[n] = o; } return by.length && (opens.length || air.length || fills.length || drains.length) ? out : null; };
   const wires = list(raw.wires).filter(w => w && typeof w === 'object').map(wire).filter(Boolean); if (wires.length) L.wires = wires;
   if (raw.with && typeof raw.with === 'object') { const ok = letters(data), w = {}; for (const n of [1, 2]) { const q = list(raw.with[n]).filter(q => spot(q) && ok.has(q[2])).map(q => (q[3] === 'under' && L.under ? [q[0], q[1], q[2], 'under'] : [q[0], q[1], q[2]])); if (q.length) w[n] = q; } if (Object.keys(w).length) L.with = w; } // what one map holds for one player or for two
-  if (raw.spare === 1) L.spare = 1;
+  if (raw.grows === 1 || raw.grows === 2) L.grows = raw.grows; if (raw.spare === 1) L.spare = 1;
   if (Array.isArray(raw.theme)) { const t = raw.theme.filter(k => typeof k === 'string').slice(0, 3).map(k => k.slice(0, 20)); if (t.length) L.theme = t; }
   return L;
 }

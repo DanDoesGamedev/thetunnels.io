@@ -416,6 +416,19 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The Library's pictures are a grid, 16 across | One long strip had passed the size a picture may have |  |
 | 2026-12-28 | Sounds of the Crystal pieces and creatures are made in code for now. Wanted recordings are listed in #141 | as with the other new creatures |  |
 | 2026-12-28 | In Endless the Shardshedder and the Crystalline Likeness join the Crystal cavern, with shards, synaestheacite and shed glass. The Sapphire Likeness does not | Bosses stay in the story |  |
+| 2026-12-28 | The Fungal Creep is built (#136): Sondebulbs, Sondebloom, eggs, Sondehound, two Fungal Clickers and nine levels from plan v4. What #135 still wanted, a level full of Gunksprayers, is The Reeking Doors | the third fork needs its first side | both ways out of The Blue Double led to the Blackstone |
+| 2026-12-28 | A level says how far the fungus grows (`grows`). Bulbs only repeat until The First Bloom, and eggs hatch from The Hatching on | The chain is learned one step a level. Without it a loud player would meet the Sondehound in the first field |  |
+| 2026-12-28 | Steps by the same feet within 2 seconds count as one sound for a patch of bulbs | Four steps would otherwise be four different sounds, and every walk would end in a bloom |  |
+| 2026-12-28 | A Sondebloom never grows where it would close a way, and not near a crate | Nobody may ever be shut in |  |
+| 2026-12-28 | One Sondehound at a time in a level | It is hard enough alone, and the way to stop it is light, which you have one of |  |
+| 2026-12-28 | A Fungal Clicker pulls a lever only when it has heard something, and then leaves levers alone for 8 seconds | It has to be a tool you can use, not luck |  |
+| 2026-12-28 | In The Answer you can also run for the lever yourself: 20 seconds alone. For two it is 5 seconds, with a lever behind the gate that opens it for good | A puzzle that only a monster can solve could leave you stuck |  |
+| 2026-12-28 | Mongilesis have a page in The Bitten Door as well | Whoever came through the mines has never met them |  |
+| 2026-12-28 | The Flenser is in the story now, first in The Reeking Doors | its biome level exists | only in Endless |
+| 2026-12-28 | The Sondehound is never placed on a map (`born`). The checks count it as met in the first level where noise can hatch it | Its page has to come before the eggs do |  |
+| 2026-12-28 | While only one side of the fork has levels, both ways out of The Blue Double lead to it | The other side is being built at the same time |  |
+| 2026-12-28 | In Endless the Fungal Creep starts at depth 4, and noise can hatch a Sondehound there too | the same rules as in the story |  |
+| 2026-12-28 | Sounds of the bulbs, the bloom, the eggs and the creatures are made in code for now. Wanted recordings are listed in #141 | as with the other new creatures |  |
 | 2026-12-28 | The Hivemind is the boss of the Forest: get out before it links the level. Linked creatures share a faint glow | dev, ticked on #137 |  |
 | 2026-12-28 | Coils moves from Crystal to the Forest, without its Clicker, Nightsmog and sharp rock. Two Serpents, three Hounds, one Brightseeker. A lever past the first Serpent opens the way to the key | level plan v4 | Coils stays in the middle of Crystal |
 | 2026-12-28 | Vine walls are the Wallcreepers the game already has | one plant, one rule |  |

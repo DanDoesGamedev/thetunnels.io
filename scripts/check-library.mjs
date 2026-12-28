@@ -4,15 +4,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { loadData } from './lib/bot.mjs';
 import { entriesOf, hintFor, rate } from '../library.js';
 import { routes } from '../story.js';
-const { levels, creatures, diary } = loadData(), errors = [], count = (L, ch) => [...L.map, ...(L.under || [])].join('').split(ch).length - 1;
+import { bornIn } from '../rules.js';
+const all = loadData(), { levels, creatures, diary } = all, errors = [], count = (L, ch) => [...L.map, ...(L.under || [])].join('').split(ch).length - 1;
 for (const c of creatures) {
   if (c.endlessOnly) { if (levels.some(L => count(L, c.id))) errors.push(`${c.name} is in a level now: take "endlessOnly" off its row, and give it its diary pages`); continue; } // waiting for the levels of its biome
-  const first = levels.findIndex(L => count(L, c.id) || (L.timed || []).some(t => t.id === c.id)), page = Math.min(...diary.filter(d => d.creature === c.id).map(d => d.level));
+  const first = levels.findIndex(L => count(L, c.id) || (L.timed || []).some(t => t.id === c.id) || bornIn(all, L).includes(c.id)), page = Math.min(...diary.filter(d => d.creature === c.id).map(d => d.level));
   if (first < 0) errors.push(`${c.name} is never met`);
   if (page === Infinity) errors.push(`${c.name} has no diary page`);
   else if (first >= 0 && page > first) errors.push(`${c.name} is met in level ${first + 1} but its page is in level ${page + 1}`);
 }
-const all = loadData(), ways = routes(all), sameWay = (a, b) => ways.some(w => w.includes(a) && w.includes(b)), things = new Set([...creatures.map(c => c.id), ...['items', 'objects', 'gates', 'floors', 'hazards', 'props'].flatMap(f => Object.entries(all[f]).map(([ch, q]) => q.id || ch))]);
+const ways = routes(all), sameWay = (a, b) => ways.some(w => w.includes(a) && w.includes(b)), things = new Set([...creatures.map(c => c.id), ...['items', 'objects', 'gates', 'floors', 'hazards', 'props'].flatMap(f => Object.entries(all[f]).map(([ch, q]) => q.id || ch))]);
 // An entry is about one thing, its parts are numbered from 1, and a part never lies in an earlier level than the one before it. Monsters have two or three
 for (const d of diary) { const key = d.creature || d.about; if (!things.has(key)) errors.push(`diary.json: ${d.id} is about "${key}", which does not exist`); if (!d.slip && !d.part) errors.push(`diary.json: ${d.id} has no "part"`); }
 for (const key of things) { const e = entriesOf(all, key); e.forEach((d, i) => { if (d.part !== i + 1) errors.push(`diary.json: the parts about "${key}" are not 1 to ${e.length}`); if (i && d.level < e[i - 1].level && sameWay(d.level, e[i - 1].level)) errors.push(`diary.json: ${d.id} lies before the part it follows`); }); }

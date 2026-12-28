@@ -17,6 +17,7 @@ import { createPlants, mossHides, sow } from './plants.js';
 import { createSwimmers, crosses } from './swimmers.js';
 import { createGems, findGems } from './gems.js';
 import { createMimics } from './mimics.js';
+import { createFungal, gather, newSonde } from './fungal.js';
 import { createForest } from './forest.js';
 import { chill, coldAt, mistAt, readCold } from './cold.js';
 
@@ -29,7 +30,7 @@ const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.s
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'restT', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
   'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'thumbs', 'squeeze', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock', 'vineN', 'vineT', 'vineRun', 'vineX', 'vineY', 'vineCd', 'thick', 'gunk', 'needleT', 'coldT', 'fog', 'haunt', 'grabAt', 'glassT', 'onGlass', 'stone', 'stoneT']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet. vineN: how many times a Wallcreeper has pulled, 0 if it has not got you
-const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs', 'pods', 'moss', 'vines', 'smoke', 'scent', 'gems'];
+const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs', 'pods', 'moss', 'vines', 'smoke', 'scent', 'gems', 'sonde'];
 export function createSim(data, { rng = Math.random, emit: send = () => {}, owned = () => false } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
   const emit = (type, v) => send(type, v, me.i), emitAll = (type, v) => send(type, v, -1); // -1: everyone
@@ -172,7 +173,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] === '.' && rows[y][x] !== '.') { const [dx, dy] = SIDES.find(([a, b]) => floods(x + a, y + b)) || []; if (dx !== undefined && SIDES.filter(([a, b]) => floods(x + a, y + b)).length > 2) map[y][x] = rows[y + dy][x + dx]; }
     const rot = newRot(); for (const [x, y] of seeds) plant(rot, x, y, (a, b) => rotFloor(map, a, b));
     for (const c of [...creatures].sort((a, b) => nests(a) - nests(b))) if (c.def.marks) claim(map, c, nests(c) && creatures.find(o => o !== c && o.def.traits.some(k => k === 'guardsGround' || k === 'weaves')));
-    return { map, creatures, items, objects, caps, walls, lamps, rot, bridges, ...sow(map, green, (a, b) => mossFloor(map, a, b)), airs: pockets(map, k => floors[k]?.foul), start, gems: findGems(rows, gates, hazards), halls: findHalls(rows), crystals: findCrystals(rows.map(r => [...r]), c => gates[c]?.mirror, tileSolid, c => gates[c].carry) };
+    return { map, creatures, items, objects, caps, walls, lamps, rot, bridges, ...sow(map, { ...green, pods: gather(green.pods) }, (a, b) => mossFloor(map, a, b)), airs: pockets(map, k => floors[k]?.foul), start, gems: findGems(rows, gates, hazards), halls: findHalls(rows), crystals: findCrystals(rows.map(r => [...r]), c => gates[c]?.mirror, tileSolid, c => gates[c].carry) };
   }
   // Floor that echoes, when it touches, is one hall. It answers from its two ends, the middle of each short side
   function findHalls(rows) {
@@ -200,7 +201,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     load(savedLevel(levels, s), false, true);
   }
   const cameBy = n => { const i = levelBefore(data, n, G.run?.took), L = levels[i], f = L?.forks?.find(q => q.to === levels[n].biome?.id); return L ? exitOf(data, f ? { ...L, exit: f.exit } : L) : null; }; // what the way in looks like: the way out of the level before
-  const place = q => ({ ...q, sunk: [], shots: [], flares: [], rings: [], trail: [], events: [], webs: [], blobs: [], echoes: [], smoke: [], scent: [] });
+  const place = q => ({ ...q, sunk: [], shots: [], flares: [], rings: [], trail: [], events: [], webs: [], blobs: [], echoes: [], smoke: [], scent: [], sonde: newSonde() });
   function load(n, retry = false, keep = false) {
     const wasHurt = G.players.map(P => P.hp < T.healthMax && !retry && !keep);
     const codes = G.wires.map(w => w.code), L = retry && G.L ? G.L : tailor(levelAt(n)); if (L !== G.L) { L.enter = n === 0 ? null : source ? G.L?.exit : cameBy(n); L.exit = exitOf(data, L); for (const f of L.forks || []) { f.way = exitOf(data, { ...L, exit: f.exit }); f.place = data.biomes.rows.find(b => b.id === f.to); } } G.way = null; G.level = n; bandages = -(L.spare || 0); // a long level can spare one more
@@ -667,7 +668,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (def.bait) G.remains.push({ x: s.x, y: s.y, left: def.bait, full: def.bait, kind: 'bait', eaters: 0 });
   }
   function stepShots(dt) {
-    stepCarts(dt); stepAir(dt); stepCaps(dt); stepGunk(dt); PLANTS.step(dt); GEMS.step(dt); if (G.state !== 'play') return; stepEchoes(dt); for (const q of G.lamps) q.t = Math.max(0, q.t - dt); G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
+    stepCarts(dt); stepAir(dt); stepCaps(dt); stepGunk(dt); PLANTS.step(dt); GEMS.step(dt); if (G.state !== 'play') return; stepEchoes(dt); FUNGAL.step(dt); for (const q of G.lamps) q.t = Math.max(0, q.t - dt); G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
     G.shots = G.shots.filter(s => {
       for (let i = 0; i < 4; i++) {
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
@@ -1173,8 +1174,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   // Patience walks straight at you, through rock if it has to. It cannot touch you from inside it.
   function come(c, dt, { speed }) { const d = dist(c, G.p); c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); const k = Math.min(1, speed / (d || 1)); c.x += (G.p.x - c.x) * k; c.y += (G.p.y - c.y) * k; c.within = !outside(c); return true; }
   const MIMICS = createMimics({ G, T, rng, emit, dist, hasLOS, walkTowards, fieldAt, playerField, prowl, pace: pace_, sight, as, blockedAt, emitNoise, tile, floors, me: () => me, gems: () => GEMS });
+  const FUNGAL = createFungal({ G, T, rng, gates, floors, hazards, emit, think, dist, move, hasLOS, walkTowards, flowField, fieldAt, playerField, prowl, search, seekNoise, sight, solid, blockedAt, tile, unstick, mapChanged, bodies, posOf, knock, layer: () => me.layer, me: () => me,
+    pull: d => { const was = G.cranking; pull(d); G.cranking = was; }, hatch: (x, y) => { const c = mkCreature(Object.values(defById).find(D => D.traits.includes('hatched')), x, y); unstick(c, .28); G.creatures.push(c); return c; } });
   const FOREST = createForest({ G, T, rng, emit, dist, hasLOS, walkTowards, flowField, fieldAt, playerField, prowl, pace: pace_, sight, hunts, as, think, coughs: loud => { emitNoise(G.p.x, G.p.y, loud); emit('cough'); }, me: () => me });
-  const MINDS = [...HUNTERS, ...BEASTS, ...SWIMMERS.minds, ...MIMICS.minds, ...FOREST.minds, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
+  const MINDS = [...FUNGAL.minds, ...HUNTERS, ...BEASTS, ...SWIMMERS.minds, ...MIMICS.minds, ...FOREST.minds, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
   const slowed = c => (c.lit && c.dim && ['freezeWhenLit', 'fleeWhenLit'].some(k => c.def.traits.includes(k)) ? T.weakTorch.creep : 1); // what a bright light stops, a weak one only slows
   function swallow(c) { // the bite rule, for every monster that bites: it has a piece of you, and until that is eaten it does not bite again
     c.rush = null; c.bitAt = G.now; if (c.def.boss) { c.foe = c.target = null; return roar(c); } c.full = T.devourSecs; c.meal = G.remains.at(-1); if (!c.def.eats || c.def.traits.includes('clingsToWalls')) Object.assign(c.meal, { x: c.x, y: c.y }); // those that do not come for meat keep it in their jaws
