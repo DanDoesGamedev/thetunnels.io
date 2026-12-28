@@ -401,3 +401,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The level editor does not offer rooms that flood or their wheels yet. A shared copy of a built level keeps them | they need more than a letter on the map |  |
 | 2026-12-28 | Tile letters: `Θ` room that floods, `Ω` sluice wheel. Creatures: `Λ` Mongilesis, `Δ` Aligrat, `Ψ` Pearlsiren, `Σ` Snow-wight, `Ξ` Wightsmog, `Φ` Undine | the keyboard has run out |  |
 | 2026-12-28 | One Weeper more in The Held Breath, one Clicker Hunter more in The Echo Hall (one player only): the last levels had become easier than the first ones | difficulty test |  |
+| 2026-12-28 | Above the water the Pearlsiren shows only from the waist up. Her tentacles hang below her and are seen only under water. Her library portrait shows the woman alone | dev, on PR 152 | `sunk` and the `under` animation in art.json |
