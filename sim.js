@@ -20,7 +20,7 @@ const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.slice(1), rule: d.rule });
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'restT', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
-  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'thumbs', 'squeeze', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock', 'vineN', 'vineT', 'vineRun', 'vineX', 'vineY', 'vineCd']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet. vineN: how many times a Wallcreeper has pulled, 0 if it has not got you
+  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'thumbs', 'squeeze', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock', 'vineN', 'vineT', 'vineRun', 'vineX', 'vineY', 'vineCd', 'thick']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet. vineN: how many times a Wallcreeper has pulled, 0 if it has not got you
 const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs', 'pods', 'moss', 'vines', 'smoke'];
 export function createSim(data, { rng = Math.random, emit: send = () => {}, owned = () => false } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
@@ -206,7 +206,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     for (const P of G.players) {
       Object.assign(P, {
         layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
-        stamina: T.staminaMax, restT: 0, tired: false, thumbs: false, squeeze: 0, sprinting: false, sneaking: false, cranking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0, choke: 0, coughT: 0, rotT: 0, rotWound: 0, webT: 0, webRun: 0, vx: 0, vy: 0, still: 0, shock: 0, vineN: 0, vineT: 0, vineRun: 0, vineX: 0, vineY: 0, vineCd: 0,
+        stamina: T.staminaMax, restT: 0, tired: false, thumbs: false, squeeze: 0, sprinting: false, sneaking: false, cranking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0, choke: 0, coughT: 0, rotT: 0, rotWound: 0, webT: 0, webRun: 0, vx: 0, vy: 0, still: 0, shock: 0, vineN: 0, vineT: 0, vineRun: 0, vineX: 0, vineY: 0, vineCd: 0, thick: 0,
       });
       if (P.i) as(P.i, () => { for (const [dx, dy] of [[.6, 0], [0, .6], [-.6, 0], [0, -.6]]) if (!blockedAt(start[0] + dx, start[1] + dy, T.playerRadius)) { P.p = { x: start[0] + dx, y: start[1] + dy }; break; } }); // beside your partner, not inside them
       P.battery = T.batteryMax; if (fresh) P.held = null; // every level starts on a full torch
@@ -851,9 +851,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (!c.drift || Math.hypot(c.drift.x - c.x, c.drift.y - c.y) < .4 || !walkTowards(c, c.drift.x, c.drift.y, c.drift.f, speed * D.strollMult)) { const q = floorNear(c, ...D.driftTiles); c.drift = q && { ...q, f: flowField(q.x, q.y) }; }
     return false;
   }
-  const inCloud = p => G.creatures.find(c => c.size && dist(c, p) < c.size && hasLOS(c.x, c.y, p.x, p.y));
-  function breathe(dt) { // smoke, whatever made it: inside it you walk slower and cough, and a cough can be heard (tunables `smoke`)
-    const c = inCloud(G.p) || PLANTS.smokeAt(G.p), was = G.choke; G.choke = Math.max(0, Math.min(1, G.choke + (c ? dt : -dt) / T.chokeSecs)); if (!c) { G.coughT = Math.min(G.coughT, T.coughSecs[0] * .5); return; }
+  const engulfing = (c, p) => c.size && dist(c, p) < c.size && hasLOS(c.x, c.y, p.x, p.y), inCloud = p => G.creatures.find(c => engulfing(c, p));
+  // Smoke, whatever made it: inside it you walk slower and cough, and a cough can be heard. All of it slows alike (tunables `smoke.slow`), unless a creature has its own `smokeSlow`. In two at once the thicker one counts
+  function breathe(dt) {
+    const c = inCloud(G.p) || PLANTS.smokeAt(G.p); if (c) G.thick = Math.max(PLANTS.smokeAt(G.p) ? T.smoke.slow : 0, ...G.creatures.filter(q => engulfing(q, G.p)).map(q => q.def.smokeSlow || T.smoke.slow));
+    const was = G.choke; G.choke = Math.max(0, Math.min(1, G.choke + (c ? dt : -dt) / T.chokeSecs)); if (!c) { G.coughT = Math.min(G.coughT, T.coughSecs[0] * .5); return; }
     if (!was) G.coughT = .4; if ((G.coughT -= dt) > 0) return;
     const [a, b] = T.coughSecs; G.coughT = a + rng() * (b - a); emitNoise(G.p.x, G.p.y, T.coughNoise); emit('cough'); think('cough');
   }
@@ -1178,7 +1180,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     else if (G.restT > 0) G.restT -= dt; // out of breath: nothing comes back at first
     else G.stamina = Math.min(T.staminaMax, G.stamina + T.staminaRegenPerSec * (m > .1 ? .6 : 1.6) * dt);
     G.graceT = Math.max(0, G.graceT - dt); G.slowT = Math.max(0, G.slowT - dt); G.hitFlash = Math.max(0, G.hitFlash - dt / T.damageFlashSecs);
-    const sp = T.playerSpeed * (fl?.speed ?? 1) * (sprinting ? swimming ? T.kickMult : T.sprintMult : G.squeeze > 0 ? T.gap.speed * T.sneakMult : sneaking ? T.sneakMult : 1) * (swimming ? T.swimMult : 1) * (1 + T.scaredSpeed * terror()) * (G.slowT > 0 ? T.hitSlowMult : 1) * (1 - G.choke * T.smoke.slow) * gripped(G.rotT, T.rot.least) * (G.webT > 0 ? 1 - T.webSlow : 1) * dt;
+    const sp = T.playerSpeed * (fl?.speed ?? 1) * (sprinting ? swimming ? T.kickMult : T.sprintMult : G.squeeze > 0 ? T.gap.speed * T.sneakMult : sneaking ? T.sneakMult : 1) * (swimming ? T.swimMult : 1) * (1 + T.scaredSpeed * terror()) * (G.slowT > 0 ? T.hitSlowMult : 1) * (1 - G.choke * G.thick) * gripped(G.rotT, T.rot.least) * (G.webT > 0 ? 1 - T.webSlow : 1) * dt;
     if (m > 0) { const a = Math.sin(G.now * 2.6) * T.scaredWaver * terror(), x = ix; ix = x * Math.cos(a) - iy * Math.sin(a); iy = x * Math.sin(a) + iy * Math.cos(a); } // fear: not quite a straight line
     return { ix, iy, m, sp, fl, swimming, sprinting };
   }

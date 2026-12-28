@@ -7,7 +7,7 @@ import { mossLight } from './plants.js';
 
 import { packLook, unpackLook } from './hunters.js';
 
-const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'choke', 'rotT', 'squeeze', 'webT', 'shock', 'cranking', 'vineN', 'vineX', 'vineY'];
+const FIELDS = ['layer', 'hp', 'battery', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'o2', 'torchOn', 'torchDim', 'face', 'lost', 'bandaged', 'graceT', 'slowT', 'hitFlash', 'shoveT', 'calmT', 'held', 'fade', 'choke', 'rotT', 'squeeze', 'webT', 'shock', 'cranking', 'vineN', 'vineX', 'vineY', 'thick'];
 const LOCAL = new Set(['face', 'sprinting', 'sneaking', 'lowered', 'noise']); // the guest's own screen knows these first
 const WORLD = new Set(['texture', 'level', 'dead', 'win', 'left', 'gate', 'door', 'land', 'hitCreature', 'voice', 'call', 'signal', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'tide', 'lever', 'tick', 'valve', 'gurgle', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast', 'slide', 'puff', 'budOpens', 'budShuts', 'mossLit']); // happens to the place, not to one player
 const NEARBY = new Set(['land', 'hitCreature', 'voice', 'call', 'signal', 'maul', 'scrape', 'crush', 'wall', 'glow', 'scatter', 'scorch', 'spit', 'splat', 'crank', 'rustle', 'echo', 'strain', 'planks', 'plank', 'fellIn', 'lever', 'tick', 'scream', 'crash', 'snatch', 'cart', 'hiss', 'blast', 'slide', 'puff', 'budOpens', 'budShuts', 'mossLit']); // only for those on the same layer

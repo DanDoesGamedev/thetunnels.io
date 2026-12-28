@@ -543,6 +543,7 @@
   "cloud": 1.3,
   "cloudMax": 4,
   "cloudGrow": 0.022,
+  "smokeSlow": 0.3,
   "range": 3.5,
   "dim": 0.8,
   "scare": 0.3

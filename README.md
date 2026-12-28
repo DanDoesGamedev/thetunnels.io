@@ -28,7 +28,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Hoarder | A nuisance; carries things (flares and bait too, never keys) home to its lair, which lies inside a Warden's or a Weaver's if there is one, and screams if it sees you in there |
 | Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
 | Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on, yours or a monster's. Webs you to slow you down, then walks over. A monster it wraps up for a while |
-| Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you a tenth and makes you cough aloud. Harmless alone. A flare shrinks it |
+| Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you by 30% and makes you cough aloud. Harmless alone. A flare shrinks it |
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
 

@@ -48,7 +48,7 @@
   "sneakTorch": { "reach": 0.5, "angle": 0.65, "power": 0.6, "secs": 0.25 },
   "dimTorch": { "reach": 0.9, "angle": 0.5, "power": 0.6 },
   "chokeSecs": 0.7, "coughSecs": [2.2, 3.6], "coughNoise": 0.6,
-  "smoke": { "slow": 0.1, "size": 1.9, "grows": 2.4, "secs": 9, "restSecs": 12 },
+  "smoke": { "slow": 0.2, "size": 1.9, "grows": 2.4, "secs": 9, "restSecs": 12 },
   "chemshroom": { "fuseSecs": 0.3, "chain": 0.18, "reach": 1.9, "stun": 3.5, "shock": 0.9, "knock": 7, "noise": 1.8 },
   "mantrap": { "smells": 3.2, "fear": 0.5, "openSecs": 0.6, "snapSecs": 0.38, "idleSecs": 1.5, "restSecs": 1.2, "knock": 5 },
   "moss": { "rate": 0.4, "half": 20, "most": 0.8, "bleedMult": 1, "reach": 4, "everySecs": 0.3, "glowSecs": 8, "shownSecs": 0.4, "light": [0.9, 3.6, 0.45] },

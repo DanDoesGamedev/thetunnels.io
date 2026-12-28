@@ -43,3 +43,7 @@ test('a Wallcreeper spreads along the rock only, and fire burns it back', () => 
   const { G, run } = scene(wall.map(r => r)); G.torchOn = false; G.p.y = 1.4; const n = G.vines.cells.size; run(120); assert.ok(G.vines.cells.size > n || G.vines.cells.size === 3); assert.ok([...G.vines.cells.values()].every(c => G.map[c.y][c.x] === '#'));
   const e = scene(['##############', '#S...........#', '#............#', '#######8######', '##############']); e.G.torchOn = false; e.run(60); const m = e.G.vines.cells.size; assert.ok(m > 4); e.G.flares.push({ x: 7.5, y: 2.6, r: 3, t: 4 }); e.run(2); assert.ok(e.G.vines.cells.size < m);
 });
+test('smoke slows by 20%, and in a Nightsmog as well the thicker of the two counts', () => {
+  const { G, run, T } = scene(room('', 'S.........', '')); G.smoke.push({ x: 4, y: 2.5, r: 3, most: 3, t: 9 }); G.p.x = 3; run(1); const pace = () => { const x = G.p.x; run(.3, { ix: 1 }); return (G.p.x - x) / .3 / T.playerSpeed; }; assert.ok(Math.abs(pace() - .8) < .02);
+  const s = scene(room('', 'S....P....', '')); Object.assign(s.G.creatures[0], { x: 3, y: 2.5 }); s.G.smoke.push({ x: 3, y: 2.5, r: 1.9, most: 1.9, t: 9 }); s.G.p.x = 3; s.run(1); assert.equal(s.G.thick, .3);
+});
