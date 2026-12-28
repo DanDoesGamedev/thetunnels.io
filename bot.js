@@ -174,7 +174,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
   res.won = finished || G.level !== level; res.time = t; res.cause = res.won ? null : res.stuck || (G.state === 'dead' ? G.killer : 'time'); res.minBattery = minB; res.battery = G.battery; if (trace) res.log = log, res.at = [G.layer, G.p.x.toFixed(1), G.p.y.toFixed(1)];
   return res;
 }
-const bodyGap = (c, q) => [c, ...(c.segs || [])].reduce((m, s) => Math.min(m, dist(s, q)), Infinity); // how far from any part of it
+const bodyGap = (c, q) => { let m = Math.min(Infinity, dist(c, q)); if (c.segs) for (const s of c.segs) m = Math.min(m, dist(s, q)); return m; }; // how far from any part of it
 function follow(steps, [a, b], gap) { // what the second player presses to come after the first
   const last = steps.at(-1); if (!last || last.layer !== a.layer || dist(last, a.p) > .15) steps.push({ x: a.p.x, y: a.p.y, layer: a.layer });
   while (steps.length > 1 && (steps[0].layer !== b.layer ? steps[1].layer === b.layer : dist(steps[0], b.p) < .2)) steps.shift();
