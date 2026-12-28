@@ -710,6 +710,42 @@
   }
  },
  {
+  "id": "®",
+  "name": "Razorback",
+  "call": 0,
+  "speed": 2.1,
+  "traits": [
+   "throwsNeedles"
+  ],
+  "lightSight": 7,
+  "darkSight": 2.2,
+  "hearMult": 0.5,
+  "standOff": 3.6,
+  "rearSecs": 0.8,
+  "turnSpeed": 3,
+  "zone": 3,
+  "idleSecs": [
+   0.6,
+   2
+  ],
+  "touch": "none",
+  "treads": true,
+  "color": "#6d6257",
+  "rule": "It never bites. Every 6 seconds it raises its quills and throws three needles at the spot where you are. Keep moving and they miss; stand still and they hit. A needle wounds you and stops you for a moment. The needles stick in walls, crates and other monsters. In between it only wanders near you, waiting for meat.",
+  "lore": "It has no face to speak of, and it has never needed one. It follows the ones that kill. A thing that cannot stand still is not worth its quills, so it waits until you are tired.",
+  "sound": {
+   "voice": "snort",
+   "pitch": 120
+  },
+  "shape": "razorback",
+  "scare": 0.9,
+  "text": {
+   "seen": "Quills. All of them just stood up.",
+   "bite": "AAGH! A needle, right through!",
+   "death": "Stood still for a {name}"
+  }
+ },
+ {
   "id": "Ξ",
   "name": "Wightsmog",
   "call": 0,

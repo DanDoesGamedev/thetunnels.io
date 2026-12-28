@@ -67,6 +67,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     if (!up || (upT -= dt) <= 0) { upT = .3; up = route(sim, data, { goal: gone ? (l, x, y) => l === 'surf' && G.layers.surf.map[y][x] === 'E' : (l, x, y) => l === a.layer && Math.floor(a.p.x) === x && Math.floor(a.p.y) === y })?.path || b.layer === 'under' && route(sim, data, { goal: l => l === 'surf' })?.path || []; }
     while (up.length > 1 && up[0].layer === b.layer && dist(up[0], b.p) < .2) up.shift(); const q = up[0]; steps.length = 0; if (!q) return eyes() || {}; const d = dist(q, b.p) || 1; return { ...eyes(), ix: (q.x - b.p.x) / d, iy: (q.y - b.p.y) / d };
   });
+  const through = q => sim.as(1, () => (q.ix === undefined || G.squeeze > 0 || G.held || !data.gates[sim.tile(G.p.x + q.ix * .6, G.p.y + q.iy * .6)]?.tight ? q : { ...q, act: true, sprint: false, aim: Math.atan2(q.iy, q.ix) })); // the second one squeezes through a tight gap too
   for (; t < maxSecs && G.state === 'play' && G.level === level && !finished; t += dt) {
     const p = G.p; let near = G.creatures.filter(c => c.def.touch !== 'none').map(c => ({ c, d: bodyGap(c, p) })).sort((a, b) => a.d - b.d);
     if (human) near = near.filter(({ c, d }) => { // noticed after a moment, remembered for a few seconds
@@ -126,6 +127,8 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     const sprint = policy === 'rush' || G.vineN > 0 || (care && !!chased && G.stamina > 5 && !(felt && chased.d > 1.6));
     const coil = care && !solving && near.find(n => n.c.segs && n.d < 2.1 && !(n.c.full > 0)); // a long body in the way: let it go by
     if (coil) { const q = [coil.c, ...coil.c.segs].sort((a, b) => dist(a, p) - dist(b, p))[0], ax = (p.x - q.x) / coil.d, ay = (p.y - q.y) / coil.d; if (coil.d < 1.5) { ix = ax; iy = ay; } else if (ix * ax + iy * ay < -.2) ix = iy = 0; stuckT = 0; }
+    const dart = care && G.blobs.filter(b => b.dart && dist(b, p) < 6 && (b.vx * (p.x - b.x) + b.vy * (p.y - b.y)) > 0 && Math.abs(b.vx * (p.y - b.y) - b.vy * (p.x - b.x)) / Math.hypot(b.vx, b.vy) < .7).sort((a, b) => dist(a, p) - dist(b, p))[0]; let dodging = false;
+    if (dart && !(solving && G.pushing)) { const v = Math.hypot(dart.vx, dart.vy), side = [[-dart.vy / v, dart.vx / v], [dart.vy / v, -dart.vx / v]].filter(([a, b]) => safeLine(sim, data, p, { x: p.x + a, y: p.y + b })).sort((a, b) => b[0] * ix + b[1] * iy - a[0] * ix - a[1] * iy)[0]; if (side) { [ix, iy] = side; stuckT = 0; dodging = true; } } // needles coming: across their way
     // the free hand
     let act = false, drop = false, aim = face; const foe = near.find(n => !harmless(n.c) && !(n.c.stun > 0) && !n.c.feed), use = data.items[G.held]?.use;
     if (G.near?.def.use === 'sigil' && use !== 'sigil' && puzzleStep()?.item) drop = true;
@@ -152,7 +155,8 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     { const q = G.layer === 'surf' && !errands && puzzleStep(), c = q && !q.item && sim.handAt(); if (c?.dev === q && q) { mine.ix = mine.iy = 0; stuckT = 0; const spare = G.held && data.items[G.held].use !== c.takes; mine.drop = !!spare; mine.act = !spare; planT = 0; } }
     if (G.layer === 'under' && G.o2 < 90 && sim.tile(p.x, p.y) === 'o') mine.ix = mine.iy = 0; // breathe
     if (todo && !todo.go) { Object.assign(mine, { ix: 0, iy: 0 }, todo); stuckT = 0; if (data.items[G.held]?.use === 'key') mine.drop = false; }
-    if (errands) sim.step(dt, [mine, errandWalk(1)]); else sim.step(dt, second ? [mine, second] : mate ? [mine, G.map[Math.floor(p.y)][Math.floor(p.x)] === 'E' && G.layer === 'surf' ? after(0) : after(1.2)] : mine);
+    if (dodging && G.layer === 'surf') Object.assign(mine, { ix, iy, hold: false, act: false });
+    if (errands) sim.step(dt, [mine, through(errandWalk(1))]); else sim.step(dt, second ? [mine, second] : mate ? [mine, through(G.map[Math.floor(p.y)][Math.floor(p.x)] === 'E' && G.layer === 'surf' ? after(0) : after(1.2))] : mine);
     if (each && G.level === level) each(G);
     if (G.hp < hp) res.hits++; if (G.level === level) { hp = G.hp; minB = Math.min(minB, G.battery); }
   }

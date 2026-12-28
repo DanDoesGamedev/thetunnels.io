@@ -169,6 +169,15 @@
   "color": "#8a6a3a",
   "rule": "Broken ore. It glitters in torchlight, and it rings out under any foot. Sneak and it makes no sound."
  },
+ "§": {
+  "name": "gunksprayer",
+  "plant": "gunksprayer",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "color": "#7fae2c",
+  "rule": "A plant that grows on door frames. Whatever comes past, it sprays with something that smells of bait, and everything that eats comes to you. It needs 3 seconds to fill again: a crate or a stone sets it off too. Water washes the smell off."
+ },
  "¶": {
   "name": "standing beam",
   "plant": "beam",

@@ -42,6 +42,13 @@ export function mantrap(out, x, y, alongX, open) { // two halves of a bud, as ta
     strand(out, P(q * .2, 0, .04), P(q * .62, .3 * q, .03), .3, .06, .02, .06, STEM); strand(out, P(q * .2, 0, .04), P(q * .6, -.32 * q, .03), .3, .06, .02, .06, STEM);
   }
 }
+const SAC = paint([.34, .42, .12], 1), RIPE = paint([.52, .6, .16], 1.3), LIP = paint([.62, .2, .34], 1.3);
+export function sprayer(out, x, y, dirs, full) { // bladders on a door frame, each with a pouting mouth turned to whoever comes past. full 0..1: how much is in them
+  const cx = x + .5, cy = y + .5; for (const [a, b] of dirs) {
+    const at = (s, d, z) => [cx + a * (.52 - d) + (a ? 0 : s), cy + b * (.52 - d) + (b ? 0 : s), z]; for (let i = 0; i < 4; i++) strand(out, at(-.42 + .1 * i, .02, .02), at(.3 - .22 * i, .04, 1.55 - .1 * i), i % 2 ? .3 : -.3, .045, .025, .03, i % 2 ? STEM : LEAF, 5);
+    [[-.2, .5, .2], [.18, .82, .23], [-.1, 1.22, .25]].forEach(([s, z, r], i) => { const q = r * (.5 + .5 * full), d = q * .8; blob(out, ...at(s, d, z), q, full > .9 ? RIPE : SAC, { n: 6, seed: i + x, rough: .08, flat: 1.1 }); tube(out, at(s, d + q * .6, z + .02), at(s, d + q * 1.35, z + .05), q * .32, q * .5, LIP, { n: 7, cap: false }); for (let j = 0; j < 3; j++) { const t = j * 2.1 + i; blob(out, ...at(s + Math.cos(t) * r * 1.2, .06, z + Math.sin(t) * r * 1.2), .13, j % 2 ? VEIN : LEAF, { flat: .45, n: 4, seed: j, rough: .1 }); } });
+  }
+}
 export function mossTile(out, x, y, k, lit) { // k: how deep it stands. 1 hides whatever is there, near 0 is a thin carpet
   for (let i = 0; i < 6; i++) { const px = x + (i % 3 + .5) / 3 + (hash(x, y, i) - .5) * .16, py = y + (i < 3 ? .25 : .75) + (hash(x, y, i + 9) - .5) * .2, h = (.36 + .24 * hash(x, y, i + 18)) * k; blob(out, px, py, .02, .27 + .05 * hash(x, y, i + 27), (lit ? LIT : MOSS)[(i + x + y) % 3], { flat: Math.max(.07, h / .3), n: 4, seed: i + x * 3 + y, rough: .3 }); }
   if (lit) for (let i = 0; i < 3; i++) { const px = x + hash(x, y, i + 40), py = y + hash(x, y, i + 50); tube(out, [px, py, 0], [px, py, .16], .012, .012, LIT[i], { n: 3, cap: false }); blob(out, px, py, .18, .03, LIT[i], { n: 3, seed: i }); }

@@ -25,6 +25,7 @@ export function levelRules(data, L) { // the rules this level breaks, in words
   const near = stepsFrom(L.map, exit.slice(0, 2), '#v/80¦d'), locked = !near.has(start.slice(0, 2).join());
   if (!locked) for (const [x, y, c] of find(L.map, c => ids.has(c))) if (near.get(x + ',' + y) < R.exitClear) say('waits', { name: name(c), n: near.get(x + ',' + y), least: R.exitClear });
   if (find(rowsOf(L), c => c === 'K').length > 1) say('snatchers');
+  if (find(L.map, c => data.floors[c]?.plant === 'gunksprayer').length && !find(rowsOf(L), c => data.floors[c]?.sound === 'water').length && !find(rowsOf(L), c => data.creatures.find(d => d.id === c)?.traits.includes('tracksBait')).length) say('noWash');
   const own = new Map(mechanicsOf(data, L).map(m => [m.key, m]));
   if (L.theme) { // room to look round first, and nothing with ears beside what you have to fetch
     const clear = (from, least, id, ok) => { if (!from) return; const d = stepsFrom(L.map, from.slice(0, 2), '#v/80¦d'); for (const [x, y, c] of find(L.map, ok)) if (d.get(x + ',' + y) < least) say(id, { name: name(c), n: d.get(x + ',' + y), least }); };

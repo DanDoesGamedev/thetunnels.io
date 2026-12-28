@@ -705,3 +705,33 @@ def minotaur():  # a pit bull of a miner: the Warden's shoulders on hooves, a sh
     return r, dict(px=224, units=3.2, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 9, walk, 8, 2.2), 'wind': (4, 8, rear, 8), 'charge': (6, 12, charge, 8), 'lunge': (5, 12, lunge, 8)}), {}
 
 CAST.update(minotaur=minotaur)
+
+def razorback():  # a boar-sized quill rat: a low, humped body under a cloak of needles, and a head that is only skin, folded shut where a face would be
+    hide = mat('rhide', (.05, .036, .03), (.25, .175, .135), 13, .8, .05); fold = mat('rfold', (.2, .1, .08), (.56, .37, .3), 20, .7, .1); quill = mat('rquill', (.09, .065, .045), (.8, .72, .55), 5, .2); tip = mat('rtip', (.02, .012, .01), (.1, .06, .045), 9, .1); slit = mat('rslit', (.02, .003, .003), (.11, .015, .013), 12, .2)
+    r = Rig(sided({'root': (None, (-.25, 0, .5), (.05, 0, .55)), 'chest': ('root', (.05, 0, .55), (.36, 0, .5)), 'neck': ('chest', (.38, 0, .5), (.54, 0, .44)), 'head': ('neck', (.55, 0, .43), (.86, 0, .32)),
+        'fU+': ('chest', (.3, .17, .44), (.26, .21, .22)), 'fL+': ('fU+', (.26, .21, .22), (.32, .21, .03)), 'bU+': ('root', (-.32, .17, .46), (-.2, .23, .26)), 'bL+': ('bU+', (-.2, .23, .26), (-.42, .23, .12)), 'bF+': ('bL+', (-.42, .23, .11), (-.28, .24, .02)),
+        'q1': ('chest', (.25, 0, .6), (.05, 0, .8)), 'q2': ('root', (.02, 0, .66), (-.2, 0, .86)), 'q3': ('root', (-.25, 0, .64), (-.5, 0, .8))}))
+    P = [(chain([((-.52, 0, .42), .17), ((-.32, 0, .5), (.25, .25)), ((-.06, 0, .55), (.28, .28)), ((.2, 0, .53), (.26, .25)), ((.42, 0, .47), .19), ((.56, 0, .43), .15)]), ['root', 'chest', 'neck'])]
+    for q, k in SIDES:
+        P += [(chain([((.28, q * .14, .46), .13), ((.26, q * .2, .3), .09), ((.27, q * .21, .2), .06), ((.32, q * .21, .06), .055)]), ['fU' + k, 'fL' + k]), (chain([((-.32, q * .15, .46), .17), ((-.22, q * .22, .28), .1), ((-.32, q * .23, .18), .06), ((-.42, q * .23, .1), .05), ((-.3, q * .24, .03), .055)]), ['bU' + k, 'bL' + k, 'bF' + k])]
+    r.add(P, hide, .015, .014, .035, 2)
+    r.add([(chain([((.54, 0, .44), .16), ((.68, 0, .41), .155), ((.8, 0, .365), .125), ((.88, 0, .335), .095), ((.93, 0, .315), .06)]), ['head'])] + [(chain([((.6 + .075 * i, q * .02, .59 - .035 * i), .028), ((.62 + .075 * i, q * .13, .49 - .035 * i), .03), ((.65 + .06 * i, q * .1, .33 - .01 * i), .015)]), ['head']) for i in range(4) for q in (1, -1)], fold, .012, .01, .03, 2)
+    r.add([(chain([((.9, 0, .425), .012), ((.985, 0, .335), .017), ((.935, 0, .25), .012)]), ['head'])], slit, .003)  # shut like a purse
+    Q = []; E = []
+    for row in range(9):
+        x = .3 - row * .095; bone = 'q1' if row < 3 else 'q2' if row < 6 else 'q3'; n = 9 if row % 2 else 8
+        for j in range(n):
+            a = (j - (n - 1) / 2) * .33; long = (.44 + .07 * sin(row * 2.1 + j * 1.7)) * (1 - .1 * abs(a)); y, z = .25 * sin(a), .53 + .25 * cos(a); dx, dy, dz = -.8, .55 * sin(a), .42 * cos(a) + .1; s = long / (dx * dx + dy * dy + dz * dz) ** .5
+            b = (x + dx * s, y + dy * s, z + dz * s); m = tuple(p + (e - p) * .68 for p, e in zip((x, y, z), b)); Q.append((chain([((x, y * .9, z - .03), .017), (m, .015)]), [bone])); E.append((chain([(m, .0155), (b, .002)]), [bone]))
+    r.add(Q, quill, 0); r.add(E, tip, 0)
+    r.add([(chain([((.33, q * (.21 + .03 * i), .045), .018), ((.4, q * (.21 + .045 * i), .04), .016), ((.46, q * (.21 + .055 * i), .006), .003)]), ['fL' + k]) for q, k in SIDES for i in (-1, 0, 1)], tip, 0)
+    up = lambda e: {'q1': (-.75 * e, 0, 0), 'q2': (-.7 * e, 0, 0), 'q3': (-.55 * e, 0, 0)}
+    def walk(t):  # a waddle, with the quills rattling
+        p = t * 2 * pi; g, c = sin(p), cos(p); return {'root': (.02 * sin(2 * p), .07 * g, .07 * g), 'chest': (.02, .03 * g, -.09 * g), 'neck': (-.05, 0, .06 * g), 'head': (.05 * sin(2 * p), 0, .1 * g), 'q1': (.05 * sin(2 * p), 0, .04 * g), 'q2': (.06 * sin(2 * p + 1), 0, .05 * g), 'q3': (.07 * sin(2 * p + 2), 0, .06 * g),
+            'fU+': (.5 * g, 0, 0), 'fL+': (-.5 * max(0, c), 0, 0), 'fU-': (-.5 * g, 0, 0), 'fL-': (-.5 * max(0, -c), 0, 0), 'bU+': (-.45 * g, 0, 0), 'bL+': (.35 * max(0, -c), 0, 0), 'bU-': (.45 * g, 0, 0), 'bL-': (.35 * max(0, c), 0, 0)}
+    def idle(t): p = t / (4 / 6) * 2 * pi; return {'neck': (-.05 + .05 * sin(p), 0, .22 * sin(p)), 'head': (-.05 + .1 * sin(2 * p), .1 * sin(p), .3 * sin(p)), 'chest': (.02 * sin(p), 0, 0), 'q1': (.05 * sin(2 * p), 0, 0), 'q3': (.06 * sin(2 * p + 1), 0, 0)}
+    def rear(t): e = ease(t); return {**up(e), 'root': (-.1 * e, 0, 0), 'chest': (-.12 * e, 0, 0), 'neck': (-.2 * e, 0, 0), 'head': (-.35 * e, 0, 0), 'fU+': (.3 * e, .1 * e, 0), 'fU-': (.3 * e, -.1 * e, 0)}  # head down between its feet, everything else up
+    def lunge(t): b = snap(t); d = rear(1 - .75 * ease(max(0, t * 1.6 - .5))); d.update({'chest': (-.12 - .2 * b, 0, 0), '_z': .05 * b}); return d
+    return r, dict(px=176, units=2.3, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 10, walk, 8, 1.7), 'wind': (4, 8, rear, 8), 'lunge': (5, 14, lunge, 8)}), {}
+
+CAST.update(razorback=razorback)

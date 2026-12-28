@@ -26,6 +26,7 @@
   "engulfs": {"text": "A cloud that drifts to torchlight.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "seeksLight", "bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless", "bloodOnly", "clingsToWalls", "crossesWalls", "feelsMotion", "drainsTorch", "smellsBlood", "stalksUnseen", "chargesWhenSeen", "hangsFromCeiling", "screams", "fearsTwoLights", "weaves"]},
   "guardsGround": {"text": "Attacks whatever crosses its bones.", "alone": true, "conflicts": []},
   "hoards": {"text": "Carries home whatever lies on the floor.", "alone": true, "conflicts": []},
+  "throwsNeedles": {"text": "Throws needles at whoever stands still.", "alone": true, "conflicts": []},
   "clawsBlindly": {"text": "Swings at light and at noise.", "alone": true, "conflicts": []},
   "huntsMoths": {"text": "Follows and eats Mothrits.", "alone": true, "conflicts": []},
   "tracksBait": {"text": "Always knows where bait is.", "alone": true, "conflicts": []},
