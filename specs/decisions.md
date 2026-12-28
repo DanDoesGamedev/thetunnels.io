@@ -444,3 +444,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | In Endless the Stonesiren, moss and cave trees join the Underground forest. The Hivemind does not. The Flenser and the Giant Bat are in the story now | bosses stay in the story |  |
 | 2026-12-28 | Tile letters: `Ф` soft moss, `Ц` log pillar, `Щ` cave tree, `Ч` `Ш` rolling log. Creatures: `Ю` Stonesiren, `Я` Hivemind | Cyrillic, shared out with the Fungal Creep |  |
 | 2026-12-28 | Sounds of the Forest are made in code for now. Wanted recordings: steps on moss, a trunk falling, a log rolling and stopping, snakes, stone creeping up a coat, the Hivemind's hum, a link | as with the other new creatures |  |
+| 2026-12-28 | Version 2.7 is the game with the Tunnels, Mines, Flooded and Crystal revisions done. It is tagged on the merge of the Crystal caves (fbc0791, PR 153). The Blackstone rebuild is 2.8 | dev | |
