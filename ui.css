@@ -176,3 +176,7 @@ body.title #ddgd-menu-btn { display: none; }
 @media (max-height: 520px) { #overlay.panel > .paper > h2 { display: none; } }
 @media (max-height: 520px) { :is(#pgWho, #pgSolo, #pgCoop) { gap: 4px; padding-block: 6px 8px; } :is(#pgWho, #pgSolo, #pgCoop) > h2 { display: none; } :is(#pgWho, #pgSolo, #pgCoop) nav .slip { min-height: 46px; font-size: 18px; } }
 @media (max-height: 520px) { #difficulty small { display: none; } .parts button > span { white-space: nowrap; font-size: 15px; } }
+/* two players: they are gone, they are back, or you are out and looking on */
+#coopHold { position: fixed; z-index: 6; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; width: max-content; max-width: min(560px, 94vw); padding: 8px 18px; background: #0d0a08d9; border: 1px solid #d8c9a455; border-radius: 6px; color: #efe3c4; font: 600 17px/1.3 var(--body); text-align: center; pointer-events: none; }
+#coopHold[hidden], #coopHold [hidden], #coopHold :empty { display: none; } #coopHold p { margin: 0; } #coopHold b { font-size: 34px; line-height: 1; } #coopHold small { font-size: 15px; } #coopHold button { pointer-events: auto; min-height: 44px; padding: 4px 16px; background: none; border: 1px solid #d8c9a4; border-radius: 4px; color: inherit; font: inherit; cursor: pointer; }
+body.onhold.playing :is(#btnTorch, #btnAct, #btnDrop) { display: none; }

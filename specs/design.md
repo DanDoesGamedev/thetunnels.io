@@ -111,7 +111,9 @@ flowchart LR
 - One map, two versions: a level's `with` changes single tiles for one or for two. Change light, monsters or hands, never the shape. Two get glowcaps where one gets batteries. An extra monster for two is one that clashes with what is there, never more of the same
 - Grate and crate: with the crate beyond the grate, one holds the plate, alone, while the other goes through and pushes the crate back
 - Split dive: one stays on the plate while the other dives for a key. Stepping off shuts the diver in
-- If one dies, both start the level again; both must stand at the exit to leave
+- If one dies, both start the level again. Whoever reaches the exit first is out: nothing can touch them, and they watch through their partner's eyes. The level ends when both are out
+- If either loses connection the game stands still for both, with the room code and a way to leave. Once they are back it counts down `resumeSecs` (3) before anything moves. They can rejoin with the link or the code, where they left off, for as long as the host's page is open
+- Your partner's health is a small line under yours, with their name and no sound. The map shows your partner only on Easy
 - **Kill if:** it is not more fun than solo after 3 or 4 levels with a friend
 
 ## 3. Content as data

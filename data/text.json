@@ -41,7 +41,8 @@
   "battery": { "text": "Battery +{n}", "secs": 2 },
   "unlocked": { "text": "The lock gives way.", "secs": 3 },
   "locked": { "text": "Locked. The key must be somewhere near.", "secs": 3 },
-  "waitAtExit": { "text": "You leave together. Wait here for your partner.", "secs": 4 },
+  "leftFirst": { "text": "You are out. Now your partner has to make it.", "secs": 5 },
+  "partnerOut": { "text": "Your partner is out. Find the way up.", "secs": 5 },
   "webbed": { "text": "Webbed! Sprint to tear free.", "secs": 4 },
   "snap": { "text": "*SNAP*", "secs": 1 },
   "tide": { "text": "Water, and it is coming up. Get to dry ground, or be ready to swim.", "secs": 5 }
@@ -98,10 +99,14 @@
   "options": "Options", "audio": "Audio", "controls": "Controls", "notPaused": "The game is not paused during multiplayer - are you safe?", "where": "{part}-{n}: {name} ({biome})", "mapIs": "MAP:", "playIs": "GAMEPLAY:", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
  },
  "coop": {
-  "about": "Two players, two torches, the same tunnels. If one is taken, you both start the level again. You leave together.",
+  "about": "Two players, two torches, the same tunnels. If one is taken, you both start the level again. You both have to get out.",
   "make": "Make a room", "or": "or join one", "code": "Room code", "codeLike": "ABCDE", "join": "Join",
   "tell": "Your partner needs this code:", "invite": "Send the link", "connecting": "Connecting…", "waiting": "Waiting for your partner to join.", "ready": "{name} is here.", "joined": "You are in. Your partner starts the game.",
-  "away": "Your partner has stopped or lost connection. Waiting for them…", "partnerDied": "{name}: {cause}",
+  "away": "{name} lost connection. The game waits for them.",
+  "codeIs": "Room code: {code}",
+  "leave": "Leave the game",
+  "back": "{name} is back.",
+  "watching": "You are out. Watching {name}.", "partnerDied": "{name}: {cause}",
   "none": "No room with that code. Check it with your partner.", "full": "That room already has two players.", "taken": "That code is in use. Make another room.", "lost": "The connection was lost.",
   "version": "One of you has an older copy of the game. Refresh the page on both devices.", "short": "A code has five letters."
  },

@@ -82,6 +82,12 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
     const spots = view.spots = { life: [ex, ey - 16 * u, ew, 30 * u] }; // where each readout is, for readouts.js
     if (G.layer === 'under') { const air = G.o2 / T.o2Max, low = air < .25; spots.air = [ex, ey + 10 * u, ew, 18 * u]; lit('air', true, low); bar('air', ex + 24 * u, ey + 14 * u, air, low ? RED : SLATE, low); }
 
+    if (view.partnerHp) { // theirs, under yours: smaller, with their name on it, and never a sound
+      const bad = view.partnerHp < T.healthMax, y = ey + (G.layer === 'under' ? 46 : 32) * u, w = 34 * u, col = bad ? RED : SAGE; ctx.globalAlpha = bad ? 1 : .7; ctx.strokeStyle = col; ctx.lineWidth = 1.3 * u; ctx.beginPath();
+      for (let i = 0; i <= 40; i++) { const k = (i / 20 + (still ? 0 : view.now * (bad ? 1.7 : 1))) % 1; ctx.lineTo(ex + i / 40 * w, y - (k < .08 ? k / .08 : k < .16 ? 2 - k / .08 * 1.5 : k < .24 ? k / .16 - 1.5 : 0) * 8 * u); } ctx.stroke();
+      ctx.font = `italic 600 ${11 * u}px ${FONT}`; ctx.textAlign = 'left'; say(ctx, view.partnerName, ex + w + 6 * u, y + 3 * u, bad ? '#ffb0a6' : BONE, u); ctx.globalAlpha = 1; spots.partner = [ex, y - 10 * u, w + 60 * u, 18 * u];
+    }
+
     const low = G.battery < T.batteryWarnAt, ty = pad, cw = (tw - gap * (cells + 1)) / cells, left = G.battery / T.batteryMax * cells, robbed = drained(T, view), had = robbed ? view.drain.had / T.batteryMax * cells : 0; lit('torch', G.torchOn || robbed, low);
     trough(tx, ty, 17 * u, low || robbed); ctx.fillStyle = low ? RED : BONE; ctx.fillRect(tx + tw, ty + 5 * u, 3 * u, 7 * u); ctx.fillStyle = low ? RED : GOLD; for (let i = 0; i < cells; i++) ctx.fillRect(tx + gap + i * (cw + gap), ty + gap, cw * clamp(left - i), 13 * u);
     if (robbed) { ctx.save(); ctx.globalAlpha = Math.min(1, robbed * 1.6) * (still ? 1 : .6 + .4 * Math.sin(view.now * 28)); ctx.fillStyle = RED; for (let i = 0; i < cells; i++) { const a = clamp(left - i), b = clamp(had - i); if (b > a) ctx.fillRect(tx + gap + i * (cw + gap) + cw * a, ty + gap, cw * (b - a), 13 * u); } ctx.restore(); } // what was just taken
@@ -106,7 +112,7 @@ export function createHud({ T, itemDefs, G, drawItem, words }) {
 
     // everything the game tells you, in one place: low in the middle, clear of the touch buttons on an upright phone
     const maxW = Math.min(W - 2 * pad - (view.touch && W > H ? 300 * dpr : 0), 440 * u), narrow = !view.touch && W / 2 - maxW / 2 < 200 * u; // narrow window: stay above the keys
-    let foot = H - (view.touch && W < H ? 206 : narrow ? 56 : 26) * dpr;
+    let foot = H - (view.touch && W < H ? 206 : narrow ? 56 : 26) * dpr - (view.touch && W < H ? 0 : (view.lift || 0) * dpr);
     if (view.bannerT > 0) { ctx.globalAlpha = Math.min(1, view.bannerT * 2); ctx.font = `${15 * u}px ${FONT}`; foot = paragraph(ctx, view.banner, cx0(W), foot, 15 * u, '#f5e9c0', maxW, u) - 2 * u; if (view.bannerHead) { ctx.font = `${26 * u}px ${headFont(view)}`; foot = paragraph(ctx, view.bannerHead, cx0(W), foot, 26 * u, '#f0dfb8', maxW, u); } foot -= 6 * u; }
     if (view.hintT > 0) { ctx.globalAlpha = Math.min(1, view.hintT * 2, (T.hintSecs - view.hintT) * 4 + .05); ctx.font = `${14 * u}px ${FONT}`; foot = paragraph(ctx, view.hint, cx0(W), foot, 14 * u, BONE, maxW, u) - 6 * u; }
     ctx.font = `italic ${13 * u}px ${FONT}`; for (const c of [...view.caps].reverse()) { ctx.globalAlpha = Math.min(1, (T.captionSecs - c.age) * 2); foot = paragraph(ctx, c.text, cx0(W), foot, 13 * u, '#ffc9c9', maxW, u); }

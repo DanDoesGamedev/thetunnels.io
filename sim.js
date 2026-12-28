@@ -19,7 +19,7 @@ const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.slice(1), rule: d.rule });
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
-  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'waitT', 'choke', 'coughT', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet
+  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet
 const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs'];
 export function createSim(data, { rng = Math.random, emit: send = () => {} } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
@@ -36,6 +36,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const here = () => G.layers[me.layer] || G.layers.surf;
   for (const k of HERE) Object.defineProperty(G, k, { get: () => here()?.[k], set: v => { here()[k] = v; } });
   function setPlayers(n, view = 0) { G.players = Array.from({ length: n }, (_, i) => newPlayer(i)); viewer = view; me = G.players[view]; G.run = null; }
+  const isOut = P => P.layer === 'out'; // up the steps, while their partner is still down here: on no layer, so nothing sees, hears or bumps into them
+  const eyeOf = i => (isOut(G.players[i]) ? G.players.length - 1 - i : i), look = () => { me = G.players[eyeOf(viewer)]; }; // whose eyes that player sees through: their own, or their partner's once they are out
   function as(i, fn) { const was = me; me = G.players[i]; try { return fn(); } finally { me = was; } }
 
   // ---- map queries ----
@@ -197,7 +199,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const s of G.strays || []) surf.creatures.push(mkCreature(defById[s.id], s.x + .5, s.y + .5));
     for (const P of G.players) {
       Object.assign(P, {
-        layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, waitT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
+        layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
         stamina: T.staminaMax, tired: false, sprinting: false, sneaking: false, cranking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0, choke: 0, coughT: 0, rotT: 0, rotWound: 0, webT: 0, webRun: 0, vx: 0, vy: 0, still: 0, shock: 0,
       });
       if (P.i) as(P.i, () => { for (const [dx, dy] of [[.6, 0], [0, .6], [-.6, 0], [0, -.6]]) if (!blockedAt(start[0] + dx, start[1] + dy, T.playerRadius)) { P.p = { x: start[0] + dx, y: start[1] + dy }; break; } }); // beside your partner, not inside them
@@ -207,7 +209,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     }
     if (fresh) G.run = newRun();
     if (retry) G.run.pages = G.startRun.pages; G.startRun = { ...G.run };
-    mapChanged(); emitAll('level', { level: n, L }); for (const P of G.players) if (wasHurt[P.i] && n > 0) as(P.i, () => think('patchedUp'));
+    me = G.players[viewer]; mapChanged(); emitAll('level', { level: n, L }); for (const P of G.players) if (wasHurt[P.i] && n > 0) as(P.i, () => think('patchedUp'));
   }
   function carryBack() { // the Snatcher has you: up, across the dark, and down where you came in
     if (me.layer !== 'surf') return; const [x, y] = G.startPos; G.grab = null; G.cranking = false; G.kb = null; G.p = { x, y }; G.fade = 1; G.switchCd = T.layerSwitchCd; unstick(G.p); mapChanged(); emit('carried'); think('carried');
@@ -1222,7 +1224,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     });
   }
   function step(dt, input) { // input: one player's, or a list with one for each
-    if (G.state === 'play') { try { stepAll(dt, [input].flat()); } finally { me = G.players[viewer]; } }
+    if (G.state === 'play') { try { stepAll(dt, [input].flat()); } finally { look(); } }
   }
   function nerve(P) { // two players: fear climbs slower beside your partner and faster on your own. A player alone is used to it
     const far = Math.min(...G.players.filter(q => q !== P).map(q => (q.layer === P.layer ? dist(q.p, P.p) : Infinity))), { near, apart, calm, alone } = T.nerve;
@@ -1230,7 +1232,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   function stepAll(dt, inputs) {
     G.now += dt; G.levelTime += dt; G.run.time += dt; stepFlood(dt); swimIn(dt);
-    const up = []; for (const P of G.players) { me = P; if (stepPlayer(dt, inputs[P.i] || {})) up.push(P); if (G.state !== 'play') return; }
+    const up = []; for (const P of G.players) if (!isOut(P)) { me = P; if (stepPlayer(dt, inputs[P.i] || {})) up.push(P); if (G.state !== 'play') return; }
     if (!up.length) return;
     const places = [...new Set(up.map(P => P.layer))].map(l => up.filter(P => P.layer === l));
     for (const [first] of places) { me = first; stepShots(dt); if (G.state !== 'play') return; stepBlobs(dt); }
@@ -1264,20 +1266,20 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const P of up) { me = P; pickUp(); }
 
     const out = up.filter(P => { me = P; return tile(P.p.x, P.p.y) === 'E'; });
-    if (out.length === G.players.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
-    else for (const P of out) if (!(P.waitT > G.now)) { me = P; P.waitT = G.now + 6; tell('waitAtExit'); }
+    for (const P of out) if (out.length < up.length) { me = P; tell('leftFirst'); G.grab = null; P.layer = 'out'; for (const Q of up) if (Q !== P) { me = Q; tell('partnerOut'); } }
+    if (out.length === up.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
   }
   // The screen of a player who joined someone else's game (coop.js). It moves you at once and lets what fades fade;
   // everything that matters is worked out on the other computer and arrives a moment later.
   function guess(dt, input) {
     if (G.state !== 'play') return;
-    G.now += dt; G.levelTime += dt; const go = pace(dt, input); move(G.p, go.ix * go.sp, go.iy * go.sp, T.playerRadius); turnTo(dt, input, go); G.noise = Math.min(1, go.m);
+    G.now += dt; G.levelTime += dt; if (me.i === viewer) { const go = pace(dt, input); move(G.p, go.ix * go.sp, go.iy * go.sp, T.playerRadius); turnTo(dt, input, go); G.noise = Math.min(1, go.m); }
     for (const P of G.players) as(P.i, () => { bleed(dt); G.fade = Math.max(0, G.fade - dt / T.layerFadeSecs); });
     for (const c of G.creatures) drip(c, dt); for (const q of [...G.flares, ...G.trail, ...G.caps, ...G.lamps]) q.t -= dt; for (const q of G.rings) q.t += dt; if (G.flood) G.flood.t += dt;
   }
 
   const spawn = (id, x, y) => { G.creatures.push(mkCreature(defById[id], x, y)); }; // developer tools
-  return { G, wound, spawn, get viewer() { return viewer; }, load, step, guess, setPlayers, as, strikeWall, dropPlanks, tideHeight, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, allThrown, dip, coneHalf, coneReach, weak, flowField, fieldAt, hasLOS, clearWalk, defById, tile, inCloud, rotAt: (x, y) => rotAt(G.rot, x, y), webAt };
+  return { G, wound, spawn, get viewer() { return viewer; }, eyeOf, look, load, step, guess, setPlayers, as, strikeWall, dropPlanks, tideHeight, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, allThrown, dip, coneHalf, coneReach, weak, flowField, fieldAt, hasLOS, clearWalk, defById, tile, inCloud, rotAt: (x, y) => rotAt(G.rot, x, y), webAt };
 }
 
 // Where a saved game goes on. Levels are found by name: new ones may have been put in before it since.

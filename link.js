@@ -4,15 +4,15 @@ const random = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => 
 export const newCode = () => random(5);
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
 
-// on.peer(here): the other player came or went. on.message(m). on.failed(why): given up ('none', 'full', 'taken' or 'lost')
-export function connect({ relay, code, role, on, retrySecs = 2, tries = 15 }) {
+// tries: for the first meeting. retries: to come back to it. on.peer(here): the other player came or went. on.message(m). on.failed(why): given up ('none', 'full', 'taken' or 'lost')
+export function connect({ relay, code, role, on, retrySecs = 2, tries = 15, retries = tries }) {
   const key = random(20); let ws = null, left = tries, met = false, here = false, done = false, timer = 0;
   const peer = v => { if (here !== v) { here = v; on.peer(v); } }, end = why => { done = true; peer(false); on.failed(why); };
   function open() {
     const mine = ws = new WebSocket(`${relay.replace(/\/$/, '')}/room/${code}?role=${role}&key=${key}`);
     ws.onmessage = e => {
       if (done) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return;
-      if (typeof m.peer === 'boolean') { if (m.peer) { met = true; left = tries; here = false; } peer(m.peer); } else on.message(m);
+      if (typeof m.peer === 'boolean') { if (m.peer) { met = true; left = retries; here = false; } peer(m.peer); } else on.message(m);
     };
     ws.onclose = e => {
       if (done || ws !== mine) return; if (REFUSED[e.code] && !met) return end(REFUSED[e.code]);
