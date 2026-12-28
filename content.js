@@ -41,7 +41,8 @@ export function combine(a, b, table, extra = {}) {
   if (traitConflicts(traits, table).length) return null;
   return { ...b, ...a, id: extra.id ?? a.id + b.id, color: blend(a.color, b.color), aura: b.color, speed: Math.round((a.speed + b.speed) * 5) / 10,
     rule: traits.map(t => table[t].text).join(' '), touch: ['kill', 'drain', 'bump'].find(t => a.touch === t || b.touch === t), eats: (a.eats !== false || b.eats !== false), wakes: a.wakes !== false && b.wakes !== false,
-    call: Math.max(a.call || 0, b.call || 0), ...extra, traits, parts: [a.id, b.id] };
+    call: Math.max(a.call || 0, b.call || 0), ...Object.fromEntries(['lightSight', 'darkSight', 'hearMult'].map(k => [k, Math.max(a[k] || 0, b[k] || 0)])), // the better of the two
+    ...extra, traits, parts: [a.id, b.id] };
 }
 
 // Difficulty presets are rows of overrides for tunables.json (data/difficulty.json). T is changed in place, so everything reading it follows.

@@ -672,7 +672,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const lamp = P => P.torchOn && P.battery > 0;
   const sees = (c, q, range) => dist(c, q) < range * eyes() && hasLOS(c.x, c.y, q.x, q.y);
   const shown = P => G.creatures.some(c => c.beams?.some(b => shinesOn({ ...b, by: c }, P.p))); // caught in a monster's own light, which gives you away like a torch
-  const spots = (c, P) => sees(c, P.p, lamp(P) || shown(P) ? c.def.lightSight : c.def.darkSight); // a lit torch gives you away from further off
+  const sight = (c, P) => (lamp(P) || shown(P) ? c.def.lightSight : c.def.darkSight) * eyes(); // its sight for someone in the light and for someone in the dark are two things. Most see far by light, and some see better without
+  const spots = (c, P) => dist(c, P.p) < sight(c, P) && hasLOS(c.x, c.y, P.p.x, P.p.y);
   function hears(c) { // the noise that is loudest where it stands: a stone far off can drown out your footsteps
     let best = null; if (!c.def.hearMult) return best; const { traits, hearMult } = c.def, water = traits.includes('feelsMotion'), heeds = traits.includes('heedsSignals');
     for (const e of G.events) {
@@ -685,12 +686,12 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function flit(c, dt) { // a moth: the brighter the light it is after, the faster and louder it beats its wings
     const D = c.def, d = dist(c, G.p); c.hd ??= rng() * 6.28; c.ph = (c.ph || 0) + dt;
     let tgt = null, bright = 0;
-    const flare = lights().find(f => f.by !== c && dist(f, c) < D.lightRange); if (flare) { tgt = [flare.x, flare.y]; bright = flare.strong ? 1 : D.torchBright; }
-    else if (beamOn() && d < T.creatureSense * D.torchPull) { tgt = [G.p.x, G.p.y]; bright = D.torchBright; }
-    else if (me.layer === 'surf') { let bd = D.lightRange; for (const L of G.L.lights || []) { const ld = dist(L, c); if (ld < bd) { bd = ld; tgt = [L.x, L.y]; bright = D.fireBright; } } }
+    const flare = lights().find(f => f.by !== c && dist(f, c) < D.lightSight); if (flare) { tgt = [flare.x, flare.y]; bright = flare.strong ? 1 : D.torchBright; }
+    else if (beamOn() && d < D.lightSight * eyes()) { tgt = [G.p.x, G.p.y]; bright = D.torchBright; }
+    else if (me.layer === 'surf') { let bd = D.lightSight; for (const L of G.L.lights || []) { const ld = dist(L, c); if (ld < bd) { bd = ld; tgt = [L.x, L.y]; bright = D.fireBright; } } }
     let want = c.hd, steer = 0;
     if (tgt && !(c.cool > 0)) {
-      const ta = Math.atan2(tgt[1] - c.y, tgt[0] - c.x), td = Math.hypot(tgt[0] - c.x, tgt[1] - c.y); c.side = c.side || (rng() < .5 ? 1 : -1); bright *= 1 - .6 * Math.min(1, td / D.lightRange);
+      const ta = Math.atan2(tgt[1] - c.y, tgt[0] - c.x), td = Math.hypot(tgt[0] - c.x, tgt[1] - c.y); c.side = c.side || (rng() < .5 ? 1 : -1); bright *= 1 - .6 * Math.min(1, td / D.lightSight);
       want = td < D.orbit ? ta + c.side * Math.PI / 2 * (td < D.orbit * .5 ? 1.7 : 1) : ta; steer = D.flitTurn;
     }
     if (!(c.cool > 0)) c.buzz = (c.buzz || 0) + (bright - (c.buzz || 0)) * Math.min(1, dt * D.buzzEase);
@@ -802,7 +803,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     let moved = c.hunt; if (c.hunt) { if (!walkTowards(c, G.p.x, G.p.y, playerField(), speed)) moved = false; }
     else {
       const far = clear ? d : Math.max(path, D.standOff + 1); c.follow = far > D.standOff + (c.follow ? 0 : D.standSlack); c.back = d < D.standOff - (c.back ? .3 : D.standSlack);
-      if (c.follow && path < T.creatureSense * D.senseMult) moved = walkTowards(c, G.p.x, G.p.y, playerField(), speed);
+      if (c.follow && path < sight(c, me)) moved = walkTowards(c, G.p.x, G.p.y, playerField(), speed);
       else if (c.back) { const a = Math.atan2(c.y - G.p.y, c.x - G.p.x), x = c.x, y = c.y; move(c, Math.cos(a) * speed, Math.sin(a) * speed, .28); moved = Math.hypot(c.x - x, c.y - y) > speed * .2; c.ang = a + Math.PI; }
     }
     c.still = moved ? Math.max(0, (c.still || 0) - dt * D.scareFade) : Math.min(D.scareSecs, (c.still || 0) + dt);
@@ -1011,7 +1012,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   const wanted = (c, q) => q.kind !== 'diary' && q.def?.use !== 'key' && !q.held && !owns(c, q); // a key it leaves alone: nobody should be locked in by it
   function hoard(c, dt, { here }) {
-    const D = c.def, speed = D.speed * pace_() * dt, thief = here.find(P => owns(c, P.p) && sees(c, P.p, D.lightSight));
+    const D = c.def, speed = D.speed * pace_() * dt, thief = here.find(P => owns(c, P.p) && spots(c, P));
     if (c.carry) {
       const { q, loose } = c.carry; if (loose && !((q.left ?? q.t) > 0)) { c.carry = null; return false; } // burnt out, or eaten off its back
       if (!c.spot) { c.spot = ownSpot(c); c.spot.f = flowField(c.spot.x, c.spot.y); }
@@ -1040,11 +1041,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const D = c.def, speed = D.speed * pace_() * dt, o = c.led, lost = !o || !G.creatures.includes(o);
     c.rest = Math.max(0, (c.rest ?? D.fetchEverySecs / 2) - dt); if (c.stun > 0 || o && lost) c.led = null;
     if (!c.led) {
-      if (c.rest <= 0 && path < T.creatureSense * D.senseMult) { // who can it fetch? Not the ones with a mind of their own, nor one that is already after someone
+      if (c.rest <= 0 && path < sight(c, me)) { // who can it fetch? Not the ones with a mind of their own, nor one that is already after someone
         const f = flowField(c.x, c.y); let bd = D.fetchTiles, pick = null; for (const q of G.creatures) { const d = fieldAt(f, q.x, q.y); if (q !== c && d < bd && d > D.fetchLeast && !q.go && !q.def.heavy && (q.def.wakes || q.def.hearMult) && !MINDS.some(([k]) => q.def.traits.includes(k))) { bd = d; pick = q; } }
         if (pick) { c.led = pick; c.with = false; c.gone = 0; c.spot = { x: G.p.x, y: G.p.y, f: flowField(G.p.x, G.p.y) }; } else c.rest = D.searchSecs;
       }
-      const d = dist(c, G.p); if (path > D.standOff && path < T.creatureSense * D.senseMult) walkTowards(c, G.p.x, G.p.y, playerField(), speed);
+      const d = dist(c, G.p); if (path > D.standOff && path < sight(c, me)) walkTowards(c, G.p.x, G.p.y, playerField(), speed);
       else if (d < D.standOff * D.crowdMult) { const a = Math.atan2(c.y - G.p.y, c.x - G.p.x); move(c, Math.cos(a) * speed * D.backMult, Math.sin(a) * speed * D.backMult, .28); }
       return false;
     }
@@ -1056,7 +1057,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (there < 1) { c.led = null; c.rest = D.fetchEverySecs; if (!o.def.hearMult) o.search = { t: o.def.searchSecs, x: s.x, y: s.y, f: s.f }; } else if (d < D.beckon * 1.6) walkTowards(c, s.x, s.y, s.f, speed); // and it waits for the slow ones
     return false;
   }
-  const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, lights, shinesOn, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
+  const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
     lit: (x, y) => G.players.some(P => P.layer === me.layer && as(P.i, () => inBeam(x, y))) || lights().some(f => shinesOn(f, { x, y })), wall: (x, y) => strikeWall(x, y, 99) });
   const MINDS = [...HUNTERS, ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
   const slowed = c => (c.lit && c.dim && ['freezeWhenLit', 'fleeWhenLit'].some(k => c.def.traits.includes(k)) ? T.weakTorch.creep : 1); // what a bright light stops, a weak one only slows
@@ -1092,7 +1093,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
         if (rd > D.feedReach) { r.field ??= flowField(r.x, r.y); if (get(c, r, speed, dt)) { trail(c); return false; } } else { r.eaters++; c.feed = r; return false; }
       }
     }
-    let go = path < T.creatureSense * D.senseMult, tx = p.x, ty = p.y, tf = field;
+    let go = path < sight(c, me), tx = p.x, ty = p.y, tf = field;
     if (tr.includes('smellsBlood') && G.hp < T.healthMax && path < D.smellRange) go = true;
     const follow = () => { if (c.target) { go = true; tx = c.target.x; ty = c.target.y; tf = c.target.f; } else go = false; };
     if (tr.includes('angeredByLight')) { seekLight(c); follow(); }

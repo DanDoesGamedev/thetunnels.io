@@ -2,12 +2,13 @@
 // An entry starts greyed out with a hint. Seeing the thing gives its picture and name. Its diary page gives the rest.
 
 import { fullCreature } from './content.js';
+import { inked } from './hud.js';
 
 export function rate(data, row) { // [{ id, name, band, sight }]: a monster's stats as none, low, medium or high, worked out from its real numbers
   const def = fullCreature(row, data), has = t => def.traits.includes(t);
-  return data.library.stats.map(({ id, name, sight, from, bands: [low, high], fixed = {} }) => {
+  return data.library.stats.map(({ id, icon, name, sight, from, bands: [low, high], fixed = {} }) => {
     const set = fixed[def.touch] || Object.entries(fixed).find(([t]) => has(t))?.[1], v = Math.max(...from.map(f => (f.stat ? (f.with.some(has) ? def[f.stat] : 0) : def[f])));
-    return { id, name, sight: !!sight, band: set || (!v ? 'none' : v < low ? 'low' : v < high ? 'medium' : 'high') };
+    return { id, icon, name, sight: !!sight, band: set || (!v ? 'none' : v < low ? 'low' : v < high ? 'medium' : 'high') };
   });
 }
 export const tagsOf = (data, row, def = fullCreature(row, data)) => data.library.tags.filter(t => (t.trait ? def.traits.includes(t.trait) : def[t.if])).map(t => t.name);
@@ -23,7 +24,7 @@ export function createLibrary({ tabs, list, data, lib, reached, art, say: tame, 
     const d = el('article', 'lib' + (look ? ` locked ${look}` : '')), plate = el('div', 'plate'), cv = el('canvas'), t = el('div'); cv.width = cv.height = 128; cv.setAttribute('aria-hidden', 'true'); picture?.(cv.getContext('2d')); plate.append(cv);
     t.append(el('b', '', title)); if (text) t.append(el('small', '', text));
     if (page) t.append(el('small', 'page', page));
-    if (stats) { const dl = el('dl', 'stats'); for (const s of stats) { const r = el('div', s.band || 'hidden'); r.append(el('dt', '', s.name), el('dd', '', s.band ? data.library.bands[s.band] : unknown())); dl.append(r); } t.append(dl); }
+    if (stats) { const dl = el('dl', 'stats'); for (const s of stats) { const r = el('div', s.band || 'hidden'), dt = el('dt'), cv = el('canvas'), band = s.band ? data.library.bands[s.band] : unknown(); cv.width = cv.height = 48; cv.setAttribute('aria-hidden', 'true'); inked(cv.getContext('2d'), s.icon, 0, 0, 48); dt.append(cv, el('span', 'heard', s.name)); r.title = `${s.name}: ${band}`; r.append(dt, el('dd', '', band)); dl.append(r); } t.append(dl); }
     if (tags?.length) { const box = el('p', 'tags'); box.append(...tags.map(q => el('span', '', q))); t.append(box); }
     if (two) t.append(el('small', 'two', words('library.two', { text: two })));
     d.append(plate, t); list.append(d);
@@ -37,7 +38,7 @@ export function createLibrary({ tabs, list, data, lib, reached, art, say: tame, 
       entry({
         title: seen ? def.name : unknown(), look: seen ? '' : def.cloud ? 'dim' : 'shape', picture: c => art.portrait(c, def, 128), page,
         text: full ? `${def.rule} ${def.lore}` : seen ? words('library.needsPage') : hintFor(data, 'creatures', def.id, def) || words('library.unseen'),
-        stats: seen && rate(data, def).map(s => (full || s.sight ? s : { name: s.name })), tags: full && tagsOf(data, def), two: full && def.two,
+        stats: seen && rate(data, def).map(s => (full || s.sight ? s : { name: s.name, icon: s.icon })), tags: full && tagsOf(data, def), two: full && def.two,
       });
     }
   }

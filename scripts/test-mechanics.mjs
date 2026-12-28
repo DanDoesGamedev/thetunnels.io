@@ -248,8 +248,12 @@ test('the Nightsmog comes to a lit torch, not to a dark one or a noise, and swel
 test('the Nightsmog chokes the torch: shorter, thinner and weaker the closer it is', () => {
   const at = x => { const { G, sim, run } = scene(hall('S.........P', '', '')); Object.assign(G.creatures[0], { x, y: 1.5 }); run(.02); return [sim.coneReach(), sim.coneHalf(), sim.dip('power')]; };
   const far = at(12), mid = at(5), near = at(2); far.forEach((v, i) => assert.ok(v > mid[i] && mid[i] > near[i], `${far} / ${mid} / ${near}`));
-  const w = on => { const { G, run } = scene(hall('S....W....P', '', '')); if (on) Object.assign(G.creatures[1], { x: 1.6, y: 1.5 }); const c = G.creatures.find(q => q.def.id === 'W'), x = c.x; run(.5); return x - c.x; };
+  const w = on => { const { G, run } = scene(hall('S...W.....P', '', '')); if (on) Object.assign(G.creatures[1], { x: 1.6, y: 1.5 }); const c = G.creatures.find(q => q.def.id === 'W'), x = c.x; run(.5); return x - c.x; };
   assert.ok(w(false) < .01 && w(true) > .5, 'so it lets a Weeper go');
+});
+test('sight in light and in the dark are two things: a Weeper finds you better in the dark, a Hound better by your torch (#109)', () => {
+  const after = (id, torch, x) => { const row = '##' + '.'.repeat(20) + '##', s = scene(['#'.repeat(24), '#S' + '.'.repeat(x) + id + '.'.repeat(20 - x) + '##', row, '#'.repeat(24)]), c = s.G.creatures[0]; s.G.torchOn = torch; s.G.face = Math.PI; c.idle = 9; s.run(.3, { aim: Math.PI }); return c.go; };
+  assert.equal(after('W', false, 9), true); assert.equal(after('W', true, 9), false); assert.equal(after('H', true, 7), true); assert.equal(after('H', false, 7), false);
 });
 test('inside the Nightsmog you walk at 2.4 and cough aloud, but it never wounds you', () => {
   const { G, run, log, T } = scene(hall('S.........P', '', '')), c = G.creatures[0], stay = () => { c.x = G.p.x; c.y = G.p.y; }; for (let i = 0; i < 60; i++) { stay(); run(1 / 60); }

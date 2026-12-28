@@ -11,6 +11,7 @@ const BOOT = () => new Path2D('M7 2h7v9.5c0 1.6 1.2 2.3 3 2.8l2.6.7c1.6.5 2.4 1.
 const LUNGS = () => new Path2D('M11 2h2v7.200c3-2.6 5.2-1.7 6.7 1.5 1.7 3.7 2.3 7 1.8 9.5-.5 2-3 1.9-5 .7-2.2-1.3-2.9-3-2.9-5.600v-3.500h-3.200v3.500c0 2.6-.7 4.3-2.9 5.6-2 1.2-4.5 1.3-5-.7-.5-2.5.1-5.8 1.8-9.500C5.8 7.5 8 6.6 11 9.200z');
 let boot, lungs, pen = BONE; // pen: what a glyph is drawn with
 const shape = (c, path, col) => { c.fillStyle = col; c.fill(path); };
+const eye = c => { c.strokeStyle = pen; c.fillStyle = pen; c.lineWidth = 1.9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(2, 16.5); c.quadraticCurveTo(12, 7.5, 22, 16.5); c.quadraticCurveTo(12, 25, 2, 16.5); c.stroke(); c.beginPath(); c.arc(12, 16.3, 2.6, 0, TAU); c.fill(); };
 export const GLYPHS = {
   noise(c, v) { // rings spreading over the floor from a footfall, like the ones round your feet
     c.fillStyle = pen; c.beginPath(); c.ellipse(12, 14, 2.6, 1.7, 0, 0, TAU); c.fill(); const a = c.globalAlpha;
@@ -21,6 +22,11 @@ export const GLYPHS = {
     lid(); c.fillStyle = high ? '#ffe9e4' : pen; c.fill(); c.save(); c.clip(); c.fillStyle = high ? RED : '#6a4a86'; c.beginPath(); c.arc(12, 12, 5, 0, TAU); c.fill(); c.fillStyle = DARK; c.beginPath(); c.arc(12, 12, 3.3 - 2 * clamp(v), 0, TAU); c.fill(); c.restore(); lid(); c.strokeStyle = high ? RED : pen; c.lineWidth = 1.3; c.stroke();
   },
   stamina(c, tired) { shape(c, boot ??= BOOT(), tired ? '#e08a5a' : pen); },
+  lightSight(c) { eye(c); c.beginPath(); for (const a of [-2.3, -1.57, -.84]) { c.moveTo(12 + Math.cos(a) * 11, 17 + Math.sin(a) * 11); c.lineTo(12 + Math.cos(a) * 15, 17 + Math.sin(a) * 15); } c.stroke(); }, // an eye under rays, and an eye under a moon
+  darkSight(c) { eye(c); c.fillStyle = pen; c.beginPath(); c.arc(12, 4.5, 4, -.6, 2.7); c.arc(13.4, 3.1, 3.7, 2.5, -.4, true); c.fill(); },
+  hearing(c) { c.strokeStyle = pen; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(6.5, 10); c.bezierCurveTo(6, 0, 19, 0, 18.5, 9.5); c.bezierCurveTo(18, 14, 14, 14, 13.5, 18.5); c.bezierCurveTo(13, 22.5, 8, 22.5, 7.5, 18.5); c.moveTo(10, 10); c.bezierCurveTo(10, 5, 15, 5, 15, 9); c.bezierCurveTo(15, 12, 11.5, 12, 11.5, 15); c.stroke(); },
+  harm(c) { c.fillStyle = pen; c.beginPath(); c.moveTo(3, 4); c.quadraticCurveTo(12, 8.5, 21, 4); c.lineTo(18.5, 20); c.lineTo(14.5, 9); c.lineTo(9.5, 9); c.lineTo(5.5, 20); c.closePath(); c.fill(); }, // fangs
+  fright(c) { c.fillStyle = pen; c.beginPath(); c.moveTo(9, 2); c.lineTo(16, 2); c.lineTo(13.5, 15.5); c.lineTo(10.5, 15.5); c.closePath(); c.fill(); c.beginPath(); c.arc(12, 20, 2.3, 0, TAU); c.fill(); },
   air(c, low) { shape(c, lungs ??= LUNGS(), low ? RED : pen); },
   torch(c, on) { // a hand torch, with its beam when lit
     c.fillStyle = pen; c.beginPath(); c.roundRect(1, 9.5, 10, 5, 1.5); c.fill(); c.beginPath(); c.moveTo(11, 9.5); c.lineTo(15, 7); c.lineTo(15, 17); c.lineTo(11, 14.5); c.fill();

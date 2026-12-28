@@ -7,7 +7,7 @@ export const overhead = c => c.def.traits.includes('hangsFromCeiling'); // out o
 export const untouchable = c => !!c.def.cloud || overhead(c); // smoke, or up on the ceiling: nothing on the floor can hit, floor or grab it
 
 export function createHunters(q) {
-  const { G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, pace, eyes, lit, wall } = q;
+  const { G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, pace, eyes, sight, lit, wall } = q;
   const heading = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const facing = (P, c, deg) => Math.abs(wrap(heading(P.p, c) - P.face)) < deg * Math.PI / 180;
   const looksAt = (P, c, deg, range) => dist(P.p, c) < range * eyes() && facing(P, c, deg) && hasLOS(P.p.x, P.p.y, c.x, c.y);
@@ -23,7 +23,7 @@ export function createHunters(q) {
   // ---- the Phanthom: a coward. Look at it and it stops and growls, but not for long. Two of the three you see are not there ----
   function skulk(c, dt, { path, here }) {
     const D = c.def, P = q.me(), p = P.p, d = dist(c, p), step = v => v * pace() * dt; c.harmless = false;
-    const looked = c.lit || here.some(o => looksAt(o, c, D.gazeDeg, D.gazeRange)), noise = alarm(c, D.startleAt), near = path < T.creatureSense * D.senseMult; c.fleeT = Math.max(0, (c.fleeT || 0) - dt);
+    const looked = c.lit || here.some(o => looksAt(o, c, D.gazeDeg, D.gazeRange)), noise = alarm(c, D.startleAt), near = path < sight(c, P); c.fleeT = Math.max(0, (c.fleeT || 0) - dt);
     c.rush = here.some(o => o.sprinting && closing(o, c) > T.playerSpeed && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)) ? (c.rush || 0) + dt : 0; // somebody is running at it
     if (noise || c.rush >= D.rushSecs || Math.max(c.bitAt ?? -1, c.struck ?? -1) > (c.wentAt ?? -1)) { // startled, run at, shoved, hit by a stone, or it has had its bite
       if (!(c.fleeT > 0)) { c.away = spot(c, ...D.hideTiles, (x, y) => Math.min(...here.map(o => Math.hypot(x - o.p.x, y - o.p.y))) - .2 * Math.hypot(x - c.x, y - c.y)); emit('voice', { c }); }
@@ -58,7 +58,7 @@ export function createHunters(q) {
   // ---- the Angler: carries its own light, and cannot bear to be looked at. Charges in a line and cannot turn ----
   function lumber(c, dt, { here }) {
     const D = c.def, wet = q.me().layer === 'under' ? T.swimMult : 1; c.focus ??= 0; c.sway ??= rng() * TAU; c.stare ??= 0; let mark = null, busy = false;
-    const watcher = here.filter(P => looksAt(P, c, D.gazeDeg, D.gazeRange)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0];
+    const watcher = here.filter(P => looksAt(P, c, D.gazeDeg, sight(c, P) / eyes())).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0];
     if (c.rest > 0) c.rest -= dt;
     else if (c.charge) {
       busy = true; mark = watcher; const s = D.chargeSpeed * pace() * wet * dt, x = c.x, y = c.y, C = c.charge; move(c, Math.cos(c.ang) * s, Math.sin(c.ang) * s, .3); C.left -= s;
@@ -81,7 +81,7 @@ export function createHunters(q) {
   // ---- the Snatcher: follows overhead and drops on whatever stands still, you or not ----
   function dangle(c, dt, { path, here }) {
     const D = c.def, P = q.me(), step = D.speed * pace() * dt; c.harmless = true; c.wait = Math.max(0, (c.wait || 0) - dt); c.wind ??= 0;
-    const still = o => (o.p ? o.still >= D.stillSecs : o.stay >= D.preyStillSecs), at = o => o.p || o, up = G.levelTime > D.wakeSecs, near = up && path < T.creatureSense * D.senseMult; // it leaves you a moment at the start of a level
+    const still = o => (o.p ? o.still >= D.stillSecs : o.stay >= D.preyStillSecs), at = o => o.p || o, up = G.levelTime > D.wakeSecs, near = up && path < sight(c, P); // it leaves you a moment at the start of a level
     let prey = here.filter(o => up && still(o) && dist(c, o.p) < D.graspRange)[0] || G.creatures.filter(o => o !== c && !o.def.heavy && !o.within && !untouchable(o) && still(o) && !(o.stun > 0) && !(o.snatched > G.now) && dist(o, c) < D.stealRange && hasLOS(o.x, o.y, c.x, c.y)).sort((a, b) => dist(a, c) - dist(b, c))[0] || (near ? P : null);
     if (c.wind > 0 && c.prey2 && here.includes(c.prey2) && still(c.prey2)) prey = c.prey2; // it does not change its mind halfway down
     if (c.wait > 0 || !prey) { c.wind = Math.max(0, c.wind - dt * 2); if (!prey) prowl(c, step, dt); return false; }
@@ -110,7 +110,7 @@ export function createHunters(q) {
     }
     if (c.rest > 0) return !!c.hunting;
     if (c.hunting) {
-      const sees = path < Infinity && dist(c, P.p) < D.lightSight && hasLOS(c.x, c.y, P.p.x, P.p.y); c.lost = sees ? 0 : (c.lost || 0) + dt; if (c.lost < D.searchSecs && walkTowards(c, P.p.x, P.p.y, playerField(), step(D.speed))) return true; c.hunting = false;
+      const sees = path < Infinity && dist(c, P.p) < sight(c, P) && hasLOS(c.x, c.y, P.p.x, P.p.y); c.lost = sees ? 0 : (c.lost || 0) + dt; if (c.lost < D.searchSecs && walkTowards(c, P.p.x, P.p.y, playerField(), step(D.speed))) return true; c.hunting = false;
     }
     if (close(D.wakeRange * D.crowdMult)) { c.hunting = true; c.seat = null; return true; }
     c.seat ??= spot(c, ...D.seatTiles, (x, y) => { let open = 0; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (!solid(x + i, y + j)) open++; return open + rng() * 4 - (here.some(o => Math.hypot(o.p.x - x, o.p.y - y) < D.wakeRange * 1.5) ? 20 : 0) - (G.creatures.some(o => o !== c && o.sit && dist(o, { x, y }) < D.seatApart) ? 10 : 0); }); // it likes the middle of a big room

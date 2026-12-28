@@ -243,8 +243,8 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `health` | How many wounds it survives (2, like you). Only another monster can wound it: code calls `wound(c, by)`, and the wounded one runs from `by` for the rest of the level |
 | `damage`, `touchRange` | Wounds per bite (you have 2), how close counts as touching |
 | `heavy`, `stunMult`, `knockMult`, `braceSecs` | Hits do not stun it and shoves do not move it; for the others, how long and how far a hit works, and how long until a shove works again |
-| `senseMult`, `hearMult`, `smellRange`, `trailReach` | How far it notices you, hears and smells blood; how far it reaches for the next footprint |
-| `darkSight`, `lightSight` | How far it sees you with your torch off, and with it on |
+| `hearMult`, `smellRange`, `trailReach` | How well it hears (every row must say, 0 is deaf), how far it smells blood; how far it reaches for the next footprint |
+| `darkSight`, `lightSight` | How far it notices you with your torch off, and with it on or in some other light. Every row must say; 0 is blind |
 | `scare`, `scareGrow`, `scareSecs`, `scareFade` | How frightening it is: more scare is felt sooner and from further off. How much that grows, over how many seconds of standing still, and how much faster it fades when it moves |
 | `scaredAt`, `calmAt`, `standOff` | For `knowsWhenScared`: the fear (0 to 1) that makes it attack, the fear that makes it stop, and how far off it stands |
 | `rageSpeed`, `rageSecs` | For `angeredByLight`: how fast it charges, and how long it goes on after losing the light |
@@ -258,7 +258,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `homeless` | It has no zone: it drifts anywhere until something draws it |
 | `signal` | For `signals`: how far its rattle carries to those with `heedsSignals` (0: never), every `callEverySecs` |
 | `flankTiles` | For `boxesIn`: how far ahead of a fast swimmer the pack aims |
-| `lightRange`, `torchPull`, `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
+| `orbit`, `flitTurn`, `flitJitter`, `speedWobble` | For `bounces`: how it flies around lights |
 | `torchBright`, `fireBright`, `buzzEase`, `buzzSpeed`, `flapSecs`, `flapNoise`, `stirSecs`, `bumpSpeed`, `bumpEverySecs` | For `bounces`: how bright it finds a torch and a wall fire, how quickly it gets excited, how much faster and louder that makes it, how long the noise keeps others searching, and how hard and how often it bumps you |
 | `webStart`, `webReach`, `webLay`, `webRange`, `webSpeed`, `webEverySecs`, `webAimSecs`, `runRange`, `webRunRange` | For `weaves`: patches of web it starts with, how far from its lair it spins, from how far it covers bare floor and shoots at you, how fast a blob flies, the gap between two, how long it rears up first, and how close it runs at you free and webbed (at `rageSpeed`). How wide a patch is: `webSize` (tiles each way) in `tunables.json`. What web does to you: `webSlow`, `webSecs`, `webBreakSecs`, `webHit` in `tunables.json` |
 | `segments`, `segmentGap` | For `roamsRandomly`: a body of many parts that follow the head's exact path |
