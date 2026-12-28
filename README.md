@@ -115,6 +115,8 @@ If it covers something of yours:
 | `plants.js`, `iso-plants.js` | The plants: what they do, and how they look. Moss and Wallcreepers grow by the rule in `rot.js` |
 | `beasts.js` | The Flenser, Giant Bat and Brightseeker, called by `sim.js` in the same way as `hunters.js` |
 | `swimmers.js` | The Mongilesis, Aligrat, Pearlsiren, Snow-wight and Undine, called in the same way, and how three of them follow you in and out of the water |
+| `gems.js` | The crystal pieces: beam crystals, thorns, pillars, rolling logs, magnets, chiming stones and shed glass. `iso-gems.js` draws them in 3D |
+| `mimics.js` | The Shardshedder, Crystalline Likeness and Sapphire Likeness, called like `hunters.js` |
 | `cold.js` | Cold rooms, how much they slow you, and how mist creeps out from cold water |
 | `iso-water.js` | What water leaves behind, for the 3D view: its height in each room, springs, porous walls, mist |
 | `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |

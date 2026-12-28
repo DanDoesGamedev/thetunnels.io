@@ -102,3 +102,15 @@ test('it puts out a torch, throws a stone and turns a beam crystal: all of it ca
 test('a trick only happens in its own room, and never twice in twelve seconds', () => {
   const { run, log } = boss([{ do: 'stone', room: [12, 1, 8, 5] }]); run(15); assert.equal(fires(log, 'stoneFalls'), 0); const b = boss([{ do: 'stone' }]); b.run(25); assert.ok(fires(b.log, 'stoneFalls') <= 2 && fires(b.log, 'stoneFalls') >= 1);
 });
+
+// ---- the levels ----
+test('one torch counts twice on a Vigil when it also comes off mirror crystal', () => {
+  const eye = (rows, face) => { const s = scene(hall(5, ...rows)), v = one(s, '2'); at(s.G, 4.5, 3.5, face); s.run(.05); return v; };
+  assert.ok(!eye(['', '', 'S......2', '', ''], 0).glare); assert.ok(eye(['', '', 'S......2..@', '', ''], 0).glare);
+});
+test('every trick in a level works something that is there, and every seal can be lit', () => {
+  const data = loadData(); for (const L of data.levels) {
+    for (const k of L.tricks || []) { if (k.do === 'gate') assert.ok(L.wires.some(w => w.opens.some(([x, y]) => x === k.gate[0] && y === k.gate[1])), L.name); if (k.do === 'turn') assert.equal(L.map[k.at[1]][k.at[0]], 'ζ', L.name); if (k.do === 'chime') assert.equal(L.map[k.at[1]][k.at[0]], 'χ', L.name); }
+    const seals = L.map.join('').split('ρ').length - 1; if (!seals) continue; const sim = createSim(data, { rng: seededRng(1) }); sim.load(data.levels.indexOf(L)); let hit = 0; for (let i = 0; i < 4; i++) { for (const o of sim.G.gems.turners) o.dir = i; sim.step(1 / 60, {}); if (sim.rays().some(r => r.hit === 'ρ')) hit++; } assert.ok(hit, L.name);
+  }
+});
