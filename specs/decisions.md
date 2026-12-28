@@ -313,3 +313,7 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The bot with thumbs that act 0.15 s late wins 70% where the quick one wins 92%, and 87% with the half second of grace. Wounds per level: 0.37, 0.86, 0.38. So 0.5 s stays (12 plays a level, `node scripts/test-difficulty.mjs 12 --phone`) | #117, #145 | |
 | 2026-12-28 | Cracked walls, wall windows and tight gaps are rows of `gates.json`. No level uses them yet: they go in as each biome is rebuilt | #122 | |
 | 2026-12-28 | The look of switches per biome is the colour of their metal, not a new shape, so a lever is always a lever | #122 | |
+| 2026-12-28 | Sigil doors and rune doors come together, and rune doors belong to the Blackstone caves. A wrong try is only loud for now: the bolt and the spikes come with the new traps | #121 | |
+| 2026-12-28 | Any sigil fits any socket. Three different ones would mean walking back with the wrong one, one hand at a time | #121 | |
+| 2026-12-28 | Runes are new each time, so nobody can look them up, and stay the same on a retry, so finding them is not wasted | #121 | |
+| 2026-12-28 | The way in is worked out from the way out before it, so the two cannot disagree and nothing needs checking by hand | #121 | |

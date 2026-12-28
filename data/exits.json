@@ -1,0 +1,11 @@
+{
+ "note": "Kinds of way out. biomes: where each is found (a level can name its own with `exit`). look: the shape in iso-world.js. The next level starts beside the same kind of way in.",
+ "rows": [
+  { "id": "steps", "name": "stone steps", "look": "steps", "tag": "Steps: the way out", "biomes": ["tunnels", "mines", "flooded", "blackstone"] },
+  { "id": "spiral", "name": "winding steps", "look": "spiral", "tag": "Winding steps: the way out", "biomes": ["crystal", "blackstone"] },
+  { "id": "hole", "name": "hole in the wall", "look": "hole", "tag": "A hole: the way out", "biomes": ["tunnels", "crystal"] },
+  { "id": "path", "name": "cavern path", "look": "path", "tag": "A path: the way out", "biomes": ["flooded", "crystal"] },
+  { "id": "slope", "name": "rock slope", "look": "slope", "tag": "A slope: the way out", "biomes": ["tunnels", "flooded"] },
+  { "id": "ladder", "name": "miners' ladder", "look": "ladder", "tag": "A ladder: the way out", "biomes": ["mines"] }
+ ]
+}

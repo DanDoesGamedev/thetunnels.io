@@ -232,6 +232,8 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Rotten bridge, flood room | `&` and `z` on the map, always with an `under` map; `bridge`, `sunkSecs` and `flood` in `data/tunables.json`. Put a way up (`x`) under dry floor at every edge |
 | Mine cart and bad air | `cart` and `badAir` in `data/tunables.json`. On a map: `_` rails (one line, no forks), `j` a cart standing on them, `$` bad air |
 | Levers, twin locks, winches, air valves, wired plates | `wires` in `data/levels.json`: `{ "by": [[x, y]], "opens": [[x, y]] }`, or `"air"` for pockets under water; `"1": {...}` changes a wire for one player. Times are `wire` in `data/tunables.json` |
+| Stone doors | `5` on a map, opened by a wire: `"wires": [{ "by": [[x, y], ...], "signs": [[x, y], ...], "opens": [[x, y], ...] }]`. Sockets `1` and sigils `6`, or turning stones `3` (left to right), one judging stone `4` and as many `signs` |
+| Ways out | rows in `data/exits.json`; a level can name one with `exit` |
 | Cracked walls, wall windows, tight gaps | `y`, `0`, `q` on a map; rows in `data/gates.json`; `gap` in `data/tunables.json` |
 | Crumbling walls, glowcaps, nerve | `hits` in `data/gates.json`; `wall...`, `glowcap` and `nerve` in `data/tunables.json` |
 | How to play, diary, sound captions | `data/help.json`, `data/diary.json`, `captions` in `data/audio.json` |

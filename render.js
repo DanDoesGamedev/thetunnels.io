@@ -199,6 +199,7 @@ const ICONS = {
   bandage(c, r) { c.fillStyle = '#efe6d2'; c.beginPath(); c.ellipse(0, 0, r * .7, r * .55, 0, 0, 7); c.fill(); c.strokeStyle = '#b9ab8c'; c.lineWidth = r * .1; c.beginPath(); c.ellipse(0, 0, r * .38, r * .28, 0, 0, 7); c.stroke(); c.fillStyle = '#c4232b'; c.fillRect(-r * .08, -r * .5, r * .16, r * .32); c.fillRect(-r * .16, -r * .42, r * .32, r * .16); },
   tonic(c, r) { c.fillStyle = '#8fd3a8'; c.beginPath(); c.arc(0, r * .25, r * .55, 0, 7); c.fill(); c.fillRect(-r * .18, -r * .7, r * .36, r * .6); c.fillStyle = '#7a5a34'; c.fillRect(-r * .22, -r * .9, r * .44, r * .25); },
   airsack(c, r) { c.fillStyle = '#9adcf0'; c.beginPath(); c.ellipse(0, r * .1, r * .7, r * .6, 0, 0, 7); c.fill(); c.fillStyle = '#5f8ea0'; c.fillRect(-r * .13, -r * .85, r * .26, r * .4); },
+  sigil(c, r) { c.fillStyle = '#8f8878'; c.beginPath(); c.arc(0, 0, r * .72, 0, 7); c.fill(); c.strokeStyle = '#2b2721'; c.lineWidth = r * .13; c.beginPath(); c.arc(0, 0, r * .46, 0, 7); c.moveTo(0, -r * .46); c.lineTo(0, r * .46); c.moveTo(-r * .4, r * .22); c.lineTo(0, -r * .1); c.lineTo(r * .4, r * .22); c.stroke(); },
   key(c, r) { c.strokeStyle = '#d6a748'; c.lineWidth = r * .24; c.beginPath(); c.arc(-r * .45, 0, r * .32, 0, 7); c.moveTo(-r * .1, 0); c.lineTo(r * .8, 0); c.moveTo(r * .5, 0); c.lineTo(r * .5, r * .35); c.moveTo(r * .76, 0); c.lineTo(r * .76, r * .3); c.stroke(); }
 };
 function drawItem(c, def, x, y, r) { c.save(); c.translate(x, y); (ICONS[def.id] || ICONS.stone)(c, r); c.restore(); }

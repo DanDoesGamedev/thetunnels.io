@@ -77,6 +77,10 @@ flowchart LR
 - A torch on its last pip is weak: a smaller, flickering beam. A weak light only slows what a bright one holds or drives off (`weakTorch`)
 - The Vigil does not care about one light, and glowcaps and crank lamps are too soft to count. Two at once (two bright torches, or a flare and any torch) break it for good: it flees to a corner and wails, which calls Clicker Hunters. It stops and opens up before it bites, so step aside
 - Glowcaps (`u`): shine on them for 2 seconds and they glow for 10. To every monster that is a light like any other
+- Doors. A key door (`d`) takes any key, and a level can have several. A stone door (`5`) opens for good, by a wire (`wires` of the level), in one of two ways:
+  - Sigils: every socket (`1`) wants a sigil (`6`), one in the hand at a time. Any sigil fits any socket
+  - Runes: each turning stone (`3`) shows one of four runes, and the judging stone (`4`) tests them. The right runes are drawn new each time the level is made, and kept on a retry. They are carved on flat stones on the floor (`signs`), with notches for the place in the row. A wrong try is loud. Blackstone caves only
+- Ways out are rows of `data/exits.json`: stone steps, winding steps, a hole, a path, a rock slope, a miners' ladder, all with the same silver light. Each biome has at least two (checked). A level can name one (`exit`); otherwise its name picks one that fits its biome. The next level, Endless too, always starts beside the other end of the same one
 - Cracked walls (`y`): hands do nothing. A blast, a cart at the end of its line or any other heavy blow shakes one loose, and it becomes a crumbling wall. Placed near something that can do it
 - Wall windows (`0`): light, sound and thrown things go through, bodies do not
 - Tight gaps (`q`): `act` with an empty hand to go in sideways. Forced sneaking (so a weaker torch), slower still (`gap` in `data/tunables.json`), no running. Nothing follows. In 2-player each goes on their own

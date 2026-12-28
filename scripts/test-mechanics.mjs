@@ -6,7 +6,7 @@ import { dist } from '../sim.js';
 import { createSim } from '../sim.js';
 import { gaitFor } from '../stick.js';
 import { combine, traitConflicts, applyDifficulty, tameShape, tameWords } from '../content.js';
-import { loadData } from './lib/bot.mjs';
+import { loadData, play } from './lib/bot.mjs';
 const room = (...rows) => ['############', ...rows.map(r => '#' + r.padEnd(10, '.') + '#'), '############'];
 
 test('one item at a time: pick up, swap, drop', () => {
@@ -712,4 +712,18 @@ test('a tight gap: only you, sideways, slowly and with an empty hand (#122)', ()
 });
 test('a mine cart goes back up its line (#122)', () => {
   const { G, run } = scene(['##########', '#Sj_____.#', '#........#', '##########']), o = () => G.objects[0]; G.p.x = 1.6; run(.1, { act: true, aim: 0 }); run(4); assert.ok(o().x > 7); G.p.x = 8.4; G.p.y = 1.5; G.stamina = 100; run(.1, { act: true, aim: Math.PI }); run(4); assert.ok(o().x < 3);
+});
+test('a sigil door wants a sigil in every socket, one at a time (#121)', () => {
+  const { G, run } = wired(room('S.1.1.5...', '......5...'), [{ by: [[3, 1], [5, 1]], opens: [[7, 1], [7, 2]] }]); G.p.x = 3.4; G.p.y = 2.4; run(.05, { act: true }); run(.1); assert.equal(G.map[1][7], '5');
+  G.held = '6'; run(.05, { act: true }); run(9); assert.equal(G.held, null); assert.equal(G.wires[0].devs[0].t, 1, 'it stays in'); assert.equal(G.map[1][7], '5'); G.held = '6'; G.p.x = 5.4; run(.05, { act: true }); run(.1); assert.equal(G.map[1][7], ']'); assert.ok(G.wires[0].done);
+});
+test('a rune door: turn the stones to what is carved in the level, then press; a wrong one is loud (#121)', () => {
+  const { G, sim, run } = wired(room('S.3.3.4.5.', '........5.', '..........'), [{ by: [[3, 1], [5, 1], [7, 1]], signs: [[2, 3], [9, 3]], opens: [[9, 1], [9, 2]] }]), w = G.wires[0]; assert.equal(w.code.length, 2); assert.ok(w.code[0] > 0, 'never open as it stands');
+  const press = x => { G.p.x = x; G.p.y = 2.4; run(.04, { act: true }); run(.1); }; press(7.4); assert.equal(G.map[1][9], '5'); assert.ok(G.events.some(e => e.r > 8), 'loud');
+  const code = [...w.code]; sim.load(0, true); assert.deepEqual(G.wires[0].code, code, 'a retry keeps the runes'); w.code.forEach((n, i) => { for (let k = 0; k < n; k++) press(3.4 + i * 2); }); press(7.4); assert.equal(G.map[1][9], ']'); run(9); assert.equal(G.map[1][9], ']');
+});
+test('the next level starts beside the way out you took (#121)', () => { const data = loadData(), sim = createSim(data), { G } = sim; sim.load(0); for (let n = 1; n < data.levels.length; n++) { const out = G.L.exit; assert.ok(out.look); sim.load(n); assert.equal(G.L.enter, out); } });
+test('the bot opens sigil doors and rune doors (#121)', () => {
+  const data = loadData();
+  for (const [map, wires] of [[room('S..1.1..5...', '........5...', '....6...5...', '...6....5.E.'), [{ by: [[4, 1], [6, 1]], opens: [[9, 1], [9, 2], [9, 3], [9, 4]] }]], [room('S..3.3.45...', '........5...', '........5...', '........5.E.'), [{ by: [[4, 1], [6, 1], [8, 1]], signs: [[2, 3], [4, 3]], opens: [[9, 1], [9, 2], [9, 3], [9, 4]] }]]]) { const d = { ...data, levels: [{ ...data.levels[0], map, wires, lights: [], hints: [], decor: [], solve: [] }, data.levels[1]] }; const r = play(d, { level: 0, maxSecs: 90 }); assert.ok(r.won, JSON.stringify(r)); }
 });

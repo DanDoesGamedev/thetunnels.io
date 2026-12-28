@@ -10,6 +10,7 @@
   "floors": ["*.name", "*.rule", "*.hint", "*.quips.*", "*.death"],
   "hazards": ["*.name", "*.rule", "*.hint", "*.quips.*", "*.death"],
   "gates": ["*.name", "*.rule", "*.hint", "*.verb"],
+  "exits": ["*.name", "*.tag"],
   "items": ["*.name", "*.rule", "*.hint", "*.verb"],
   "objects": ["*.name", "*.rule", "*.hint"],
   "props": ["*.name", "*.rule", "*.hint", "*.goal", "*.seen", "*.tag"],

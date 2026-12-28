@@ -13,7 +13,7 @@ const calls = (src, name) => [...src.matchAll(new RegExp(`\\b${name}\\(([^()]*(?
 for (const f of files) for (const n of ['data\\.t', 'words', 't']) for (const id of calls(code[f], n)) if (f !== 'hud' && Object.keys(text).includes(id.split('.')[0]) && id.includes('.') && !id.endsWith('.')) need(id, f + '.js');
 for (const id of calls(code.sim, 'think')) need('think.' + id, 'sim.js'); for (const id of calls(code.sim, 'tell')) need('tell.' + id, 'sim.js'); for (const id of calls(code.hud, 'words')) need('hud.' + id, 'hud.js');
 for (const m of all.matchAll(/data-(?:t|spoken)="([\w.]+)"/g)) need(m[1], 'index.html');
-for (const [group, rows] of Object.entries(text)) if (!['controls', 'screens', 'readouts'].includes(group)) for (const k of Object.keys(rows)) if (!new RegExp(`['".]${k}['"]`).test(all)) errors.push(`text.json: nothing uses ${group}.${k}`);
+for (const [group, rows] of Object.entries(text)) if (!['controls', 'screens', 'readouts', 'runes'].includes(group)) for (const k of Object.keys(rows)) if (!new RegExp(`['".]${k}['"]`).test(all)) errors.push(`text.json: nothing uses ${group}.${k}`);
 for (const [f, src] of Object.entries(code)) for (const line of src.split('\n')) if (!/console\.|new Error/.test(line)) for (const [q] of line.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g)) if (/^.[A-Z*][\w*']*[!.?,:]? .*[a-z]{2}/.test(q)) errors.push(`${f}.js has words in the code: ${q.slice(0, 50)}`);
 
 for (const [f, src] of Object.entries(code)) for (const [q] of src.matchAll(/(?:textContent|innerText|placeholder|title|alt)(?: = |: )(?:'[^']*[A-Za-z]{2}[^']*'|"[^"]*[A-Za-z]{2}[^"]*")|setAttribute\('aria-label', '[^']+'/g)) errors.push(`${f}.js types a word a player sees: ${q.slice(0, 60)}`);

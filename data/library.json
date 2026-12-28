@@ -55,13 +55,13 @@
   },
   "gates": {
    "d": "Wood, iron, and no handle.", "g": "You can see through it, but not get through it.", "p": "A square of floor that gives a little.", "r": "Dust runs out of the cracks.", "y": "One long crack, and it does not care about your shoulder.", "0": "Somebody could look at you through that.", "q": "Too narrow for a coat. Too narrow for most things.",
-   "*": "A cold lamp with a handle.", "@": "Your light, looking back at you.", "[": "Too heavy to be opened by hand.", "(": "Two keyholes, far apart.",
+   "*": "A cold lamp with a handle.", "@": "Your light, looking back at you.", "[": "Too heavy to be opened by hand.", "(": "Two keyholes, far apart.", "5": "One slab, and no handle.", "1": "Something round used to sit in here.", "3": "It turns, if you lean on it.", "4": "A stone with a hand worn into it.",
    ")": "It ticks once it is pulled.", "{": "A chain that goes up into the dark.", "?": "A wheel on a pipe that breathes."
   },
   "objects": { "boulder": "Too round to have fallen there.", "cart": "Wheels, waiting for a push.", "crate": "The miners left something behind.", "log": "It is lying right across the way." },
   "items": {
    "stone": "Something to throw.", "flare": "A red stick with a paper cap.", "bait": "It has gone off, and something will love it.", "tonic": "A green bottle with a steady hand on the label.",
-   "airsack": "A bladder, tied shut and full.", "bandage": "A clean strip of cloth.", "key": "It is rusty, and it fits something."
+   "airsack": "A bladder, tied shut and full.", "bandage": "A clean strip of cloth.", "key": "It is rusty, and it fits something.", "sigil": "Heavy, round, and carved by someone patient."
   },
   "props": { "exit": "A little daylight, a long way up." }
  }

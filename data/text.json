@@ -28,6 +28,9 @@
   "saveAir": "Better save it for the water.",
   "air": "Air!",
   "needsDoor": "This needs a door.",
+  "needsSocket": "This belongs in a stone socket.",
+  "moreSigils": "It holds. {n} more to find.",
+  "wrongRunes": ["That was not it. And that was loud.", "Wrong. The runes must be written down somewhere."],
   "notNow": "Not now.",
   "torchLow": "The torch is dying...",
   "torchDead": "The torch is dead.",
@@ -50,6 +53,7 @@
   "grabbed": { "text": "{Item}. {rule}", "secs": 5 },
   "battery": { "text": "Battery +{n}", "secs": 2 },
   "unlocked": { "text": "The lock gives way.", "secs": 3 },
+  "emptySocket": { "text": "An empty socket, the size of a fist. Something is missing.", "secs": 3 },
   "locked": { "text": "Locked. The key must be somewhere near.", "secs": 3 },
   "leftFirst": { "text": "You are out. Now your partner has to make it.", "secs": 5 },
   "partnerOut": { "text": "Your partner is out. Find the way up.", "secs": 5 },
@@ -82,7 +86,8 @@
   "close": "The level waits. Press anything to go on.", "closeCoop": "Your partner is still playing. Press anything to go on."
  },
  "hand": { "shove": "Shove", "break": "Break", "squeeze": "Squeeze", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
- "tags": { "battery": "Battery", "diary": "Diary entry", "slip": "Old parchment", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner" },
+ "tags": { "battery": "Battery", "diary": "Diary entry", "slip": "Old parchment", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner", "rune": "{n}. {rune}" },
+ "runes": ["Moth", "Eye", "Tide", "Thorn"],
  "screens": {
   "title": { "head": "THE TUNNELS", "button": "Play" },
   "pause": { "head": "Paused", "sub": "", "button": "Resume" },

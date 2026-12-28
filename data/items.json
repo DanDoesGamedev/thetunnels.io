@@ -5,5 +5,6 @@
   "t": { "id": "tonic", "name": "calming tonic", "use": "drink", "verb": "Drink", "calmSecs": 20, "color": "#8fd3a8", "rule": "No fear for a while, and your breath comes back." },
   "a": { "id": "airsack", "name": "air sack", "use": "breathe", "verb": "Breathe", "air": 75, "color": "#9adcf0", "rule": "One long breath. Only useful under water." },
   "b": { "id": "bandage", "name": "bandage", "use": "heal", "verb": "Bandage", "heal": 1, "color": "#efe6d2", "rule": "Closes a wound: health back, and no blood trail for the things that smell it." },
-  "k": { "id": "key", "name": "rusty key", "use": "key", "verb": "", "color": "#d6a748", "rule": "Opens one locked door. Carry it there in your hand." }
+  "k": { "id": "key", "name": "rusty key", "use": "key", "verb": "", "color": "#d6a748", "rule": "Opens one locked door. Carry it there in your hand." },
+  "6": { "id": "sigil", "name": "stone sigil", "use": "sigil", "verb": "", "color": "#b9b2a0", "rule": "A heavy stone seal. Set it in a socket by a stone door. It fits any of them." }
 }
