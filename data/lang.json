@@ -9,7 +9,7 @@
   "traits": ["*.text"],
   "floors": ["*.name", "*.rule", "*.hint", "*.quips.*", "*.death"],
   "hazards": ["*.name", "*.rule", "*.hint", "*.quips.*", "*.death"],
-  "gates": ["*.name", "*.rule", "*.hint", "*.verb"],
+  "gates": ["*.name", "*.rule", "*.hint", "*.verb", "*.quips.*", "*.death"],
   "exits": ["rows.*.name", "rows.*.tag"],
   "items": ["*.name", "*.rule", "*.hint", "*.verb"],
   "objects": ["*.name", "*.rule", "*.hint"],

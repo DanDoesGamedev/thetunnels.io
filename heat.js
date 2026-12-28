@@ -32,7 +32,7 @@ export function valueAt(s, map, x, y, layer = 's') { // 0 to 1, smoothed over th
   return n < s.plays * .15 ? null : v / n / (i === 3 ? 100 : 1);
 }
 export function roomsOf(map) { // [{ tiles, x, y, ways }]: the wide places, and the passages counted to the nearest one. ways: how many other rooms it opens on
-  const W = map[0].length, H = map.length, open = (x, y) => !!map[y]?.[x] && !'#v'.includes(map[y][x]), id = new Map(), rooms = [], key = (x, y) => y * W + x, sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const W = map[0].length, H = map.length, open = (x, y) => !!map[y]?.[x] && !'#v/8'.includes(map[y][x]), id = new Map(), rooms = [], key = (x, y) => y * W + x, sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const wide = (x, y) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (!open(x + a, y + b)) return false; return true; };
   let edge = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!id.has(key(x, y)) && wide(x, y)) { const q = [[x, y]]; id.set(key(x, y), rooms.length); for (const [a, b] of q) for (const [i, j] of sides) if (wide(a + i, b + j) && !id.has(key(a + i, b + j))) { id.set(key(a + i, b + j), rooms.length); q.push([a + i, b + j]); } edge.push(...q); rooms.push({ tiles: [], next: new Set() }); }
   for (const [x, y] of edge) for (const [i, j] of sides) if (open(x + i, y + j) && !id.has(key(x + i, y + j))) { id.set(key(x + i, y + j), id.get(key(x, y))); edge.push([x + i, y + j]); }

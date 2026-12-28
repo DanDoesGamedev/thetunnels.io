@@ -142,3 +142,8 @@ test('the guest sees the web on the floor, the blobs in the air, and who is caug
   q.H.webs.push({ x: 2.5, y: 4.5 }); q.H.blobs.push({ x: 3, y: 3.5, vx: .1, vy: 0, left: 9 }); q.H.players[1].webT = 8; for (let i = 0; i < 20; i++) q.frame({}, {});
   assert.equal(q.A.webs.length, q.H.webs.length); assert.ok(q.A.blobs.length >= 1); assert.ok(q.A.players[1].webT > 5);
 });
+test('the guest sees the same moss, smoke, creepers and buds, and who is held', () => {
+  const map = ['####################', "#S...'....-....;...#", '#..................#', '#..................#', '########}####88#####', '#..................#', '####################'], q = line({ map }); for (const P of q.H.players) P.torchOn = false; Object.assign(q.H.players[1].p, { x: 10.5, y: 1.5 }); q.H.players[0].hp = 1; Object.assign(q.H.players[0].p, { x: 8.5, y: 3.5 }); for (let i = 0; i < 90; i++) q.frame({}, {});
+  const tiles = m => [...m.cells.keys()].sort().join(); assert.equal(tiles(q.A.moss), tiles(q.H.moss)); assert.equal(tiles(q.A.vines), tiles(q.H.vines)); assert.equal(q.A.smoke.length, 1); assert.ok(q.A.players[1].choke > .5); assert.equal(q.A.pods.find(o => o.plant === 'mantrap').open, true); assert.equal(q.A.map[4][8], '<');
+  Object.assign(q.H.players[1].p, { x: 13.5, y: 3.5 }); for (let i = 0; i < 30; i++) q.frame({}, {}); assert.ok(q.A.players[1].vineN > 0);
+});

@@ -44,6 +44,7 @@ function buildTexture() {
     if (exit) for (let i = 0; i < 4; i++) { t.fillStyle = `hsl(136 ${26 + i * 4}% ${24 + i * 9}%)`; t.fillRect(px + 3 + i * 3, py + 3 + i * 7, TS - 6 - i * 6, 6); } // steps up towards the light
     if (!U && wall(x, y - 1)) { const sh = t.createLinearGradient(0, py, 0, py + TS * .7); sh.addColorStop(0, 'rgba(0,0,0,.55)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); t.fillStyle = sh; t.fillRect(px, py, TS, TS * .7); } // rock overhead throws a shadow
     const hz = hazards[G.map[y][x]];
+    const pl = data.floors[G.map[y][x]]; if (pl?.plant) { for (let i = 0; i < 6; i++) { t.fillStyle = i % 2 ? pl.color : '#2f5a22'; t.beginPath(); t.ellipse(px + TS / 2 + Math.cos(i * 1.05) * 8, py + TS / 2 + Math.sin(i * 1.05) * 8, 8, 5, i * 1.05, 0, 7); t.fill(); } t.fillStyle = pl.color; t.beginPath(); t.arc(px + TS / 2, py + TS / 2, 6, 0, 7); t.fill(); }
     if (hz?.kind === 'floor') { t.fillStyle = hz.color; for (let i = 0; i < 5; i++) { const sx2 = px + 4 + (i % 3) * 10 + (i > 2 ? 5 : 0), sy2 = py + 8 + (i > 2 ? 14 : 0); t.beginPath(); t.moveTo(sx2 - 4, sy2 + 8); t.lineTo(sx2, sy2 - 5); t.lineTo(sx2 + 4, sy2 + 8); t.fill(); } }
     if (U && 'xo'.includes(G.map[y][x])) { // way up: shaft of daylight; air pocket: ring of bubbles
       const up = G.map[y][x] === 'x', g = t.createRadialGradient(px + TS / 2, py + TS / 2, 2, px + TS / 2, py + TS / 2, TS * .6);
@@ -175,6 +176,14 @@ Object.assign(SHAPES, {
 function drawSmog(c, x, y, s) { // no body: a few dozen dark puffs turning round each other
   for (let i = 0; i < 26; i++) { const a = i * 2.4 + now * (.1 + .02 * (i % 5)) * (i % 2 ? 1 : -1), d = Math.sqrt((i + .5) / 26) * c.size * .85 * s, r = s * (.7 + .3 * Math.sin(now + i)), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, i % 3 ? 'rgba(20,19,23,.5)' : 'rgba(74,72,80,.4)'); g.addColorStop(1, 'rgba(20,19,23,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); }
 }
+function drawPlants(sx, sy, s) { // moss, Wallcreepers, Mantrap Doors, smoke, and what has hold of you
+  const disc = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx(x), sy(y), r * s, 0, 7); ctx.fill(); };
+  for (const q of G.moss.cells.values()) { const lit = G.moss.glow.has(q.y * 4096 + q.x); if (sim.mossHides(q.x, q.y)) for (let i = 0; i < 4; i++) disc(q.x + .25 + .5 * (i % 2), q.y + (i < 2 ? .25 : .75), .34, i % 2 ? '#214a3c' : '#2a5a45'); else for (let i = 0; i < 4; i++) disc(q.x + .2 + .6 * (i % 2), q.y + (i < 2 ? .2 : .8), .07, lit ? '#8dffc8' : '#3f7a5e'); }
+  for (const q of G.vines.cells.values()) for (let i = 0; i < 5; i++) disc(q.x + hash(q.x, q.y, i), q.y + hash(q.x, q.y, i + 9), .13, i % 2 ? '#5d8a2e' : '#93b844');
+  for (const o of G.pods) if (o.plant === 'mantrap') for (const k of [-1, 1]) for (const [a, b] of [[k, 0], [0, k]]) disc(o.x + a * (o.open ? .42 : .2), o.y + b * (o.open ? .42 : .2), o.open ? .14 : .3, o.open ? '#c23a5a' : '#3f8f2c');
+  for (const P of G.players) if (P.vineN && P.layer === G.layer) { ctx.strokeStyle = '#7d9a3c'; ctx.lineWidth = s * .05 * P.vineN; ctx.beginPath(); ctx.moveTo(sx(P.vineX + .5), sy(P.vineY + .5)); ctx.lineTo(sx(P.p.x), sy(P.p.y)); ctx.stroke(); }
+}
+const drawPuffs = (sx, sy, s) => { for (const q of G.smoke) for (let i = 0; i < 14; i++) { const a = i * 2.4 + now * .2, d = Math.sqrt((i + .5) / 14) * q.r * .8; ctx.fillStyle = `rgba(80,190,70,${.22 * Math.min(1, q.t / 1.5)})`; ctx.beginPath(); ctx.arc(sx(q.x + Math.cos(a) * d), sy(q.y + Math.sin(a) * d), s * .7, 0, 7); ctx.fill(); } }; // green smoke: over everything that stands in it
 function drawRot(sx, sy, s) {
   const at = (x, y) => sim.rotAt(x + .5, y + .5), h = (x, y, k) => { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5; return v - Math.floor(v); };
   for (const q of G.rot?.cells.values() || []) { const x = sx(q.x + .5), y = sy(q.y + .5); ctx.fillStyle = q.d % 2 ? '#3c4432' : '#454b38'; ctx.beginPath(); ctx.arc(x, y, s * .56, 0, 7); ctx.fill(); ctx.strokeStyle = '#5b4a3c'; ctx.lineWidth = s * .07; for (const [a, b] of [[1, 0], [0, 1]]) if (at(q.x + a, q.y + b)) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + s * (a * .5 + b * .25), y + s * (b * .5 + a * .25), x + a * s, y + b * s); ctx.stroke(); } }
@@ -257,7 +266,7 @@ function draw(view) {
     if (it.kind !== 'item') tag(it.x, it.y, words('tags.' + it.kind));
   }
   for (const q of G.trail) { ctx.strokeStyle = `rgba(170,205,255,${.5 * Math.min(1, q.t / T.trailSecs)})`; ctx.lineWidth = 1.5 * dpr; for (const r of [.1, .2]) { ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), s * r * (1.6 - q.t / T.trailSecs * .6), 0, 7); ctx.stroke(); } } // echoes of loud steps
-  drawRot(sx, sy, s); for (const q of G.webs) { const X = sx(q.x), Y = sy(q.y), a0 = hash(q.x * 9 | 0, q.y * 7 | 0, 1) * 6, w = s * T.webSize / 1.05; if (data.tame) { ctx.fillStyle = '#b8761c70'; ctx.beginPath(); ctx.ellipse(X, Y, w * 1.1, w, a0, 0, 7); ctx.fill(); continue; }
+  drawRot(sx, sy, s); drawPlants(sx, sy, s); for (const q of G.webs) { const X = sx(q.x), Y = sy(q.y), a0 = hash(q.x * 9 | 0, q.y * 7 | 0, 1) * 6, w = s * T.webSize / 1.05; if (data.tame) { ctx.fillStyle = '#b8761c70'; ctx.beginPath(); ctx.ellipse(X, Y, w * 1.1, w, a0, 0, 7); ctx.fill(); continue; }
     ctx.strokeStyle = 'rgba(225,225,215,.35)'; ctx.lineWidth = dpr; ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = a0 + i / 9 * 6.283; ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * w * 1.1, Y + Math.sin(a) * w * 1.1); } for (const r of [.35, .65, .95]) for (let i = 0; i <= 9; i++) { const a = a0 + i / 9 * 6.283; ctx[i ? 'lineTo' : 'moveTo'](X + Math.cos(a) * w * r, Y + Math.sin(a) * w * r); } ctx.stroke(); }
   ctx.fillStyle = data.tame ? '#d99a35' : '#e6e6dc'; for (const b of G.blobs) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), s * .17, 0, 7); ctx.fill(); }
   ctx.fillStyle = '#7a0d12'; for (const b of G.blood) { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), b.r * s, 0, 7); ctx.fill(); }
@@ -287,6 +296,7 @@ function draw(view) {
   for (const g of view.gibs) { // the lost part flies off, spinning, and lands where the eaters will find it
     ctx.save(); ctx.translate(sx(g.x), sy(g.y) - s * 1.1 * Math.sin(g.t * Math.PI)); ctx.rotate(g.t * 9); if (g.kind) drawChunk(s); else { ctx.fillStyle = '#a3131b'; ctx.beginPath(); ctx.arc(0, 0, s * g.r, 0, 7); ctx.fill(); } ctx.restore();
   }
+  drawPuffs(sx, sy, s);
   // fog: darken everything, then cut out ambient glow + raycast torch cone
   fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
   fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha - view.opts.brightness * T.brightnessMax - .03 * ((G.L.biome?.light ?? 1) - 1)})`; fctx.fillRect(0, 0, W, H);

@@ -117,5 +117,38 @@
   "quips": ["The air is on fire!", "Aah! My coat! My coat!", "Never. Again."],
   "death": "Killed by an explosion",
   "rule": "A low yellow haze. A torch is safe in it. A flare is not: the whole pocket goes off at once, wounds you if you are in it, staggers everything beside it, brings down crumbling walls, and is gone."
+ },
+ "-": {
+  "name": "verdantsmoker",
+  "plant": "verdantsmoker",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "color": "#3fae3a",
+  "rule": "A tall, bright plant. Brush past it and it breathes out green smoke that hides everything and makes you cough. Anything that walks sets it off."
+ },
+ ";": {
+  "name": "chemshroom",
+  "plant": "chemshroom",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "color": "#d2c531",
+  "quips": [
+   "*** it blew up!",
+   "My ears! What was that?",
+   "That mushroom was a bomb!"
+  ],
+  "death": "Blown up by a chemshroom",
+  "rule": "Swollen with bad air. Step on it, or throw something on it, and it blows up: it stuns monsters, wounds and stuns you, and shakes cracked walls loose."
+ },
+ "'": {
+  "name": "faerie moss",
+  "plant": "moss",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "color": "#2f6b57",
+  "rule": "Creeps over the floor and hides what lies there, spikes too. A torch shows it. Tread on it or throw a stone in it, and it lights up tile by tile."
  }
 }

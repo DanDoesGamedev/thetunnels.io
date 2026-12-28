@@ -28,7 +28,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Hoarder | A nuisance; carries things (flares and bait too, never keys) home to its lair, which lies inside a Warden's or a Weaver's if there is one, and screams if it sees you in there |
 | Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
 | Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on, yours or a monster's. Webs you to slow you down, then walks over. A monster it wraps up for a while |
-| Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you to 2.4 and makes you cough aloud. Harmless alone. A flare shrinks it |
+| Nightsmog | A cloud that drifts to torchlight and grows; chokes the torch, slows you a tenth and makes you cough aloud. Harmless alone. A flare shrinks it |
 
 **Barnacle rot** (`%` on a map) is a hazard, not a monster: it creeps over the floor, slows whatever treads on it and stabs you every 4 seconds. A flare burns it back.
 
@@ -107,6 +107,7 @@ If it covers something of yours:
 | `ui.css`, `assets/ui/` | The parchment: colours, letters and paper for every menu |
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `rot.js` | Barnacle rot: how it creeps and burns. Numbers: `rot` in `tunables.json` |
+| `plants.js`, `iso-plants.js` | The plants: what they do, and how they look. Moss and Wallcreepers grow by the rule in `rot.js` |
 | `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
@@ -231,6 +232,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Crank lamp | `crank` in `data/tunables.json` |
 | Mirror crystal (`@`), echo hall (floor `h`) | `crystal` and `echo` in `data/tunables.json`; how often Endless has them, in `data/generator.json`. How light is thrown: `mirror.js` |
 | Rotten bridge, flood room | `&` and `z` on the map, always with an `under` map; `bridge`, `sunkSecs` and `flood` in `data/tunables.json`. Put a way up (`x`) under dry floor at every edge |
+| Plants | On a map: `u` glowcaps, `-` Verdantsmoker, `;` Chemshroom, `'` Faerie Moss (starts there), `!` thornspikes, `/` thorn wall, `8` rock with a Wallcreeper, `}` Mantrap Door. Numbers: `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper` in `data/tunables.json`. How many Endless has: `plants` in `data/generator.json` and `data/biomes.json` |
 | Mine cart and bad air | `cart` and `badAir` in `data/tunables.json`. On a map: `_` rails (one line, no forks), `j` a cart standing on them, `$` bad air |
 | Levers, twin locks, winches, air valves, wired plates | `wires` in `data/levels.json`: `{ "by": [[x, y]], "opens": [[x, y]] }`, or `"air"` for pockets under water; `"1": {...}` changes a wire for one player. Times are `wire` in `data/tunables.json` |
 | Stone doors | `5` on a map, opened by a wire: `"wires": [{ "by": [[x, y], ...], "signs": [[x, y], ...], "opens": [[x, y], ...] }]`. Sockets `1` and sigils `6`, or turning stones `3` (left to right), one judging stone `4` and as many `signs` |

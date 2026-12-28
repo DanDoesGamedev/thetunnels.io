@@ -140,6 +140,15 @@ function attempt(data, depth, rng) {
   if (depth >= R.rot.from && rng() < R.rot.chance) for (let i = int(1, R.rot.patches); i > 0; i--) { // barnacle rot, away from the way in and out
     const s = spot(pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle))); if (s) g[s[1]][s[0]] = '%';
   }
+  for (const [ch, r] of Object.entries(R.plants)) { // patches with bare floor all round, so nobody is shut in
+    const n = rooms.length * r.perRoom * (biome.plants?.[ch] ?? 0); if (!n || depth < r.from) continue;
+    for (let i = Math.floor(n) + (rng() < n % 1 ? 1 : 0); i > 0; i--) {
+      const q = pick(rooms.filter(q => q !== start && q !== exit && q !== puzzle)), room = (x, y) => [-1, 0, 1].every(a => [-1, 0, 1].every(b => [ch, '.'].includes(g[y + b]?.[x + a]) && under?.[y + b][x + a] !== 'x')); let left = int(...r.group);
+      if (r.wall) { const faces = []; for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++) if (g[y]?.[x] === '#' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => bare(x + a, y + b))) faces.push([x, y]); if (faces.length) { const [x, y] = pick(faces); g[y][x] = ch; } continue; }
+      const s = spot(q, room); if (!s) continue; const todo = [s]; for (const [x, y] of todo) if (left && room(x, y)) { g[y][x] = ch; left--; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (bare(x + a, y + b)) todo.push([x + a, y + b]); }
+      if (r.moss && rng() < r.moss) g[s[1]][s[0]] = "'";
+    }
+  }
   if (made.length) { const s = g.flatMap((r, y) => r.flatMap((c, x) => (c === 'S' ? [[x, y]] : [])))[0]; L.creatures = made; L.hints = [{ x: s[0] + .5, y: s[1] + .5, r: 2, text: data.t('endless.mixes', { list: made.map(m => `${m.name}: ${m.rule}`).join(' ') }) }]; }
   // cut away empty rock around the edges
   const solidRow = y => g[y].every(c => c === '#') && (!under || under[y].every(c => c === '#')), solidCol = x => g.every((r, y) => r[x] === '#' && (!under || under[y][x] === '#'));

@@ -90,6 +90,7 @@ const on = {
   cart: ({ x, y, end }) => { const near = Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); caption('cart', x - G.p.x, 0, 1); if (end) { A.thud(1.3 * near); view.shake = Math.max(view.shake, .5 * near * near); } else A.rattle(near, (x - G.p.x) / 6); },
   hiss: ({ x }) => { caption('air', x - G.p.x, 0, 1); A.fizz(); },
   blast: ({ x, y }) => { const near = Math.max(.25, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 16); caption('blast', x - G.p.x, 0, 1); A.blast(near); view.shake = Math.max(view.shake, near); },
+  puff: v => A.puff(nearness(v)), budOpens: v => { A.creak(nearness(v)); caption('budOpens', v.x - G.p.x, 0, 1); }, budShuts: v => { A.thud(1.2 * nearness(v)); A.splat(.6 * nearness(v)); caption('budShuts', v.x - G.p.x, 0, 1); }, mossLit: () => A.glow(),
   knocked: () => { A.thud(1); view.shake = Math.max(view.shake, .6); chatSay(words('think.knocked')); },
   bump: () => { A.thud(.6); view.shake = Math.max(view.shake, .5); if (Math.random() < .5) chatSay(words('think.bumped')); },
   cough: () => { A.cough(); caption('cough', 0, 0, 1); view.shake = Math.max(view.shake, .25); }, creak: k => { A.creak(k); caption('creak', 0, 0, 1); }, lash: k => (k ? A.thud(.12 + k) : A.lash()),
@@ -455,6 +456,7 @@ function present(dt) {
   }
   for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const ch = sim.tile(p.x + ox, p.y + oy); if ((floors[ch] || hazards[ch] || gates[ch]) && !lib.env[ch]) { lib.env[ch] = 1; dirty = true; } }
   for (const [ch, h] of Object.entries(hazards)) if (h.kind === 'rot' && !lib.env[ch]) for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) if (sim.rotAt(p.x + ox, p.y + oy)) { lib.env[ch] = 1; dirty = true; }
+  for (const [ch, h] of [...Object.entries(hazards), ...Object.entries(floors)]) if (['moss', 'creeper'].includes(h.plant) && !lib.env[ch]) for (const q of (h.plant === 'moss' ? G.moss : G.vines).cells.values()) if (Math.abs(q.x + .5 - p.x) < 1.6 && Math.abs(q.y + .5 - p.y) < 1.6) { lib.env[ch] = 1; dirty = true; break; } // these two lie over the map, so no tile of it says so
   if (!lib.env.torch && G.layer === 'surf' && (G.L.lights || []).some(L => Math.hypot(L.x - p.x, L.y - p.y) < 4)) { lib.env.torch = 1; dirty = true; }
   if (!exitSeen && G.layer === 'surf') for (let y = 0; y < G.map.length && !exitSeen; y++) for (let x = 0; x < G.map[y].length; x++) if (G.map[y][x] === 'E' && Math.hypot(x + .5 - p.x, y + .5 - p.y) < T.exitSeenTiles && sim.hasLOS(p.x, p.y, x + .5, y + .5)) { exitSeen = true; say(props.exit.seen, 4); if (!lib.env.exit) { lib.env.exit = 1; dirty = true; } break; }
   if (dirty) saveLib(); view.map.look(dt);

@@ -4,7 +4,7 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 2.1 | weekend | solo; 2 online (experimental) | Vanilla JS, WebGL 2 + canvas | Darkwood |
+| live 2.6 | weekend | solo; 2 online (experimental) | Vanilla JS, WebGL 2 + canvas | Darkwood |
 
 **Kill if:** every creature is beaten by "keep the torch on it".
 
@@ -68,6 +68,8 @@ flowchart LR
 - Sneaking is slow and silent on every floor, unless the floor has a `sneakNoise` (floors.json), and lowers the torch: less light for the same charge
 - Fear: each monster has a `scare`. More of it is felt sooner and from further off. A monster that is hunting you, up close, is by far the worst; one that is not after you frightens about half as much. Past the threshold your torch shakes, your path wavers, you mutter, your heart is louder, and you move a little faster. The Dread attacks when you break
 - Nightsmog: comes to a lit torch, dim lights and wall fires; blind to you in the dark; deaf. A strong light (`lights()`) burns it down to its first size and holds it. It has no teeth: put it near things that do
+- Smoke is one thing (tunables `smoke`), whoever makes it: the Nightsmog or a Verdantsmoker. It hides what is in it, slows you by a tenth and makes you cough, and a cough is heard
+- Plants (`plants.js`), each with one rule. Verdantsmoker: whatever brushes past it sets free a cloud of smoke. Chemshroom: steps and stones set it off; it stuns monsters, wounds and stuns players, and sets off bad air, cracked walls and other Chemshrooms. Thornspikes and thorn walls: spikes and sharp rock that grew. Faerie Moss: creeps over the floor and hides what lies there, spikes too; a torch shows it, and a foot or a stone lights it tile by tile, with real light. Wallcreeper: creeps along rock, holds whoever comes close and pulls harder with each of four lashes; only running for a second tears it; fire burns it back. Mantrap Door: opens for a player who bleeds or is afraid, and bites one who does not run through
 - Barnacle rot: you talk to yourself every half second on it, in lines that never end, worse each time (`think.rotGrip`), and it reaches for you at one and two seconds before it stabs at four. It grows on the level clock, faster while small, three times as fast under someone who bleeds. It grips every monster that walks, too (`treads`)
 - Every level starts on a full torch, for one player and for two
 - A monster has 2 health, as you do, but hardly anything can harm one: only what calls `wound` in sim.js. The first wound tears out meat, and the monster flees whatever did it for as long as it lives. The second kills it. Heavy monsters cannot be harmed

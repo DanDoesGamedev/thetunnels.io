@@ -42,6 +42,8 @@
   "calledMany": "It called the others...",
   "signalled": ["It's telling them where I am!", "That one's listening for the others..."],
   "tornFree": "Off me!",
+  "vineGrip": ["It's got my arm!", "The wall has hold of me!", "Vines! Let go!"],
+  "vineTight": ["I can't walk away from it! Run!", "It's too strong! I have to run!"],
   "partnerHurt": "Something got your partner!",
   "planks": "Those planks will not hold again.",
   "bumped": ["It flew right into me!", "Shoo! Get off!", "Quiet! Be quiet!"],

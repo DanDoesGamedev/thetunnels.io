@@ -322,3 +322,8 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | "Beaten" belongs to the exact level: any change afterwards has to be beaten again before the code can be copied. The row for `levels.json` can always be copied | #119 | |
 | 2026-12-28 | Diary pages, monsters on a timer and strays are left out of custom levels: they belong to the story | #119 | |
 | 2026-12-28 | Two players can play a custom level: the host picks it and it is sent along. Only solo plays count in the list | #119 | |
+| 2026-12-28 | All plants of #124 in one module and one change, not one pull request each: moss, creepers and rot share one way of growing, and smoke is shared with the Nightsmog | #124 | "one PR per plant" |
+| 2026-12-28 | Smoke slows by a tenth, for the Nightsmog as well | dev, #124: a common smoke effect | the Nightsmog's walking speed of 2.4 |
+| 2026-12-28 | Monsters set off Verdantsmokers and Chemshrooms too; a thrown stone sets off a Chemshroom and lights Faerie Moss. They answer to a step or a knock, not to who made it | #124 | |
+| 2026-12-28 | A Wallcreeper does no harm by itself. A Mantrap Door throws you out on the side you are nearer to, and shuts by itself once nobody it can smell is near | #124 | |
+| 2026-12-28 | Endless grows plants by biome: glowcaps everywhere, Verdantsmokers and moss in most, thorns mostly in the Blackstone. Mantrap Doors are for story levels only: a made-up level could shut you out. No story level uses the new plants yet; they come with the rebuilt levels | #124, #126 | |

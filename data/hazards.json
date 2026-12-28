@@ -34,5 +34,38 @@
   ],
   "death": "Killed by barnacle rot",
   "rule": "Creeps over the floor while you are here, faster if you bleed on it. Keep moving: it grips anything that treads on it, and after 4 seconds it stabs. A flare burns it back."
+ },
+ "!": {
+  "name": "thornspikes",
+  "kind": "floor",
+  "look": "thorn",
+  "color": "#5d8a3a",
+  "quips": [
+   "*** thorns!",
+   "Ow! It went right in.",
+   "Everything down here bites."
+  ],
+  "death": "Killed by thornspikes",
+  "rule": "Thorns as long as a hand, straight up out of the floor. One bloody hit, then you bounce away."
+ },
+ "/": {
+  "name": "thorn wall",
+  "kind": "wall",
+  "look": "thorn",
+  "color": "#4f7a34",
+  "quips": [
+   "*** the wall has thorns!",
+   "It's got my sleeve. And my arm.",
+   "Brambles. Down here. Of course."
+  ],
+  "death": "Killed by a thorn wall",
+  "rule": "Rock with a thorn bush grown over it. Don't brush it."
+ },
+ "8": {
+  "name": "wallcreeper",
+  "kind": "creeper",
+  "plant": "creeper",
+  "color": "#7d9a3c",
+  "rule": "Creeps along the walls. It takes hold of you and pulls, harder with every lash, until you cannot walk away from it. Run for a second and it tears. Fire burns it back."
  }
 }

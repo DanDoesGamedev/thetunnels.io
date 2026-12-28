@@ -255,9 +255,9 @@ test('sight in light and in the dark are two things: a Weeper finds you better i
   const after = (id, torch, x) => { const row = '##' + '.'.repeat(20) + '##', s = scene(['#'.repeat(24), '#S' + '.'.repeat(x) + id + '.'.repeat(20 - x) + '##', row, '#'.repeat(24)]), c = s.G.creatures[0]; s.G.torchOn = torch; s.G.face = Math.PI; c.idle = 9; s.run(.3, { aim: Math.PI }); return c.go; };
   assert.equal(after('W', false, 9), true); assert.equal(after('W', true, 9), false); assert.equal(after('H', true, 7), true); assert.equal(after('H', false, 7), false);
 });
-test('inside the Nightsmog you walk at 2.4 and cough aloud, but it never wounds you', () => {
+test('inside the Nightsmog you walk a tenth slower and cough aloud, but it never wounds you', () => {
   const { G, run, log, T } = scene(hall('S.........P', '', '')), c = G.creatures[0], stay = () => { c.x = G.p.x; c.y = G.p.y; }; for (let i = 0; i < 60; i++) { stay(); run(1 / 60); }
-  const x = G.p.x; let far = 0; for (let i = 0; i < 60; i++) { stay(); const a = G.p.x; run(1 / 60, { ix: 1 }); far += G.p.x - a; } assert.ok(Math.abs(far - T.chokeSpeed) < .1, `${far} tiles a second from ${x}`);
+  const x = G.p.x; let far = 0; for (let i = 0; i < 60; i++) { stay(); const a = G.p.x; run(1 / 60, { ix: 1 }); far += G.p.x - a; } assert.ok(Math.abs(far - T.playerSpeed * (1 - T.smoke.slow)) < .1, `${far} tiles a second from ${x}`);
   let heard = 0; for (let i = 0; i < 100; i++) { stay(); run(.1); heard = Math.max(heard, ...G.events.map(e => e.r), 0); } assert.ok(log.filter(e => e[0] === 'cough').length >= 3); assert.ok(heard > 4, 'a cough can be heard'); assert.equal(G.hp, T.healthMax);
 });
 test('nothing pushes a Nightsmog; a flare shrinks it and holds it for a while', () => {

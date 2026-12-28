@@ -70,7 +70,7 @@ function finds(data, L) { // is there any way at all: with every gate worked, ev
 // What is wrong with it: [{ stop, text, at }]. stop: it cannot be played like this. The rest are the level rules, as advice
 export function faults(data, L) {
   const out = [], say = (id, v, more) => out.push({ text: data.t('editor.fault.' + id, v), ...more }), all = [...L.map.join(''), ...(L.under || []).join('').replace(/[^k6]/g, ''), ...Object.values(L.with || {}).flat().map(q => q[2])], n = c => all.filter(q => q === c).length;
-  if (n('S') !== 1) say('start', {}, { stop: true }); if (!n('E')) say('exit', {}, { stop: true }); if (L.map.some((r, y) => !'#v'.includes(r[0]) || !'#v'.includes(r.at(-1)) || (!y || y === L.map.length - 1) && /[^#v]/.test(r))) say('edge', {}, { stop: true });
+  if (n('S') !== 1) say('start', {}, { stop: true }); if (!n('E')) say('exit', {}, { stop: true }); if (L.map.some((r, y) => !'#v/8'.includes(r[0]) || !'#v/8'.includes(r.at(-1)) || (!y || y === L.map.length - 1) && /[^#v]/.test(r))) say('edge', {}, { stop: true });
   if (all.includes('w') !== !!L.under) say(L.under ? 'noWater' : 'noUnder', {}, { stop: !L.under }); if (L.under && !L.under.join('').includes('x')) say('noWayUp', {}, { stop: true });
   if (out.some(q => q.stop)) return out;
   for (const m of [L.map, L.under]) if (m) for (const [x, y] of narrowTiles(m).slice(0, 3)) say('narrow', { x, y }, { at: [x, y] });

@@ -15,14 +15,14 @@ export function whereabouts(data) { // every monster, hazard, floor, gate and ob
   for (const m of mechanicsOf(data, every)) all.set(m.key, { ...m, levels: [] });
   data.levels.forEach((L, i) => { for (const m of mechanicsOf(data, L)) all.get(m.key).levels.push(i); }); return [...all.values()];
 }
-function stepsFrom(map, from, shut = '#v') { const d = new Map([[from.join(), 0]]), q = [from]; for (const [x, y] of q) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = map[b]?.[a], k = a + ',' + b; if (!c || shut.includes(c) || d.has(k)) continue; d.set(k, d.get(x + ',' + y) + 1); q.push([a, b]); } return d; }
+function stepsFrom(map, from, shut = '#v/8') { const d = new Map([[from.join(), 0]]), q = [from]; for (const [x, y] of q) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = map[b]?.[a], k = a + ',' + b; if (!c || shut.includes(c) || d.has(k)) continue; d.set(k, d.get(x + ',' + y) + 1); q.push([a, b]); } return d; }
 const find = (map, test) => map.flatMap((r, y) => [...r].flatMap((c, x) => (test(c) ? [[x, y, c]] : [])));
 
 export function levelRules(data, L) { // the rules this level breaks, in words
   const R = data.tunables.levelRules, out = [], ids = new Set(data.creatures.map(c => c.id)), exit = find(L.map, c => c === 'E')[0], start = find(L.map, c => c === 'S')[0], name = id => data.creatures.find(c => c.id === id).name, say = (id, v) => out.push(data.t('rules.' + id, v));
   if (!start) say('noWayIn'); if (!exit) say('noWayOut'); if (!start || !exit) return out;
   // Nobody waits at the stairs, unless a locked door comes first: then the last room is part of the puzzle behind it
-  const near = stepsFrom(L.map, exit.slice(0, 2), '#vd'), locked = !near.has(start.slice(0, 2).join());
+  const near = stepsFrom(L.map, exit.slice(0, 2), '#v/8d'), locked = !near.has(start.slice(0, 2).join());
   if (!locked) for (const [x, y, c] of find(L.map, c => ids.has(c))) if (near.get(x + ',' + y) < R.exitClear) say('waits', { name: name(c), n: near.get(x + ',' + y), least: R.exitClear });
   if (find(rowsOf(L), c => c === 'K').length > 1) say('snatchers');
   const own = new Map(mechanicsOf(data, L).map(m => [m.key, m]));
