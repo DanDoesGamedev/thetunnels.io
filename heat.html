@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>The Tunnels: danger maps</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="heat.css">
+</head>
+<body class="tool">
+  <main>
+    <h1 data-t="heat.head"></h1>
+    <form id="ask" class="paper">
+      <label><span data-t="heat.level"></span><select id="level"></select></label>
+      <label><span data-t="menu.difficulty"></span><select id="diff"></select></label>
+      <label><span data-t="heat.plays"></span><select id="plays"></select></label>
+      <label class="tick"><input type="checkbox" id="phone"> <span data-t="heat.phone"></span></label>
+      <button class="ink" id="go" data-t="heat.go"></button>
+      <button class="ink" id="all" type="button" data-t="heat.all"></button>
+    </form>
+    <p id="state" aria-live="polite"></p>
+    <section id="one" hidden>
+      <div class="sum"><b id="score"></b><p id="why"></p></div>
+      <div class="pick" id="kinds"></div>
+      <label class="tick"><input type="checkbox" id="rooms" checked> <span data-t="heat.rooms"></span></label>
+      <div id="key"></div>
+      <div class="map"><canvas id="map" role="img"></canvas></div>
+      <div class="map" id="underBox" hidden><h3 data-t="heat.under"></h3><canvas id="under" role="img"></canvas></div>
+    </section>
+    <section id="every" hidden><table id="table"></table></section>
+  </main>
+  <script type="module" src="heat-page.js"></script>
+</body>
+</html>

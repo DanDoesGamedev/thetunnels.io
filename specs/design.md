@@ -173,3 +173,6 @@ flowchart LR
 ---
 
 Decisions go in [`decisions.md`](decisions.md) (append-only).
+
+## Danger maps
+`/heat.html` lets the test bot play a level many times and colours every tile. Danger, fear and torch are three maps and never one. A level scores 0 to 100: half of it for how often it is lost, a third for wounds, the rest for time spent hunted (`heat.weights`). Each room has its own number. The scores are advice: they compare levels, and nothing is blocked by them. Real players are not recorded

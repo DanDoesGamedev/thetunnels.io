@@ -154,6 +154,13 @@
  },
  "scores": { "head": "Level times", "total": "Story time, with every retry", "record": "best yet", "best": "best {time}", "tab": "Times", "about": "Your fastest way through each level, from its start to its stairs.", "level": "Level", "one": "One player", "two": "Two players", "none": "Finish a level to put a time here." },
  "credits": { "head": "Credits", "intro": "Play the intro", "outro": "Play the ending", "view": "View credits", "locked": "Finish the story first" },
+ "heat": {
+  "head": "Danger maps", "level": "Level", "plays": "Plays", "phone": "As on a phone: slower thumbs", "go": "Play it", "all": "Score every level", "rooms": "A number for each room", "under": "Under water",
+  "danger": "Danger", "fear": "Fear", "torch": "Torch", "low": "low", "high": "high", "empty": "empty", "full": "full",
+  "playing": "{level}: {n} of {of}", "done": "{level}: played {n} times.", "doneAll": "Every level is scored.",
+  "won": "Won {n} of {of}.", "hits": "{n} wounds in a play.", "time": "{n} seconds a play.", "bites": "{name}: {n}% of the wounds.", "hazard": "Rock, spikes and rot",
+  "score": "Score", "wins": "Won", "wounds": "Wounds"
+ },
  "library": {
   "monsters": "Monsters", "environment": "Environment", "places": "Places", "place": "{biome}. Level {n}.", "progress": "Fully studied: {n}/{of}. Meet a monster, then find every part of its diary entry.",
   "diary": "Diary", "pages": "Entries found: {n}/{of}.", "parts": "{n}/{of} entries collected", "torn": "???", "slips": "On older paper", "hereOnly": "Only what is in this level", "nothingHere": "Nothing here to write about.",

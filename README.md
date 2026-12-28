@@ -65,7 +65,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 - Static, no build step. Serve the folder (e.g. `npx serve .`) and open `index.html`.
 - Content lives in `data/*.json` (levels, creatures, floors, hazards, props, diary, tunables).
 - Every word on screen is in `data/text.json`, and every monster number is in `data/creatures.json`. See [Changing words and monsters](#changing-words-and-monsters).
-- Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level, `--phone` compares a laptop with a phone (slower presses, `phoneLagSecs` in `balance.json`); `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
+- Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level, `--phone` compares a laptop with a phone (slower presses, `heat.phoneLag` in `tunables.json`); `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
 - Design: `specs/design.md`. Choices: `specs/decisions.md` (append-only).
 
 ## Hub integration
@@ -201,6 +201,9 @@ Everything a designer or a translator changes is a row in `data/*.json`. Words s
 | `data/lang.json` | Says where the words are in each file, and which languages exist. A new kind of text gets a line there |
 | `data/library.json` | What the Library rates, its sections, and the hint on each greyed-out entry |
 | `readouts.js` | Hovertext, popups and the long-press ring on the torch, stamina, noise, fear, heartbeat and air. Words: `readouts` in `data/text.json`; time: `long_press_ms` in `data/tunables.json` |
+| `rules.js`, `specs/level-rules.md` | The level rules that can be counted, and all of them in words |
+| `bot.js`, `scripts/lib/bot.mjs` | The headless player, and the loader that scripts use with it |
+| `heat.html`, `heat.js`, `heat-page.js`, `heat-worker.js` | The danger maps: open `/heat.html`, pick a level, the bot plays it and colours it. `heat.js` does the counting and the drawing, for the level editor too |
 | `library.js`, `library.css` | The Library: its tabs, and what an entry shows at each stage |
 | `lang.js` | Puts a translation over the English |
 

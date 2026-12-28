@@ -25,7 +25,7 @@ if (!isMainThread) {
     const w = new Worker(new URL(import.meta.url)), next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { w.terminate(); ok(); } };
     w.on('message', r => { res.push(r); next(); }); w.on('error', fail); next();
   }))); return res; };
-  const phones = args.includes('--phone'); if (phones) { jobs.length = 0; for (let level = 0; level < base.levels.length; level++) [null, { lag: B.phoneLagSecs, help: false }, { lag: B.phoneLagSecs, help: true }].forEach((phone, kind) => jobs.push({ difficulty: 'normal', policy: 'person', level, runs, phone, kind })); }
+  const phones = args.includes('--phone'); if (phones) { jobs.length = 0; for (let level = 0; level < base.levels.length; level++) [null, { lag: base.tunables.heat.phoneLag, help: false }, { lag: base.tunables.heat.phoneLag, help: true }].forEach((phone, kind) => jobs.push({ difficulty: 'normal', policy: 'person', level, runs, phone, kind })); }
   const res = await simulate(jobs);
   if (phones) { // the same person on a laptop, on a phone, and on a phone with the grace that phones get (tunables.json `thumbBiteSecs`)
     const at = (k, l) => res.find(r => r.kind === k && r.level === l), show = r => `${Math.round(r.won / r.runs * 100)}% ${(r.hits / r.runs).toFixed(1)}`.padStart(14), mean = (k, f) => base.levels.reduce((s, _, l) => s + f(at(k, l)), 0) / base.levels.length;

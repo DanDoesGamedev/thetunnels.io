@@ -5,8 +5,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readData } from './lib/bot.mjs';
 import { titled } from '../content.js';
 import { eachWord, wordsIn } from '../lang.js';
-const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'mine', 'coop', 'link', 'rot', 'hunters', 'mirror', 'lang', 'library', 'cinema', 'title', 'menu', 'settings', 'look', 'cards', 'readouts', 'stick', 'climb'], errors = [];
-const code = Object.fromEntries(files.map(f => [f, readFileSync(f + '.js', 'utf8').replace(/^\s*\/\/.*$/gm, '')])), all = Object.values(code).join('\n') + readFileSync('index.html', 'utf8'), text = J('text');
+const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'mine', 'coop', 'link', 'rot', 'hunters', 'mirror', 'lang', 'library', 'cinema', 'title', 'menu', 'settings', 'look', 'cards', 'readouts', 'stick', 'climb', 'bot', 'rules', 'heat', 'heat-page'], errors = [];
+const code = Object.fromEntries(files.map(f => [f, readFileSync(f + '.js', 'utf8').replace(/^\s*\/\/.*$/gm, '')])), all = Object.values(code).join('\n') + ['index.html', 'heat.html'].map(f => readFileSync(f, 'utf8')).join('\n'), text = J('text');
 
 const has = id => id.split('.').reduce((o, k) => o?.[k], text) !== undefined, need = (id, where) => { if (!has(id)) errors.push(`${where} asks for "${id}", which is not in text.json`); };
 const calls = (src, name) => [...src.matchAll(new RegExp(`\\b${name}\\(([^()]*(?:\\([^()]*\\))?[^()]*)`, 'g'))].flatMap(m => [...m[1].split('{')[0].replace(/=== '\w+'/g, '').matchAll(/'([\w.]+)'(?!\s*\+)/g)].map(q => q[1]));

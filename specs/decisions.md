@@ -308,3 +308,6 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | How to play is a page of the Library. The title keeps a shortcut to it, the pause menu does not | #116 | its own panel |
 | 2026-12-28 | A pointer that is coarse counts as a phone, tablets included | #117 | |
 | 2026-12-28 | The rot's words are text for now. Its own level is The Rot Garden, which comes with the Fungal Creep | #115 | |
+| 2026-12-28 | The level rules bind a level once it names a `theme`, which is what rebuilding it adds. The older 33 are only listed, so the checks stay green until their turn | #120 | |
+| 2026-12-28 | Danger maps run in the browser with the same bot as the tests, so the bot moved out of `scripts/`. One player only for now. Nothing about real play is kept | #118 | |
+| 2026-12-28 | The bot with thumbs that act 0.15 s late wins 70% where the quick one wins 92%, and 87% with the half second of grace. Wounds per level: 0.37, 0.86, 0.38. So 0.5 s stays (12 plays a level, `node scripts/test-difficulty.mjs 12 --phone`) | #117, #145 | |
