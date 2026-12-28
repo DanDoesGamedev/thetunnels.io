@@ -86,5 +86,7 @@
  {"level": "Drowned Passage", "creature": "L", "slip": true, "text": "It never wanted me. It wanted you, and your cut hand."},
  {"level": "The Sleepers", "creature": "C", "slip": true, "text": "You be loud. I will be gone. Then I will be loud."},
  {"level": "The Held Breath", "creature": "F", "slip": true, "text": "It is not so tall when you walk beside me."},
- {"level": "The Loom", "creature": "V", "slip": true, "text": "I pulled the threads at my end. Keep going. Do not come back for me."}
+ {"level": "The Loom", "creature": "V", "slip": true, "text": "I pulled the threads at my end. Keep going. Do not come back for me."},
+ {"level": "The Ore Line", "about": "%", "part": 1, "text": "Day 19. The floor is alive in here. A grey crust, like a ship's belly, and it takes hold of your boots. It let me have about four breaths before it…"},
+ {"level": "The Ore Line", "about": "%", "part": 2, "text": "…spread while I watched. It likes blood. It does not like fire: one flare and the whole patch curled up and went back to where it came from."}
 ]

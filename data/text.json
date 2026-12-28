@@ -10,7 +10,16 @@
   "braced": "It's braced!",
   "noBody": "My hands go right through it!",
   "cough": ["*cough* *cough*", "*cough* Can't... breathe...", "*hack* It's in my throat!", "*cough* Can't see... *cough*"],
-  "rot": ["It's gripping my boots. Keep moving.", "The floor is holding on to me.", "Ugh. It's alive. Don't stop here."],
+  "rotGrip": [
+   ["It's got my b…", "What am I standing i…", "That isn't moss, that's…", "My feet are st…"],
+   ["No, no, let g…", "It moved. It mo…", "Keep walking. Keep w…"],
+   ["Something touched my an…", "Lift your feet. Lift y…", "It pulled. It just p…"],
+   ["Tighter. It's getting t…", "I can't lift my…"],
+   ["It's round my leg, it's ro…", "It has got ho…"],
+   ["Teeth. It's got t…", "It is going to b…"],
+   ["Off. Off, get o…", "Not here, not h…"],
+   ["It's rearing u…", "Now, now, n…"]
+  ],
   "noThrow": "Can't throw down here.",
   "tonic": "Slow breaths. I can do this.",
   "notHurt": "I'm not hurt. Better keep it.",

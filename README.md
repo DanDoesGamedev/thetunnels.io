@@ -65,7 +65,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 - Static, no build step. Serve the folder (e.g. `npx serve .`) and open `index.html`.
 - Content lives in `data/*.json` (levels, creatures, floors, hazards, props, diary, tunables).
 - Every word on screen is in `data/text.json`, and every monster number is in `data/creatures.json`. See [Changing words and monsters](#changing-words-and-monsters).
-- Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level; `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
+- Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level, `--phone` compares a laptop with a phone (slower presses, `phoneLagSecs` in `balance.json`); `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
 - Design: `specs/design.md`. Choices: `specs/decisions.md` (append-only).
 
 ## Hub integration
@@ -222,7 +222,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Hints in a level | `hints` in `data/levels.json` |
 | The order of the levels | `data/level-order.json`, by name |
 | What is different for one or two players in a level | `with` in `data/levels.json`: `"with": { "1": [[x, y, "f"]], "2": [[x, y, "u"]] }`, `.` clears a tile |
-| What the Library says about two players | `two` on the row of a monster, item, object, floor, hazard, gate, prop or level |
+| A diary entry | A row in `data/diary.json`: `level`, what it is about (`creature`, or `about`: the letter of a tile, or the `id` of an item or object), `part` and the words. Then a `D` on the map of that level. `slip` instead of `part`: old parchment from two people |
 | Kinds of place, and what lives there more often | `data/biomes.json`. A level belongs to the biome that names it |
 | Crank lamp | `crank` in `data/tunables.json` |
 | Mirror crystal (`@`), echo hall (floor `h`) | `crystal` and `echo` in `data/tunables.json`; how often Endless has them, in `data/generator.json`. How light is thrown: `mirror.js` |

@@ -13,10 +13,11 @@ export const loadData = (difficulty, words) => prepareData(readData(), difficult
 
 const harmless = c => ['drain', 'none'].includes(c.def.touch); // slows you down, but does not bite
 
-export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420, dt = 1 / 30, battery = 100, trace, person, ghost, mate } = {}) { // mate: a second player who walks in the first one's footsteps
+export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420, dt = 1 / 30, battery = 100, trace, person, ghost, mate, phone } = {}) { // phone: { lag, help }: thumbs on a touch screen, every press `lag` seconds late, with or without the half second of grace; mate: a second player who walks in the first one's footsteps
   const rng = seededRng(seed * 7919 + level * 101), T = data.T, log = [];
   let finished = false;
   const levels = data.levels, sim = createSim(data, { rng, emit: (t, v) => { if (trace) log.push([sim?.G.levelTime.toFixed(1), t, v?.t || v]); if (t === 'win') finished = true; } });
+  if (phone) { const step = sim.step, late = []; let turn = null; sim.step = (dt, q) => { late.push(q); const now = late.length > phone.lag / dt ? late.shift() : {}; if (now.aim != null) turn = turn === null ? now.aim : turn + Math.atan2(Math.sin(now.aim - turn), Math.cos(now.aim - turn)) * Math.min(1, dt / .12); step(dt, { ...now, aim: now.aim == null ? now.aim : turn, thumbs: phone.help }); }; } // the thumb also swings the torch round, instead of pointing it
   const { G } = sim, steps = []; if (mate) sim.setPlayers(2); sim.load(level); G.battery = battery;
   const human = policy === 'person', care = human || policy === 'careful', H = human && { react: .3, sight: 6.5, hear: 3.5, sway: .28, turn: 5, ...person }, seen = new Map(), res = { hits: 0 }; let solving = false; let path = null, planT = 0, stuckT = 0, actT = 0, lastPos = { x: 0, y: 0 }, aimT = 0, face = 0, minB = 100;
   const lightRule = c => c.def.traits.includes('freezeWhenLit') || c.def.traits.includes('fleeWhenLit');

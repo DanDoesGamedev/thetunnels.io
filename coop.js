@@ -32,7 +32,7 @@ export function createHost(sim, data) {
     event(type, v, who) { if (type !== 'texture' && type !== 'level' && !(NEARBY.has(type) && G.players[sim.eyeOf(1)].layer !== G.layer)) events.push([type, pack(type, v) ?? null, who]); },
     receive(m) { // what the guest pressed
       const n = q => (Number.isFinite(q) ? q : 0), opt = q => (Number.isFinite(q) ? q : undefined); if (!(m.n > seen)) return; seen = m.n; age = 0;
-      input = { ix: n(m.ix), iy: n(m.iy), aim: opt(m.aim) ?? null, aimDist: opt(m.d), sprint: !!m.s, sneak: !!m.k, hold: !!m.h }; for (const k of ['torch', 'act', 'drop']) if (m[k]) press[k] = true;
+      input = { ix: n(m.ix), iy: n(m.iy), aim: opt(m.aim) ?? null, aimDist: opt(m.d), sprint: !!m.s, sneak: !!m.k, hold: !!m.h, thumbs: !!m.f }; for (const k of ['torch', 'act', 'drop']) if (m[k]) press[k] = true;
     },
     take(dt) { if ((age += dt) > C.staleSecs) input = {}; const q = { ...input, ...press }; press = {}; return q; }, // a press counts once, however late it arrives
     fresh() { sent = {}; seen = 0; events = []; }, // the guest starts from nothing
@@ -63,7 +63,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
   return {
     // Every press, and otherwise a few times a second. Returns what to send, or null
     press(input, dt) {
-      if (loads < 0) return null; wait -= dt; const m = { ix: num(input.ix || 0), iy: num(input.iy || 0), aim: num(input.aim ?? null), d: num(input.aimDist), s: input.sprint ? 1 : 0, k: input.sneak ? 1 : 0, h: input.hold ? 1 : 0 }, now = !!(input.torch || input.act || input.drop), turned = `${Math.sign(m.ix)}${Math.sign(m.iy)}${m.s}${m.k}${m.h}`;
+      if (loads < 0) return null; wait -= dt; const m = { ix: num(input.ix || 0), iy: num(input.iy || 0), aim: num(input.aim ?? null), d: num(input.aimDist), s: input.sprint ? 1 : 0, k: input.sneak ? 1 : 0, h: input.hold ? 1 : 0, f: input.thumbs ? 1 : 0 }, now = !!(input.torch || input.act || input.drop), turned = `${Math.sign(m.ix)}${Math.sign(m.iy)}${m.s}${m.k}${m.h}`;
       if (wait > 0 && !now && (turned === last || wait > 1 / C.inputHz - .02)) return null;
       wait = 1 / C.inputHz; last = turned; for (const k of ['torch', 'act', 'drop']) if (input[k]) m[k] = 1; m.n = ++n; marks.set(n, clock); marks.delete(n - 60); return m;
     },

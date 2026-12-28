@@ -20,7 +20,7 @@
 #libList .page { margin-top: 5px; padding-left: 10px; border-left: 2px solid var(--line); font-style: italic; }
 #libList .count { font-style: italic; font-size: 14.5px; margin: 3px 0 8px; } #libList .stats { display: flex; gap: 2px; margin: 3px 0 4px; }
 .heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* for a screen reader only */
-#libList .stats div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; } #libList .stats canvas { display: block; width: 21px; height: 21px; border: 0; background: none; } #libList .stats dd { margin: 0; font: 13px/1.15 var(--body); color: var(--ink); }
+#libList .stats div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; } #libList .stats canvas { display: block; width: 21px; height: 21px; border: 0; background: none; } #libList .stats dd { margin: 0; font: 12px/1.15 var(--body); letter-spacing: -.03em; color: var(--ink); }
 #libList .stats .high dd { color: var(--rust); } #libList .stats .none { opacity: .45; } #libList .stats .hidden dd { color: var(--ink-soft); }
 #libList .tags { display: flex; flex-wrap: wrap; gap: 5px 8px; margin: 9px 0 3px; } /* stamped on */
 #libList .tags span { padding: 1px 7px; border: 1.5px solid var(--rust); border-radius: 2px 5px 3px 4px; font: 15px/1.3 var(--head); color: var(--rust); rotate: -.8deg; }
@@ -32,6 +32,6 @@
 .leaflet { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; min-width: 0; min-height: 66px; padding: 6px 4px; color: var(--ink); background: #f3e7c8a0; border: 1px solid var(--line); border-radius: 1px 3px 2px 4px; box-shadow: 1px 2px 3px #2a1a0e44; cursor: pointer; } .leaflet:nth-child(odd) { rotate: -.7deg; } .leaflet:nth-child(3n) { rotate: .9deg; }
 .leaflet b { max-width: 100%; font: 17px/1.1 var(--title); overflow-wrap: anywhere; } .leaflet small { font: italic 14.5px/1.1 var(--body); } .leaflet.none { background: none; border-style: dashed; box-shadow: none; color: var(--ink-soft); } .leaflet.full small { color: var(--rust); } .leaflet.old { background: #d9b45e; }
 .leaflet:is(:hover, :focus-visible) { outline: 2px solid var(--rust); }
-.leaf { position: fixed; z-index: 45; box-sizing: border-box; display: block; min-height: 0; height: auto; width: min(340px, calc(100vw - 16px)); max-height: 60vh; overflow: hidden; pointer-events: none; font: 17px/1.3 var(--body); text-align: left; } .leaf p { margin: 0 0 7px; } .leaf p.count { margin-bottom: 14px; font-style: italic; font-size: 14.5px; }
+.excerpt { position: fixed; z-index: 45; box-sizing: border-box; display: block; min-height: 0; height: auto; width: min(340px, calc(100vw - 16px)); max-height: 60vh; overflow: hidden; pointer-events: none; font: 17px/1.3 var(--body); text-align: left; } .excerpt p { margin: 0 0 7px; } .excerpt p.count { margin-bottom: 14px; font-style: italic; font-size: 14.5px; }
 @media (max-width: 620px) { .leaves { grid-template-columns: repeat(3, 1fr); } #libTabs button { flex-direction: column; gap: 1px; } }
 @media (max-width: 480px) { #library .tabs { flex-wrap: nowrap; gap: 2px; } #library .tabs button { flex: 1 1 auto; min-width: 0; padding-inline: 1px; font-size: 13px; } .plate { width: 58px; height: 61px; margin-right: 10px; } #libList .lib { padding: 7px 2px; } }

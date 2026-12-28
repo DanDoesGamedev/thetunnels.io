@@ -302,3 +302,9 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The Scout trails you instead of biting: "very slow" means standing still for 1.8 seconds. Its hearing goes from 3 to 2.2, its speed from 2.1 to 1.7. The Hunter goes from 4.2 to 3.8 and runs up to 5 tiles on past the end of a trail | #112 | |
 | 2026-12-28 | Patience goes through rock, one touch still kills, and it cannot touch you from inside it. The Phanthom flees from every sprint it can see, also one away from it. The Low Ceiling keeps one Snatcher of four | #113 | the Phanthom that lopes after a runner |
 | 2026-12-28 | The Angler charges twice as fast, in leaps of 2.4 tiles. New art waits | #114 | |
+| 2026-12-28 | Entries come in parts and are placed by the game, nearest first, so a map only says where entries may lie. Owned ones never come back. A Library from before counts one found page as every part | #116 | one page per monster |
+| 2026-12-28 | The notes on what changes for two players are gone from the data (`two`): they gave too much away and spoke from outside the game. Ten slips of old parchment take their place, for one player too | #116 | "Library entries must say how things change with player count" (2026-12-26) |
+| 2026-12-28 | The Library's sight stats show on meeting a monster, the rest with its first entry, the rule and the tags with the last. A thing in the cave still tells its rule once seen, because you can see what it does | #116 | |
+| 2026-12-28 | How to play is a page of the Library. The title keeps a shortcut to it, the pause menu does not | #116 | its own panel |
+| 2026-12-28 | A pointer that is coarse counts as a phone, tablets included | #117 | |
+| 2026-12-28 | The rot's words are text for now. Its own level is The Rot Garden, which comes with the Fungal Creep | #115 | |

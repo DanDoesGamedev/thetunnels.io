@@ -63,7 +63,7 @@ export function createLibrary({ tabs, list, here, levelNow, data, lib, reached, 
   // ---- the diary: a small page for each thing it is about. Hover, focus or tap one to read what you have ----
   const untip = () => { tip?.remove(); tip = null; };
   function read(card, lines) { // lines: [class, words]
-    untip(); tip = el('div', 'paper leaf'); tip.setAttribute('role', 'tooltip'); for (const [cls, text] of lines) tip.append(el('p', cls, text)); document.body.append(tip);
+    untip(); tip = el('div', 'paper excerpt'); tip.setAttribute('role', 'tooltip'); for (const [cls, text] of lines) tip.append(el('p', cls, text)); document.body.append(tip);
     const a = card.getBoundingClientRect(), b = tip.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, a.left + a.width / 2 - b.width / 2)) + 'px'; tip.style.top = (a.bottom + b.height + 8 < innerHeight ? a.bottom + 4 : Math.max(8, a.top - b.height - 4)) + 'px';
   }
   function leaf(grid, { title, small, look, lines }) {

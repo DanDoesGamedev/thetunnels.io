@@ -15,7 +15,7 @@ function steps(rows, { x, y }) { // walking distance to every tile, with doors o
   for (const [i, j] of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rows[j + b][i + a] !== '#' && d[j + b][i + a] === Infinity) { d[j + b][i + a] = d[j][i] + 1; q.push([i + a, j + b]); }
   return d;
 }
-const leafOf = (L, i, k) => { const n = pagesOf(diary, i).findIndex(d => d.creature === k && !d.slip), p = pageSpots(L.map)[n]; return p && { x: p[0], y: p[1] }; }; // where its first entry in this level lies
+let rotTold = false; const leafOf = (L, i, k) => { const n = pagesOf(diary, i).findIndex(d => d.creature === k && !d.slip), p = pageSpots(L.map)[n]; return p && { x: p[0], y: p[1] }; }; // where its first entry in this level lies
 levels.forEach((L, i) => {
   const say = t => errors.push(`${i + 1} ${L.name}: ${t}`), here = find(L.map, c => ids.has(c)), kinds = [...new Set([...here, ...find(L.under || [], c => ids.has(c)), ...(L.timed || []).map(t => ({ c: t.id }))].map(m => m.c))], fresh = kinds.filter(k => !known.has(k));
   const other = [...new Set([...L.map, ...(L.under || [])].join(''))].filter(c => (data.items[c] || data.floors[c] || data.hazards[c] || data.objects[c]) && !things.has(c)), start = find(L.map, c => c === 'S')[0], from = steps(L.map, start), at = m => from[m.y][m.x];
@@ -33,6 +33,7 @@ levels.forEach((L, i) => {
     for (const m of here) if (m.c !== k && !minor(m.c)) { if (at(m) < at(mine)) say(`${name(m.c)} is met before the new ${name(k)}`); if (near[m.y][m.x] < P.aloneTiles) say(`${name(m.c)} is ${near[m.y][m.x]} steps from the new ${name(k)}, needs ${P.aloneTiles}`); }
     if (!spot || at(spot) >= at(mine)) say(`the page about ${name(k)} is not before it`);
   }
+  if (!rotTold) { const n = pagesOf(diary, i).findIndex(d => d.about === '%'), p = pageSpots(L.map)[n], rot = find(L.map, c => c === '%').map(at); if (rot.length) { rotTold = true; if (!p || from[p[1]][p[0]] >= Math.min(...rot)) say('the barnacle rot comes before its diary entry'); } else if (p) rotTold = true; }
   for (const m of here) { const d = steps(L.map, m), pack = new Set(here.filter(o => !minor(o.c) && d[o.y][o.x] <= P.groupTiles).map(o => o.c)); if (pack.size > P.together) say(`${[...pack].map(name).join(', ')} all wait within ${P.groupTiles} steps of each other`); }
   if (process.argv.includes('--table')) console.log(`${i + 1} ${L.name}`.padEnd(24), 'new:', (fresh.map(name).join(', ') || '-').padEnd(12), 'also:', kinds.filter(k => known.has(k)).map(name).join(', ') || '-', other.length ? `  other new: ${other.join(' ')}` : '');
   for (const q of L.strays || []) if (!known.has(q.id) && !kinds.includes(q.id)) say(`${name(q.id)} may crawl out before its page`);

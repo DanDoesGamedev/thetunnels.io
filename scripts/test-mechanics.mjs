@@ -686,3 +686,12 @@ test('nothing walks on deep water: every monster goes round it, floats over it, 
 test('a Phanthom and a Likeness make no sound, but they weigh as much as any other on a bridge', () => {
   for (const id of ['A', 'J']) { const a = scene(CHASM.map, { under: CHASM.under }); a.G.creatures = [{ ...a.G.creatures[0], def: a.sim.defById[id], x: 6.5, y: 1.5, home: [6.5, 1.5], ang: 0, vt: 9 }]; a.run(.1); assert.ok(a.G.bridges[0].by, id); }
 });
+test('on a touch screen a monster has to stay on you for half a second before it bites (#117)', () => {
+  const bitten = (thumbs, secs) => { const { G, run, sim } = scene(room('S.........', '..........')); G.torchOn = false; run(.1, { thumbs }); sim.spawn('W', G.p.x + .3, G.p.y); run(secs, { thumbs }); return G.run.hits; };
+  assert.equal(bitten(false, .2), 1); assert.equal(bitten(true, .3), 0); assert.equal(bitten(true, .7), 1);
+});
+test('rot: you mutter every half second and never finish, and it reaches for you at one and at two seconds (#115)', () => {
+  const { G, run, log, data } = scene(room('S.%.......', '..........')), of = t => log.filter(q => q[0] === t).map(q => q[1]);
+  Object.assign(G.p, { x: G.p.x + 2, y: G.p.y }); run(2.3); const said = of('chat'), reach = of('lash'); assert.ok(said.length >= 5, said.join(' / ')); for (const [i, line] of said.slice(0, 5).entries()) assert.ok(data.text.think.rotGrip[i].includes(line), line); assert.ok(said.every(l => l.endsWith('…')));
+  assert.equal(reach.length, 2); assert.ok(reach[0] < reach[1]); run(2); assert.equal(G.run.hits, 1);
+});
