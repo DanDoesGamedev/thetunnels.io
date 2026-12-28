@@ -17,7 +17,7 @@ export const hintFor = (data, file, key, row) => row.hint || data.library.hints[
 export const entriesOf = (data, key) => data.diary.filter(d => !d.slip && (d.creature || d.about) === key).sort((a, b) => a.part - b.part);
 export function partsOf(data, lib, key) { const all = entriesOf(data, key), got = all.filter(d => lib.pages[d.id]).length; return { all, got, of: all.length, full: got === all.length }; }
 // What stands where a page is missing: once you have left its level, it says which one
-export function missing(data, d, done) { const L = done.has(d.level) && data.levels.find(q => q.name === d.level); return L ? data.t('library.foundIn', { level: L.title }) : data.t('library.torn'); }
+export function missing(data, d, done) { const L = data.levels[d.level]; return L && done.has(L.name) ? data.t('library.foundIn', { level: L.title }) : data.t('library.torn'); }
 export function splitPages(data, lib) { // a Library from before the entries were split (2.5): one found page, or a studied monster, counts as every part
   if (lib.split) return; lib.split = 1;
   for (const key of new Set(data.diary.map(d => d.creature || d.about))) { const all = entriesOf(data, key); if (lib.read[key] || all.some(d => lib.pages[d.id])) for (const d of all) lib.pages[d.id] = 1; }

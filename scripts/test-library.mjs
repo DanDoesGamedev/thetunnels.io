@@ -52,5 +52,5 @@ test('danger maps: a harder level scores higher, the danger lies where the monst
 test('a missed page says which level it is in, once you have got out of that level', () => {
   const data = loadData(), d = data.diary.find(q => !q.slip);
   assert.equal(missing(data, d, new Set()), '???');
-  assert.ok(missing(data, d, new Set([d.level])).includes(data.levels.find(L => L.name === d.level).title));
+  assert.ok(missing(data, d, new Set([data.levels[d.level].name])).includes(data.levels[d.level].title));
 });
