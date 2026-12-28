@@ -18,7 +18,7 @@
   "diary": ["*.text"],
   "help": ["*.title", "*.text", "*.touch", "*.more"],
   "difficulty": ["*.name", "*.mapAbout", "*.playAbout"],
-  "biomes": ["rows.*.name"],
+  "biomes": ["rows.*.name", "rows.*.beyond"],
   "generator": ["names.first.*", "names.second.*"],
   "audio": ["captions.*", "mix.sounds.*.1", "mix.ambience.*.1"],
   "phobia": ["words.*"],

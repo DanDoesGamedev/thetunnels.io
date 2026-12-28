@@ -5,7 +5,7 @@ import { MAPS, colourOf, drawHeat, legend, measure, roomsOf, scoreOf } from './h
 const $ = id => document.getElementById(id), raw = Object.fromEntries(await Promise.all(FILES.map(async f => [keyFor(f), await (await fetch(`data/${f}.json`)).json()])));
 const data = prepareData(raw), words = data.t, H = data.tunables.heat, el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 for (const e of document.querySelectorAll('[data-t]')) e.textContent = words(e.dataset.t); document.title = words('heat.head');
-data.levels.forEach((L, i) => $('level').append(new Option(`${i + 1}. ${L.title}`, i))); for (const d of data.difficulty) $('diff').append(new Option(d.name, d.id, d.default, d.default)); for (const n of [8, H.plays, 60]) $('plays').append(new Option(n, n, n === H.plays, n === H.plays));
+data.levels.forEach((L, i) => $('level').append(new Option(`${L.no} ${L.title}`, i))); for (const d of data.difficulty) $('diff').append(new Option(d.name, d.id, d.default, d.default)); for (const n of [8, H.plays, 60]) $('plays').append(new Option(n, n, n === H.plays, n === H.plays));
 let kind = 'danger', last = null, stop = () => {}; const at = +new URLSearchParams(location.search).get('level'); if (at) $('level').value = at - 1;
 
 function reasons(s) { // the score in words
@@ -28,7 +28,7 @@ $('ask').onsubmit = e => {
 $('all').onclick = () => { // one level after the other, the hardest standing out
   $('one').hidden = true; $('every').hidden = false; const head = el('tr'); head.append(...['level', 'score', 'wins', 'wounds'].map(k => el('th', words('heat.' + k)))); head.children[1].colSpan = 2; $('table').replaceChildren(head);
   const next = i => {
-    if (i >= data.levels.length) return void ($('state').textContent = words('heat.doneAll')); const L = data.levels[i], row = el('tr'), b = el('button', `${i + 1}. ${L.title}`), bar = el('i'), n = el('td', '…'), w = el('td'), h = el('td'), cell = el('td'), box = el('td', null, 'bar');
+    if (i >= data.levels.length) return void ($('state').textContent = words('heat.doneAll')); const L = data.levels[i], row = el('tr'), b = el('button', `${L.no} ${L.title}`), bar = el('i'), n = el('td', '…'), w = el('td'), h = el('td'), cell = el('td'), box = el('td', null, 'bar');
     b.onclick = () => { $('level').value = i; $('ask').requestSubmit(); scrollTo(0, 0); }; cell.append(b); box.append(bar); row.append(cell, n, box, w, h); $('table').append(row); $('state').textContent = words('heat.playing', { n: i + 1, of: data.levels.length, level: L.title });
     run(i, (s, over, wrong) => { if (!s) return void ($('state').textContent = wrong); const v = scoreOf(data, s); n.textContent = v; bar.style.width = v + '%'; bar.style.background = colourOf('danger', .15 + v / 110); w.textContent = `${Math.round(s.won / s.plays * 100)}%`; h.textContent = (s.hits / s.plays).toFixed(1); if (over) next(i + 1); }, Math.min(12, +$('plays').value));
   }; next(0);

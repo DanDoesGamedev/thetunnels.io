@@ -6,6 +6,8 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 
 ## Counted
 - Every monster and every hazard appears in at least two levels: once as an easy meeting, once in a harder mix
+- On every way through the story, not only over all levels: a place on one side of a fork cannot count on the other (`check-rules.mjs` and `check-pacing.mjs` walk each way)
+- In a rebuilt level: nothing within 8 steps of the way in, and no Clicker within 12 steps of the key
 - A level has a theme: two or three mechanics (a monster, a puzzle piece or a hazard) that it is about (`theme`)
 - Nobody waits at the stairs. The exception: a locked door, then a last room, then the stairs
 - One Snatcher at most
@@ -24,57 +26,58 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 <!-- table -->
 | What | First | Then |
 |---|---|---|
-| Weeper | The East Tunnel | 3, 4, 6, 8, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 23, 25, 26, 27, 28, 31, 33 |
-| Hound | Footfalls | 5, 8, 10, 13, 17, 19, 21, 23, 29 |
-| Mothrit | The Moth Hall | 33 |
-| Shade | The Black Gallery | 7, 15, 22, 28, 31, 33 |
+| Weeper | The East Tunnel | 1.2, 1.3, 1.4, 1.5, 2A.1, 2A.2, 2A.3, 2A.5, 2A.6, 2A.7, 2B.2, 2B.4, 2B.5, 2B.6, 3.2, 3.3, 3.4, 3.5, 3.7, 4.3, 4.4, 4.5 |
+| Hound | Footfalls | 1.3, 1.4, 1.6, 1.8, 2A.2, 2A.3, 2A.7, 2B.2, 3.2, 3.5, 3.8 |
+| Mothrit | The Moth Hall | 1.7, 4.5 |
+| Shade | The Thin Walls | 1.6, 1.7, 2B.1, 2B.6, 3.1, 4.1, 4.4, 4.5 |
 | Wick | Cold Lights | **nowhere yet** |
-| Clicker Hunter | Winding Ways | 9, 12, 18, 20, 22, 25, 26, 29, 30, 32 |
-| Clicker Scout | The Split Dive | 25, 32 |
+| Clicker Hunter | Winding Ways | 1.7, 2A.1, 2A.5, 2A.6, 2B.1, 2B.5, 3.3, 3.6, 3.7, 4.2 |
+| Clicker Scout | The Winding Gear | 2B.3, 3.6 |
 | Gloom | The Hollow Dark | **nowhere yet** |
-| Serpent | Coils | 33 |
-| Dread | The Held Breath | 33 |
+| Serpent | Coils | 4.5 |
+| Dread | The Held Breath | 4.5 |
 | Patience | The Long Wait | **nowhere yet** |
-| Bloodgill | Drowned Passage | 23, 24, 26 |
-| Siltclaw | Borrowed Air | 33 |
+| Bloodgill | Drowned Passage | 2B.2, 2B.3, 2B.5 |
+| Siltclaw | Borrowed Air | 4.5 |
 | Vigil | The Vigil | **nowhere yet** |
 | Phanthom | The Open Dark | **nowhere yet** |
 | Angler | The Lanterns | **nowhere yet** |
 | Snatcher | The Low Ceiling | **nowhere yet** |
-| Ghoulcub | The Sleepers | **nowhere yet** |
+| Ghoulcub | The Cave-In | 1.8, 4.2 |
 | Warden | The Bone Yard | **nowhere yet** |
-| Hoarder | The Echo Hall | 29, 32 |
+| Hoarder | Loose Stones | 1.8, 3.3, 3.6 |
 | Likeness | The Other Voice | **nowhere yet** |
 | Weaver | The Loom | **nowhere yet** |
-| Nightsmog | The Black Damp | 15, 16, 17, 21, 24, 27, 28, 30 |
-| spikes | Loose Stones | 14 |
-| sharp rock | Winding Ways | 7, 9, 11, 12, 13, 14, 15, 17, 19, 20, 21, 22, 24, 27, 28, 29, 31, 33 |
-| barnacle rot | The Ore Line | 10, 12, 13, 14, 15, 17, 19, 21, 22, 25, 26, 29, 30, 31, 32 |
-| puddle | Footfalls | 13, 28 |
-| twigs | Footfalls | 8, 13, 18, 21, 28 |
-| loose stones | The Black Gallery | 5, 9, 12, 13, 15, 16, 18, 21, 29, 30, 31, 33 |
-| deep water | The Lanterns | 14, 22, 23, 24, 27, 33 |
+| Nightsmog | The Black Damp | 2B.3, 2B.4, 2B.6, 3.1, 3.2, 3.4, 3.8, 4.2 |
+| spikes | Loose Stones | 2A.4 |
+| sharp rock | Winding Ways | 2A.1, 2A.4, 2A.5, 2A.7, 2B.1, 2B.3, 2B.4, 2B.6, 3.1, 3.2, 3.5, 3.7, 3.8, 4.1, 4.3, 4.4, 4.5 |
+| barnacle rot | The Ore Line | 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2B.1, 2B.5, 3.1, 3.2, 3.5, 3.6, 3.8, 4.2, 4.4 |
+| puddle | Footfalls | 1.4, 1.7, 1.8, 2A.7, 2B.6 |
+| twigs | Footfalls | 1.6, 1.7, 2A.2, 2A.7, 2B.6, 3.3, 3.8 |
+| loose stones | The Thin Walls | 1.6, 1.7, 1.8, 2A.1, 2A.5, 2A.7, 3.1, 3.3, 3.4, 3.8, 4.2, 4.4, 4.5 |
+| deep water | The Cave-In | 2A.4, 2B.1, 2B.2, 2B.3, 2B.4, 4.3, 4.5 |
 | bones | The Bone Yard | **nowhere yet** |
-| lair | The Echo Hall | 29 |
-| glowcaps | The Black Gallery | 7, 8, 17, 24, 27, 31, 33 |
-| slim passage | Winding Ways | 7, 11, 13, 14, 22, 29, 33 |
+| lair | Loose Stones | 1.8, 3.3 |
+| glowcaps | The Thin Walls | 1.6, 1.7, 1.8, 2A.2, 2B.3, 2B.4, 3.2, 4.1, 4.4, 4.5 |
+| slim passage | Winding Ways | 2A.4, 2A.7, 2B.1, 4.1, 4.3, 4.5 |
 | echo hall | The Echo Hall | **nowhere yet** |
-| rotten bridge | The Black Damp | 23 |
+| rotten bridge | The Black Damp | 2B.2 |
 | flood room | The Tide Hall | **nowhere yet** |
-| mine rails | The Ore Line | **nowhere yet** |
-| bad air | The Ore Line | 14 |
-| locked door | The East Tunnel | 2, 4, 5, 6, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 31, 32, 33 |
-| iron grate | Loose Stones | 7, 8, 24, 33 |
-| pressure plate | Loose Stones | 7, 8, 10, 24, 33 |
-| crumbling wall | Loose Stones | 5, 9, 11, 12, 14 |
-| crank lamp | The Black Gallery | 13, 31 |
+| mine rails | The Cave-In | 2A.1 |
+| bad air | The Ore Line | 2A.4 |
+| wall window | The Thin Walls | 1.7 |
+| locked door | The East Tunnel | 1.4, 1.5, 1.6, 1.7, 2A.5, 2A.7, 2B.1, 2B.2, 2B.3, 2B.5, 2B.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.4, 4.5 |
+| iron grate | Loose Stones | 2A.2, 2B.3, 4.1, 4.5 |
+| pressure plate | Loose Stones | 2A.2, 2A.3, 2B.3, 4.1, 4.5 |
+| crumbling wall | Loose Stones | 1.6, 1.7, 2A.1, 2A.4, 2A.5, 4.3 |
+| crank lamp | The Thin Walls | 2A.7, 4.4 |
 | mirror crystal | The Mirror Gallery | **nowhere yet** |
-| heavy gate | The Relay | 25, 27 |
+| heavy gate | The Relay | 2A.6, 2B.4 |
 | twin lock | The Winding Gear | **nowhere yet** |
 | failing lever | The Relay | **nowhere yet** |
-| winch | The Winding Gear | 27 |
+| winch | The Winding Gear | 2B.4 |
 | air valve | Borrowed Air | **nowhere yet** |
 | boulder | Loose Stones | **nowhere yet** |
-| mine cart | The Ore Line | **nowhere yet** |
-| crate | Loose Stones | 7, 33 |
-| fallen log | Loose Stones | **nowhere yet** |
+| mine cart | The Cave-In | 2A.1 |
+| crate | Loose Stones | 4.1, 4.5 |
+| fallen log | Loose Stones | 1.4 |

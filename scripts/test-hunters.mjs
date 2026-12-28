@@ -130,6 +130,6 @@ test('dying in a blast ends the step: nothing else happens to a body', () => {
 });
 test('a mix never joins two monsters that each move in their own way: only one of the two minds would run', async () => {
   const { combine } = await import('../content.js'), { creatures, traits } = loadData();
-  const own = ['stalksUnseen', 'chargesWhenSeen', 'hangsFromCeiling', 'screams', 'guardsGround', 'hoards', 'leadsOthers', 'bounces', 'roamsRandomly', 'clingsToWalls', 'crossesWalls', 'knowsWhenScared', 'engulfs', 'weaves', 'fearsTwoLights'];
+  const own = ['stalksUnseen', 'chargesWhenSeen', 'hangsFromCeiling', 'screams', 'guardsGround', 'hoards', 'leadsOthers', 'bounces', 'roamsRandomly', 'clingsToWalls', 'crossesWalls', 'knowsWhenScared', 'engulfs', 'weaves', 'fearsTwoLights', 'clawsBlindly', 'huntsMoths', 'chargesLight'];
   for (const a of creatures) for (const b of creatures) { const m = a !== b && combine(a, b, traits); if (m) assert.ok(m.traits.filter(t => own.includes(t)).length < 2, m.traits.join(' + ')); }
 });

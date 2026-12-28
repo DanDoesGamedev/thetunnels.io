@@ -24,7 +24,7 @@ if (!isMainThread) {
       if (r.from > depth) errors.push(`${at}: ${id} is too early`); if (r.lights && !L.lights.length) errors.push(`${at}: ${id} has no wall fires`); if (r.water && !L.under) errors.push(`${at}: ${id} has no water`);
     }
     const one = { ...data, levels: [L] }, first = play(one, { level: 0, seed, policy: 'person', maxSecs: 300 }); out.played++; out.won += first.won; out.hits += first.hits; out.time += first.time; if (!first.won) out.causes[first.cause] = (out.causes[first.cause] || 0) + 1;
-    const ghost = play(one, { level: 0, seed, ghost: true, maxSecs: 300 }); if (!ghost.won) errors.push(`${at}: cannot be finished even without being hurt (${ghost.cause})`);
+    let ghost; for (const go of [0, 100, 200]) if (!ghost?.won) ghost = play(one, { level: 0, seed: seed + go, ghost: true, maxSecs: 300 }); /* the bot can only push a crate, never drag it back, so it gets three goes */ if (!ghost.won) errors.push(`${at}: cannot be finished even without being hurt (${ghost.cause})`);
   }
   parentPort.postMessage({ ...out, errors });
 } else {

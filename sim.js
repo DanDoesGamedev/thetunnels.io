@@ -6,9 +6,11 @@
 // Two players: sim.setPlayers(2), then sim.step(dt, [input, input]). G.hp, G.p, G.map and so on always mean one player's own
 // and the layer that player is on. Outside a step that is the player at this screen; sim.as(i, fn) looks through another's eyes.
 
+import { levelBefore, nextLevel, wayOut } from './story.js';
 import { exitOf, fill, fullCreature, pagesOf, pageSpots } from './content.js';
 import { newRot, plant, rotAt, stepRot } from './rot.js';
 import { createHunters, overhead, untouchable } from './hunters.js';
+import { createBeasts } from './beasts.js';
 import { bounce, findCrystals, inGlass, litBy } from './mirror.js';
 import { pockets, ride } from './mine.js';
 import { createPlants, mossHides, sow } from './plants.js';
@@ -189,10 +191,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     G.held = itemDefs[s.held] ? s.held : null; G.run = { ...newRun(), ...s.run };
     load(savedLevel(levels, s), false, true);
   }
+  const cameBy = n => { const i = levelBefore(data, n, G.run?.took), L = levels[i], f = L?.forks?.find(q => q.to === levels[n].biome?.id); return L ? exitOf(data, f ? { ...L, exit: f.exit } : L) : null; }; // what the way in looks like: the way out of the level before
   const place = q => ({ ...q, sunk: [], shots: [], flares: [], rings: [], trail: [], events: [], webs: [], blobs: [], echoes: [], smoke: [] });
   function load(n, retry = false, keep = false) {
     const wasHurt = G.players.map(P => P.hp < T.healthMax && !retry && !keep);
-    const codes = G.wires.map(w => w.code), L = retry && G.L ? G.L : tailor(levelAt(n)); if (L !== G.L) { L.enter = n === 0 ? null : source ? G.L?.exit : exitOf(data, levels[n - 1]); L.exit = exitOf(data, L); } G.level = n; bandages = -(L.spare || 0); // a long level can spare one more
+    const codes = G.wires.map(w => w.code), L = retry && G.L ? G.L : tailor(levelAt(n)); if (L !== G.L) { L.enter = n === 0 ? null : source ? G.L?.exit : cameBy(n); L.exit = exitOf(data, L); for (const f of L.forks || []) { f.way = exitOf(data, { ...L, exit: f.exit }); f.place = data.biomes.rows.find(b => b.id === f.to); } } G.way = null; G.level = n; bandages = -(L.spare || 0); // a long level can spare one more
     for (const c of L.creatures || []) defById[c.id] = fullCreature(c, data); // mixes made for this level only
     const left = G.endless && diary.filter(d => !d.slip && !owned(d.id)); // a made level holds any entry you still miss
     const { start, ...surf } = readMap(L.map, G.custom ? [] : source ? [left[Math.floor(rng() * left.length)]] : pagesOf(diary, n)), fresh = !G.run || (n === 0 && !retry && !keep);
@@ -254,7 +257,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const spared = () => !!G.cheat?.god; // developer tools
   function die(note, by) { if (spared()) return false; G.run.deaths++; G.state = 'dead'; G.deathNote = note; G.killer = by; G.fallen = me.i; emit('dead', note); return true; }
   function hurt(kind, src) { // kind: 'creature' | 'env'. Returns true if it killed you
-    if (G.graceT > 0 || spared()) return false;
+    if (G.graceT > (src.def?.boss ? T.hitGraceSecs * (1 - T.boss.again) : 0) || spared()) return false; // a boss does not wait as long as the others
     G.hp = Math.max(0, G.hp - (kind === 'env' ? 1 : src.def.damage)); G.run.hits++; G.cranking = false; G.hitFlash = 1; G.graceT = T.hitGraceSecs; G.slowT = T.hitSlowSecs; emit('hurt', { kind });
     if (G.hp <= 0) return die(kind === 'env' ? src.h.death : says(src.def, 'death'), kind === 'env' ? src.h.name : src.def.id);
     emitNoise(G.p.x, G.p.y, T.hazardNoise);
@@ -564,7 +567,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (chunk) { const a = by ? Math.atan2(c.y - by.y, c.x - by.x) + (rng() - .5) * 2 : rng() * 6.28; move(at, Math.cos(a) * .4, Math.sin(a) * .4, .2); G.remains.push({ ...at, left: dead ? T.wound.carcassSecs : T.devourSecs, kind: 'chunk', eaters: 0 }); }
     emitNoise(c.x, c.y, noise, { from: by }); emit('maul', { c: by || c, x: c.x, y: c.y, dead });
     if (dead) { c.dead = true; c.beams = null; G.creatures = G.creatures.filter(o => o !== c); return 'dead'; }
-    if (by) (c.fears ??= new Set()).add(by); Object.assign(c, { stun: Math.max(c.stun || 0, T.wound.stunSecs), go: false, near: false, bolt: null, target: null, search: null, stroll: null, feed: null, gape: null, charge: null, leap: null, sit: c.sit === undefined ? c.sit : false }); return 'hurt';
+    if (by) (c.fears ??= new Set()).add(by); Object.assign(c, { stun: Math.max(c.stun || 0, T.wound.stunSecs), go: false, near: false, bolt: null, target: null, search: null, stroll: null, feed: null, gape: null, charge: null, rear: 0, song: null, leap: null, sit: c.sit === undefined ? c.sit : false }); return 'hurt';
   }
   function drip(c, dt) { if (!(c.hp < c.def.health) || (c.dripT = (c.dripT || 0) - dt) > 0) return; c.dripT = T.bloodDripSecs * 2; G.blood.push({ x: c.x, y: c.y, r: .04 + rng() * .04 }); if (G.blood.length > 120) G.blood.shift(); } // you can see which ones are hurt
   const terrorOf = c => { for (const b of c.fears || []) if (!b.dead && G.creatures.includes(b) && dist(b, c) < (c.bolt ? T.wound.calmTiles : T.wound.fleeTiles)) return b; return null; }; // the one that hurt it, too near for comfort
@@ -990,7 +993,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   // Two players: it goes for the nearest one it cares about, and changes its mind only when the other is clearly nearer.
   function choose(c, here) {
     if (here.length < 2) return here[0];
-    const tr = c.def.traits, wants = P => (tr.includes('bloodOnly') || tr.includes('smellsBlood') && P.hp < T.healthMax ? P.hp < T.healthMax : tr.some(k => ['drawnToLight', 'seeksLight', 'drainsTorch', 'engulfs'].includes(k)) ? lamp(P) : true);
+    const tr = c.def.traits, wants = P => (tr.includes('bloodOnly') || tr.includes('smellsBlood') && P.hp < T.healthMax ? P.hp < T.healthMax : tr.some(k => ['drawnToLight', 'seeksLight', 'drainsTorch', 'engulfs', 'chargesLight'].includes(k)) ? lamp(P) : true);
     const far = P => as(P.i, () => Math.min(fieldAt(playerField(), c.x, c.y), 999)) + (wants(P) ? 0 : 1000) - (c.prey === P ? T.preyLoyalty : 0);
     return (c.prey = here.reduce((a, b) => (far(b) < far(a) ? b : a)));
   }
@@ -1019,7 +1022,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (foe.def && d < D.touchRange) maul(c, foe);
     return !foe.def;
   }
-  function maul(c, foe) { wound(foe, c, { noise: c.def.maulNoise }); c.busy = c.def.maulSecs; c.foe = c.target = c.rush = null; } // a fight is loud. What it tears off, it then eats
+  function roar(c) { c.busy = T.devourSecs * T.boss.pause; emitNoise(c.x, c.y, c.def.roarNoise, { from: c }); emit('roar', { c }); } // a boss never eats. After a blow it stands and roars, and what it tore off is left for others
+  function maul(c, foe) { wound(foe, c, { noise: c.def.maulNoise }); if (c.def.boss) roar(c); else c.busy = c.def.maulSecs; c.foe = c.target = c.rush = null; } // a fight is loud. a fight is loud
   function rush(c, dt) { // it rears up, picks a line and keeps to it, faster than anybody runs. It ends at a wall, at the edge of the bones, or at whoever is in the way
     const D = c.def, R = c.rush, end = () => { c.rush = null; c.cool = D.chargeRestSecs; }; c.target = null;
     if (R.wind > 0) { if ((R.wind -= dt) <= 0) c.aimT = 0; return R.you; }
@@ -1089,13 +1093,14 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   }
   const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
     lit: (x, y) => G.players.some(P => P.layer === me.layer && as(P.i, () => inBeam(x, y))) || lights().some(f => shinesOn(f, { x, y })), wall: (x, y) => strikeWall(x, y, 99) });
-  const PLANTS = createPlants({ G, T, rng, floors, gates, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, strikeWall, mapChanged, move, solid, layer: () => me.layer });
+  const BEASTS = createBeasts({ G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, hears, strikeWall, moveObject, mapChanged, untouchable, me: () => me });
+  const PLANTS = createPlants({ G, T, rng, floors, gates, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, strikeWall, mapChanged, move, solid, lights, shinesOn, layer: () => me.layer });
   // Patience walks straight at you, through rock if it has to. It cannot touch you from inside it.
   function come(c, dt, { speed }) { const d = dist(c, G.p); c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); const k = Math.min(1, speed / (d || 1)); c.x += (G.p.x - c.x) * k; c.y += (G.p.y - c.y) * k; c.within = !outside(c); return true; }
-  const MINDS = [...HUNTERS, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
+  const MINDS = [...HUNTERS, ...BEASTS, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
   const slowed = c => (c.lit && c.dim && ['freezeWhenLit', 'fleeWhenLit'].some(k => c.def.traits.includes(k)) ? T.weakTorch.creep : 1); // what a bright light stops, a weak one only slows
   function swallow(c) { // the bite rule, for every monster that bites: it has a piece of you, and until that is eaten it does not bite again
-    c.rush = null; c.bitAt = G.now; c.full = T.devourSecs; c.meal = G.remains.at(-1); if (!c.def.eats || c.def.traits.includes('clingsToWalls')) Object.assign(c.meal, { x: c.x, y: c.y }); // those that do not come for meat keep it in their jaws
+    c.rush = null; c.bitAt = G.now; if (c.def.boss) { c.foe = c.target = null; return roar(c); } c.full = T.devourSecs; c.meal = G.remains.at(-1); if (!c.def.eats || c.def.traits.includes('clingsToWalls')) Object.assign(c.meal, { x: c.x, y: c.y }); // those that do not come for meat keep it in their jaws
   }
   function moveCreature(c, dt, here) { // rot takes hold of whatever treads on it, not only you
     if (c.dead) return false; drip(c, dt);
@@ -1117,9 +1122,10 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (c.stun > 0) { c.stun -= dt; c.go = false; return false; }
     if (afoot && G.flood?.phase === 'rise' && !held() && body(c, tideAt)) { toLedge(c, D.speed * pace_() * dt); trail(c); c.go = false; rustle(c); return false; }
     const scourge = !held() && terrorOf(c); if (scourge) { if (c.carry) putDown(c); flee(c, scourge, dt); c.go = c.near = false; c.feed = null; rustle(c); return false; } c.bolt = null; // it has been bitten by that one before
+    if (D.boss && c.busy > 0) { c.go = c.near = false; c.aimT = 0; return false; }
     // feeding: eaters go to the nearest remains and devour them, ignoring the player. What it bit off you, every monster stops to eat
-    c.feed = null; const food = D.eats ? G.remains : c.full > 0 ? G.remains.filter(q => q === c.meal) : [];
-    if (food.length && !c.rush && !held() && !c.within && !c.intent && !c.broken && c.gape == null) {
+    c.feed = null; const food = D.boss ? [] : D.eats ? G.remains : c.full > 0 ? G.remains.filter(q => q === c.meal) : [];
+    if (food.length && !c.rush && !held() && !c.within && !c.intent && !c.broken && c.gape == null && !(tr.includes('huntsMoths') && here.some(P => sees(c, P.p, D.findRange)))) {
       let r = null, rd = D.feedRange; for (const q of food) { const qd = dist(q, c); if (qd < rd && !(c.ground && !byGround(c, q))) { rd = qd; r = q; } }
       if (r) {
         const get = tr.includes('clingsToWalls') && c.onWall ? reachAlong : (c, r, speed) => walkTowards(c, r.x, r.y, r.field, speed);
@@ -1157,12 +1163,12 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     c.near = near;
       if (c.within) return false; rustle(c); if (D.cloud || c.harmless || ['none', 'drain'].includes(D.touch) || c.busy > 0 || c.full > 0) return false; // no teeth in a cloud, none to spare in a fight, and none for you while it still has your last piece
     if (tr.includes('fearsTwoLights') && !(c.gape >= D.gapeSecs)) return false; // an eye that is shut has no teeth
-    const oneGo = c.gape != null || c.charge || c.rush?.left || c.leap || c.hop || tr.includes('hangsFromCeiling'); // it comes past only once, and has already given its warning
+    const oneGo = c.caught || c.gape != null || c.charge || c.rush?.left || c.leap || c.hop || tr.includes('hangsFromCeiling'); // it comes past only once, and has already given its warning
     for (const [i, P] of here.entries()) {
-      me = P; const hold = c.holds ??= []; if ((c.segs ? gapToBody(c, P.p) : away[i]) >= D.touchRange || c.ground && !owns(c, P.p)) { hold[P.i] = 0; continue; }
+      me = P; const hold = c.holds ??= []; if ((c.caught ? !c.caught.includes(P) : (c.segs ? gapToBody(c, P.p) : away[i]) >= D.touchRange) || c.ground && !owns(c, P.p)) { hold[P.i] = 0; continue; }
       if (P.thumbs && !oneGo && D.touch !== 'bump' && (hold[P.i] = (hold[P.i] || 0) + dt) < T.thumbBiteSecs) continue; // thumbs are slower than keys: it has to stay on you for a moment
       if (D.touch === 'bump') { if (!(c.cool > 0)) { const a = Math.atan2(P.p.y - c.y, P.p.x - c.x); G.kb = { vx: Math.cos(a) * D.bumpSpeed, vy: Math.sin(a) * D.bumpSpeed, t: T.bounceSecs }; c.cool = D.bumpEverySecs; c.hd = a + Math.PI; c.buzz = 1; flap(c); emit('bump'); } } // no harm done, except the noise
-      else if (hurt('creature', c)) return true; else { if (P.graceT === T.hitGraceSecs) { swallow(c); if (tr.includes('hangsFromCeiling')) carryBack(); } if (c.gape != null) { c.gape = null; c.cool = D.gulpSecs; } }
+      else { const hits = G.run.hits; if (hurt('creature', c)) return true; if (G.run.hits > hits) { swallow(c); if (tr.includes('hangsFromCeiling')) carryBack(); } if (c.gape != null) { c.gape = null; c.cool = D.gulpSecs; } }
     }
     return false;
   }
@@ -1307,9 +1313,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     for (const [first] of places) { me = first; G.events = G.events.filter(e => (e.t -= dt) > 0); }
     for (const P of up) { me = P; pickUp(); }
 
-    const out = up.filter(P => { me = P; return tile(P.p.x, P.p.y) === 'E'; });
+    const out = up.filter(P => { me = P; if (tile(P.p.x, P.p.y) !== 'E') return false; const w = wayOut(G.L, P.p.x, P.p.y)?.to; if (w && G.way && G.way !== w) { tell('otherWay'); return false; } G.way = w || null; return true; }); // where the road forks, the first one out chooses for both
     for (const P of out) if (out.length < up.length) { me = P; tell('leftFirst'); G.grab = null; P.layer = 'out'; for (const Q of up) if (Q !== P) { me = Q; tell('partnerOut'); } }
-    if (out.length === up.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (G.custom ? false : source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
+    if (out.length === up.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); const on = source ? G.level + 1 : nextLevel(data, G.level, G.way); if (G.way) G.run.took = [...(G.run.took || []), G.way]; if (!G.custom && on >= 0) load(on); else { G.state = 'win'; emitAll('win'); } }
   }
   // The screen of a player who joined someone else's game (coop.js). It moves you at once and lets what fades fade;
   // everything that matters is worked out on the other computer and arrives a moment later.

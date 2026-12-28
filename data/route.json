@@ -1,0 +1,4 @@
+{
+ "note": "The road through the story: each step is one kind of place, or two to choose between. The last level before a choice has a way out for each (`forks` in levels.json). A place with no levels yet is passed over.",
+ "steps": [["tunnels"], ["mines", "flooded"], ["crystal"], ["fungal", "forest"], ["blackstone"]]
+}

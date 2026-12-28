@@ -1,9 +1,10 @@
 // Turns the raw data/*.json rows into what the rules use. Shared by the browser and the test bot.
 import { translate } from './lang.js';
+import { numbered } from './story.js';
 
 // Every file in data/ that the game reads. The browser, the test bot and the translation script all use this list; a new file goes here. `creature-defaults` is read as data.creatureDefaults
 export const exitOf = (data, L) => { const all = data.exits.rows, own = all.filter(e => e.biomes.includes(L.biome?.id)); return L.exit?.id ? L.exit : all.find(e => e.id === L.exit) || (own.length ? own : all)[[...(L.name || L.title || '')].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 7) % (own.length || all.length)]; }; // a level's kind of way out: its own, or one that fits its biome
-export const FILES = ['tunables', 'levels', 'level-order', 'creatures', 'creature-defaults', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'exits', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia', 'looks', 'library', 'cinematics', 'credits', 'lang'];
+export const FILES = ['tunables', 'levels', 'level-order', 'route', 'creatures', 'creature-defaults', 'diary', 'floors', 'hazards', 'props', 'items', 'objects', 'gates', 'biomes', 'exits', 'traits', 'help', 'difficulty', 'audio', 'generator', 'text', 'coop', 'phobia', 'looks', 'library', 'cinematics', 'credits', 'lang'];
 export const keyFor = file => (file === 'creature-defaults' ? 'creatureDefaults' : file);
 
 // A level's `name` is how other files find it, so it never changes. `title` is what the player reads: the same, unless translated. A diary page without an `id` is called after its level: "Footfalls/2"
@@ -72,6 +73,7 @@ export function prepareData(raw, difficulty, words) { // words: a translation (l
   // The order levels are played in is a list of names (data/level-order.json), and a diary page names its level, so a new one moves nothing else
   const at = L => { const i = (raw['level-order'] || []).indexOf(L.name); return i < 0 ? Infinity : i; }; data.levels = [...raw.levels].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
   data.levels = data.levels.map(L => ({ ...L, biome: raw.biomes.rows.find(b => b.levels.includes(L.name)) || raw.biomes.rows[0] }));
+  numbered(data).forEach((no, i) => { data.levels[i].no = no; });
   data.diary = raw.diary.map(d => { const level = data.levels.findIndex(L => L.name === d.level); if (level < 0) throw new Error(`diary.json: there is no level called "${d.level}"`); return { ...d, level }; });
   applyDifficulty(data, difficulty);
   return data;

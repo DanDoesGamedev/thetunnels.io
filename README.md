@@ -19,12 +19,15 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Patience | No head, arms out in front. Arrives as time passes; slow, comes straight through rock, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; big and slow; feels a sprint from 22 tiles, and several swim ahead of you to box you in |
+| Flenser | A skinned bear, blind and heavy. Light on it or a sound close by makes it rear up and swing half a circle that way: you, monsters, crates, crumbling walls, Wallcreepers. Endless only, until its levels are built |
+| Giant Bat | Half blind. Follows and eats Mothrits, but prefers players. Calls straight ahead; a call that hits something alive tells it where that is. Endless only, until its levels are built |
+| Brightseeker | Deaf. Comes to the nearest light from far off, and charges whoever holds one, in a straight line. A wall holds it by the horn. Endless only, until its levels are built |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
 | Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2.5 seconds it comes anyway. A sprint, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
 | Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it comes in great leaps, in a straight line, through crumbling walls and other monsters |
 | Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves. It hurts you and drops you at the start of the level. A monster goes back to its own zone, and the second time it is gone; heavy ones it cannot lift. It waits 6 seconds at the start of a level |
 | Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles. A loud noise, a flare or a stone sets it off from further away, and then it does not leap |
-| Warden | Owns the bones; attacks whatever stands on them, monsters before you, and never leaves them. Charges in a straight line, faster than a sprint. Stops to eat any meat on them |
+| Warden | Owns the bones; attacks whatever stands on them, monsters before you, and never leaves them. Charges in a straight line, faster than a sprint. A boss: never eats, only roars for a moment after a blow |
 | Hoarder | A nuisance; carries things (flares and bait too, never keys) home to its lair, which lies inside a Warden's or a Weaver's if there is one, and screams if it sees you in there |
 | Likeness | Looks like the other survivor, without a face or a sound; fetches monsters and leads them to you |
 | Weaver | A giant spider, blind and deaf. Covers the floor in web, and feels every step on the web it stands on, yours or a monster's. Webs you to slow you down, then walks over. A monster it wraps up for a while |
@@ -108,6 +111,7 @@ If it covers something of yours:
 | `sim.js` | The rules, with no DOM. Browser and test bot both run this |
 | `rot.js` | Barnacle rot: how it creeps and burns. Numbers: `rot` in `tunables.json` |
 | `plants.js`, `iso-plants.js` | The plants: what they do, and how they look. Moss and Wallcreepers grow by the rule in `rot.js` |
+| `beasts.js` | The Flenser, Giant Bat and Brightseeker, called by `sim.js` in the same way as `hunters.js` |
 | `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
@@ -204,6 +208,7 @@ Everything a designer or a translator changes is a row in `data/*.json`. Words s
 | `readouts.js` | Hovertext, popups and the long-press ring on the torch, stamina, noise, fear, heartbeat and air. Words: `readouts` in `data/text.json`; time: `long_press_ms` in `data/tunables.json` |
 | `rules.js`, `specs/level-rules.md` | The level rules that can be counted, and all of them in words |
 | `bot.js`, `scripts/lib/bot.mjs` | The headless player, and the loader that scripts use with it |
+| `story.js` | the road through the story: what follows what, where it forks, how levels are numbered, which ones you may start from |
 | `heat.html`, `heat.js`, `heat-page.js`, `heat-worker.js` | The danger maps: open `/heat.html`, pick a level, the bot plays it and colours it. `heat.js` does the counting and the drawing, for the level editor too |
 | `editor.html`, `editor.js`, `editor.css`, `custom.js` | The level editor: open the game with `?editor_enabled=true`, then Custom Levels, Level Editor. `custom.js` keeps the levels, makes and reads the codes, and says what is wrong with a level. *Share, Copy as a row* gives the row for `data/levels.json` |
 | `library.js`, `library.css` | The Library: its tabs, and what an entry shows at each stage |
@@ -226,13 +231,14 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Any message, button, label or menu line | `data/text.json`. `{name}` and the like are filled in by the game. A list of lines means one is picked at random |
 | Hints in a level | `hints` in `data/levels.json` |
 | The order of the levels | `data/level-order.json`, by name |
+| The road through the story, and where it forks | `data/route.json`: steps of one kind of place, or two to choose between. The last level before a choice has `forks` in `data/levels.json`: `[{ "to": "mines", "at": [x, y], "exit": "ladder" }]`, one for each way out. What you see through it is `beyond` in `data/biomes.json` |
 | What is different for one or two players in a level | `with` in `data/levels.json`: `"with": { "1": [[x, y, "f"]], "2": [[x, y, "u"]] }`, `.` clears a tile |
 | A diary entry | A row in `data/diary.json`: `level`, what it is about (`creature`, or `about`: the letter of a tile, or the `id` of an item or object), `part` and the words. Then a `D` on the map of that level. `slip` instead of `part`: old parchment from two people |
 | Kinds of place, and what lives there more often | `data/biomes.json`. A level belongs to the biome that names it |
 | Crank lamp | `crank` in `data/tunables.json` |
 | Mirror crystal (`@`), echo hall (floor `h`) | `crystal` and `echo` in `data/tunables.json`; how often Endless has them, in `data/generator.json`. How light is thrown: `mirror.js` |
 | Rotten bridge, flood room | `&` and `z` on the map, always with an `under` map; `bridge`, `sunkSecs` and `flood` in `data/tunables.json`. Put a way up (`x`) under dry floor at every edge |
-| Plants | On a map: `u` glowcaps, `-` Verdantsmoker, `;` Chemshroom, `'` Faerie Moss (starts there), `!` thornspikes, `/` thorn wall, `8` rock with a Wallcreeper, `}` Mantrap Door. Numbers: `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper` in `data/tunables.json`. How many Endless has: `plants` in `data/generator.json` and `data/biomes.json` |
+| Plants | On a map: `u` glowcaps, `-` Verdantsmoker, `;` Chemshroom, `'` Faerie Moss (starts there), `9` Reedling, `!` thornspikes, `/` thorn wall, `8` rock with a Wallcreeper, `}` Mantrap Door. Numbers: `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper`, `reedling` in `data/tunables.json`. How many Endless has: `plants` in `data/generator.json` and `data/biomes.json` |
 | Mine cart and bad air | `cart` and `badAir` in `data/tunables.json`. On a map: `_` rails (one line, no forks), `j` a cart standing on them, `$` bad air |
 | Levers, twin locks, winches, air valves, wired plates | `wires` in `data/levels.json`: `{ "by": [[x, y]], "opens": [[x, y]] }`, or `"air"` for pockets under water; `"1": {...}` changes a wire for one player. Times are `wire` in `data/tunables.json` |
 | Stone doors | `5` on a map, opened by a wire: `"wires": [{ "by": [[x, y], ...], "signs": [[x, y], ...], "opens": [[x, y], ...] }]`. Sockets `1` and sigils `6`, or turning stones `3` (left to right), one judging stone `4` and as many `signs` |

@@ -150,5 +150,14 @@
   "sound": "stone",
   "color": "#2f6b57",
   "rule": "Creeps over the floor and hides what lies there, spikes too. A torch shows it. Tread on it or throw a stone in it, and it lights up tile by tile."
+ },
+ "9": {
+  "name": "reedling",
+  "plant": "reedling",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "color": "#c79cf5",
+  "rule": "A bundle of dry stalks with a soft glow. Its own light is too weak to matter to a monster. Put any other light on it and it thrashes and flits, and whatever hears that comes to it."
  }
 }

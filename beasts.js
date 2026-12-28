@@ -1,0 +1,78 @@
+// The minds of the Flenser, the Giant Bat and the Brightseeker. Like hunters.js: no drawing, sound or DOM.
+// Each moves its monster for one step and returns true while it is after somebody. `q` is what sim.js lends them (see the call there).
+// `rear` (0 to 1) is how far one is into its warning: the picture shows it. `caught`: the players its blow lands on this step, wherever they stand.
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export function createBeasts(q) {
+  const { G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace, eyes, hears, strikeWall, moveObject, mapChanged, untouchable } = q;
+  const heading = (a, b) => Math.atan2(b.y - a.y, b.x - a.x), seen = (c, o, range) => dist(c, o) < range * eyes() && hasLOS(c.x, c.y, o.x, o.y);
+  function loudly(c, loud) { const r = loud * T.noiseRange; G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); if (loud >= T.ringMinLoud) G.rings.push({ x: c.x, y: c.y, r, loud, t: 0 }); }
+  const turn = (c, to, most) => { const off = wrap(to - c.ang); c.ang = wrap(c.ang + clamp(off, -most, most)); return Math.abs(off); };
+
+  // ---- the Flenser: no eyes, no ears to speak of. It feels light on its skin and hears a sound, and it swings at whatever is there ----
+  function flail(c, dt, { by, here }) {
+    const D = c.def, step = v => v * pace() * dt; c.caught = null; c.rest = Math.max(0, (c.rest || 0) - dt); c.fury = Math.max(0, (c.fury || 0) - dt); c.rear ??= 0; c.want ??= c.ang;
+    const burnt = c.lit && !c.dim, noise = hears(c), felt = [...here.map(P => P.p), ...G.creatures.filter(o => o !== c && !untouchable(o) && !o.within)].find(o => dist(o, c) < D.feelTiles);
+    if (burnt) { // the side the light comes from, more or less
+      if (!c.burnt) { c.miss = (rng() - .5) * D.missDeg * Math.PI / 180; if (!c.fury) emit('voice', { c, alert: true }); } const from = by?.p || lights().filter(f => shinesOn(f, c)).sort((a, b) => dist(a, c) - dist(b, c))[0]; if (from) c.want = heading(c, from) + c.miss; c.fury = Math.max(c.fury, D.furySecs); c.goal = null;
+    } else if (noise) { c.heardAt = noise.e.at; const { x, y } = noise.e; if (dist(c, noise.e) < D.clawReach) { c.want = heading(c, noise.e); c.fury = Math.max(c.fury, D.furySecs); } else if (!c.fury) c.goal = { x, y, f: flowField(x, y) }; }
+    c.burnt = burnt; if (felt) { c.want = heading(c, felt); c.fury = Math.max(c.fury, D.furySecs / 2); }
+    if (c.rear > 0) { // it has reared up: from here it goes through with it
+      turn(c, c.want, step(D.turnSpeed)); c.rear = Math.min(1, c.rear + dt / D.rearSecs); if (c.rear >= 1) { c.rear = 0; c.rest = D.clawRestSecs; swipe(c, here); }
+    } else if (c.fury > 0) {
+      c.search = c.stroll = null; turn(c, c.want, step(D.turnSpeed)); if (!c.rest) { c.rear = .01; emit('voice', { c, alert: true }); } else if (burnt) move(c, Math.cos(c.ang) * step(D.speed), Math.sin(c.ang) * step(D.speed), .3);
+    } else if (c.goal) { const g = c.goal; if (dist(c, g) < .7 || !walkTowards(c, g.x, g.y, g.f, step(D.speed))) { c.goal = null; c.want = c.ang; c.fury = D.furySecs; } } else { prowl(c, step(D.speed), dt); c.want = c.ang; }
+    c.intent = c.rear > 0; c.harmless = !c.caught; return c.fury > 0 || !!c.goal;
+  }
+  function swipe(c, here) { // half a circle in front of it. It does not matter what is in it
+    const D = c.def, half = D.clawDeg * Math.PI / 360, inArc = (o, more = 0) => dist(o, c) < D.clawReach + more && (dist(o, c) < .3 || Math.abs(wrap(heading(c, o) - c.ang)) < half); loudly(c, D.clawNoise); emit('swipe', { c });
+    c.caught = here.filter(P => inArc(P.p) && hasLOS(c.x, c.y, P.p.x, P.p.y));
+    for (const o of [...G.creatures]) if (o !== c && !untouchable(o) && !o.within && inArc(o) && hasLOS(c.x, c.y, o.x, o.y)) wound(o, c);
+    for (const w of G.walls) { const k = w.hits > 0 && w.tiles.find(k => inArc({ x: k.x + .5, y: k.y + .5 }, .4)); if (k) strikeWall(k.x + .5, k.y + .5, D.clawForce); }
+    for (const [k, v] of G.vines.cells) if (inArc({ x: v.x + .5, y: v.y + .5 }, .4)) { G.vines.cells.delete(k); G.vines.v++; }
+    for (const o of G.objects) if (!o.def.crush && !o.def.rides && inArc(o, .4)) { // crates and logs go flying, along whichever side they were hit on
+      const x = o.x - c.x, y = o.y - c.y, alongX = Math.abs(x) > Math.abs(y); let gone = 0; for (; gone < D.clawPush; gone += .1) { o.acc = 0; if (!moveObject(o, alongX ? Math.sign(x) * .1 : 0, alongX ? 0 : Math.sign(y) * .1)) break; } if (gone) { mapChanged(); emit('scrape', o.def); }
+    }
+  }
+
+  // ---- the Giant Bat: after Mothrits, unless there is something bigger to eat. Now and then it calls, and listens for what comes back ----
+  function hawk(c, dt, { here }) {
+    const D = c.def, v = D.speed * pace() * dt, near = here.some(P => seen(c, P.p, D.findRange)), noise = hears(c), spotted = here.filter(P => dist(c, P.p) < sight(c, P) && hasLOS(c.x, c.y, P.p.x, P.p.y)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0];
+    const know = (o, you) => { if (you && !c.mark?.you) emit('voice', { c, alert: true }); c.mark = { x: o.x, y: o.y, you, t: D.searchSecs, f: flowField(o.x, o.y) }; };
+    if (noise) { c.heardAt = noise.e.at; const you = !noise.e.from && here.some(P => dist(P.p, noise.e) < 1.5); if (you || !c.mark?.you) know(noise.e, you); } if (spotted && !(c.mark?.you && dist(c.mark, spotted.p) < .3)) know(spotted.p, true);
+    c.ph = (c.ph ?? rng() * 9) + dt; sing(c, dt, here, know); if (c.mark && ((c.mark.t -= dt) <= 0 || dist(c, c.mark) < .35)) c.mark = null; if ((c.flapT = (c.flapT || 0) - dt) <= 0) { c.flapT = D.flapSecs; if (dist(c, q.me().p) < D.voiceRange) emit('voice', { c }); }
+    const moths = G.creatures.filter(o => o.def.traits.includes('bounces') && !o.dead && dist(o, c) < D.mothTiles && hasLOS(c.x, c.y, o.x, o.y)).sort((a, b) => (b.hp ?? b.def.health) - (a.hp ?? a.def.health) || dist(a, c) - dist(b, c)), moth = moths[0]; // the healthiest first, so it never finishes one off while there is a whole one
+    const to = c.mark?.you ? c.mark : moth || c.mark;
+    if (to) {
+      if (to === moth && near && dist(moth, c) < D.crowdMult * 2) c.stroll = null; else if (!walkTowards(c, to.x, to.y, to.f || flowField(to.x, to.y), v)) c.mark = null; // with you in range it only follows
+      if (to === moth && !near && !(c.cool > 0) && dist(c, moth) < D.touchRange) { wound(moth, c); c.cool = D.gulpSecs; }
+    } else prowl(c, v, dt);
+    const w = (Math.sin(c.ph * 4.1) + .7 * Math.sin(c.ph * 9.7)) * D.swaySpeed * dt; move(c, -Math.sin(c.ang) * w, Math.cos(c.ang) * w, .28); return !!c.mark?.you; // it never flies straight
+  }
+  function sing(c, dt, here, know) { // a call goes straight ahead. If a wall sends it back, nothing is there. If something alive does, the bat knows where that is
+    const D = c.def, S = c.song; if (!S) { if (c.mark?.you) c.singT = D.echoSecs; else if ((c.singT = (c.singT ?? D.echoSecs * rng()) - dt) <= 0) { c.singT = D.echoSecs; c.song = { x: c.x, y: c.y, vx: Math.cos(c.ang), vy: Math.sin(c.ang), left: D.echoTiles, ring: 0 }; emit('sing', { c }); } return; }
+    for (let go = D.echoSpeed * dt; go > 0; go -= .1) {
+      S.x += S.vx * .1; S.y += S.vy * .1; if ((S.ring -= .1) <= 0) { S.ring = 1; G.rings.push({ x: S.x, y: S.y, r: .6, loud: T.ringMinLoud, t: 0 }); }
+      const you = here.find(P => dist(P.p, S) < .5), other = you ? null : G.creatures.find(o => o !== c && !o.within && dist(o, S) < .5); if (you || other) { know(you ? you.p : other, !!you); c.song = null; return; } if ((S.left -= .1) <= 0 || !hasLOS(c.x, c.y, S.x, S.y)) { c.song = null; return; }
+    }
+  }
+
+  // ---- the Brightseeker: any light, from as far as it can see one. In the dark you are nobody ----
+  function dazzle(c, dt, { here }) {
+    const D = c.def, v = D.speed * pace() * dt; c.rear ??= 0; c.intent = false; if (c.rest > 0) { c.rest -= dt; return false; }
+    if (c.charge) {
+      const x = c.x, y = c.y, s = D.chargeSpeed * pace() * dt; c.intent = true; move(c, Math.cos(c.ang) * s, Math.sin(c.ang) * s, .3); c.charge.left -= s;
+      for (const o of G.creatures) if (o !== c && !untouchable(o) && !o.within && !o.def.heavy && !(o.stun > 0) && dist(o, c) < D.ramRange) { stagger(o, D.ramSecs, c.ang); emit('crash', { c, soft: true }); }
+      const hit = Math.hypot(c.x - x, c.y - y) < s * .6; if (hit) { loudly(c, D.crashNoise); emit('crash', { c }); } if (hit || c.charge.left <= 0) { c.charge = null; c.rest = hit ? D.stuckSecs : D.chargeRestSecs / 2; } return true; // into a wall, and the horn is stuck in it
+    }
+    const all = [...here.filter(P => dist(c, P.p) < sight(c, P) && hasLOS(c.x, c.y, P.p.x, P.p.y)).map(P => ({ x: P.p.x, y: P.p.y, P })), ...lights().filter(f => f.by !== c && seen(c, f, D.lightSight))], best = all.sort((a, b) => dist(a, c) - dist(b, c))[0];
+    if (best) c.last = { x: best.x, y: best.y, t: D.searchSecs, f: best.P ? null : c.last?.x === best.x && c.last.y === best.y ? c.last.f : null };
+    if (best?.P && dist(best, c) < D.chargeFrom) { // it folds back like a mantis, then goes. Switch off before it does
+      if (!c.rear) emit('voice', { c, alert: true }); c.search = c.stroll = null; c.intent = true; const off = turn(c, heading(c, best), D.turnSpeed * 2 * dt); c.rear = Math.min(1, c.rear + dt / D.rearSecs); if (c.rear >= 1 && off < .15) { c.rear = 0; c.charge = { left: D.chargeTiles }; loudly(c, D.snarlNoise); } return true;
+    }
+    c.rear = Math.max(0, c.rear - dt * 3); if (!c.last) { prowl(c, v, dt); return false; } const L = c.last; if (!best) L.t -= dt; // the light is gone: it goes to where it was
+    if (dist(c, L) > .6 ? !walkTowards(c, L.x, L.y, L.f ||= flowField(L.x, L.y), v) && !best : !best) c.last = null; else if (L.t <= 0) c.last = null; return !!best?.P;
+  }
+  return [['clawsBlindly', flail], ['huntsMoths', hawk], ['chargesLight', dazzle]];
+}

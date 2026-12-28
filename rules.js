@@ -1,7 +1,7 @@
 // The level rules that can be counted (specs/level-rules.md), for the check, the level editor and made-up levels. No drawing or DOM.
 import { fullCreature } from './content.js';
 
-const LIGHT = ['freezeWhenLit', 'fleeWhenLit', 'seeksLight', 'drawnToLight', 'drainsTorch', 'chargesWhenSeen', 'stalksUnseen', 'fearsTwoLights', 'engulfs', 'dimsTorch'];
+const LIGHT = ['freezeWhenLit', 'clawsBlindly', 'chargesLight', 'fleeWhenLit', 'seeksLight', 'drawnToLight', 'drainsTorch', 'chargesWhenSeen', 'stalksUnseen', 'fearsTwoLights', 'engulfs', 'dimsTorch'];
 const rowsOf = L => [...L.map, ...(L.under || [])], charsOf = L => new Set([...rowsOf(L).join(''), ...(L.timed || []).map(t => t.id)]);
 
 export function mechanicsOf(data, L) { // what a level is made of: [{ key, name, light, must }]. light: it reacts to light. must: it has to come back in a second level
@@ -26,6 +26,10 @@ export function levelRules(data, L) { // the rules this level breaks, in words
   if (!locked) for (const [x, y, c] of find(L.map, c => ids.has(c))) if (near.get(x + ',' + y) < R.exitClear) say('waits', { name: name(c), n: near.get(x + ',' + y), least: R.exitClear });
   if (find(rowsOf(L), c => c === 'K').length > 1) say('snatchers');
   const own = new Map(mechanicsOf(data, L).map(m => [m.key, m]));
+  if (L.theme) { // room to look round first, and nothing with ears beside what you have to fetch
+    const clear = (from, least, id, ok) => { if (!from) return; const d = stepsFrom(L.map, from.slice(0, 2), '#v/8d0'); for (const [x, y, c] of find(L.map, ok)) if (d.get(x + ',' + y) < least) say(id, { name: name(c), n: d.get(x + ',' + y), least }); };
+    clear(start, R.startClear, 'crowdsStart', c => ids.has(c)); clear(find(L.map, c => c === 'k')[0], R.clickerClear, 'clicksAtKey', c => c === 'C' || c === 'e');
+  }
   if (L.theme) { if (L.theme.length < R.theme[0] || L.theme.length > R.theme[1]) say('theme', { least: R.theme[0], most: R.theme[1], n: L.theme.length }); for (const k of L.theme) if (!own.has(k)) say('themeNames', { key: k }); }
   return out;
 }
