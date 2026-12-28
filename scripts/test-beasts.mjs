@@ -45,4 +45,4 @@ test('switch off while it folds back and it does not charge; in the dark, noise 
 test('a flare nearer than you are keeps it busy, and it never charges a light nobody holds', () => {
   const { G, run } = scene(hall(5, 'S', '', '...........`')), c = G.creatures[0]; put(c, 12.5, 3.5); G.flares.push({ x: 15.5, y: 3.5, r: 4, t: 30 }); run(4, { aim: Math.PI }); assert.ok(dist(c, { x: 15.5, y: 3.5 }) < 1); assert.ok(!c.charge && !(c.rear > 0));
 });
-test('a partner sees the warning', () => { const c = { rear: .5 }, o = {}; unpackLook(o, packLook(c)); assert.equal(o.rear, .5); unpackLook(o, packLook({ rear: 0 })); assert.equal(o.rear, 0); });
+test('a partner sees the warning', () => { const c = { rear: .5 }, o = {}; unpackLook(o, packLook(c)); assert.equal(o.rear, .5); unpackLook(o, packLook({ rear: 0 })); assert.equal(o.rear, 0); unpackLook(o, packLook({ rear: 0, charge: { left: 3 } })); assert.ok(o.charge, 'and the charge'); unpackLook(o, 0); assert.ok(!o.charge); });

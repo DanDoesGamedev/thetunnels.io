@@ -120,8 +120,8 @@ export function createHunters(q) {
 }
 
 // What a partner's screen needs to know to draw one of these: a short list of numbers, or 0 for everyone else (coop.js).
-export const packLook = c => (c.ghosts ? [1, c.veil, ...c.ghosts.flatMap(g => [g.x, g.y, g.dim])] : c.beams ? [2, c.focus, c.beams[0].r, c.beams[0].half, ...c.beams.map(b => b.ang), c.charge?.phase ?? 0] : c.wind !== undefined ? [3, c.wind] : c.sit !== undefined ? [4, c.sit ? 1 : 0, c.leap ? 1 : 0] : c.rear ? [5, c.rear] : 0);
+export const packLook = c => (c.ghosts ? [1, c.veil, ...c.ghosts.flatMap(g => [g.x, g.y, g.dim])] : c.beams ? [2, c.focus, c.beams[0].r, c.beams[0].half, ...c.beams.map(b => b.ang), c.charge?.phase ?? 0] : c.wind !== undefined ? [3, c.wind] : c.sit !== undefined ? [4, c.sit ? 1 : 0, c.leap ? 1 : 0] : c.rear || c.rear === 0 && c.charge ? [5, c.rear, c.charge ? 1 : 0] : 0);
 export function unpackLook(c, v) {
-  if (!v) { if (c.rear) c.rear = 0; return; } const [k, a, ...r] = v;
-  if (k === 1) { c.veil = a; c.ghosts ||= [{}, {}]; c.ghosts.forEach((g, i) => Object.assign(g, { x: r[i * 3], y: r[i * 3 + 1], dim: r[i * 3 + 2] })); } else if (k === 2) { c.focus = a; c.phase = r[4] || 0; c.beams = r.slice(2, 4).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 5) c.rear = a; else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
+  if (!v) { if (c.rear !== undefined) { c.rear = 0; c.charge = null; } return; } const [k, a, ...r] = v;
+  if (k === 1) { c.veil = a; c.ghosts ||= [{}, {}]; c.ghosts.forEach((g, i) => Object.assign(g, { x: r[i * 3], y: r[i * 3 + 1], dim: r[i * 3 + 2] })); } else if (k === 2) { c.focus = a; c.phase = r[4] || 0; c.beams = r.slice(2, 4).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 5) { c.rear = a; c.charge = r[0] ? {} : null; } else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
 }
