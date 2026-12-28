@@ -208,6 +208,7 @@ Everything a designer or a translator changes is a row in `data/*.json`. Words s
 | `readouts.js` | Hovertext, popups and the long-press ring on the torch, stamina, noise, fear, heartbeat and air. Words: `readouts` in `data/text.json`; time: `long_press_ms` in `data/tunables.json` |
 | `rules.js`, `specs/level-rules.md` | The level rules that can be counted, and all of them in words |
 | `bot.js`, `scripts/lib/bot.mjs` | The headless player, and the loader that scripts use with it |
+| `story.js` | the road through the story: what follows what, where it forks, how levels are numbered, which ones you may start from |
 | `heat.html`, `heat.js`, `heat-page.js`, `heat-worker.js` | The danger maps: open `/heat.html`, pick a level, the bot plays it and colours it. `heat.js` does the counting and the drawing, for the level editor too |
 | `editor.html`, `editor.js`, `editor.css`, `custom.js` | The level editor: open the game with `?editor_enabled=true`, then Custom Levels, Level Editor. `custom.js` keeps the levels, makes and reads the codes, and says what is wrong with a level. *Share, Copy as a row* gives the row for `data/levels.json` |
 | `library.js`, `library.css` | The Library: its tabs, and what an entry shows at each stage |
@@ -230,6 +231,7 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Any message, button, label or menu line | `data/text.json`. `{name}` and the like are filled in by the game. A list of lines means one is picked at random |
 | Hints in a level | `hints` in `data/levels.json` |
 | The order of the levels | `data/level-order.json`, by name |
+| The road through the story, and where it forks | `data/route.json`: steps of one kind of place, or two to choose between. The last level before a choice has `forks` in `data/levels.json`: `[{ "to": "mines", "at": [x, y], "exit": "ladder" }]`, one for each way out. What you see through it is `beyond` in `data/biomes.json` |
 | What is different for one or two players in a level | `with` in `data/levels.json`: `"with": { "1": [[x, y, "f"]], "2": [[x, y, "u"]] }`, `.` clears a tile |
 | A diary entry | A row in `data/diary.json`: `level`, what it is about (`creature`, or `about`: the letter of a tile, or the `id` of an item or object), `part` and the words. Then a `D` on the map of that level. `slip` instead of `part`: old parchment from two people |
 | Kinds of place, and what lives there more often | `data/biomes.json`. A level belongs to the biome that names it |

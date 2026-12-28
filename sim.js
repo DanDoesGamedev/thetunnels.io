@@ -6,6 +6,7 @@
 // Two players: sim.setPlayers(2), then sim.step(dt, [input, input]). G.hp, G.p, G.map and so on always mean one player's own
 // and the layer that player is on. Outside a step that is the player at this screen; sim.as(i, fn) looks through another's eyes.
 
+import { levelBefore, nextLevel, wayOut } from './story.js';
 import { exitOf, fill, fullCreature, pagesOf, pageSpots } from './content.js';
 import { newRot, plant, rotAt, stepRot } from './rot.js';
 import { createHunters, overhead, untouchable } from './hunters.js';
@@ -190,10 +191,11 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     G.held = itemDefs[s.held] ? s.held : null; G.run = { ...newRun(), ...s.run };
     load(savedLevel(levels, s), false, true);
   }
+  const cameBy = n => { const i = levelBefore(data, n, G.run?.took), L = levels[i], f = L?.forks?.find(q => q.to === levels[n].biome?.id); return L ? exitOf(data, f ? { ...L, exit: f.exit } : L) : null; }; // what the way in looks like: the way out of the level before
   const place = q => ({ ...q, sunk: [], shots: [], flares: [], rings: [], trail: [], events: [], webs: [], blobs: [], echoes: [], smoke: [] });
   function load(n, retry = false, keep = false) {
     const wasHurt = G.players.map(P => P.hp < T.healthMax && !retry && !keep);
-    const codes = G.wires.map(w => w.code), L = retry && G.L ? G.L : tailor(levelAt(n)); if (L !== G.L) { L.enter = n === 0 ? null : source ? G.L?.exit : exitOf(data, levels[n - 1]); L.exit = exitOf(data, L); } G.level = n; bandages = -(L.spare || 0); // a long level can spare one more
+    const codes = G.wires.map(w => w.code), L = retry && G.L ? G.L : tailor(levelAt(n)); if (L !== G.L) { L.enter = n === 0 ? null : source ? G.L?.exit : cameBy(n); L.exit = exitOf(data, L); for (const f of L.forks || []) { f.way = exitOf(data, { ...L, exit: f.exit }); f.place = data.biomes.rows.find(b => b.id === f.to); } } G.way = null; G.level = n; bandages = -(L.spare || 0); // a long level can spare one more
     for (const c of L.creatures || []) defById[c.id] = fullCreature(c, data); // mixes made for this level only
     const left = G.endless && diary.filter(d => !d.slip && !owned(d.id)); // a made level holds any entry you still miss
     const { start, ...surf } = readMap(L.map, G.custom ? [] : source ? [left[Math.floor(rng() * left.length)]] : pagesOf(diary, n)), fresh = !G.run || (n === 0 && !retry && !keep);
@@ -1309,9 +1311,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     for (const [first] of places) { me = first; G.events = G.events.filter(e => (e.t -= dt) > 0); }
     for (const P of up) { me = P; pickUp(); }
 
-    const out = up.filter(P => { me = P; return tile(P.p.x, P.p.y) === 'E'; });
+    const out = up.filter(P => { me = P; if (tile(P.p.x, P.p.y) !== 'E') return false; const w = wayOut(G.L, P.p.x, P.p.y)?.to; if (w && G.way && G.way !== w) { tell('otherWay'); return false; } G.way = w || null; return true; }); // where the road forks, the first one out chooses for both
     for (const P of out) if (out.length < up.length) { me = P; tell('leftFirst'); G.grab = null; P.layer = 'out'; for (const Q of up) if (Q !== P) { me = Q; tell('partnerOut'); } }
-    if (out.length === up.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (G.custom ? false : source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
+    if (out.length === up.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); const on = source ? G.level + 1 : nextLevel(data, G.level, G.way); if (G.way) G.run.took = [...(G.run.took || []), G.way]; if (!G.custom && on >= 0) load(on); else { G.state = 'win'; emitAll('win'); } }
   }
   // The screen of a player who joined someone else's game (coop.js). It moves you at once and lets what fades fade;
   // everything that matters is worked out on the other computer and arrives a moment later.

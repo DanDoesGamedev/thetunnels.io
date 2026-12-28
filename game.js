@@ -19,6 +19,7 @@ import { createCavern } from './title.js';
 import { createTitle, arrows } from './menu.js';
 import { createSettings, optionDefaults, loadKeys, keyCode } from './settings.js';
 import { cleanLook } from './look.js';
+import { openLevels } from './story.js';
 import { createReadouts } from './readouts.js';
 import { cleanLevel, enabled, fromCode, isBeaten, newId, playable, printOf, shelf } from './custom.js';
 
@@ -75,7 +76,7 @@ const on = {
   left: ({ name, secs }) => { // a story level is done: its time
     if (G.run.debug) return; const at = party ? 'timesCoop' : 'times', id = data.currentDifficulty.id, all = store.get(at, {}), was = all[id]?.[name], best = !(was <= secs); runTimes = { ...runTimes, [name]: { secs, best: best && was > 0 } }; if (best) store.set(at, { ...all, [id]: { ...all[id], [name]: Math.round(secs * 100) / 100 } });
   },
-  level: ({ level, L }) => { if (level === 0) runTimes = {}; if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless && !G.custom) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (G.custom) { /* it stands apart from the story */ } else if (party) { if (!G.endless && level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless) { if (level > 0) store.set('save', { ...sim.saveRun(), times: runTimes, difficulty: data.currentDifficulty.id }); if (level > savedAt('furthest')) store.set('furthest', { level, name: L.name }); } view.gibs = []; R.buildTexture(); exitSeen = false; stairs(L); say(level || G.endless || G.custom ? '' : props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.title }) : L.title); settings.using(); if (G.endless && !G.run.debug && level + 1 > bestDepth()) store.set(bestKey(), { ...store.get(bestKey(), {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (level === 0) runTimes = {}; if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless && !G.custom) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (G.custom) { /* it stands apart from the story */ } else if (party) { if (!G.endless && level > 0) store.set('coopLevel', L.name); } else if (state === 'play' && !G.endless) { if (level > 0) store.set('save', { ...sim.saveRun(), times: runTimes, difficulty: data.currentDifficulty.id }); } view.gibs = []; R.buildTexture(); exitSeen = false; stairs(L); say(level || G.endless || G.custom ? '' : props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.title }) : L.title); settings.using(); if (G.endless && !G.run.debug && level + 1 > bestDepth()) store.set(bestKey(), { ...store.get(bestKey(), {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   wall: ({ x, y, fell }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 12); A.thud((fell ? 1.4 : .9) * near); A.scrape((fell ? 1 : .5) * near); if (fell) view.shake = Math.max(view.shake, .7 * near); }, glow: () => A.glow(), crank: ({ x, y, soft }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14) * (soft ? .3 : 1); A.scrape(near); A.thud(.35 * near); },
   lever: ({ x, y, use }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); A.thud(near); if (use === 'lock') A.scrape(near); }, tick: ({ x, y, last }) => { const near = 1 - Math.hypot(x - G.p.x, y - G.p.y) / 24; if (near > 0) A.tock(last, near); }, valve: () => A.splash(true), gurgle: () => { A.splash(true); caption('gurgle', 0, 0, 1); },
   echo: ({ x, y, r }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), range = r + T.rustleHear; caption('echo', x - G.p.x, d, range); if (d < range) A.echo(1 - d / range, (x - G.p.x) / 6); },
@@ -107,7 +108,8 @@ const on = {
 };
 A.useManifest(data.audio);
 const bestKey = () => (party ? 'bestCoop' : 'best'), bestDepth = (id = data.currentDifficulty.id) => store.get(bestKey(), {})[id] || 0;
-const savedAt = key => { const at = k => { const s = store.get(k, null); return s ? savedLevel(data.levels, s) : 0; }; return key ? at(key) : Math.max(at('furthest'), at('save')); }; // the furthest level reached, or `save`: the one you are in
+const savedAt = () => { const s = store.get('save', null); return s ? savedLevel(data.levels, s) : 0; }; // the level you are in
+const coopAt = () => Math.max(0, data.levels.findIndex(L => L.name === store.get('coopLevel', ''))), opened = () => openLevels(data, new Set([...Object.keys(lib.places), store.get('furthest', {}).name, store.get('save', {})?.name, store.get('coopLevel', '')])); // every level you may start from (story.js). `furthest`: saves from before 2.7
 const hintsSeen = new Set(); let exitSeen = false; // told about the stairs yet?
 let runTimes = {}; // this run's level times, by name
 let party = null; // the game you are playing with someone else, if you are: see "playing together"
@@ -216,15 +218,15 @@ const cell = (tag, text, cls) => { const e = document.createElement(tag); e.text
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function renderScores() { // every level's time, like a table of high scores
   const best = store.get(party ? 'timesCoop' : 'times', {})[data.currentDifficulty.id] || {}, list = document.createElement('ol'), sum = document.createElement('p'); sum.className = 'sum'; sum.append(cell('span', words('scores.total')), cell('span', clock(G.run.time)));
-  data.levels.forEach((L, i) => { const q = runTimes[L.name]; if (!q) return; const li = document.createElement('li'), name = document.createElement('span'); name.append(L.title); if (q.best || best[L.name] < q.secs - .01) name.append(cell('small', q.best ? words('scores.record') : words('scores.best', { time: clock(best[L.name]) }))); if (q.best) li.className = 'record'; li.append(cell('span', i + 1), name, cell('b', clock(q.secs))); list.append(li); });
+  data.levels.forEach((L, i) => { const q = runTimes[L.name]; if (!q) return; const li = document.createElement('li'), name = document.createElement('span'); name.append(L.title); if (q.best || best[L.name] < q.secs - .01) name.append(cell('small', q.best ? words('scores.record') : words('scores.best', { time: clock(best[L.name]) }))); if (q.best) li.className = 'record'; li.append(cell('span', L.no), name, cell('b', clock(q.secs))); list.append(li); });
   $('scores').replaceChildren(cell('h2', words('scores.head')), list, sum);
 }
 function renderTimes(list) { // the same in the Library: your best, by difficulty
-  list.append(cell('small', words('scores.about'))); const far = Math.max(savedAt(), store.get('coopLevel', 0)); let any = false;
+  list.append(cell('small', words('scores.about'))); const open = opened(); let any = false;
   for (const [key, title] of [['times', 'one'], ['timesCoop', 'two']]) {
     const all = store.get(key, {}), cols = data.difficulty.filter(d => all[d.id]); if (!cols.length) continue; any = true;
     const table = cell('table', '', 'times'), head = document.createElement('tr'); head.append(cell('th', words('scores.level')), ...cols.map(d => cell('th', d.name))); table.append(cell('caption', words('scores.' + title)), head);
-    data.levels.forEach((L, i) => { const got = cols.map(d => all[d.id][L.name]); if (i > far && !got.some(Boolean)) return; const tr = document.createElement('tr'); tr.append(cell('td', `${i + 1}. ${L.title}`), ...got.map(v => cell('td', v ? clock(v) : '–'))); table.append(tr); }); list.append(table);
+    data.levels.forEach((L, i) => { const got = cols.map(d => all[d.id][L.name]); if (!open.has(i) && !got.some(Boolean)) return; const tr = document.createElement('tr'); tr.append(cell('td', `${L.no} ${L.title}`), ...got.map(v => cell('td', v ? clock(v) : '–'))); table.append(tr); }); list.append(table);
   }
   if (!any) list.append(cell('p', words('scores.none')));
 }
@@ -298,12 +300,12 @@ function renderHelp(list) { // the Library's How to play. data/help.json; {act} 
   }
 }
 const levelNow = () => { if (state !== 'pause') return null; const { L } = G, all = new Set([...L.map, ...(L.under || [])].join('')); for (const q of [...(L.timed || []), ...(L.strays || [])]) all.add(q.id); for (const c of G.creatures) all.add(c.def.id); return all; }; // what is in the level you paused in
-const library = createLibrary({ tabs: $('libTabs'), list: $('libList'), here: $('libHere'), levelNow, data, lib, art: R, say: tame, more: [{ id: 'times', name: 'scores.tab', icon: 'clock', draw: renderTimes }, { id: 'help', name: 'menu.help', icon: 'help', draw: renderHelp }], reached: () => Math.max(savedAt(), store.get('coopLevel', 0), store.get('finished', false) ? data.levels.length : 0) });
+const library = createLibrary({ tabs: $('libTabs'), list: $('libList'), here: $('libHere'), levelNow, data, lib, art: R, say: tame, more: [{ id: 'times', name: 'scores.tab', icon: 'clock', draw: renderTimes }, { id: 'help', name: 'menu.help', icon: 'help', draw: renderHelp }], reached: opened });
 
 // ---- the title screen (menu.js, title.js) and starting a game ----
 const reached = coop => { // what the title screen offers. ?level=N opens every level up to N
-  const all = store.get('finished', false) || store.get('unlocked', false), last = data.levels.length - 1, save = !coop && store.get('save', null), test = +Q.get('level') || 0, far = all ? last : Math.min(last, Math.max(savedAt(), test, coop ? store.get('coopLevel', 0) : 0)), at = test || (coop ? Math.min(far, store.get('coopLevel', 0)) : savedAt('save'));
-  return { beaten: all, far, at, save: !!save && !test && (save.difficulty || 'normal') === difficulty.id, best: bestDepth(difficulty.id), coop: !!relay, times: Object.fromEntries(Object.entries(store.get('times', {})[difficulty.id] || {}).filter(([, t]) => typeof t === 'number').map(([k, t]) => [k, clock(t)])) };
+  const all = store.get('finished', false) || store.get('unlocked', false), save = !coop && store.get('save', null), test = Math.min(data.levels.length - 1, +Q.get('level') || 0), open = all ? new Set(data.levels.keys()) : opened(), at = test || (coop ? coopAt() : savedAt()); for (let i = 0; i <= test; i++) open.add(i);
+  return { beaten: all, open, at, save: !!save && !test && (save.difficulty || 'normal') === difficulty.id, best: bestDepth(difficulty.id), coop: !!relay, times: Object.fromEntries(Object.entries(store.get('times', {})[difficulty.id] || {}).filter(([, t]) => typeof t === 'number').map(([k, t]) => [k, clock(t)])) };
 };
 const making = { on: enabled(location.search), id: null, editor: Q.get('from') === 'editor' }, books = shelf(); // levels players make: only with ?editor_enabled=true for now
 const title = createTitle({ data, words, art, folder: art.folder, on: {

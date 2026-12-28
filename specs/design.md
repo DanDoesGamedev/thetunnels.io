@@ -108,7 +108,10 @@ flowchart LR
 - A monster's diary page lies before it and near the way (`pageDetour`, `pageTiles` in `balance.json`)
 - Bodies dim the light behind them, bigger ones more. Drawing only: nothing shields a monster from your torch
 - Jagged rock (`v`) wounds on touch. Slim passages (`|`), one tile wide, allow no running: rare, and always with another way round
-- Biomes (`biomes.json`): tunnels, old mines, crystal cavern, flooded cave, Blackstone caves. The story takes them one at a time, in that order, one part each
+- Biomes (`biomes.json`): tunnels, old mines, crystal cavern, flooded cave, Blackstone caves. The story takes them along a road (`route.json`): Tunnels, then the old mines or the flooded cave, then crystal, then the Blackstone; the Fungal Creep or the Forest come before the Blackstone once they have levels
+- **Forks:** the last level before a choice has a way out for each. You choose by leaving. A way out shows what lies beyond it: its light has the colour of that place, and close up its name and a few words. With two players the first one out chooses, and the other way out is shut
+- The save remembers the way you took. In the level grid the first level of the way you did not take is open too, so you can go back for it
+- **The Tunnels** are earthy and mossy, the lightest place but one. They teach light, sound and pushing. The Bone Yard ends them: one Warden on a lair that fills the way across. You never fight it. Hounds come to a light and everything comes to a Ghoulcub's scream, over the bones, and while it eats you cross
 - Blackstone caves hold the hardest levels: wide caves joined by narrow passages
 - The dark is deep, so the torch matters: no torches on the walls anywhere. Crystal cavern is lighter (`light` in `biomes.json`)
 - Barnacle rot and Nightsmogs are common in the later story and in Endless
@@ -169,7 +172,7 @@ flowchart LR
 
 - **Title:** a cavern with two flickering torches. Choosing sends the buttons back (smaller, fainter) and the view further down, darker each time; the next page arrives from in front. Back is the same way in reverse. Reduce flashing keeps the torches still and cross-fades
 - **Endless** is grey until the story is finished, and says so on hover, tap or focus
-- **Levels** is a grid of pictures with the shapes of the monsters ahead. A tab for each part of the story: a part is a biome, in the order the story reaches them, and is "???" until its first level is reached. Levels keep their number in the story, because biomes take turns. It appears once the first level is beaten. Levels not reached are dark and nameless. Beating a level goes straight on to the next
+- **Levels** is a grid of pictures with the shapes of the monsters ahead. A tab for each part of the story: a part is a biome, in the order the story reaches them, and is "???" until its first level is reached. A level's number is its part and its place there; a choice of two is A and B, so 2A.3 is the third level of the mines. It appears once the first level is beaten. Levels not reached are dark and nameless. Beating a level goes straight on to the next
 - **Theme:** an old diary. Worn paper, brown ink, one rust red; the cave stays black, so paper is only for menus, never over play
 - **The Likeness** copies a player who is in the game: your partner, or you when you are alone. It takes the body, hair and hat. Its skin is pale and its face is empty, which is how you tell
 

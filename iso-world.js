@@ -4,6 +4,7 @@
 // 0 cave (a rock, b wet, u deep water, v gravel) · 1 wood · 3 paper · 4 plain colour (a, b, u = red, green, blue; v shine) · 5 stone
 import * as PL from './iso-plants.js';
 import { railSides } from './mine.js';
+import { wayOut } from './story.js';
 export const Q2 = Math.SQRT1_2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mod = (a, n) => ((a % n) + n) % n;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const hash = (x, y = 0, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
@@ -186,8 +187,8 @@ export function buildStill({ G, L, layer, data, tileSolid, F, tan = .7 }) { // t
   G.crystals.forEach(q => crystal(out, q, map, tileSolid, F, tan)); G.halls.forEach(h => pipes(out, h, (a, b) => tileSolid(tile(a, b))));
   if (layer === 'surf') for (const e of runs(map, 'E')) { // the way out, in a shaft of daylight
     const mx = e.x + e.w / 2, my = e.y + e.h / 2, reach = ([dx, dy]) => { let n = 1; while (n < 6 && !tileSolid(tile(Math.floor(mx + dx * (n + .01)), Math.floor(my + dy * (n + .01))))) n++; return n; }, [dx, dy] = DIRS.map((d, i) => [d, reach(d) + i * .4]).sort((a, b) => a[1] - b[1])[0][0];
-    const wide = dx ? e.h : e.w, deep = dx ? e.w : e.h; way(out, L.exit?.look || 'steps', mx, my, dx, dy, wide, deep, true);
-    const tx = mx + dx * .6, ty = my + dy * .6; lights.push({ x: tx, y: ty, z: 2.3, r: F.dayRange, c: F.dayLight, day: true }); shafts.push({ x: tx - dx * .3, y: ty - dy * .3, r: .55 + wide * .24, top: 4.6, c: F.dayLight, day: true });
+    const wide = dx ? e.h : e.w, deep = dx ? e.w : e.h; const fork = wayOut(L, mx, my); way(out, (fork?.way || L.exit)?.look || 'steps', mx, my, dx, dy, wide, deep, true);
+    const tx = mx + dx * .6, ty = my + dy * .6, c = fork?.place ? F.dayLight.map((q, i) => q * fork.place.tint[i] ** 2) : F.dayLight; lights.push({ x: tx, y: ty, z: 2.3, r: F.dayRange, c, day: true, to: fork?.place }); shafts.push({ x: tx - dx * .3, y: ty - dy * .3, r: .55 + wide * .24, top: 4.6, c, day: true }); // at a fork, in the colours of what lies beyond
   }
   if (layer === 'surf' && L.enter && G.startPos) { // the other end of the way out of the level before, against the nearest rock
     const x = Math.floor(G.startPos[0]), y = Math.floor(G.startPos[1]), to = DIRS.map(([dx, dy]) => { let n = 0; while (n < 6 && tile(x + dx * (n + 1), y + dy * (n + 1)) === '.') n++; return { dx, dy, n: tile(x + dx * (n + 1), y + dy * (n + 1)) === '#' ? n + (dx + dy > 0 ? .5 : 0) : 99 }; }).sort((a, b) => a.n - b.n)[0];

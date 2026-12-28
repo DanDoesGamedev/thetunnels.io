@@ -15,7 +15,7 @@ export const isWorld = type => WORLD.has(type);
 const num = v => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
 // Both computers must have the same levels and rules. A cached old page would not.
-export function fingerprint(all) { const data = all.plain || all; let h = 5381; for (const c of JSON.stringify([data.tunables, data.levels, data.creatures, data.creatureDefaults, data.items, data.objects, data.floors, data.gates, data.biomes, data.coop])) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); }
+export function fingerprint(all) { const data = all.plain || all; let h = 5381; for (const c of JSON.stringify([data.tunables, data.levels, data.creatures, data.creatureDefaults, data.items, data.objects, data.floors, data.gates, data.biomes, data.route, data['level-order'], data.coop])) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); }
 
 const ids = new WeakMap(); let lastId = 0;
 const idOf = o => { if (!ids.has(o)) ids.set(o, ++lastId); return ids.get(o); };

@@ -22,7 +22,7 @@ export function splitPages(data, lib) { // a Library from before the entries wer
   lib.read = {};
 }
 
-// `lib`: { seen, env, places, pages }. `reached`: how many levels in you have been. `more`: tabs from elsewhere, { id, name, icon, draw(list) }.
+// `lib`: { seen, env, places, pages }. `reached`: a set of the levels you may start from. `more`: tabs from elsewhere, { id, name, icon, draw(list) }.
 // `levelNow()`: what is in the level you paused in, or null; `here`: the box that keeps the list to that
 export function createLibrary({ tabs, list, here, levelNow, data, lib, reached, art, say: tame, more = [] }) {
   const words = data.t, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = tame(text); return e; }, big = s => s[0].toUpperCase() + s.slice(1), unknown = () => words('library.unknown');
@@ -83,8 +83,8 @@ export function createLibrary({ tabs, list, here, levelNow, data, lib, reached, 
   function places() {
     const far = reached();
     data.levels.forEach((L, i) => {
-      const got = i <= far || lib.places[L.name], w = L.map[0].length, k = 116 / Math.max(w, L.map.length);
-      entry({ title: got ? L.title : unknown(), look: got ? '' : 'blank', text: got ? words('library.place', { biome: L.biome.name, n: i + 1 }) : words('library.unfound'),
+      const got = far.has(i) || lib.places[L.name], w = L.map[0].length, k = 116 / Math.max(w, L.map.length);
+      entry({ title: got ? L.title : unknown(), look: got ? '' : 'blank', text: got ? words('library.place', { biome: L.biome.name, n: L.no }) : words('library.unfound'),
         picture: c => { dark(c); if (!got) return; c.fillStyle = `rgb(${L.biome.tint.map(q => Math.min(255, Math.round(150 * q)))})`; L.map.forEach((r, y) => [...r].forEach((q, x) => { if (q !== '#' && q !== 'v') c.fillRect(64 + (x - w / 2) * k, 64 + (y - L.map.length / 2) * k, k + .5, k + .5); })); } });
     });
   }

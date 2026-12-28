@@ -415,7 +415,7 @@
   "wakes": false,
   "chargeNoiseSecs": 0.3,
   "speed": 4.2,
-  "chargeSpeed": 6.8,
+  "chargeSpeed": 7.4,
   "chargeTiles": 10,
   "windSecs": 0.6,
   "traits": ["guardsGround"],

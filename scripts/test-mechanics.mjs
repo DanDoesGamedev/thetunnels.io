@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scene } from './lib/scene.mjs';
 import { dist } from '../sim.js';
+import { routes } from '../story.js';
 import { createSim } from '../sim.js';
 import { gaitFor } from '../stick.js';
 import { combine, traitConflicts, applyDifficulty, tameShape, tameWords } from '../content.js';
@@ -722,7 +723,7 @@ test('a rune door: turn the stones to what is carved in the level, then press; a
   const press = x => { G.p.x = x; G.p.y = 2.4; run(.04, { act: true }); run(.1); }; press(7.4); assert.equal(G.map[1][9], '5'); assert.ok(G.events.some(e => e.r > 8), 'loud');
   const code = [...w.code]; sim.load(0, true); assert.deepEqual(G.wires[0].code, code, 'a retry keeps the runes'); w.code.forEach((n, i) => { for (let k = 0; k < n; k++) press(3.4 + i * 2); }); press(7.4); assert.equal(G.map[1][9], ']'); run(9); assert.equal(G.map[1][9], ']');
 });
-test('the next level starts beside the way out you took (#121)', () => { const data = loadData(), sim = createSim(data), { G } = sim; sim.load(0); for (let n = 1; n < data.levels.length; n++) { const out = G.L.exit; assert.ok(out.look); sim.load(n); assert.equal(G.L.enter, out); } });
+test('the next level starts beside the way out you took (#121)', () => { const data = loadData(), sim = createSim(data), { G } = sim; for (const way of routes(data)) { sim.load(0); G.run.took = way.map(i => data.levels[i].biome.id); for (const n of way.slice(1)) { const fork = G.L.forks?.find(f => f.to === data.levels[n].biome.id), out = fork ? fork.way : G.L.exit, took = G.run.took; assert.ok(out.look); sim.load(n); assert.equal(G.L.enter, out); G.run.took = took; } } });
 test('the bot opens sigil doors and rune doors (#121)', () => {
   const data = loadData();
   for (const [map, wires] of [[room('S..1.1..5...', '........5...', '....6...5...', '...6....5.E.'), [{ by: [[4, 1], [6, 1]], opens: [[9, 1], [9, 2], [9, 3], [9, 4]] }]], [room('S..3.3.45...', '........5...', '........5...', '........5.E.'), [{ by: [[4, 1], [6, 1], [8, 1]], signs: [[2, 3], [4, 3]], opens: [[9, 1], [9, 2], [9, 3], [9, 4]] }]]]) { const d = { ...data, levels: [{ ...data.levels[0], map, wires, lights: [], hints: [], decor: [], solve: [] }, data.levels[1]] }; const r = play(d, { level: 0, maxSecs: 90 }); assert.ok(r.won, JSON.stringify(r)); }

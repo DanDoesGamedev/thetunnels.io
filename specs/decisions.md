@@ -337,3 +337,15 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | A creature in the way of a Giant Bat's call is found, but the bat only hunts players and Mothrits. A player counts as in range at 7 tiles in the open, known to the bat or not, so standing near a Mothrit protects it | dev, #125 | |
 | 2026-12-28 | The Brightseeker does not break walls, because the Angler does. Its horn sticks in them instead | #125 | |
 | 2026-12-28 | The test bot tears itself from Wallcreepers by running, and gets three goes to prove that a made-up level can be finished: it can only push a crate, never drag it back | about 1 in 160 made-up levels failed for that alone, before this change too | |
+| 2026-12-28 | The numbers of levels are part and place, 2A.3, as in the level plan. A plain count would skip or repeat numbers at a fork | #126 |  |
+| 2026-12-28 | A fork is a list on the last level (`forks`), and a kind of place with no levels yet is passed over. So the second fork, Fungal Creep or Forest, appears by itself once both have levels | #126 |  |
+| 2026-12-28 | All old levels take the place that plan v4 gives them. Coils waits at the end of the Crystal cavern until the Forest is built | #126, level plan v4 | the order of 2.6 |
+| 2026-12-28 | Levels that are not rebuilt yet may break the pacing rules in the new order: they are listed as notes, not errors, until their biome is rebuilt. The known gap: on the way through the flooded cave the Nightsmog comes in The Split Dive before its diary page | #126 | pacing errors for every level |
+| 2026-12-28 | Which levels you may start from comes from the places you have been in, which the Library already kept. One list for one and two players. Saves from before keep working | #126 | `furthest` |
+| 2026-12-28 | With two players the first one out chooses the way. Waiting for both to agree would need a vote on a screen | #126 |  |
+| 2026-12-28 | The Needle Walk is not built. It is about the Razorback, which belongs to #137 and does not exist yet, and without it the level has no puzzle | #127, #137 |  |
+| 2026-12-28 | The Bone Yard is one bigger lair with both ways out behind it. The Warden charges a little faster (7.4), but does not walk faster: on Hard it would catch someone who sprints. No key and no quiet way round | dev, #127: one Warden, a bigger lair you pass through, a thorn in the player's side | the way behind the bones |
+| 2026-12-28 | The Ghoulcub moves into the Tunnels, first alone behind windows in The Cave-In, where a stone thrown through a hole wakes it | level plan v4 | first met in The Sleepers |
+| 2026-12-28 | The Black Gallery is now The Thin Walls, with two Shades. The old name is free for the late level with crank lamps. It keeps its one crank lamp, because its diary page and the first use of the lamp are here | level plan v4 |  |
+| 2026-12-28 | Up to three kinds of monster from the third level and four from the seventh, as the plan asks | level plan v4 | two until the ninth, then three |
+| 2026-12-28 | The look of the Tunnels: earthy green-brown stone and more rubble. No wall torches, as everywhere | #127 |  |
