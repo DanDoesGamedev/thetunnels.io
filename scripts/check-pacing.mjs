@@ -17,7 +17,7 @@ const mixes = Object.fromEntries(JSON.parse(readFileSync('data/creatures.json', 
 const find = (rows, ok) => rows.flatMap((r, y) => [...r].flatMap((c, x) => (ok(c) ? [{ c, x, y }] : [])));
 function steps(rows, { x, y }) { // walking distance to every tile, with doors open
   const d = rows.map(r => Array(r.length).fill(Infinity)), q = [[x, y]]; d[y][x] = 0;
-  for (const [i, j] of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!'#¦0'.includes(rows[j + b][i + a]) && d[j + b][i + a] === Infinity) { d[j + b][i + a] = d[j][i] + 1; q.push([i + a, j + b]); }
+  for (const [i, j] of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!'#¦0βδζρχφωσ'.includes(rows[j + b][i + a]) && d[j + b][i + a] === Infinity) { d[j + b][i + a] = d[j][i] + 1; q.push([i + a, j + b]); }
   return d;
 }
 let rotTold = false; const leafOf = (L, i, k) => { const n = pagesOf(diary, i).findIndex(d => d.creature === k && !d.slip), p = pageSpots(L.map)[n]; return p && { x: p[0], y: p[1] }; }; // where its first entry in this level lies

@@ -4,7 +4,7 @@ import { loadData } from './lib/bot.mjs';
 import { floodedMaps, sluiceWires } from '../route.js';
 import { createSim, seededRng } from '../sim.js';
 const data = loadData(), { gates, floors, T } = data, WALK = T.playerSpeed, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]], errors = [], only = process.argv[2];
-const OPENS = new Set(['key', 'shove', 'blast', 'mantrap']); // once open, or for whoever stands there, these do not shut anybody in
+const OPENS = new Set(['key', 'shove', 'blast', 'mantrap', 'glare']); // once open, or for whoever stands there, these do not shut anybody in
 
 function study(n, players) {
   const sim = createSim(data, { rng: seededRng(1) }), G = sim.G; sim.setPlayers(players); sim.load(n); const surf = G.layers.surf.map, under = G.layers.under?.map, W = surf[0].length, H = surf.length, name = `${G.L.name}, ${players} player${players > 1 ? 's' : ''}`;
@@ -17,7 +17,7 @@ function study(n, players) {
   for (const l of under ? [0, 1] : [0]) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (free(l, x, y) && !place.has(id(l, x, y))) { const me = places++, todo = [[l, x, y]]; place.set(id(l, x, y), me); for (const q of todo) for (const [a, b, c] of near(...q)) if (free(a, b, c) && !place.has(id(a, b, c))) { place.set(id(a, b, c), me); todo.push([a, b, c]); } }
   const beside = (x, y) => [...new Set([[0, 0], ...DIRS].map(([a, b]) => place.get(id(0, x + a, y + b))).filter(v => v !== undefined))];
   const steps = (from, to, open) => { const seen = new Map([[from.join(), 0]]), todo = [from]; for (const [x, y] of todo) for (const [a, b] of DIRS) { const q = [x + a, y + b], k = q.join(); if (seen.has(k) || !free(0, ...q) && gate.get(q[1] * W + q[0]) !== open) continue; seen.set(k, seen.get([x, y].join()) + 1); if (to(...q)) return seen.get(k); todo.push(q); } return Infinity; };
-  const crates = G.objects.filter(o => !o.def.rides).length, ways = [...G.wires.filter(w => w.opens).map((w, _, __, i = G.wires.indexOf(w)) => ({ i, w, sides: [...new Set(w.opens.flatMap(([x, y]) => DIRS.map(([a, b]) => place.get(id(0, x + a, y + b)))).filter(v => v !== undefined))], devs: w.devs.map(q => ({ use: q.use, at: beside(q.x - .5, q.y - .5), x: q.x - .5, y: q.y - .5, keeps: w.keeps?.some(([x, y]) => x === q.x - .5 && y === q.y - .5) })) })),
+  const crates = G.objects.filter(o => !o.def.rides).length, ways = [...G.wires.filter(w => w.opens).map((w, _, __, i = G.wires.indexOf(w)) => ({ i, w, sides: [...new Set(w.opens.flatMap(([x, y]) => DIRS.map(([a, b]) => place.get(id(0, x + a, y + b)))).filter(v => v !== undefined))], devs: w.devs.map(q => ({ use: q.use, at: q.use === 'receptor' ? [...new Set(G.gems.turners.flatMap(o => beside(o.x - .5, o.y - .5)))] : beside(q.x - .5, q.y - .5), x: q.x - .5, y: q.y - .5, keeps: w.keeps?.some(([x, y]) => x === q.x - .5 && y === q.y - .5) })) })),
     ...(held ? [{ i: grate, w: {}, sides: [...new Set([...gate].filter(([, i]) => i === grate).flatMap(([k]) => DIRS.map(([a, b]) => place.get(id(0, k % W + a, Math.floor(k / W) + b)))).filter(v => v !== undefined))], devs: plates.map(([x, y]) => ({ use: 'plate', at: beside(x, y), x, y })) }] : [])];
   const exits = new Set(); surf.forEach((r, y) => r.forEach((c, x) => { if (c === 'E') exits.add(place.get(id(0, x, y))); })); const start = place.get(id(0, Math.floor(G.players[0].p.x), Math.floor(G.players[0].p.y)));
   // a state: where everybody is (-1: gone), and which gates are open for good

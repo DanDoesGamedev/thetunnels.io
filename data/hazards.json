@@ -75,5 +75,7 @@
   "quips": ["Whoa. Whoa! There is no floor.", "That goes all the way down.", "One more step, and that was me."],
   "death": "Fell down a mineshaft",
   "rule": "A hole with a wooden rim and no bottom. Walk up to it and you catch yourself. Run into it and you are gone. Monsters go round it."
- }
+ },
+  "σ": { "name": "crystal spines", "kind": "wall", "look": "crystal", "color": "#c26bd6", "quips": ["*** the crystal cut me!", "Sharp. Sharp! They are all sharp.", "Not that wall."], "death": "Killed by crystal spines", "hint": "Pretty. Do not lean on it.", "rule": "Long thin crystals with points like needles. The blunt, thick ones are safe to lean on. These are not." },
+  "ς": { "name": "shed glass", "kind": "glass", "color": "#a9e4ff", "quips": ["*** glass! Right through the boot!", "It left glass. Of course it left glass.", "Ow. Sneak, stupid."], "death": "Killed by shed glass", "hint": "Something that sheds has been this way.", "rule": "A Shardshedder leaves it behind. Walk on it and it cuts you, once, and breaks. Sneak over it and it only crunches." }
 }

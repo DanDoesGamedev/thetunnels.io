@@ -1,5 +1,6 @@
 // The level editor (editor.html?editor_enabled=true&id=...): draw, wire, test, share. It works on a row like those in
 // data/levels.json, keeps it on this device (custom.js) and sends you into the game to play it. Words: text.json `editor`.
+import { ALONE } from './gems.js';
 import { FILES, keyFor, prepareData } from './content.js';
 import { blank, cleanLevel, enabled, faults, fromCode, isBeaten, newId, playable, shelf, toCode } from './custom.js';
 import { MAPS, drawHeat, legend, measure, scoreOf } from './heat.js';
@@ -65,7 +66,7 @@ function tap(p) { // the tools that work on one tile
   const [x, y] = p, ch = at(x, y); if (!ch || x < 1 || y < 1) return;
   if (tool === 'light') { const old = (L.lights ||= []).find(near(p)); L.lights = old ? L.lights.filter(q => q !== old) : [...L.lights, { x: x + .5, y: y + .5, r: 3 }]; if (!L.lights.length) delete L.lights; return changed(); }
   if (tool === 'note') { const old = (L.hints || []).find(near(p)); return show('note', old || { x: x + .5, y: y + .5, r: 2, text: '' }); }
-  const g = !under && data.gates[ch], wired = g && (g.use && g.use !== 'crank' || g.plate), has = q => String(q) === String(p), other = (L.wires || []).find(w => [...w.by, ...(w.opens || [])].some(has));
+  const g = !under && data.gates[ch], wired = g && (g.use && !ALONE.includes(g.use) || g.plate), has = q => String(q) === String(p), other = (L.wires || []).find(w => [...w.by, ...(w.opens || [])].some(has));
   if (wired) { if (wire && !other && wire.by.length) wire.by.push([x, y]); else if (other) wire = other; else { wire = { by: [[x, y]] }; (L.wires ||= []).push(wire); } }
   else if (wire && g?.opens === 'wire') { const tiles = [[x, y]]; for (const [a, b] of tiles) for (const q of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (L.map[q[1]][q[0]] === ch && !tiles.some(t => String(t) === String(q))) tiles.push(q); const mine = wire.opens?.some(has); wire.opens = mine ? wire.opens.filter(q => !tiles.some(t => String(t) === String(q))) : [...(wire.opens || []), ...tiles]; if (!wire.opens.length) delete wire.opens; }
   else if (wire && under && '.o'.includes(ch)) { const mine = wire.air?.some(has); wire.air = mine ? wire.air.filter(q => !has(q)) : [...(wire.air || []), [x, y]]; if (!wire.air.length) delete wire.air; }

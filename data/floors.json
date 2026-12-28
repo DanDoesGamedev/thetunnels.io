@@ -196,5 +196,7 @@
   "sluiced": true,
   "color": "#2f4f5c",
   "rule": "The walls here are full of holes. A sluice wheel lets the water in over your head, or out again. What lies on the floor stays on it."
- }
+ },
+  "α": { "name": "crystal shards", "shards": true, "noise": 1.3, "speed": 0.9, "sound": "gravel", "color": "#b9a2f2", "hint": "The floor glitters, and it does not like being walked on.", "rule": "Crunches under any foot, not only yours, and shines when your torch finds it. Sneak and it makes no sound." },
+  "ν": { "name": "synaestheacite", "plant": "synaestheacite", "noise": 1, "speed": 1, "sound": "stone", "color": "#7fe6c8", "hint": "You could swear your torch rang a bell.", "rule": "A crystal that turns light into sound. Shine on it and it chimes, over and over, until the light goes. Whatever hunts by ear comes to the crystal, not to you." }
 }

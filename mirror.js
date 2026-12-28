@@ -6,9 +6,9 @@ export const RAYS = 128, STEP = .08;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // The crystals of a map: { x, y (centre), cut }. cut [sx, sy]: open on just those two sides, so it is sliced across and faces between them
-export function findCrystals(map, isCrystal, isSolid) {
+export function findCrystals(map, isCrystal, isSolid, carryOf = () => undefined) { // carryOf: how far light goes on from it, if that is not the usual
   const out = [], shut = (x, y) => isSolid(map[y]?.[x]);
-  map.forEach((r, y) => r.forEach((c, x) => { if (!isCrystal(c)) return; const l = shut(x - 1, y), g = shut(x + 1, y), u = shut(x, y - 1), d = shut(x, y + 1); out.push({ x: x + .5, y: y + .5, cut: l !== g && u !== d ? [l ? 1 : -1, u ? 1 : -1] : null }); }));
+  map.forEach((r, y) => r.forEach((c, x) => { if (!isCrystal(c)) return; const l = shut(x - 1, y), g = shut(x + 1, y), u = shut(x, y - 1), d = shut(x, y + 1); out.push({ x: x + .5, y: y + .5, cut: l !== g && u !== d ? [l ? 1 : -1, u ? 1 : -1] : null, carry: carryOf(c) }); }));
   return out;
 }
 export const inGlass = (q, x, y) => !q.cut || (x - q.x) * q.cut[0] + (y - q.y) * q.cut[1] <= 0; // the half that is stone, for a tile that is cut
@@ -36,8 +36,8 @@ export function bounce({ x, y, ang, half, reach }, { opaque, crystalAt }, { carr
       px += ux * STEP * f.t; py += uy * STEP * f.t; d += STEP * f.t; if (beam) beam.far[i] = d;
       const k = 2 * (ux * f.nx + uy * f.ny), m = 2 * (at.x * f.nx + at.y * f.ny - f.c), line = Math.atan2(f.nx, -f.ny); ux -= k * f.nx; uy -= k * f.ny;
       at = { x: at.x - m * f.nx, y: at.y - m * f.ny, ang: wrap(2 * line - at.ang), side: -at.side }; id += `${f.nx.toFixed(1)},${f.ny.toFixed(1)},${f.c.toFixed(2)};`; n++;
-      beam = found.get(id); if (!beam) found.set(id, beam = { ...at, half, carry, near: new Float32Array(RAYS), far: new Float32Array(RAYS), sum: [0, 0, 0], n: [f.nx, f.ny], out: q.cut ? 1 : .4 }); // out: far enough from the glass to stand there
-      beam.near[i] = d; end = d + carry; beam.sum[0] += px; beam.sum[1] += py; beam.sum[2]++; px += f.nx * 1e-4; py += f.ny * 1e-4; // a hair off the glass, or it would meet it again
+      beam = found.get(id); if (!beam) found.set(id, beam = { ...at, half, carry: q.carry ?? carry, near: new Float32Array(RAYS), far: new Float32Array(RAYS), sum: [0, 0, 0], n: [f.nx, f.ny], out: q.cut ? 1 : .4 }); // out: far enough from the glass to stand there
+      beam.near[i] = d; end = d + (q.carry ?? carry); beam.sum[0] += px; beam.sum[1] += py; beam.sum[2]++; px += f.nx * 1e-4; py += f.ny * 1e-4; // a hair off the glass, or it would meet it again
     }
     if (beam) beam.far[i] = Math.min(d, end);
   }
