@@ -1,7 +1,7 @@
 {
  "_about": "The Library. `stats`: what a monster's page rates, always in words, worked out from its real numbers so it cannot go out of date. `from`: the stats in creatures.json that count (the largest wins); `with`: only for monsters with one of these traits. `bands`: below the first number is low, below the second medium, the rest high; 0 is none. `fixed`: a trait or a kind of touch that decides it. `sight`: true if seeing the monster tells you, otherwise its diary page does. `tags`: facts shown as labels, `if` a stat is true or it has a `trait`. `hints`: what a greyed-out entry says before you have met it; a `hint` on the row itself wins.",
  "stats": [
-  { "id": "speed", "icon": "stamina", "name": "Speed", "sight": true, "from": ["speed", { "stat": "rageSpeed", "with": ["seeksLight", "weaves"] }, { "stat": "chargeSpeed", "with": ["chargesWhenSeen", "chargesLight"] }], "bands": [2.5, 3.5] },
+  { "id": "speed", "icon": "stamina", "name": "Speed", "sight": true, "from": ["speed", { "stat": "rageSpeed", "with": ["seeksLight", "weaves"] }, { "stat": "chargeSpeed", "with": ["chargesWhenSeen", "chargesLight", "tracksBait"] }], "bands": [2.5, 3.5] },
   { "id": "fright", "icon": "fright", "name": "Fright", "sight": true, "from": ["scare"], "bands": [0.8, 1.2] },
   { "id": "harm", "icon": "harm", "name": "Harm", "from": ["damage"], "bands": [1, 2], "fixed": { "none": "none", "bump": "low", "drain": "low" } },
   { "id": "lightSight", "icon": "lightSight", "name": "Sight in light", "from": ["lightSight"], "bands": [6, 8] },
@@ -48,16 +48,17 @@
    "P": "The dark ahead is darker than it should be.",
    "7": "Something heavy breathes through its teeth. The wall beside it has been opened.",
    ">": "Where did all the Mothrits go?",
-   "`": "A dry whirr, a long way off, turning towards your lamp."
+   "`": "A dry whirr, a long way off, turning towards your lamp.",
+   "µ": "A lantern at the end of the tunnel. It is a little too high up."
   },
-  "hazards": { "^": "Rusty points in the dust.", "v": "The rock has an edge to it.", "%": "The floor has a pulse.", "!": "Green, and sharper than iron.", "/": "The wall has grown claws.", "8": "Something on the wall leans towards you." },
+  "hazards": { "^": "Rusty points in the dust.", "v": "The rock has an edge to it.", "%": "The floor has a pulse.", "!": "Green, and sharper than iron.", "/": "The wall has grown claws.", "8": "Something on the wall leans towards you.", "Ø": "A draught comes up out of the floor." },
   "floors": {
    "~": "Drip, drip, splash.", ",": "Dry things that snap.", ":": "The floor shifts and crunches.", "w": "Black, still, and no bottom.",
    "+": "Somebody has been tidy with the dead.", "=": "A nest of other people's things.", "u": "Pale buttons that remember the light.", "|": "Breathe in, and go sideways.",
-   "h": "Your voice comes back late.", "&": "Old planks over a long drop.", "z": "Weed on the walls, high above your head.", "_": "Two iron lines into the dark.", "$": "The air tastes of eggs and coins.", "-": "Too green for a place with no sun.", ";": "A fat yellow cap, tight as a drum.", "'": "Soft ground, and you cannot see what is under it.", "9": "Dry stalks, and every one has a small light of its own."
+   "h": "Your voice comes back late.", "&": "Old planks over a long drop.", "z": "Weed on the walls, high above your head.", "_": "Two iron lines into the dark.", "$": "The air tastes of eggs and coins.", "-": "Too green for a place with no sun.", ";": "A fat yellow cap, tight as a drum.", "'": "Soft ground, and you cannot see what is under it.", "9": "Dry stalks, and every one has a small light of its own.", "¤": "Something glitters down there, and it is not gold.", "¶": "It is holding up nothing at all."
   },
   "gates": {
-   "d": "Wood, iron, and no handle.", "g": "You can see through it, but not get through it.", "p": "A square of floor that gives a little.", "r": "Dust runs out of the cracks.", "y": "One long crack, and it does not care about your shoulder.", "0": "Somebody could look at you through that.", "q": "Too narrow for a coat. Too narrow for most things.",
+   "d": "Wood, iron, and no handle.", "g": "You can see through it, but not get through it.", "p": "A square of floor that gives a little.", "r": "Dust runs out of the cracks.", "y": "One long crack, and it does not care about your shoulder.", "0": "Somebody could look at you through that.", "¦": "Something was kept in here. Or out.", "q": "Too narrow for a coat. Too narrow for most things.",
    "*": "A cold lamp with a handle.", "@": "Your light, looking back at you.", "[": "Too heavy to be opened by hand.", "(": "Two keyholes, far apart.", "5": "One slab, and no handle.", "1": "Something round used to sit in here.", "3": "It turns, if you lean on it.", "4": "A stone with a hand worn into it.",
    ")": "It ticks once it is pulled.", "{": "A chain that goes up into the dark.", "?": "A wheel on a pipe that breathes.", "}": "A bud the size of a person. It smells you."
   },

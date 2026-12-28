@@ -68,13 +68,16 @@ export function createPlants(q) {
       if (!o.open || o.flitT > 0) continue; o.flitT = R.everySecs; emitNoise(o.x, o.y, R.noise); emit('flit', { x: o.x, y: o.y }); if (!was) stir(o, R.noise * T.noiseRange); // those that do not hunt by ear come and look, once
     }
   }
+  // A standing beam of the old mines: not a plant, but it answers to the same things, a body or a stone. A monster only knocks one down when it is in a hurry
+  function drop(o) { const B = T.beam; o.open = true; G.map[Math.floor(o.y)][Math.floor(o.x)] = '.'; mapChanged(); emit('texture'); emitNoise(o.x, o.y, B.noise); stir(o, B.noise * T.noiseRange); emit('beam', { x: o.x, y: o.y }); }
+  function strike(x, y, more = 0) { for (const o of G.pods) if (o.plant === 'beam' && !o.open && Math.hypot(o.x - x, o.y - y) < T.beam.stone + more) drop(o); } // something flies or is pushed into one
   function step(dt) { // everything on one layer
     G.smoke = G.smoke.filter(s => { s.r = Math.min(s.most, s.r + dt * T.smoke.grows); return (s.t -= dt) > 0; });
-    if (G.pods.length || G.moss.cells.size) for (const b of walkers()) { const p = posOf(b); touch(p.x, p.y); }
+    if (G.pods.length || G.moss.cells.size) for (const b of walkers()) { const p = posOf(b); touch(p.x, p.y); if (b.p || b.go) strike(p.x, p.y, T.beam.reach - T.beam.stone); }
     for (const o of G.pods) if (o.plant === 'mantrap') stepTrap(o, dt); else if (o.fuse !== undefined && !o.gone && (o.fuse -= dt) <= 0) { burst(o); if (G.state !== 'play') return; } else if (o.rest > 0) o.rest -= dt;
     if (G.pods.some(o => o.gone)) G.pods = G.pods.filter(o => !o.gone); stepMoss(dt); stepReeds(dt);
   }
-  function scorch(x, y, r) { for (const p of G.pods) if (p.plant === 'chemshroom' && p.fuse === undefined && Math.hypot(p.x - x, p.y - y) < r) p.fuse = T.chemshroom.chain; } // fire near by sets them off
+  function scorch(x, y, r) { strike(x, y, r - T.beam.stone); for (const p of G.pods) if (p.plant === 'chemshroom' && p.fuse === undefined && Math.hypot(p.x - x, p.y - y) < r) p.fuse = T.chemshroom.chain; } // fire near by sets them off
 
   // ---- Wallcreeper: it has hold of a player. Each lash pulls harder; only running gets you loose ----
   const face = (p, c) => ({ x: Math.max(c.x, Math.min(c.x + 1, p.x)), y: Math.max(c.y, Math.min(c.y + 1, p.y)) }), off = (p, c) => { const f = face(p, c); return Math.hypot(f.x - p.x, f.y - p.y); };
@@ -91,7 +94,7 @@ export function createPlants(q) {
   }
   // It all grows whether you are there or not. L: a layer
   function grow(L, dt, open) { if (L.moss.patches.length) stepRot(L.moss, dt, { R: T.moss, rng, flares: [], bled: new Set(), open }); return L.vines.patches.length ? stepRot(L.vines, dt, { R: T.creeper, rng, flares: L.flares, bled: new Set(), open: creeperOpen(L.map) }) : []; }
-  return { step, touch, scorch, clutch, grow, smokeAt };
+  return { step, touch, strike, scorch, clutch, grow, smokeAt };
 }
 // Where a level's plants start. seeds: [[x, y]] of each
 export function sow(map, { pods, moss, creeper }, mossFloor) {

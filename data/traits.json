@@ -28,6 +28,7 @@
   "hoards": {"text": "Carries home whatever lies on the floor.", "alone": true, "conflicts": []},
   "clawsBlindly": {"text": "Swings at light and at noise.", "alone": true, "conflicts": []},
   "huntsMoths": {"text": "Follows and eats Mothrits.", "alone": true, "conflicts": []},
+  "tracksBait": {"text": "Always knows where bait is.", "alone": true, "conflicts": []},
   "chargesLight": {"text": "Charges whoever carries a light.", "alone": true, "conflicts": []},
   "leadsOthers": {"text": "Brings the others to you.", "alone": true, "conflicts": []},
   "amphibious": {"text": "At home in water.", "conflicts": []},

@@ -90,6 +90,7 @@ const on = {
   planks: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), near = Math.max(.15, 1 - d / 14); caption('planks', x - G.p.x, d, 14); A.planks(near); view.shake = Math.max(view.shake, .4 * near); }, plank: ({ x, y }) => A.planks(.4 * Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14)),
   fellIn: ({ x, y, out }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); caption(out ? 'crawlsOut' : 'fellIn', x - G.p.x, d, 14); if (d < 14) A.splash(!out); }, tide: phase => { caption({ rise: 'tideRise', full: 'tideFull', drain: 'tideDrain' }[phase], 0, 0, 1); A.tide(phase); },
   cart: ({ x, y, end }) => { const near = Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); caption('cart', x - G.p.x, 0, 1); if (end) { A.thud(1.3 * near); view.shake = Math.max(view.shake, .5 * near * near); } else A.rattle(near, (x - G.p.x) / 6); },
+  beam: v => { caption('beam', v.x - G.p.x, 0, 1); A.planks(Math.max(.2, nearness(v))); A.thud(1.2 * nearness(v)); view.shake = Math.max(view.shake, .5 * nearness(v)); }, brink: () => { A.scrape(.3); view.shake = Math.max(view.shake, .3); }, smear: () => A.splat(.5),
   hiss: ({ x }) => { caption('air', x - G.p.x, 0, 1); A.fizz(); },
   blast: ({ x, y }) => { const near = Math.max(.25, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 16); caption('blast', x - G.p.x, 0, 1); A.blast(near); view.shake = Math.max(view.shake, near); },
   puff: v => A.puff(nearness(v)), budOpens: v => { A.creak(nearness(v)); caption('budOpens', v.x - G.p.x, 0, 1); }, budShuts: v => { A.thud(1.2 * nearness(v)); A.splat(.6 * nearness(v)); caption('budShuts', v.x - G.p.x, 0, 1); }, mossLit: () => A.glow(), flit: v => { A.flit(nearness(v), (v.x - G.p.x) / 6); caption('flit', v.x - G.p.x, 0, 1); },
@@ -103,7 +104,7 @@ const on = {
   squeeze: () => A.scrape(.12),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
   pickup: it => { A.pickup(); if (it.id) { lib.pages[it.id] = 1; party?.have?.add(it.id); saveLib(); } },
-  dead: () => { if (G.custom && making.id) books.played(making.id, { won: false }); buzz([200, 80, 300]); if (!R.deathSecs) return setState('dead'); A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
+  dead: () => { if (G.custom && making.id) books.played(making.id, { won: false }); buzz([200, 80, 300]); if (!R.deathSecs) return setState('dead'); if (G.fell) { A.whoosh(); A.scream(0, 1, 12); setTimeout(() => A.thud(.35), 1300); } else A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
   win: () => { if (G.custom) { if (making.id) books.played(making.id, { won: !G.run.debug, secs: G.run.time }); return setState('win'); } if (!party) store.del('save'); store.set('finished', true); setState('win'); playFilm('outro', { done: () => $(party ? 'btnPlay' : 'btnDeeper').focus({ preventScroll: true }) }); },
 };
 A.useManifest(data.audio);

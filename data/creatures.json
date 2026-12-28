@@ -245,6 +245,7 @@
   "timed": true,
   "text": {
    "arrive": "You hear a slow tick behind you.",
+   "wake": "Its arms come down. It starts to tick.",
    "secs": 3
   },
   "eats": false,
@@ -657,6 +658,53 @@
   "scare": 1.2,
   "text": {
    "seen": "It is looking at my torch."
+  }
+ },
+ {
+  "id": "µ",
+  "name": "Mine-a-taur",
+  "boss": true,
+  "call": 0,
+  "wakes": false,
+  "speed": 2.5,
+  "traits": [
+   "tracksBait"
+  ],
+  "lightSight": 0,
+  "darkSight": 0,
+  "hearMult": 0.9,
+  "heavy": true,
+  "treads": false,
+  "touch": "kill",
+  "color": "#8a5a3c",
+  "chargeSpeed": 7.6,
+  "chargeFrom": 2.4,
+  "chargeSense": 8,
+  "chargeTiles": 14,
+  "chargeNoise": 1,
+  "chargeNoiseSecs": 0.3,
+  "chargeRestSecs": 2.5,
+  "crashNoise": 1.5,
+  "rearSecs": 0.95,
+  "turnSpeed": 3,
+  "stuckSecs": 2.4,
+  "ramRange": 0.9,
+  "touchRange": 0.85,
+  "beamRange": 9,
+  "beamDeg": 36,
+  "beamSway": 0.35,
+  "zone": 9,
+  "rule": "Blind. It walks straight to the smell of bait, wherever that is, and never loses it. Its lantern shows you where it is, long before it is there. In a clear line it lowers its head and charges: step aside, or keep a mineshaft or a wall between you. Lean on a crate and the smell rubs off, and it goes for the crate first.",
+  "lore": "A miner's lantern is lashed to its horns, where a face would be. It has never needed the light. Somebody put it there so that the others would know.",
+  "sound": {
+   "voice": "snort",
+   "pitch": 46
+  },
+  "shape": "minotaur",
+  "scare": 1.6,
+  "text": {
+   "seen": "A lantern. Somebody is... no. No, that is not somebody.",
+   "death": "Gored by the {name}"
   }
  }
 ]
