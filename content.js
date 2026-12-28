@@ -10,6 +10,14 @@ export function titled(raw) {
   const n = {}; return { ...raw, levels: raw.levels.map(L => ({ ...L, title: L.title ?? L.name })), diary: raw.diary.map(d => { n[d.level] = (n[d.level] || 0) + 1; return { ...d, id: d.id ?? `${d.level}/${n[d.level]}` }; }) };
 }
 
+// Where a level's diary entries lie: the first parts near the way in, the later ones further off, and what two people left each other last of all. `D` on the map marks the places, `part` and `slip` in diary.json the order
+export const pagesOf = (diary, n) => diary.filter(d => d.level === n).sort((a, b) => !!a.slip - !!b.slip || (a.part || 1) - (b.part || 1) || !a.creature - !b.creature);
+export function pageSpots(rows) { // [[x, y]], in steps from the start. What cannot be walked to comes last
+  const spots = [], steps = new Map(); let q = []; rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'D') spots.push([x, y]); else if (c === 'S') { q.push([x, y]); steps.set(x + ',' + y, 0); } }));
+  for (const [x, y] of q) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const c = rows[b]?.[a], k = a + ',' + b; if (!c || c === '#' || c === 'v' || steps.has(k)) continue; steps.set(k, steps.get(x + ',' + y) + 1); q.push([a, b]); }
+  const at = p => steps.get(p.join()) ?? 1e6; return spots.sort((a, b) => at(a) - at(b));
+}
+
 export const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m); // "{name} drained you" + { name } -> words
 export function talker(data) { // t('think.air') -> the words in data/text.json. A list there means: pick one at random
   return (id, v) => { const q = id.split('.').reduce((o, k) => o?.[k], data.text); if (q === undefined) { console.error(`text.json has no "${id}"`); return id; } return fill(Array.isArray(q) ? q[Math.floor(Math.random() * q.length)] : q, v); };

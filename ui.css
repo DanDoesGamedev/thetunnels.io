@@ -90,7 +90,7 @@ h1 { font: clamp(44px, 11.5vw, 104px)/.98 var(--title); letter-spacing: .015em; 
 #overlay { position: fixed; inset: 0; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; overflow: hidden auto; padding: calc(16px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom)); background: radial-gradient(ellipse at center, #0a0604d9, #050302f2); text-align: center; }
 .title #overlay { background: none; animation: arrive .45s .3s cubic-bezier(.16, .84, .3, 1) both; } .still #overlay, .calm #overlay { animation: none; } @keyframes arrive { from { transform: scale(1.5); opacity: 0; } }
 #overlay > #ovTitle { font: clamp(38px, 9vw, 66px)/1 var(--title); color: #f0dfb8; } #overlay > .slip { min-width: min(280px, 86vw); } #ovSub { max-width: 32em; font-size: 19px; color: #efe2c2; }
-#overlay.panel > :not(#settings, #options, #library, #help, .panel-too) { display: none; }
+#overlay.panel > :not(#settings, #options, #library, .panel-too) { display: none; }
 #overlay > .ink { border-color: var(--bone); color: var(--bone); background: none; }
 #overlay > .paper { width: min(660px, 98vw); display: flex; flex-direction: column; gap: 10px; }
 #stats { display: grid; grid-template-columns: repeat(3, minmax(96px, 1fr)); gap: 2px 14px; margin: 0; padding: 0 8px; box-sizing: border-box; width: min(470px, 96vw); color: var(--ink); border: 24px solid transparent; border-image: url(assets/ui/page.webp) 44 fill / 30px / 6px stretch; } #stats div { display: flex; flex-direction: column-reverse; padding: 6px 2px; } #stats dt { font-size: 15px; color: var(--ink-soft); } #stats dd { margin: 0; font: 27px/1.1 var(--title); font-variant-numeric: tabular-nums; }
@@ -107,7 +107,7 @@ h1 { font: clamp(44px, 11.5vw, 104px)/.98 var(--title); letter-spacing: .015em; 
 .devline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #2a1a0e22; } .devline > span { min-width: 74px; } .devline select, .devline input { flex: 1; min-width: 110px; max-width: 250px; } #fps { position: fixed; left: 50%; top: 4px; z-index: 20; translate: -50%; font: 12px ui-monospace, monospace; color: #9f9; text-shadow: 0 0 3px #000; pointer-events: none; }
 
 /* library and how to play */
-#helpList { display: flex; flex-direction: column; gap: 4px; text-align: left; } .lib { display: flex; gap: 14px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); } .lib canvas { width: 74px; height: 74px; flex: none; border: 1px solid var(--line); background: #1b130d; border-radius: 2px; } .lib b { display: block; font: 21px/1.15 var(--title); } .lib small { display: block; font-size: 16.5px; line-height: 1.32; color: var(--ink); } .lib .two { margin-top: 3px; font-style: italic; color: var(--ink-soft); } .lib .more { display: block; margin: 3px 0 0; color: var(--ink-soft); }
+.lib { padding: 8px 2px; border-bottom: 1px solid var(--line); } .lib canvas { width: 74px; height: 74px; flex: none; border: 1px solid var(--line); background: #1b130d; border-radius: 2px; } .lib b { display: block; font: 21px/1.15 var(--title); } .lib small { display: block; font-size: 16.5px; line-height: 1.32; color: var(--ink); } .lib .two { margin-top: 3px; font-style: italic; color: var(--ink-soft); } .lib .more { display: block; margin: 3px 0 0; color: var(--ink-soft); }
 .lib kbd { display: inline-block; min-width: 1.2em; margin: 0 2px; padding: 0 5px; border: 1.5px solid var(--ink); border-radius: 3px 5px 4px 6px; font: 600 .95em/1.35 var(--body); text-align: center; }
 
 /* the hub's pause menu, in the same paper */
@@ -139,7 +139,7 @@ body.title #ddgd-menu-btn { display: none; }
 #cinema .paper { border: 0; padding: 0; filter: none; }
 .replay button { border: 1.5px solid var(--ink); background: #fff3; color: var(--ink); font: 18px/1.2 var(--body); } .replay button:disabled { opacity: .55; }
 #overlay.won { justify-content: flex-start; } #scores ol { max-height: none; } #overlay.panel > #credits:not([hidden]) { display: flex; } #creditList { display: grid; gap: 14px; text-align: center; } #creditList p { margin: 2px 0; } #creditList a { color: var(--rust); } #creditList h2 { font: 23px/1.2 var(--title); color: var(--ink); }
-#library > .ink:last-child, #help > .ink:last-child, #credits > .ink:last-child { position: sticky; bottom: 0; z-index: 1; min-width: 170px; min-height: 52px; border: 16px solid transparent; border-image: url(assets/ui/slip.webp) 26 fill / 16px stretch; border-radius: 0; padding: 0 12px; background: none; font: 22px/1 var(--head); filter: drop-shadow(0 4px 6px #0009); } :is(#library, #help, #credits) > .ink:last-child:is(:hover, :focus-visible) { background: none; color: var(--rust); }
+#library > .ink:last-child, #credits > .ink:last-child { position: sticky; bottom: 0; z-index: 1; min-width: 170px; min-height: 52px; border: 16px solid transparent; border-image: url(assets/ui/slip.webp) 26 fill / 16px stretch; border-radius: 0; padding: 0 12px; background: none; font: 22px/1 var(--head); filter: drop-shadow(0 4px 6px #0009); } :is(#library, #credits) > .ink:last-child:is(:hover, :focus-visible) { background: none; color: var(--rust); }
 
 /* the parts of the story, over the level pictures: all in one row, on a phone too */
 .tabs.parts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 180px); margin: 4px 0 12px; } .tabs.parts[hidden] { display: none; } .tabs.parts button { min-width: 0; min-height: 52px; padding: 5px 2px; line-height: 1.1; } .parts small { display: block; font: 14.5px/1.3 var(--body); } .parts button:disabled { opacity: .5; color: var(--ink-soft); cursor: default; }
@@ -170,7 +170,7 @@ body.title #ddgd-menu-btn { display: none; }
 #overlay.panel > .paper > * { flex: none; }
 #settings { height: min(780px, 100%); }
 #overlay.panel > #settings > section:not([hidden]) { flex: 1 1 0; min-height: 0; overflow-y: auto; }
-#overlay.panel > .paper > :is(#libList, #helpList, #creditList) { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
+#overlay.panel > .paper > :is(#libList, #creditList) { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
 #overlay.panel > .paper > :is(.ends, .ink:last-child) { position: static; margin-top: 8px; }
 #overlay > #scores { flex: 0 1 auto; min-height: 96px; overflow-y: auto; }
 @media (max-height: 520px) { #overlay.panel > .paper > h2 { display: none; } }

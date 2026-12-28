@@ -6,7 +6,7 @@
 // Two players: sim.setPlayers(2), then sim.step(dt, [input, input]). G.hp, G.p, G.map and so on always mean one player's own
 // and the layer that player is on. Outside a step that is the player at this screen; sim.as(i, fn) looks through another's eyes.
 
-import { fill, fullCreature } from './content.js';
+import { fill, fullCreature, pagesOf, pageSpots } from './content.js';
 import { newRot, plant, rotAt, stepRot } from './rot.js';
 import { createHunters, overhead, untouchable } from './hunters.js';
 import { bounce, findCrystals, inGlass, litBy } from './mirror.js';
@@ -21,7 +21,7 @@ const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.s
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'restT', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
   'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet
 const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs'];
-export function createSim(data, { rng = Math.random, emit: send = () => {} } = {}) {
+export function createSim(data, { rng = Math.random, emit: send = () => {}, owned = () => false } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
   const emit = (type, v) => send(type, v, me.i), emitAll = (type, v) => send(type, v, -1); // -1: everyone
   const t = data.t, defById = Object.fromEntries(creatureDefs.map(d => [d.id, fullCreature(d, data)])), think = (id, v) => emit('chat', t('think.' + id, v)), tell = (id, v) => emit('say', { t: t(`tell.${id}.text`, v), s: data.text.tell[id].secs }); // words: data/text.json
@@ -136,13 +136,13 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   let bandages = 0; // 'b' is a level's bandage, 'n' an extra one some difficulties add. T.bandageEvery: 2 = only every other level
   function keepBandage(ch) { return bandages < (T.bandagesPerLevel ?? 1) && (ch === 'b' ? G.level % (T.bandageEvery ?? 1) === 0 : (T.bandagesPerLevel ?? 1) > 1) && (bandages++, true); }
   function readMap(rows, diaryLines) { // map text -> grid + things standing on it
-    const map = rows.map(r => [...r]), creatures = [], items = [], objects = [], caps = [], walls = [], lamps = [], seeds = [], bridges = []; let di = 0, start = null;
+    const map = rows.map(r => [...r]), creatures = [], items = [], objects = [], caps = [], walls = [], lamps = [], seeds = [], bridges = []; let start = null; const spots = pageSpots(rows).map(String);
     rows.forEach((row, y) => [...row].forEach((c, x) => {
       const cx = x + .5, cy = y + .5;
       if (c === 'S') start = [cx, cy];
       else if (c === 'b' || c === 'n') { if (keepBandage(c)) items.push({ kind: 'item', ch: 'b', def: itemDefs.b, x: cx, y: cy }); }
       else if (c === 'B') items.push({ kind: 'battery', x: cx, y: cy });
-      else if (c === 'D') { const dl = diaryLines[di++ % Math.max(diaryLines.length, 1)]; items.push({ kind: 'diary', x: cx, y: cy, text: dl?.text || '...', creature: dl?.creature, id: dl?.id }); }
+      else if (c === 'D') { const d = diaryLines[spots.indexOf(`${x},${y}`)]; if (d && !owned(d.id)) items.push({ kind: d.slip ? 'slip' : 'diary', x: cx, y: cy, text: d.text, id: d.id }); }
       else if (defById[c]) creatures.push(mkCreature(defById[c], cx, cy));
       else if (itemDefs[c]) items.push({ kind: 'item', ch: c, def: itemDefs[c], x: cx, y: cy });
       else if (objectDefs[c]) { const def = objectDefs[c]; objects.push({ def, x: x + Math.ceil(def.w) / 2, y: y + Math.ceil(def.h) / 2, acc: 0 }); }
@@ -190,7 +190,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const wasHurt = G.players.map(P => P.hp < T.healthMax && !retry && !keep);
     const L = retry && G.L ? G.L : tailor(levelAt(n)); G.level = n; bandages = -(L.spare || 0); // a long level can spare one more
     for (const c of L.creatures || []) defById[c.id] = fullCreature(c, data); // mixes made for this level only
-    const { start, ...surf } = readMap(L.map, source ? [diary[Math.floor(rng() * diary.length)]] : diary.filter(d => d.level === n)), fresh = !G.run || (n === 0 && !retry && !keep);
+    const left = source && diary.filter(d => !d.slip && !owned(d.id)); // a made level holds any entry you still miss
+    const { start, ...surf } = readMap(L.map, source ? [left[Math.floor(rng() * left.length)]] : pagesOf(diary, n)), fresh = !G.run || (n === 0 && !retry && !keep);
     Object.assign(G, { state: 'play', L, loads: G.loads + 1, startPos: start, layers: { surf: place(surf), under: null }, trailN: 0, gateOpen: false, timed: (L.timed || []).map(t => ({ ...t })), remains: [], blood: [], levelTime: 0, deathNote: '', fallen: null });
     if (L.under) { const { start: _, ...u } = readMap(L.under, []); G.layers.under = place(u); }
     G.flood = readFlood();
@@ -1022,7 +1023,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   function putDown(c) { // let go of what it carries, where it stands
     const { q, loose } = c.carry; c.carry = null; q.x = c.x; q.y = c.y; q.field = null; if (loose) q.held = null; else G.items.push(q);
   }
-  const wanted = (c, q) => q.kind !== 'diary' && q.def?.use !== 'key' && !q.held && !owns(c, q); // a key it leaves alone: nobody should be locked in by it
+  const wanted = (c, q) => !['diary', 'slip'].includes(q.kind) && q.def?.use !== 'key' && !q.held && !owns(c, q); // a key it leaves alone: nobody should be locked in by it
   function hoard(c, dt, { here }) {
     const D = c.def, speed = D.speed * pace_() * dt, thief = here.find(P => owns(c, P.p) && spots(c, P));
     if (c.carry) {
@@ -1235,7 +1236,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
         G.held = it.ch; emit('grab', it.def); tell('grabbed', itemWords(it.def)); return false;
       }
       if (it.kind === 'battery') { if (G.battery > T.batteryMax - 1) return true; G.battery = Math.min(T.batteryMax, G.battery + T.batteryPickup); emit('pickup', it); tell('battery', { n: T.batteryPickup }); }
-      else { G.run.pages++; emitAll('pickup', it); emitAll('say', { t: it.text }); }
+      else { if (it.kind === 'diary') G.run.pages++; emitAll('pickup', it); emitAll('say', { t: it.text }); }
       return false;
     });
   }

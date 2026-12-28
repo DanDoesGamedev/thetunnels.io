@@ -2,7 +2,7 @@
 // level it appears in, and every page placed on a map has its own text. Also: every sound in audio.json has its file and a use. Run: node scripts/check-library.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { loadData } from './lib/bot.mjs';
-import { hintFor, rate } from '../library.js';
+import { entriesOf, hintFor, rate } from '../library.js';
 const { levels, creatures, diary } = loadData(), errors = [], count = (L, ch) => [...L.map, ...(L.under || [])].join('').split(ch).length - 1;
 for (const c of creatures) {
   const first = levels.findIndex(L => count(L, c.id) || (L.timed || []).some(t => t.id === c.id)), page = Math.min(...diary.filter(d => d.creature === c.id).map(d => d.level));
@@ -10,8 +10,11 @@ for (const c of creatures) {
   if (page === Infinity) errors.push(`${c.name} has no diary page`);
   else if (first >= 0 && page > first) errors.push(`${c.name} is met in level ${first + 1} but its page is in level ${page + 1}`);
 }
-const all = loadData(), told = [...creatures, ...['items', 'objects', 'gates', 'floors', 'hazards', 'props'].flatMap(f => Object.values(all[f])), ...levels.filter(L => L.with?.[2] || L.with?.[1])]; // the Library says what a second player changes
-for (const q of told) if (!q.two && !q.state && !q.mix && !q.parts) errors.push(`${q.name}: no "two", the line in the Library on what changes for two players`);
+const all = loadData(), things = new Set([...creatures.map(c => c.id), ...['items', 'objects', 'gates', 'floors', 'hazards', 'props'].flatMap(f => Object.entries(all[f]).map(([ch, q]) => q.id || ch))]);
+// An entry is about one thing, its parts are numbered from 1, and a part never lies in an earlier level than the one before it. Monsters have two or three
+for (const d of diary) { const key = d.creature || d.about; if (!things.has(key)) errors.push(`diary.json: ${d.id} is about "${key}", which does not exist`); if (!d.slip && !d.part) errors.push(`diary.json: ${d.id} has no "part"`); }
+for (const key of things) { const e = entriesOf(all, key); e.forEach((d, i) => { if (d.part !== i + 1) errors.push(`diary.json: the parts about "${key}" are not 1 to ${e.length}`); if (i && d.level < e[i - 1].level) errors.push(`diary.json: ${d.id} lies before the part it follows`); }); }
+for (const c of creatures) if (entriesOf(all, c.id).length < 2) errors.push(`${c.name} has fewer than two diary entries`);
 levels.forEach((L, i) => { const pages = diary.filter(d => d.level === i).length, spots = count(L, 'D'); if (pages !== spots) errors.push(`${L.name}: ${spots} page(s) on the map, ${pages} in diary.json`); });
 // Every greyed-out entry hints at what it is without naming it, and every rating is a word
 for (const file of ['creatures', 'items', 'objects', 'gates', 'floors', 'hazards', 'props']) for (const [ch, q] of Object.entries(all[file])) if (!q.state && !q.parts) { const hint = hintFor(all, file, q.id || ch, q); if (!hint) errors.push(`${q.name}: no "hint", the line its Library entry shows before you have met it`); else if (file === 'creatures' && hint.toLowerCase().includes(q.name.toLowerCase())) errors.push(`${q.name}: its hint gives away its name`); }

@@ -8,7 +8,7 @@
   "lightSight": 5, "darkSight": 12, "hearMult": 0,
   "touch": "kill",
   "color": "#9fb4d6",
-  "rule": "Freezes when the torch is on it.", "two": "Either torch holds it, so one can stand and look while the other walks past.",
+  "rule": "Freezes when the torch is on it.",
   "sound": {
    "voice": "weep",
    "pitch": 420
@@ -25,7 +25,7 @@
   "lightSight": 9, "darkSight": 1.2, "hearMult": 1.2, "hearKin": 2.4,
   "touch": "kill",
   "color": "#b0715a",
-  "rule": "It walks to any light it can see, and to any sound. Other creatures it hears from far off. When it finds you it stops to howl, and then it follows. One alone never runs, so walk away. Two of them do.", "two": "It walks to whichever light is nearer. One lights up to draw it off while the other goes by in the dark.",
+  "rule": "It walks to any light it can see, and to any sound. Other creatures it hears from far off. When it finds you it stops to howl, and then it follows. One alone never runs, so walk away. Two of them do.",
   "sound": {
    "voice": "growl",
    "pitch": 70
@@ -49,7 +49,7 @@
   "lightSight": 14, "darkSight": 0, "hearMult": 0,
   "touch": "bump",
   "color": "#d9d27a",
-  "rule": "Flits to the brightest light. The brighter it is, the faster and louder it beats its wings, and the noise brings others.", "two": "It goes to the brighter torch. Switch one off and it leaves that player alone.",
+  "rule": "Flits to the brightest light. The brighter it is, the faster and louder it beats its wings, and the noise brings others.",
   "sound": {
    "voice": "flutter",
    "pitch": 900
@@ -72,7 +72,7 @@
   "lightSight": 5, "darkSight": 8, "hearMult": 0.8,
   "touch": "kill",
   "color": "#7a4fa8",
-  "rule": "Walks through rock. Inside it is blind and deaf; half out, it sees you. Light drives it off.", "two": "Either torch drives it off, but it comes for the nearer of you. Watch each other's backs.",
+  "rule": "Walks through rock. Inside it is blind and deaf; half out, it sees you. Light drives it off.",
   "sound": {
    "voice": "hiss",
    "pitch": 3000
@@ -96,7 +96,7 @@
   "touch": "drain",
   "eats": false,
   "color": "#bfe3ff",
-  "rule": "Pulls the charge out of your torch: a trickle far off, a torrent close up. Slow. Switch off and it has nothing to steer by, and drifts away. It wants electricity, so fires and flares mean nothing to it.", "two": "It drinks every lit torch in range, and you find no batteries. Keep one torch off.",
+  "rule": "Pulls the charge out of your torch: a trickle far off, a torrent close up. Slow. Switch off and it has nothing to steer by, and drifts away. It wants electricity, so fires and flares mean nothing to it.",
   "lore": "A cold wisp, lost without a lamp. Watch the sparks leave your torch: they show you where it is.",
   "sound": {
    "voice": "whine",
@@ -121,7 +121,7 @@
   "lightSight": 0, "darkSight": 0, "hearMult": 1.5,
   "touch": "kill",
   "color": "#c98f5a",
-  "rule": "Blind. It runs faster than you walk, to the loudest noise, but its hearing is only fair: walk softly and it may not notice. Go quiet and turn off, and it runs on the way you were going. When a Clicker Scout signals, it comes from anywhere.", "two": "It runs to the louder of you. One makes noise so the other can move.",
+  "rule": "Blind. It runs faster than you walk, to the loudest noise, but its hearing is only fair: walk softly and it may not notice. Go quiet and turn off, and it runs on the way you were going. When a Clicker Scout signals, it comes from anywhere.",
   "lore": "Armoured and eyeless, all legs and pincers. It clicks as it listens.",
   "sound": {
    "voice": "click",
@@ -143,7 +143,7 @@
   "callEverySecs": 3,
   "touch": "kill",
   "color": "#b5503a",
-  "rule": "Blind and slow, and it hears well. Once it has heard you it trails you, clicking all the while, and every Clicker Hunter in earshot runs to where you are. It bites only those who stand still. Walk away, then go quiet until it loses you.", "two": "It tells the Hunters about whichever of you is louder. One can lie to it with a stone while the other sneaks.",
+  "rule": "Blind and slow, and it hears well. Once it has heard you it trails you, clicking all the while, and every Clicker Hunter in earshot runs to where you are. It bites only those who stand still. Walk away, then go quiet until it loses you.",
   "lore": "Built like an ant, feelers first. It does not chase you. It keeps its distance and tells the others.",
   "sound": {
    "voice": "click",
@@ -164,7 +164,7 @@
   "lightSight": 8, "darkSight": 3.5, "hearMult": 1,
   "touch": "kill",
   "color": "#4a3a63",
-  "rule": "Clings to the rock and races along it, nearly as fast as you walk. It cannot leave the wall, but it leaps a narrow gap if nobody is near. Keep to the middle, or stand by the gap.", "two": "It races for the nearer of you. One can keep it busy on its wall while the other takes the gap.",
+  "rule": "Clings to the rock and races along it, nearly as fast as you walk. It cannot leave the wall, but it leaps a narrow gap if nobody is near. Keep to the middle, or stand by the gap.",
   "feedReach": 1.4,
   "lore": "A knot of shadow with one pale eye. Most of its arms grip the rock. The front two are for you.",
   "sound": {
@@ -191,7 +191,7 @@
   "lightSight": 0, "darkSight": 0, "hearMult": 0,
   "touch": "kill",
   "color": "#5e8f4a",
-  "rule": "As thick as the tunnel is wide, and slow. It goes nowhere in particular and it does not care about you, but every part of it bites. Give it room, wait for the tail, or lead it off with bait.", "two": "It can lie between you for a long time. Agree which side to wait on before it turns.",
+  "rule": "As thick as the tunnel is wide, and slow. It goes nowhere in particular and it does not care about you, but every part of it bites. Give it room, wait for the tail, or lead it off with bait.",
   "lore": "Four people long, and no plan. It goes where it goes.",
   "sound": {
    "voice": "rattle",
@@ -212,7 +212,7 @@
   "lightSight": 25, "darkSight": 25, "hearMult": 0,
   "touch": "kill",
   "color": "#d9d9e8",
-  "rule": "Follows and stands off, watching. The longer it stands, the more it frightens you. When you break, it comes. Keep moving.", "two": "It watches one of you at a time. Stay close: fear climbs slower side by side, and faster apart.",
+  "rule": "Follows and stands off, watching. The longer it stands, the more it frightens you. When you break, it comes. Keep moving.",
   "lore": "Tall and faceless. It is waiting for you to be afraid.",
   "sound": {
    "voice": "whisper",
@@ -235,7 +235,7 @@
   "lightSight": 0, "darkSight": 0, "hearMult": 0,
   "touch": "kill",
   "color": "#a89c7a",
-  "rule": "Arrives as time passes, arms out. Slow. Nothing stops it, not even rock, and one touch is the end.", "two": "It follows the nearer of you. Whoever it reaches ends the level for both.",
+  "rule": "Arrives as time passes, arms out. Slow. Nothing stops it, not even rock, and one touch is the end.",
   "lore": "It has no head, so there is nothing to reason with. It was always coming.",
   "sound": {
    "voice": "tick",
@@ -263,7 +263,7 @@
   "lightSight": 0, "darkSight": 0, "hearMult": 0,
   "touch": "kill",
   "color": "#3d8f9a",
-  "rule": "Lives in deep water, and rarely crawls out. It wants blood and nothing else. Unhurt, you can swim right past it. Bleeding, it finds you from across the pool. Bandage before you dive.", "two": "It only comes for the one who is bleeding. The other can keep it off.",
+  "rule": "Lives in deep water, and rarely crawls out. It wants blood and nothing else. Unhurt, you can swim right past it. Bleeding, it finds you from across the pool. Bandage before you dive.",
   "lore": "Long, grey and patient, with gills that open like cuts. It tastes one drop from the far bank.",
   "sound": {
    "voice": "whine",
@@ -285,7 +285,7 @@
   "eats": false,
   "touch": "kill",
   "color": "#a8937a",
-  "rule": "Lives in deep water, and almost never leaves it. Blind, slow, and never alone. They feel fast swimming from very far away, and they do not chase: one comes behind you and the rest close the way ahead. Swim slowly and they drift home.", "two": "They all close in on the faster swimmer. One can splash and draw them, while the other glides by.",
+  "rule": "Lives in deep water, and almost never leaves it. Blind, slow, and never alone. They feel fast swimming from very far away, and they do not chase: one comes behind you and the rest close the way ahead. Swim slowly and they drift home.",
   "lore": "As wide as a cart, with one great claw, and bristles where the eyes should be.",
   "sound": {
    "voice": "snap",
@@ -308,7 +308,7 @@
   "searchSecs": 5,
   "goop": 0.24,
   "color": "#e4d2b4",
-  "rule": "One light is nothing to it. Two bright ones at once, or a flare and a torch, and it rolls into a corner and never comes back. When it opens, step aside.", "two": "Both your torches together break it, no flare needed. If either is on its last pip, they will not.",
+  "rule": "One light is nothing to it. Two bright ones at once, or a flare and a torch, and it rolls into a corner and never comes back. When it opens, step aside.",
   "lore": "An eye as big as a mine cart. What it sees, it wants to bite.",
   "sound": {
    "voice": "squelch",
@@ -332,7 +332,7 @@
   "lightSight": 10, "darkSight": 16, "hearMult": 0,
   "touch": "kill",
   "color": "#c2cfd6",
-  "rule": "A coward with two false copies. Look at it and it stops and growls, but only for two and a half seconds. It twitches first: that is your moment. It runs from anyone who runs, and if you shove it, throw something or make a loud noise it bolts. Your torch wipes the copies away.", "two": "A look from either of you makes it pause. One can hold its eye while the other runs at it.",
+  "rule": "A coward with two false copies. Look at it and it stops and growls, but only for two and a half seconds. It twitches first: that is your moment. It runs from anyone who runs, and if you shove it, throw something or make a loud noise it bolts. Your torch wipes the copies away.",
   "lore": "A starved cat, coming apart into rags. In the dark there are three of it, and none of them hold still. Light makes the real one solid.",
   "sound": {"voice": "purr", "pitch": 46},
   "shape": "panther",
@@ -353,7 +353,7 @@
   "heavy": true,
   "touch": "kill",
   "color": "#9fd0b4",
-  "rule": "Cannot bear to be looked at. Hold your eyes on it and it comes at you in great leaps, in a straight line, and it cannot turn. Its two lights work on everything your torch works on.", "two": "It charges whoever stares. One of you can aim it, at a cracked wall or a monster, while the other keeps clear.",
+  "rule": "Cannot bear to be looked at. Hold your eyes on it and it comes at you in great leaps, in a straight line, and it cannot turn. Its two lights work on everything your torch works on.",
   "lore": "A mouth on two huge paws. It drags the rest along behind, and the others leave it alone.",
   "sound": {"voice": "snarl", "pitch": 85},
   "shape": "angler",
@@ -377,7 +377,7 @@
   "touch": "kill",
   "eats": false,
   "color": "#c98a80",
-  "rule": "Hangs from the ceiling and follows you. It drops on whatever stands still. It hurts you, and drops you where the level began. It carries monsters back to their own corner, and the second time they are gone. Keep moving and it cannot aim.", "two": "It takes whichever of you stands still. Whoever holds a plate or turns a crank is in danger, so keep taking turns. The one it takes has to walk all the way back.",
+  "rule": "Hangs from the ceiling and follows you. It drops on whatever stands still. It hurts you, and drops you where the level began. It carries monsters back to their own corner, and the second time they are gone. Keep moving and it cannot aim.",
   "lore": "Two hands and a tongue. Nobody has seen what they belong to.",
   "sound": {"voice": "stretch", "pitch": 190},
   "shape": "ceiling",
@@ -397,7 +397,7 @@
   "lightSight": 9, "darkSight": 3.5, "hearMult": 0,
   "touch": "kill",
   "color": "#b59a78",
-  "rule": "Sits in the open and waits. Four steps away it screams: your legs lock and it leaps. A loud noise, a flare or a stone sets it off while you are far away, and then it has nobody to leap at.", "two": "The scream freezes everyone within four steps. Stay apart, and the other can still act.",
+  "rule": "Sits in the open and waits. Four steps away it screams: your legs lock and it leaps. A loud noise, a flare or a stone sets it off while you are far away, and then it has nobody to leap at.",
   "lore": "A little grey drop bear that died hungry. It looks asleep. The blood round its mouth is fresh.",
   "sound": {"voice": "shriek", "pitch": 760},
   "shape": "bear",
@@ -424,7 +424,7 @@
   "feedRange": 12,
   "heavy": true,
   "color": "#d8c9a0",
-  "rule": "Attacks whatever stands on its bones, other monsters before you, and never leaves them. It rears up, then charges in a straight line, faster than you can run: step aside. Any meat on its bones it stops to eat.", "two": "It bites one of you, then stops to eat what it tore off. The other crosses in that time.",
+  "rule": "Attacks whatever stands on its bones, other monsters before you, and never leaves them. It rears up, then charges in a straight line, faster than you can run: step aside. Any meat on its bones it stops to eat.",
   "lore": "It wears what it has killed. Every floor it owns is paved with the rest.",
   "sound": {
    "voice": "snort",
@@ -448,7 +448,7 @@
   "touch": "none",
   "eats": false,
   "color": "#c9b27a",
-  "rule": "Harmless, and a nuisance. Carries what lies on the floor back to its lair, even a burning flare, but never a key. It lives inside a bigger monster's lair if there is one, and screams if it sees you in its own.", "two": "It takes what either of you leaves lying. Shove it and it drops the thing.",
+  "rule": "Harmless, and a nuisance. Carries what lies on the floor back to its lair, even a burning flare, but never a key. It lives inside a bigger monster's lair if there is one, and screams if it sees you in its own.",
   "lore": "It does not want you. It wants what you put down.",
   "sound": {
    "voice": "mumble",
@@ -472,7 +472,7 @@
   "touch": "bump",
   "eats": false,
   "color": "#b9ab98",
-  "rule": "Looks like someone you know, but its steps make no sound, and it has no face. It slips away, finds a monster and brings it to where you were. When it leaves, move.", "two": "It wears your partner's name until you are close. Its torch never lights.", "footless": true,
+  "rule": "Looks like someone you know, but its steps make no sound, and it has no face. It slips away, finds a monster and brings it to where you were. When it leaves, move.", "footless": true,
   "lore": "It learned the coat, the pack and the walk. It never saw the face.",
   "sound": {
    "voice": "whisper",
@@ -505,7 +505,7 @@
   "searchSecs": 3,
   "scare": 1.5,
   "color": "#8d7466",
-  "rule": "Blind and deaf. It feels every step on the web it stands on, yours or a monster's, and spits more web to slow it. Keep to bare floor, turn when it rears up, and run to tear free.", "two": "It goes for the nearest thing that walks on its web. One can draw it away while the other crosses.",
+  "rule": "Blind and deaf. It feels every step on the web it stands on, yours or a monster's, and spits more web to slow it. Keep to bare floor, turn when it rears up, and run to tear free.",
   "lore": "A spider as wide as the tunnel. It covers the floor and waits to be told where you are.",
   "sound": {
    "voice": "skitter",
@@ -531,7 +531,6 @@
   "treads": false,
   "color": "#3b3a40",
   "rule": "Drifts to torchlight and swells as time passes. It cannot hurt you, but it chokes your torch, slows you and makes you cough. Deaf. Nothing pushes it. A flare burns it small and holds it still.",
-  "two": "It drifts to the nearer lit torch and chokes only what is close. One can lead it away while the other keeps a clear light on the Weepers.",
   "lore": "Soot with a hunger for lamps. Whatever else lives here has learned to follow it.",
   "sound": {
    "voice": "wheeze",
