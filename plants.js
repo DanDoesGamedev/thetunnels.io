@@ -1,6 +1,6 @@
-// Plants that do something: Verdantsmokers, Chemshrooms, Mantrap Doors, Faerie Moss and Wallcreepers. No drawing or DOM.
+// Plants that do something: Verdantsmokers, Chemshrooms, Mantrap Doors, Faerie Moss, Wallcreepers and Reedlings. No drawing or DOM.
 // Which tile is which plant is data (floors.json, gates.json, hazards.json: the `plant` of a row). Numbers: tunables.json,
-// `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper`. Moss and creepers grow by the same rule as barnacle rot (rot.js).
+// `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper`, `reedling`. Moss and creepers grow by the same rule as barnacle rot (rot.js).
 import { newRot, plant, rotAt, stepRot } from './rot.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => y * 4096 + x; // the key rot.js uses
@@ -14,7 +14,7 @@ export const creeperOpen = map => (x, y) => map[y]?.[x] === '#' && SIDES.some(([
 
 // q: what sim.js lends (see the call there)
 export function createPlants(q) {
-  const { G, T, rng, floors, gates, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, strikeWall, mapChanged, move, solid } = q;
+  const { G, T, rng, floors, gates, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, strikeWall, mapChanged, move, solid, lights, shinesOn } = q;
   const Q = Object.values(floors).find(f => f.plant === 'chemshroom'), trap = Object.values(gates).find(g => g.opens === 'mantrap'), [shut] = Object.entries(gates).find(([, g]) => g.opens === 'mantrap'), [ajar] = Object.entries(gates).find(([, g]) => g.state === shut);
   const isOn = (p, o, r = 0) => Math.abs(p.x - o.x) < .5 + r && Math.abs(p.y - o.y) < .5 + r;
   const walkers = () => bodies().filter(b => b.p || !b.def.floats);
@@ -61,11 +61,18 @@ export function createPlants(q) {
     const lamps = G.players.filter(P => P.layer === q.layer()); for (const [k, c] of m.cells) if (lamps.some(P => as(P.i, () => inBeam(c.x + .5, c.y + .5)))) m.shown.set(k, M.shownSecs);
     m.light = mossLight(m, T);
   }
+  function stepReeds(dt) { // any light on them but their own, and they thrash. Nobody has to be there: whatever hears it comes to the reeds
+    const reeds = G.pods.filter(o => o.plant === 'reedling'); if (!reeds.length) return; const R = T.reedling, shining = lights(), here = G.players.filter(P => P.layer === q.layer());
+    for (const o of reeds) {
+      const lit = here.some(P => as(P.i, () => inBeam(o.x, o.y))) || shining.some(f => shinesOn(f, o)); o.warm = lit ? Math.min(R.startSecs, (o.warm || 0) + dt) : Math.max(0, (o.warm || 0) - dt); const was = o.open; o.open = o.warm >= R.startSecs || was && o.warm > 0; o.flitT = Math.max(0, (o.flitT || 0) - dt);
+      if (!o.open || o.flitT > 0) continue; o.flitT = R.everySecs; emitNoise(o.x, o.y, R.noise); emit('flit', { x: o.x, y: o.y }); if (!was) stir(o, R.noise * T.noiseRange); // those that do not hunt by ear come and look, once
+    }
+  }
   function step(dt) { // everything on one layer
     G.smoke = G.smoke.filter(s => { s.r = Math.min(s.most, s.r + dt * T.smoke.grows); return (s.t -= dt) > 0; });
     if (G.pods.length || G.moss.cells.size) for (const b of walkers()) { const p = posOf(b); touch(p.x, p.y); }
     for (const o of G.pods) if (o.plant === 'mantrap') stepTrap(o, dt); else if (o.fuse !== undefined && !o.gone && (o.fuse -= dt) <= 0) { burst(o); if (G.state !== 'play') return; } else if (o.rest > 0) o.rest -= dt;
-    if (G.pods.some(o => o.gone)) G.pods = G.pods.filter(o => !o.gone); stepMoss(dt);
+    if (G.pods.some(o => o.gone)) G.pods = G.pods.filter(o => !o.gone); stepMoss(dt); stepReeds(dt);
   }
   function scorch(x, y, r) { for (const p of G.pods) if (p.plant === 'chemshroom' && p.fuse === undefined && Math.hypot(p.x - x, p.y - y) < r) p.fuse = T.chemshroom.chain; } // fire near by sets them off
 

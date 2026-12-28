@@ -39,7 +39,7 @@
   "stonesPerRoom": 0.25,
   "cart": { "from": 2, "chance": 0.2, "rails": [6, 12] },
   "rot": { "from": 4, "chance": 0.5, "patches": 2 },
-  "plants": { "u": { "from": 1, "perRoom": 0.5, "group": [2, 4] }, "-": { "from": 2, "perRoom": 0.12, "group": [1, 1] }, ";": { "from": 3, "perRoom": 0.1, "group": [1, 2] }, "!": { "from": 2, "perRoom": 0.08, "group": [2, 4], "moss": 0.5 }, "'": { "from": 2, "perRoom": 0.1, "group": [1, 1] }, "8": { "from": 3, "perRoom": 0.1, "group": [2, 4], "wall": true } },
+  "plants": { "u": { "from": 1, "perRoom": 0.5, "group": [2, 4] }, "-": { "from": 2, "perRoom": 0.12, "group": [1, 1] }, ";": { "from": 3, "perRoom": 0.1, "group": [1, 2] }, "!": { "from": 2, "perRoom": 0.08, "group": [2, 4], "moss": 0.5 }, "9": { "from": 3, "perRoom": 0.12, "group": [1, 2] }, "'": { "from": 2, "perRoom": 0.1, "group": [1, 1] }, "8": { "from": 3, "perRoom": 0.1, "group": [2, 4], "wall": true } },
   "badAir": { "from": 3, "chance": 0.3, "help": 0.8 },
   "crank": { "from": 3, "chance": 0.3 },
   "crystal": { "from": 3, "max": 5, "chance": { "crystal": 1 }, "other": 0.12 },

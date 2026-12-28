@@ -17,6 +17,14 @@ export function chemshroom(out, x, y) { // tight yellow caps with a glassy skin
   const caps = [[.5, .5, .3, .27], [.24, .34, .16, .14], [.75, .3, .13, .12], [.72, .76, .17, .15]];
   caps.forEach(([a, b, h, r], i) => { const px = x + a, py = y + b; tube(out, [px, py, 0], [px, py, h], r * .4, r * .3, paint([.78, .74, .58], .4), { n: 6, cap: false }); blob(out, px, py, h + r * .35, r, paint(i % 2 ? [.82, .74, .1] : [.88, .8, .14], 2), { n: 6, seed: i + x, rough: .05 }); for (let j = 0; j < 4; j++) { const t = j * 1.7 + i; blob(out, px + Math.cos(t) * r * .75, py + Math.sin(t) * r * .75, h + r * .75, r * .2, paint([.55, .3, .06], .6), { n: 3, seed: j }); } });
 }
+const REED = paint([.62, .56, .36], .4), REED2 = paint([.46, .46, .3], .4), TUFT = [paint([1, .62, .95], 1.7), paint([.95, .75, 1], 1.7), paint([.85, .55, 1], 1.7)];
+export function reedling(out, x, y, k, now) { // a bundle of dry fibres, each with a tuft that glows a little. k: how hard it thrashes, 0..1
+  const cx = x + .5, cy = y + .5; for (let i = 0; i < 15; i++) {
+    const a = i * 2.4, d = .05 + .02 * i, h = .75 + .5 * hash(x, y, i), w = now * (17 + 9 * hash(x, y, i + 9)) + i * 1.9, lean = .16 + .2 * hash(x, y, i + 18) + .05 * Math.sin(now * .7 + i), s = k * .24;
+    const at = [cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0], tip = [at[0] + Math.cos(a) * lean + Math.sin(w) * s, at[1] + Math.sin(a) * lean + Math.cos(w * 1.23) * s, h - k * .12 * Math.abs(Math.sin(w * .8))]; strand(out, at, tip, k * .35 * Math.sin(w + 1), .028, .012, .06, i % 3 ? REED : REED2);
+    blob(out, tip[0], tip[1], tip[2], .05, TUFT[i % 3], { n: 4, seed: i, rough: .2 }); for (let j = 0; j < 3; j++) { const b = j * 2.1 + i; tube(out, tip, [tip[0] + Math.cos(b) * .1, tip[1] + Math.sin(b) * .1, tip[2] + .07], .01, .002, TUFT[(i + j) % 3], { n: 3, cap: false }); }
+  }
+}
 export function thorns(out, x, y) { // where the floor spikes would be
   for (let i = 0; i < 8; i++) { const px = x + .15 + .7 * hash(x, y, i), py = y + .15 + .7 * hash(x, y, i + 9), a = hash(x, y, i + 18) * TAU, h = .34 + .22 * hash(x, y, i + 27); tube(out, [px, py, -.02], [px + Math.cos(a) * .1, py + Math.sin(a) * .1, h], .055, .003, STEM, { n: 5, tip: i % 3 ? [.62, .74, .3] : [.6, .12, .1], cap: false }); if (i % 2) strand(out, [px, py, .03], [px + Math.cos(a + 1) * .32, py + Math.sin(a + 1) * .32, .03], .3, .03, .02, .07, LEAF, 3); }
 }

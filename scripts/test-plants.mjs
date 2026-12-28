@@ -47,3 +47,9 @@ test('smoke slows by 20%, and in a Nightsmog as well the thicker of the two coun
   const { G, run, T } = scene(room('', 'S.........', '')); G.smoke.push({ x: 4, y: 2.5, r: 3, most: 3, t: 9 }); G.p.x = 3; run(1); const pace = () => { const x = G.p.x; run(.3, { ix: 1 }); return (G.p.x - x) / .3 / T.playerSpeed; }; assert.ok(Math.abs(pace() - .8) < .02);
   const s = scene(room('', 'S....P....', '')); Object.assign(s.G.creatures[0], { x: 3, y: 2.5 }); s.G.smoke.push({ x: 3, y: 2.5, r: 1.9, most: 1.9, t: 9 }); s.G.p.x = 3; s.run(1); assert.equal(s.G.thick, .3);
 });
+test('a Reedling stays quiet in the dark, thrashes in any light, and calls what hears it to itself (#125)', () => {
+  const { G, run, log, T } = scene(room('........C.', 'S....9....', '..........')), c = G.creatures[0]; G.torchOn = false; run(2, { aim: 0 }); assert.equal(fires(log, 'flit'), 0, 'its own glow does nothing');
+  c.x = 11.5; c.idle = 99; G.torchOn = true; run(T.reedling.startSecs + .1, { aim: 0 }); assert.equal(fires(log, 'flit'), 1); assert.ok(G.pods[0].open); run(1.6, { aim: 0 }); assert.ok(Math.hypot(c.x - 6.5, c.y - 2.5) < 2.5, `came to the reeds: ${c.x}, ${c.y}`); assert.ok(G.pods[0].x === 6.5);
+  G.torchOn = false; run(.6, { aim: 0 }); assert.ok(!G.pods[0].open); const n = fires(log, 'flit'); run(2, { aim: 0 }); assert.equal(fires(log, 'flit'), n);
+  G.flares.push({ x: 5.5, y: 2.5, r: 4, t: 9 }); run(.6, { aim: 0 }); assert.ok(G.pods[0].open, 'a flare does it with nobody there');
+});

@@ -181,6 +181,7 @@ function drawPlants(sx, sy, s) { // moss, Wallcreepers, Mantrap Doors, smoke, an
   for (const q of G.moss.cells.values()) { const lit = G.moss.glow.has(q.y * 4096 + q.x); if (sim.mossHides(q.x, q.y)) for (let i = 0; i < 4; i++) disc(q.x + .25 + .5 * (i % 2), q.y + (i < 2 ? .25 : .75), .34, i % 2 ? '#214a3c' : '#2a5a45'); else for (let i = 0; i < 4; i++) disc(q.x + .2 + .6 * (i % 2), q.y + (i < 2 ? .2 : .8), .07, lit ? '#8dffc8' : '#3f7a5e'); }
   for (const q of G.vines.cells.values()) for (let i = 0; i < 5; i++) disc(q.x + hash(q.x, q.y, i), q.y + hash(q.x, q.y, i + 9), .13, i % 2 ? '#5d8a2e' : '#93b844');
   for (const o of G.pods) if (o.plant === 'mantrap') for (const k of [-1, 1]) for (const [a, b] of [[k, 0], [0, k]]) disc(o.x + a * (o.open ? .42 : .2), o.y + b * (o.open ? .42 : .2), o.open ? .14 : .3, o.open ? '#c23a5a' : '#3f8f2c');
+  for (const o of G.pods) if (o.plant === 'reedling') for (let i = 0; i < 9; i++) { const k = o.open ? .12 : .01; disc(o.x + (hash(o.x, o.y, i) - .5) * .7 + Math.sin(now * 23 + i * 2) * k, o.y + (hash(o.x, o.y, i + 9) - .5) * .7 + Math.cos(now * 19 + i) * k, .08, i % 2 ? '#f0a8ea' : '#c79cf5'); }
   for (const P of G.players) if (P.vineN && P.layer === G.layer) { ctx.strokeStyle = '#7d9a3c'; ctx.lineWidth = s * .05 * P.vineN; ctx.beginPath(); ctx.moveTo(sx(P.vineX + .5), sy(P.vineY + .5)); ctx.lineTo(sx(P.p.x), sy(P.p.y)); ctx.stroke(); }
 }
 const drawPuffs = (sx, sy, s) => { for (const q of G.smoke) for (let i = 0; i < 14; i++) { const a = i * 2.4 + now * .2, d = Math.sqrt((i + .5) / 14) * q.r * .8; ctx.fillStyle = `rgba(80,190,70,${.22 * Math.min(1, q.t / 1.5)})`; ctx.beginPath(); ctx.arc(sx(q.x + Math.cos(a) * d), sy(q.y + Math.sin(a) * d), s * .7, 0, 7); ctx.fill(); } }; // green smoke: over everything that stands in it
@@ -316,7 +317,7 @@ function draw(view) {
     if (on) for (let i = 0; i <= 32; i++) { const a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < far && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
     fctx.fill();
   }
-  for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 })), ...G.lamps.filter(q => q.t > 0).map(q => ({ ...q, r: T.crank.range * .9 }))]) {
+  for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 })), ...G.pods.filter(o => o.plant === 'reedling').map(o => ({ x: o.x, y: o.y, r: T.reedling.glow * .6, t: 9 })), ...G.lamps.filter(q => q.t > 0).map(q => ({ ...q, r: T.crank.range * .9 }))]) {
     const lx = sx(f.x), ly = sy(f.y), lr = f.r * 1.5 * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
     lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(.6, 'rgba(0,0,0,.7)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
