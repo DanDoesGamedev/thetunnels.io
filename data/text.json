@@ -11,6 +11,11 @@
   "noBody": "My hands go right through it!",
   "cough": ["*cough* *cough*", "*cough* Can't... breathe...", "*hack* It's in my throat!", "*cough* Can't see... *cough*"],
   "handFull": ["Not with this in my hand.", "I need that hand to get through."],
+  "cold": [
+   ["It's freezing in here.", "Cold. Why is it so cold?", "I can see my breath."],
+   ["My fingers have gone stiff.", "Can't feel my feet.", "My teeth won't stop."],
+   ["Got to get out of this cold.", "My legs won't go any faster.", "So cold. Keep moving. Keep moving."]
+  ],
   "rotGrip": [
    ["It's got my b…", "What am I standing i…", "That isn't moss, that's…", "My feet are st…"],
    ["No, no, let g…", "It moved. It mo…", "Keep walking. Keep w…"],

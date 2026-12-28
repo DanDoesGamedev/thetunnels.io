@@ -86,6 +86,7 @@ const on = {
   crash: ({ c, soft }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), k = Math.max(0, 1 - d / 12) * (soft ? .5 : 1); caption('crash', c.x - G.p.x, d, 12); A.thud(1.3 * k); if (!soft) { A.scrape(k); view.shake = Math.max(view.shake, k * .8); } },
   carried: () => { A.whoosh(); view.shake = 1; },
   swipe: ({ c }) => { const k = nearness(c); if (k > 0) A.whoosh(); A.thud(.8 * k); caption('swipe', c.x - G.p.x, 0, 1); view.shake = Math.max(view.shake, .4 * k); }, sing: ({ c }) => { A.sing(nearness(c)); caption('sing', c.x - G.p.x, 0, 1); },
+  song: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), range = c.def.songNoise * T.noiseRange * 1.5; caption('song', c.x - G.p.x, d, range); A.monsterVoice(c.def.sound, c.x - G.p.x, d, range); },
   snatch: ({ c }) => { A.whoosh(); caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), 9); },
   strain: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); caption('strain', x - G.p.x, d, 12); A.strain(Math.max(.15, 1 - d / 12)); },
   planks: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), near = Math.max(.15, 1 - d / 14); caption('planks', x - G.p.x, d, 14); A.planks(near); view.shake = Math.max(view.shake, .4 * near); }, plank: ({ x, y }) => A.planks(.4 * Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14)),
