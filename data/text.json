@@ -45,6 +45,8 @@
   "vineGrip": ["It's got my arm!", "The wall has hold of me!", "Vines! Let go!"],
   "vineTight": ["I can't walk away from it! Run!", "It's too strong! I have to run!"],
   "partnerHurt": "Something got your partner!",
+  "sprayed": "Ugh! It is all over me. I smell like bait.",
+  "washed": "Clean again.",
   "smeared": "It rubs off. Now the crate stinks more than I do.",
   "planks": "Those planks will not hold again.",
   "bumped": ["It flew right into me!", "Shoo! Get off!", "Quiet! Be quiet!"],

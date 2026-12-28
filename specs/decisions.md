@@ -366,3 +366,18 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The Winding Gear has two Hunters, not three. With three, two bots won 0 of 8. The Relay and The Long Push have one Hound less with two players, for the same reason | bot plays | plan v4 counts |
 | 2026-12-28 | Patience stands in The Long Wait from the start, arms crossed, for 40 seconds. Bump into it and it wakes 1.6 seconds later | dev, on #126 | it arrived from nowhere after 30 seconds |
 | 2026-12-28 | The Black Damp has no boulder and no chemshrooms: with the Nightsmog new, two new things beside it is the limit | pacing rule | the plan lists both |
+| 2026-12-28 | The Lamp Below starts clean. In the first room lies the page about the boss's sense of smell, right behind it a tight gap with a Gunksprayer on each side. The gap takes only an empty hand, so nothing can be thrown through first: nobody gets past clean | dev, on #128 / #135 | a `gunked` start, which is gone |
+| 2026-12-28 | Gunksprayers are met twice before that, in The Shaft (with a page, a crate to push through first, and a puddle) and in The Long Wait | dev: at least one level before, with its own page |  |
+| 2026-12-28 | Monsters do not set off Gunksprayers. They smell of worse, and a door that is always empty teaches nothing | #135 |  |
+| 2026-12-28 | The smell does not run out by itself on a player. Water or the next level takes it off. Bosses other than the Mine-a-taur, and what hunts by blood, do not care about it; monsters that move in their own way (Shade, Gloom, Weaver and so on) keep to their own habits | #135, simplest rule |  |
+| 2026-12-28 | Of two players in a spraying doorway only the first is hit, if the second follows within three seconds. Both can be smeared if they dawdle | #135 | only one can be gunked |
+| 2026-12-28 | The Razorback is built, and The Shaft with it | dev, #137 | The Shaft is not built |
+| 2026-12-28 | The Needle Walk is built as well: plan v4 meets the Razorback there first, alone, on every way through | level plan v4, #127, #137 | The Needle Walk is not built |
+| 2026-12-28 | A needle wounds a monster that stands in the way, by the same rule as you, once per 5 seconds | monster rules: predictable monsters become tools |  |
+| 2026-12-28 | The Gloom now first appears in The Shaft on the way through the mines, so its first page is there | plan v4 puts one there; one new monster a level | first pages in The Hollow Dark |
+| 2026-12-28 | Design rule: nobody can ever be shut in, in a two-player part or anywhere else. Checked in CI by check-stuck.mjs. It found The Relay, The Winding Gear and The Split Dive: when one player left, the other could stand behind a gate that needs two | dev, on PR 151 |  |
+| 2026-12-28 | When one player has left the level, every gate opens and stays open for the other | dev: nobody may get stuck |  |
+| 2026-12-28 | The far lever in The Relay and the far winch in The Winding Gear open their gate for good (`keeps`) | dev: nobody may get stuck | both had to be worked again for the partner |
+| 2026-12-28 | Version 2.7 comes after all rule and biome revisions of the current version, 2.8 after the new biomes are in and the sounds are recorded | dev |  |
+| 2026-12-28 | Tile letters: `§` Gunksprayer, `®` Razorback | #135, #137 |  |
+| 2026-12-28 | With two players The Lamp Below has one Hound less | bot plays |  |

@@ -348,6 +348,8 @@ const ITEMS = { // drawn a little larger than life, so they can be found by torc
 // What the Weaver spits: web, or glue when Arachnophobia is on (`glue`)
 const SILK = paint([.78, .78, .74], .5), GLUE = paint([.86, .56, .14], 2);
 export const gob = (out, x, y, z, glue, t) => { blob(out, x, y, z, .17, glue ? GLUE : SILK, { seed: 3 + Math.floor(t * 12) % 5, n: 6, rough: .7 }); };
+const NEEDLE = paint([.95, .86, .62], 2.4);
+export const needle = (out, x, y, z, a) => { const c = Math.cos(a) * .26, s = Math.sin(a) * .26; tube(out, [x - c, y - s, z], [x + c, y + s, z], .034, .006, NEEDLE); }; // thicker than life, so it can be seen coming on a phone
 export function wrapped(out, x, y, glue, t) { // stuck to someone: strands round the body, or glue round the legs
   if (glue) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, h = .1 + .5 * hash(i, 3); blob(out, x + Math.cos(a) * .2, y + Math.sin(a) * .2, h * .6, .1 + .05 * hash(i, 5), GLUE, { seed: i, n: 4, flat: 1.4 }); } return; }
   for (let k = 0; k < 6; k++) { const z = .2 + k * .19, r = .25 + .03 * Math.sin(k * 2.3), tilt = .13 * Math.sin(k * 1.9 + 1), at = i => { const a = i / 9 * TAU + k; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + tilt * Math.cos(a) + .012 * Math.sin(t * 9 + i)]; }; for (let i = 0; i < 9; i++) tube(out, at(i), at(i + 1), .02, .02, SILK, { n: 4, cap: false }); }

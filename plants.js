@@ -1,6 +1,6 @@
-// Plants that do something: Verdantsmokers, Chemshrooms, Mantrap Doors, Faerie Moss, Wallcreepers and Reedlings. No drawing or DOM.
+// Plants that do something: Verdantsmokers, Chemshrooms, Mantrap Doors, Faerie Moss, Wallcreepers, Reedlings and Gunksprayers. No drawing or DOM.
 // Which tile is which plant is data (floors.json, gates.json, hazards.json: the `plant` of a row). Numbers: tunables.json,
-// `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper`, `reedling`. Moss and creepers grow by the same rule as barnacle rot (rot.js).
+// `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper`, `reedling`, `sprayer`. Moss and creepers grow by the same rule as barnacle rot (rot.js).
 import { newRot, plant, rotAt, stepRot } from './rot.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => y * 4096 + x; // the key rot.js uses
@@ -42,7 +42,7 @@ export function createPlants(q) {
   }
   function turn(o, ch) { G.map[Math.floor(o.y)][Math.floor(o.x)] = ch; o.open = ch === ajar; mapChanged(); emit('texture'); }
   function stepTrap(o, dt) {
-    const M = T.mantrap; o.rest = Math.max(0, (o.rest || 0) - dt); const here = G.players.filter(P => P.layer === q.layer()), scent = here.some(P => (P.hp < T.healthMax || P.fear >= M.fear) && Math.hypot(P.p.x - o.x, P.p.y - o.y) < M.smells);
+    const M = T.mantrap; o.rest = Math.max(0, (o.rest || 0) - dt); const here = G.players.filter(P => P.layer === q.layer()), scent = here.some(P => (P.hp < T.healthMax && !P.gunk || P.fear >= M.fear) && Math.hypot(P.p.x - o.x, P.p.y - o.y) < M.smells);
     if (!o.open) { o.wake = scent && !o.rest ? (o.wake || 0) + dt : 0; if (o.wake >= M.openSecs) { turn(o, ajar); o.idle = 0; emit('budOpens', { x: o.x, y: o.y }); } return; }
     const inside = here.some(P => isOn(P.p, o, T.playerRadius)), beast = bodies().some(b => !b.p && isOn(b, o, .3));
     if (inside || o.inside > 0) { o.inside = (o.inside || 0) + dt; if (o.inside >= M.snapSecs && !beast) return snap(o); }
@@ -70,11 +70,21 @@ export function createPlants(q) {
   }
   // A standing beam of the old mines: not a plant, but it answers to the same things, a body or a stone. A monster only knocks one down when it is in a hurry
   function drop(o) { const B = T.beam; o.open = true; G.map[Math.floor(o.y)][Math.floor(o.x)] = '.'; mapChanged(); emit('texture'); emitNoise(o.x, o.y, B.noise); stir(o, B.noise * T.noiseRange); emit('beam', { x: o.x, y: o.y }); }
-  function strike(x, y, more = 0) { for (const o of G.pods) if (o.plant === 'beam' && !o.open && Math.hypot(o.x - x, o.y - y) < T.beam.stone + more) drop(o); } // something flies or is pushed into one
+  // A Gunksprayer on a door frame: it sprays whatever comes past, you, a crate or a stone, and then has to fill up again
+  function stepSprayer(o, dt) {
+    o.rest = Math.max(0, (o.rest || 0) - dt); o.open = o.rest > 0; if (o.open) return;
+    const P = G.players.filter(P => P.layer === q.layer() && Math.hypot(P.p.x - o.x, P.p.y - o.y) < T.sprayer.reach && hasLOS(o.x, o.y, P.p.x, P.p.y)).sort((a, b) => Math.hypot(a.p.x - o.x, a.p.y - o.y) - Math.hypot(b.p.x - o.x, b.p.y - o.y))[0];
+    if (P) { spray(P.p.x, P.p.y); const was = P.gunk; P.gunk = 1; if (!was) as(P.i, () => { emit('smear', { x: P.p.x, y: P.p.y }); think('sprayed'); }); }
+  }
+  function spray(x, y) { // every one that reaches here, at the same moment
+    for (const o of G.pods) if (o.plant === 'gunksprayer' && !(o.rest > 0) && Math.hypot(o.x - x, o.y - y) < T.sprayer.reach + .5) { o.rest = T.sprayer.restSecs; o.open = true; emit('sprayed', { x: o.x, y: o.y, tx: x, ty: y }); emitNoise(o.x, o.y, T.sprayer.noise); }
+  }
+  function strike(x, y, more = 0, what = null) { if (what && G.pods.some(o => o.plant === 'gunksprayer' && !(o.rest > 0) && Math.hypot(o.x - x, o.y - y) < T.sprayer.stone + more)) { spray(x, y); if (what.def.keep) what.gunk = 1; else if (what.def.w && !what.def.rides) { what.gunk = T.gunk.secs; what.clean = 0; } }
+    for (const o of G.pods) if (o.plant === 'beam' && !o.open && Math.hypot(o.x - x, o.y - y) < T.beam.stone + more) drop(o); } // something flies or is pushed into one
   function step(dt) { // everything on one layer
     G.smoke = G.smoke.filter(s => { s.r = Math.min(s.most, s.r + dt * T.smoke.grows); return (s.t -= dt) > 0; });
     if (G.pods.length || G.moss.cells.size) for (const b of walkers()) { const p = posOf(b); touch(p.x, p.y); if (b.p || b.go) strike(p.x, p.y, T.beam.reach - T.beam.stone); }
-    for (const o of G.pods) if (o.plant === 'mantrap') stepTrap(o, dt); else if (o.fuse !== undefined && !o.gone && (o.fuse -= dt) <= 0) { burst(o); if (G.state !== 'play') return; } else if (o.rest > 0) o.rest -= dt;
+    for (const o of G.pods) if (o.plant === 'mantrap') stepTrap(o, dt); else if (o.plant === 'gunksprayer') stepSprayer(o, dt); else if (o.fuse !== undefined && !o.gone && (o.fuse -= dt) <= 0) { burst(o); if (G.state !== 'play') return; } else if (o.rest > 0) o.rest -= dt;
     if (G.pods.some(o => o.gone)) G.pods = G.pods.filter(o => !o.gone); stepMoss(dt); stepReeds(dt);
   }
   function scorch(x, y, r) { strike(x, y, r - T.beam.stone); for (const p of G.pods) if (p.plant === 'chemshroom' && p.fuse === undefined && Math.hypot(p.x - x, p.y - y) < r) p.fuse = T.chemshroom.chain; } // fire near by sets them off

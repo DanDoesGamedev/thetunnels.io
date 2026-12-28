@@ -86,10 +86,10 @@ export function createBeasts(q) {
       for (const o of G.creatures) if (o !== c && !untouchable(o) && !o.within && !o.def.heavy && !(o.stun > 0) && dist(o, c) < D.ramRange) { stagger(o, D.ramSecs, c.ang); emit('crash', { c, soft: true }); }
       const hit = Math.hypot(c.x - x, c.y - y) < s * .6; if (hit) { strikeWall(c.x + ux * .8, c.y + uy * .8, 99); loudly(c, D.crashNoise); emit('crash', { c }); } if (hit || c.charge.left <= 0) { c.charge = null; c.rest = hit ? D.stuckSecs : D.chargeRestSecs / 2; } return true;
     }
-    const near = list => list.sort((a, b) => dist(a.at, c) - dist(b.at, c))[0], to = near(G.remains.filter(r => r.kind === 'bait').map(r => ({ at: r, meat: r }))) || near(G.objects.filter(o => o.gunk > 0).map(o => ({ at: o, load: o }))) || near(here.filter(P => P.gunk).map(P => ({ at: P.p, P })));
+    const near = list => list.sort((a, b) => dist(a.at, c) - dist(b.at, c))[0], to = near(G.remains.filter(r => r.kind === 'bait').map(r => ({ at: r, meat: r }))) || near(G.objects.filter(o => o.gunk > 0).map(o => ({ at: o, load: o }))) || near(G.items.filter(q => q.gunk > 0).map(q => ({ at: q, meat: q }))) || near(here.filter(P => P.gunk).map(P => ({ at: P.p, P })));
     if (!to) { const noise = hears(c); if (noise) { c.heardAt = noise.e.at; const { x, y } = noise.e; c.goal = { x, y, f: flowField(x, y) }; } const g = c.goal; if (!g || dist(c, g) < .8 || !walkTowards(c, g.x, g.y, g.f, v)) { c.goal = null; prowl(c, v, dt); } return !!c.goal; }
     c.goal = c.search = c.stroll = null; const { at } = to, far = dist(at, c), off = Math.abs(wrap(heading(c, at) - c.ang));
-    if (to.meat && far < D.feedReach + .4) { to.meat.left = 0; return roar(c); } if (to.load && far < D.ramRange + .7) { gore(c, to.load); return true; }
+    if (to.meat && far < D.feedReach + .4) { to.meat.left = to.meat.gunk = 0; return roar(c); } if (to.load && far < D.ramRange + .7) { gore(c, to.load); return true; }
     if (c.rear > 0 || far > D.chargeFrom && far < D.chargeSense && !(c.cool > 0) && straight(c, at, to.load)) { // it lowers the lantern: from here it goes where you are now
       if (!c.rear) emit('voice', { c, alert: true }); c.intent = true; if (c.rear < .6) turn(c, heading(c, at), D.turnSpeed * 2 * dt); c.rear = Math.min(1, c.rear + dt / D.rearSecs); if (c.rear >= 1) { c.rear = 0; c.cool = D.chargeRestSecs + 1; if (off < .5) c.charge = { left: D.chargeTiles, noise: 0 }; } return true;
     }
@@ -102,5 +102,21 @@ export function createBeasts(q) {
     o.gunk = 0; o.clean = T.gunk.cleanSecs; strikeAside(c, o); emit('crash', { c }); roar(c);
   }
   function strikeAside(c, o) { const x = o.x - c.x, y = o.y - c.y, alongX = Math.abs(x) > Math.abs(y); if (o.def.crush || o.def.rides) return; for (let i = 0; i < 8; i++) { o.acc = 0; if (!moveObject(o, alongX ? Math.sign(x) * .1 : 0, alongX ? 0 : Math.sign(y) * .1)) break; } mapChanged(); emit('scrape', o.def); }
-  return [['clawsBlindly', flail], ['huntsMoths', hawk], ['chargesLight', dazzle], ['tracksBait', track]];
+  // ---- the Razorback: it never bites. It throws needles at where you are, not at where you will be, and waits for something else to finish you ----
+  function quill(c, dt, { here }) {
+    const D = c.def, v = D.speed * pace() * dt; c.rear ??= 0; c.harmless = true; c.intent = false; c.reload = Math.max(0, (c.reload || 0) - dt);
+    const found = here.filter(P => dist(c, P.p) < sight(c, P) && hasLOS(c.x, c.y, P.p.x, P.p.y)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0], noise = found ? null : hears(c);
+    if (c.rear > 0) { // its quills stand up. From here it goes through with it, even if you are gone
+      c.intent = true; c.stroll = c.search = null; if (found) c.aim = { x: found.p.x, y: found.p.y }; turn(c, heading(c, c.aim), D.turnSpeed * 3 * dt); c.rear = Math.min(1, c.rear + dt / D.rearSecs); if (c.rear >= 1) { c.rear = 0; c.reload = D.needleEverySecs; volley(c); } return true;
+    }
+    if (found && !c.reload && dist(found.p, c) < D.needleRange) { c.rear = .01; c.aim = { x: found.p.x, y: found.p.y }; emit('voice', { c, alert: true }); return true; }
+    if (noise) c.heardAt = noise.e.at; const to = found?.p || noise?.e; if (to && (!c.goal || dist(c.goal, to) > 1.5)) c.goal = { x: to.x, y: to.y, t: D.searchSecs, f: flowField(to.x, to.y) }; const g = c.goal; if (g && !found) g.t -= dt;
+    if (g && g.t > 0 && (!found || dist(c, g) > D.standOff)) { if (dist(c, g) > .8 && walkTowards(c, g.x, g.y, g.f, v)) return true; } // it comes closer, and then it wanders about near you
+    if (g) { c.home = [c.x, c.y]; c.homeF = null; c.stroll = null; if (!found) c.search = null; c.goal = found ? { ...g, t: D.searchSecs } : null; c.idle = Math.min(c.idle ?? 0, .5); } prowl(c, v / D.prowlMult * D.strollMult, dt); return !!found;
+  }
+  function volley(c) { // a cluster, thrown at one spot
+    const D = c.def, a = heading(c, c.aim); loudly(c, D.needleNoise); emit('needles', { c, x: c.x, y: c.y });
+    for (let i = 0; i < D.needles; i++) { const b = a + (i - (D.needles - 1) / 2) * D.needleDeg * Math.PI / 180; G.blobs.push({ x: c.x, y: c.y, vx: Math.cos(b) * D.needleSpeed, vy: Math.sin(b) * D.needleSpeed, left: D.needleRange * 1.5, dart: 1, ang: b, from: c }); }
+  }
+  return [['throwsNeedles', quill], ['clawsBlindly', flail], ['huntsMoths', hawk], ['chargesLight', dazzle], ['tracksBait', track]];
 }

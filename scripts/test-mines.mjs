@@ -6,7 +6,7 @@ import { dist } from '../sim.js';
 import { packLook, unpackLook } from '../hunters.js';
 const W = 24, hall = (n, ...rows) => ['#'.repeat(W), ...Array.from({ length: n }, (_, i) => '#' + (rows[i] || '').padEnd(W - 2, '.') + '#'), '#'.repeat(W)];
 const fires = (log, id) => log.filter(e => e[0] === id).length, put = (c, x, y, ang = 0) => Object.assign(c, { x, y, ang, idle: 99, home: [x, y] });
-const smelly = (map, extra) => { const s = scene(map, { gunked: true, ...extra }); s.boss = s.G.creatures.find(c => c.def.id === 'µ'); return s; };
+const smelly = (map, extra) => { const s = scene(map, extra); s.G.players[0].gunk = 1; s.boss = s.G.creatures.find(c => c.def.id === 'µ'); return s; };
 
 // ---- mineshafts ----
 test('walk to a mineshaft and you catch yourself; run into it and you are gone', () => {
@@ -59,8 +59,8 @@ test('the smell rubs off on a crate, and then it goes for the crate', () => {
 test('it breaks cracked walls with its charge', () => {
   const { G, run, boss } = smelly(hall(3, 'S....y', '.....y...µ', '.....y')); assert.ok(G.walls[0].whole); put(boss, 11.5, 2.5, Math.PI); boss.charge = { left: 14, noise: 0 }; run(1.5); assert.ok(!G.walls[0].whole);
 });
-test('of two players one is gunked, and the picture of the charge travels to the other', () => {
-  const { sim, G, boss } = smelly(hall(3, 'S......µ')); sim.setPlayers(2); sim.load(0); assert.equal(G.players.filter(P => P.gunk).length, 1); boss.beams = [{ x: 1, y: 2, r: 9, half: .3, ang: 1 }]; boss.rear = .5; const o = { x: 3, y: 4, def: boss.def }; unpackLook(o, packLook(boss)); assert.equal(o.beams[0].ang, 1); assert.equal(o.rear, .5);
+test('the picture of the charge travels to the other player', () => {
+  const { boss } = smelly(hall(3, 'S......µ')); boss.beams = [{ x: 1, y: 2, r: 9, half: .3, ang: 1 }]; boss.rear = .5; const o = { x: 3, y: 4, def: boss.def }; unpackLook(o, packLook(boss)); assert.equal(o.beams[0].ang, 1); assert.equal(o.rear, .5);
 });
 
 test('Patience can wait in a level from the start, arms crossed: it wakes on its time, or when you bump into it', () => {
