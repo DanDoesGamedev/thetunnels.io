@@ -1,5 +1,7 @@
 # Level rules
 
+How to design a puzzle: `puzzles.md`.
+
 What every level has to do, in the story, in the editor and in made-up levels. `node scripts/check-rules.mjs` tests what can be counted. A level that has been rebuilt to these rules names its `theme` in `levels.json`, and from then on breaking one is an error. `node scripts/check-rules.mjs --write` makes the table below again.
 
 ## Counted

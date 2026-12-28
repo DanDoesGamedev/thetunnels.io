@@ -317,3 +317,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | Any sigil fits any socket. Three different ones would mean walking back with the wrong one, one hand at a time | #121 | |
 | 2026-12-28 | Runes are new each time, so nobody can look them up, and stay the same on a retry, so finding them is not wasted | #121 | |
 | 2026-12-28 | The way in is worked out from the way out before it, so the two cannot disagree and nothing needs checking by hand | #121 | |
+| 2026-12-28 | Puzzles have a page of their own, `puzzles.md`, with Borrowed Air as the example. Of the ideas in the issue only light through bars is in it, because no other was ticked | #123 | |
