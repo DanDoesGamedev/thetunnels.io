@@ -28,19 +28,19 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 <!-- table -->
 | What | First | Then |
 |---|---|---|
-| Weeper | The East Tunnel | 1.2, 1.3, 1.4, 1.5, 1.7, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.8, 2B.2, 2B.4, 2B.5, 2B.6, 3.2, 3.3, 3.4, 3.5, 3.7, 4.3, 4.4, 4.5 |
-| Hound | Footfalls | 1.3, 1.4, 1.6, 1.7, 1.9, 2A.1, 2A.2, 2A.3, 2A.5, 2A.6, 2A.8, 2A.9, 2B.2, 3.2, 3.5, 3.8 |
+| Weeper | The East Tunnel | 1.2, 1.3, 1.4, 1.5, 1.7, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.8, 2B.1, 2B.2, 2B.4, 2B.5, 2B.6, 2B.9, 3.2, 3.3, 3.4, 3.5, 3.7, 4.3, 4.4, 4.5 |
+| Hound | Footfalls | 1.3, 1.4, 1.6, 1.7, 1.9, 2A.1, 2A.2, 2A.3, 2A.5, 2A.6, 2A.8, 2A.9, 2B.2, 2B.4, 2B.8, 3.2, 3.5, 3.8 |
 | Mothrit | The Moth Hall | 1.8, 2A.2, 2A.7, 2A.9, 4.5 |
-| Shade | The Thin Walls | 1.6, 1.8, 2B.1, 2B.6, 3.1, 4.1, 4.4, 4.5 |
+| Shade | The Thin Walls | 1.6, 1.8, 2B.1, 2B.3, 3.1, 4.1, 4.4, 4.5 |
 | Wick | Cold Lights | **nowhere yet** |
-| Clicker Hunter | Winding Ways | 1.8, 2A.1, 2A.5, 2A.7, 2B.1, 2B.5, 3.3, 3.6, 3.7, 4.2 |
+| Clicker Hunter | Winding Ways | 1.8, 2A.1, 2A.5, 2A.7, 2B.1, 2B.3, 2B.6, 3.3, 3.6, 3.7, 4.2 |
 | Clicker Scout | The Winding Gear | 2B.3, 3.6 |
 | Gloom | The Shaft | 3.1 |
 | Serpent | Coils | 4.5 |
 | Dread | The Held Breath | 4.5 |
 | Patience | The Long Wait | **nowhere yet** |
-| Bloodgill | Drowned Passage | 2B.2, 2B.3, 2B.5 |
-| Siltclaw | Borrowed Air | 4.5 |
+| Bloodgill | Drowned Passage | 2B.2, 2B.3, 2B.5, 2B.6 |
+| Siltclaw | Borrowed Air | 2B.9, 4.5 |
 | Vigil | The Vigil | **nowhere yet** |
 | Phanthom | The Open Dark | **nowhere yet** |
 | Angler | The Lanterns | **nowhere yet** |
@@ -50,45 +50,55 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 | Hoarder | Loose Stones | 1.9, 2A.1, 2A.9, 3.3, 3.6 |
 | Likeness | The Other Voice | **nowhere yet** |
 | Weaver | The Loom | **nowhere yet** |
-| Nightsmog | The Black Damp | 2A.6, 2B.3, 2B.4, 2B.6, 3.1, 3.2, 3.4, 3.8, 4.2 |
+| Nightsmog | The Black Damp | 2A.6, 3.1, 3.2, 3.4, 3.8, 4.2 |
 | Mine-a-taur | The Lamp Below | **nowhere yet** |
-| Razorback | The Needle Walk | 2A.6 |
+| Razorback | The Needle Walk | 2A.6, 2B.8 |
+| Wightsmog | Borrowed Air | 2B.9 |
+| Mongilesis | The Thin Blood | 2B.10 |
+| Aligrat | The Valve Rooms | 2B.8 |
+| Pearlsiren | The Tide Hall | 2B.10 |
+| Snow-wight | The Cold Throat | 2B.10 |
+| Undine | The Sluice | **nowhere yet** |
 | spikes | Loose Stones | 2A.4 |
-| sharp rock | Winding Ways | 2A.1, 2A.4, 2A.5, 2A.8, 2A.9, 2B.1, 2B.3, 2B.4, 2B.6, 3.1, 3.2, 3.5, 3.7, 3.8, 4.1, 4.3, 4.4, 4.5 |
-| barnacle rot | The Ore Line | 2A.3, 2A.4, 2A.5, 2A.7, 2A.8, 2B.1, 2B.5, 3.1, 3.2, 3.5, 3.6, 3.8, 4.2, 4.4 |
+| sharp rock | Winding Ways | 2A.1, 2A.4, 2A.5, 2A.8, 2A.9, 2B.1, 2B.3, 2B.5, 2B.8, 2B.10, 3.1, 3.2, 3.5, 3.7, 3.8, 4.1, 4.3, 4.4, 4.5 |
+| barnacle rot | The Ore Line | 2A.3, 2A.4, 2A.5, 2A.7, 2A.8, 3.1, 3.2, 3.5, 3.6, 3.8, 4.2, 4.4 |
 | mineshaft | The Relay | 2A.4, 2A.5, 2A.6, 2A.9 |
-| puddle | Footfalls | 1.4, 1.8, 1.9, 2A.6, 2A.8, 2B.6 |
-| twigs | Footfalls | 1.6, 1.8, 2A.2, 2A.8, 2B.6, 3.3, 3.8 |
+| puddle | Footfalls | 1.4, 1.8, 1.9, 2A.6, 2A.8, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10 |
+| twigs | Footfalls | 1.6, 1.8, 2A.2, 2A.8, 3.3, 3.8 |
 | loose stones | The Thin Walls | 1.6, 1.7, 1.8, 1.9, 2A.1, 2A.5, 2A.8, 3.1, 3.3, 3.4, 3.8, 4.2, 4.4, 4.5 |
-| deep water | The Cave-In | 2A.4, 2B.1, 2B.2, 2B.3, 2B.4, 4.3, 4.5 |
+| deep water | The Cave-In | 2A.4, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10, 4.3, 4.5 |
 | bones | The Bone Yard | **nowhere yet** |
 | lair | Loose Stones | 1.9, 2A.1, 2A.9, 3.3 |
-| glowcaps | The Thin Walls | 1.6, 1.7, 1.8, 1.9, 2A.2, 2B.3, 2B.4, 3.2, 4.1, 4.4, 4.5 |
+| glowcaps | The Thin Walls | 1.6, 1.7, 1.8, 1.9, 2A.2, 2B.1, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10, 3.2, 4.1, 4.4, 4.5 |
 | slim passage | Winding Ways | 1.7, 2A.4, 2A.6, 2A.8, 2B.1, 4.1, 4.3, 4.5 |
 | echo hall | The Echo Hall | **nowhere yet** |
-| rotten bridge | The Black Damp | 2B.2 |
-| flood room | The Tide Hall | **nowhere yet** |
+| rotten bridge | The Black Damp | 2B.2, 2B.8, 2B.9 |
+| flood room | The Tide Hall | 2B.9 |
 | mine rails | The Cave-In | 2A.1, 2A.6, 2A.8, 2A.9 |
 | bad air | The Ore Line | 2A.4, 2A.9 |
 | chemshroom | The Low Ceiling | **nowhere yet** |
 | ore | The Ore Line | 2A.2, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9 |
 | gunksprayer | The Shaft | 2A.8, 2A.9 |
 | standing beam | The Ore Line | 2A.2, 2A.4, 2A.5, 2A.6, 2A.8, 2A.9 |
-| wall window | The Thin Walls | 1.8 |
-| locked door | The East Tunnel | 1.4, 1.5, 1.6, 1.8, 2A.5, 2A.8, 2A.9, 2B.1, 2B.2, 2B.3, 2B.5, 2B.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.4, 4.5 |
+| sluice basin | The Valve Rooms | 2B.7, 2B.10 |
+| wall window | The Thin Walls | 1.8, 2B.3, 2B.8 |
+| sigil socket | The Long Breath | 2B.10 |
+| stone door | The Long Breath | **nowhere yet** |
+| locked door | The East Tunnel | 1.4, 1.5, 1.6, 1.8, 2A.5, 2A.8, 2A.9, 2B.1, 2B.2, 2B.3, 2B.4, 2B.6, 2B.7, 2B.8, 2B.9, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.4, 4.5 |
 | iron grate | Loose Stones | 1.7, 2A.2, 2B.3, 4.1, 4.5 |
 | pressure plate | Loose Stones | 1.7, 2A.2, 2A.3, 2B.3, 4.1, 4.5 |
 | crumbling wall | Loose Stones | 1.6, 1.8, 2A.4, 2A.5, 4.3 |
 | cracked wall | The Ore Line | 2A.9 |
 | iron fence | The Ore Line | 2A.3, 2A.7, 2A.9 |
 | tight gap | The Lamp Below | **nowhere yet** |
-| crank lamp | The Thin Walls | 2A.4, 2A.8, 4.4 |
+| crank lamp | The Thin Walls | 2A.4, 2A.8, 2B.1, 2B.6, 4.4 |
 | mirror crystal | The Mirror Gallery | **nowhere yet** |
-| heavy gate | The Bone Yard | 2A.3, 2A.4, 2A.6, 2A.7, 2A.8, 2B.4 |
+| heavy gate | The Bone Yard | 2A.3, 2A.4, 2A.6, 2A.7, 2A.8, 2B.5, 2B.9, 2B.10 |
 | twin lock | The Winding Gear | **nowhere yet** |
-| failing lever | The Bone Yard | 2A.3, 2A.4, 2A.6, 2A.8 |
-| winch | The Winding Gear | 2B.4 |
+| failing lever | The Bone Yard | 2A.3, 2A.4, 2A.6, 2A.8, 2B.9, 2B.10 |
+| winch | The Winding Gear | 2B.5 |
 | air valve | Borrowed Air | **nowhere yet** |
+| sluice wheel | The Valve Rooms | 2B.10 |
 | boulder | Loose Stones | **nowhere yet** |
 | mine cart | The Cave-In | 2A.1, 2A.8, 2A.9 |
 | crate | Loose Stones | 1.7, 2A.6, 2A.9, 4.1, 4.5 |

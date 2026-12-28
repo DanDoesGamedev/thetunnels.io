@@ -4,7 +4,7 @@
 import { levelRules } from './rules.js';
 import { narrowTiles } from './mapkit.js';
 import { createSim } from './sim.js';
-import { route } from './route.js';
+import { route, turnFor } from './route.js';
 
 const KEY = 'tunnels.custom', PRE = 'TUN1.';
 export const enabled = search => new URLSearchParams(search).get('editor_enabled') === 'true';
@@ -49,9 +49,13 @@ export function cleanLevel(data, raw) { // a copy with nothing in it that the ga
   if (data.exits.rows.some(e => e.id === (raw.exit?.id ?? raw.exit))) L.exit = raw.exit.id ?? raw.exit;
   const hints = list(raw.hints).filter(h => h && Number.isFinite(h.x) && Number.isFinite(h.y) && line(h.text, 1)).map(h => ({ x: num(h.x, 0, W), y: num(h.y, 0, H), r: num(h.r, .5, 6, 2), ...many(h), text: line(h.text, E.hintLength) })); if (hints.length) L.hints = hints;
   const lights = list(raw.lights).filter(q => q && Number.isFinite(q.x) && Number.isFinite(q.y)).map(q => ({ x: num(q.x, 0, W), y: num(q.y, 0, H), r: num(q.r, 1, 6, 3) })); if (lights.length) L.lights = lights;
-  const wire = w => { const by = spots(w.by, q => data.gates[at(q)]?.use && data.gates[at(q)].use !== 'crank' || data.gates[at(q)]?.plate), opens = spots(w.opens, q => data.gates[at(q)]?.opens === 'wire'), air = L.under ? spots(w.air, ([x, y]) => L.under[y][x] === '.' || L.under[y][x] === 'o') : [], signs = spots(w.signs, q => at(q) === '.'), out = { by, ...(opens.length && { opens }), ...(air.length && { air }), ...(signs.length && { signs }) }; for (const k of ['secs', 'fallSecs', 'within']) if (Number.isFinite(w[k])) out[k] = num(w[k], .5, 60); for (const k of ['any', 'stays']) if (w[k] === true) out[k] = true; for (const n of [1, 2]) if (w[n] && typeof w[n] === 'object') { const o = {}; for (const k of ['secs', 'fallSecs', 'within']) if (Number.isFinite(w[n][k])) o[k] = num(w[n][k], .5, 60); for (const k of ['any', 'stays']) if (typeof w[n][k] === 'boolean') o[k] = w[n][k]; out[n] = o; } return by.length && (opens.length || air.length) ? out : null; };
+  // rooms that flood, and cold ones. A wheel fills or drains them by their place in this list
+  if (L.under) { const b = list(raw.basins).filter(b => b && spot(b.at) && data.floors[at(b.at)]?.sluiced).map(b => ({ at: [b.at[0], b.at[1]], ...(b.full === true && { full: true }), ...(Number.isFinite(b.after) && { after: num(b.after, 0, 600) }) })); if (b.length) L.basins = b; }
+  const cold = list(raw.cold).filter(q => Array.isArray(q) && q.length === 4 && q.every(Number.isInteger)).map(([x, y, w, h]) => [num(x, 0, W), num(y, 0, H), num(w, 1, W), num(h, 1, H)]); if (cold.length) L.cold = cold; if (raw.mist === true) L.mist = true;
+  const rooms = v => list(v).filter(i => Number.isInteger(i) && L.basins?.[i]);
+  const wire = w => { const by = spots(w.by, q => data.gates[at(q)]?.use && data.gates[at(q)].use !== 'crank' || data.gates[at(q)]?.plate), opens = spots(w.opens, q => data.gates[at(q)]?.opens === 'wire'), air = L.under ? spots(w.air, ([x, y]) => L.under[y][x] === '.' || L.under[y][x] === 'o') : [], signs = spots(w.signs, q => at(q) === '.'), fills = rooms(w.fills), drains = rooms(w.drains), out = { by, ...(opens.length && { opens }), ...(air.length && { air }), ...(signs.length && { signs }), ...(fills.length && { fills }), ...(drains.length && { drains }) }; for (const k of ['secs', 'fallSecs', 'within']) if (Number.isFinite(w[k])) out[k] = num(w[k], .5, 60); for (const k of ['any', 'stays']) if (w[k] === true) out[k] = true; for (const n of [1, 2]) if (w[n] && typeof w[n] === 'object') { const o = {}; for (const k of ['secs', 'fallSecs', 'within']) if (Number.isFinite(w[n][k])) o[k] = num(w[n][k], .5, 60); for (const k of ['any', 'stays']) if (typeof w[n][k] === 'boolean') o[k] = w[n][k]; out[n] = o; } return by.length && (opens.length || air.length || fills.length || drains.length) ? out : null; };
   const wires = list(raw.wires).filter(w => w && typeof w === 'object').map(wire).filter(Boolean); if (wires.length) L.wires = wires;
-  if (raw.with && typeof raw.with === 'object') { const ok = letters(data), w = {}; for (const n of [1, 2]) { const q = list(raw.with[n]).filter(q => spot(q) && ok.has(q[2])).map(q => [q[0], q[1], q[2]]); if (q.length) w[n] = q; } if (Object.keys(w).length) L.with = w; } // what one map holds for one player or for two
+  if (raw.with && typeof raw.with === 'object') { const ok = letters(data), w = {}; for (const n of [1, 2]) { const q = list(raw.with[n]).filter(q => spot(q) && ok.has(q[2])).map(q => (q[3] === 'under' && L.under ? [q[0], q[1], q[2], 'under'] : [q[0], q[1], q[2]])); if (q.length) w[n] = q; } if (Object.keys(w).length) L.with = w; } // what one map holds for one player or for two
   if (raw.spare === 1) L.spare = 1;
   if (Array.isArray(raw.theme)) { const t = raw.theme.filter(k => typeof k === 'string').slice(0, 3).map(k => k.slice(0, 20)); if (t.length) L.theme = t; }
   return L;
@@ -64,7 +68,7 @@ export function playable(data, L) { const biome = data.biomes.rows.find(b => b.i
   return { ...L, solve, title: L.name, biome, music: like.music, hints: L.hints || [] }; }
 
 function finds(data, L) { // is there any way at all: with every gate worked, every loose wall down and every boulder rolled
-  const M = L.map.map(r => (L.map.some(q => q.includes('O')) ? r.replace(/\^/g, '.') : r)), sim = createSim({ ...data, levels: [playable(data, { ...L, map: M })] }); sim.load(0); const to = ch => route(sim, data, { goal: (l, x, y) => l === 'surf' && (ch === 'E' ? sim.G.map[y][x] : M[y][x]) === ch, solved: true, walls: true, keys: ch === 'E' });
+  const M = L.map.map(r => (L.map.some(q => q.includes('O')) ? r.replace(/\^/g, '.') : r)), sim = createSim({ ...data, levels: [playable(data, { ...L, map: M })] }); sim.load(0); const to = ch => { const how = { goal: (l, x, y) => l === 'surf' && (ch === 'E' ? sim.G.map[y][x] : M[y][x]) === ch, solved: true, walls: true, keys: ch === 'E' }; return route(sim, data, how) || turnFor(sim, data, how); }; // or after a wheel is turned
   return !!to('E') && (!M.some(r => r.includes('d')) || !!to('k') || !!L.under?.some(r => r.includes('k')));
 }
 // What is wrong with it: [{ stop, text, at }]. stop: it cannot be played like this. The rest are the level rules, as advice
