@@ -31,7 +31,7 @@
   "tracksBait": {"text": "Always knows where bait is.", "alone": true, "conflicts": []},
   "chargesLight": {"text": "Charges whoever carries a light.", "alone": true, "conflicts": []},
   "leadsOthers": {"text": "Brings the others to you.", "alone": true, "conflicts": []},
-  "amphibious": {"text": "At home in water.", "conflicts": []},
+  "amphibious": {"text": "At home in water.", "body": true, "conflicts": []},
   "weaves": {"text": "Feels every step on its web.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "seeksLight", "bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless", "bloodOnly", "clingsToWalls", "crossesWalls", "feelsMotion", "drainsTorch", "dimsTorch", "stalksUnseen", "chargesWhenSeen", "hangsFromCeiling", "screams", "fearsTwoLights", "engulfs"]},
   "fearsTwoLights": {"text": "Only two bright lights at once drive it off.", "conflicts": ["freezeWhenLit", "fleeWhenLit", "drawnToLight", "seeksLight", "bounces", "roamsRandomly", "hearsNoise", "knowsWhenScared", "relentless", "bloodOnly", "smellsBlood", "clingsToWalls", "crossesWalls", "feelsMotion", "drainsTorch", "dimsTorch", "amphibious", "stalksUnseen", "chargesWhenSeen", "hangsFromCeiling", "screams", "weaves", "engulfs"]},
   "huntsInPack": {"text": "Timid, until somebody bleeds.", "alone": true, "conflicts": []},

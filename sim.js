@@ -164,7 +164,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
       if (hazards[c]?.kind === 'rot') seeds.push([x, y]); // it lies on the floor and moves, so it is not part of the map
       if (!'#.Exo'.includes(c) && !grows && !floors[c] && (!hazards[c] || hazards[c].kind === 'rot') && !gates[c]) map[y][x] = objectDefs[c]?.rides || '.'; // a cart stands on rails
     }));
-    const floods = (x, y) => floors[rows[y]?.[x]]?.floods; // something standing in a flood room stands on the same ground as what is round it
+    const floods = (x, y) => floors[rows[y]?.[x]]?.floods || floors[rows[y]?.[x]]?.deep; // something standing in a flood room, or in deep water, stands in the same as what is round it
     for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] === '.' && rows[y][x] !== '.') { const [dx, dy] = SIDES.find(([a, b]) => floods(x + a, y + b)) || []; if (dx !== undefined && SIDES.filter(([a, b]) => floods(x + a, y + b)).length > 2) map[y][x] = rows[y + dy][x + dx]; }
     const rot = newRot(); for (const [x, y] of seeds) plant(rot, x, y, (a, b) => rotFloor(map, a, b));
     for (const c of [...creatures].sort((a, b) => nests(a) - nests(b))) if (c.def.marks) claim(map, c, nests(c) && creatures.find(o => o !== c && o.def.traits.some(k => k === 'guardsGround' || k === 'weaves')));
@@ -185,8 +185,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   // One map, two versions: a level's `with` puts a letter on a tile for that many players. Two players find no batteries:
   // the second one is the one who leaves them behind for the first.
   function tailor(L) {
-    const n = G.players.length, map = L.map.map(r => [...r]); for (const [x, y, ch] of L.with?.[n] || []) map[y][x] = ch;
-    const mine = list => list?.filter(q => (q.players ?? n) === n), rows = m => m.map(r => (n > 1 ? [...r].map(c => (c === 'B' ? '.' : c)) : [...r]).join('')); return { ...L, map: rows(map), under: L.under && rows(L.under), hints: mine(L.hints), solve: mine(L.solve), wires: (L.wires || []).map(w => ({ ...w, ...w[n] })) };
+    const n = G.players.length, map = L.map.map(r => [...r]), below = L.under?.map(r => [...r]); for (const [x, y, ch, layer] of L.with?.[n] || []) (layer === 'under' ? below : map)[y][x] = ch;
+    const mine = list => list?.filter(q => (q.players ?? n) === n), rows = m => m.map(r => (n > 1 ? [...r].map(c => (c === 'B' ? '.' : c)) : [...r]).join('')); return { ...L, map: rows(map), under: L.under && rows(below), hints: mine(L.hints), solve: mine(L.solve), wires: (L.wires || []).map(w => ({ ...w, ...w[n] })) };
   }
   // A run is everything that carries over between levels. It is plain data, so it can be saved.
   const newRun = () => ({ time: 0, pages: 0, hits: 0, deaths: 0, used: 0 });
@@ -388,7 +388,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     for (const q of F.tiles) { surf.map[q.y][q.x] = NEXT_TO[phase] || q.ch; under.map[q.y][q.x] = full ? q.below : '#'; }
     mapChanged(); for (const c of [...surf.creatures, ...under.creatures]) Object.assign(c, { homeF: null, stroll: null, search: null, ledge: null, swimTo: null, goal: null, mouth: null, away: null });
     if (full) { sink(F, surf, under); surf.flares = surf.flares.filter(f => !inIt(f)); for (const c of surf.creatures.filter(c => inIt(c) && c.def.traits.includes('amphibious'))) toLayer(c, surf, under); } // the rest is seen to in stepFalls
-    if (drain) { sink(F, under, surf); for (const c of under.creatures.filter(inIt)) { toLayer(c, under, surf); c.stranded = true; } for (const P of G.players) if (P.layer === 'under' && inIt(P.p)) as(P.i, () => switchLayer('surf')); else if (P.layer === 'under') as(P.i, () => unstick(P.p)); }
+    if (drain) { sink(F, under, surf); for (const c of under.creatures.filter(inIt)) { if (c.den) { c.x = c.den[0]; c.y = c.den[1]; continue; } toLayer(c, under, surf); c.stranded = true; } for (const P of G.players) if (P.layer === 'under' && inIt(P.p)) as(P.i, () => switchLayer('surf')); else if (P.layer === 'under') as(P.i, () => unstick(P.p)); }
     emitAll('texture'); emitAll('tide', phase); if (phase === 'rise' && !F.basin && !F.told) { F.told = true; emitAll('say', { t: t('tell.tide.text'), s: data.text.tell.tide.secs }); }
   }
   function toLayer(c, from, to) { from.creatures = from.creatures.filter(o => o !== c); to.creatures.push(c); Object.assign(c, { home: [c.x, c.y], homeF: null, target: null, stroll: null, search: null, dry: null, stranded: false }); }
@@ -476,7 +476,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (q.use === 'lock' && itemDefs[G.held]?.use !== 'key') { tell('locked'); emit('locked'); return; }
     if (q.use === 'socket') { if (itemDefs[G.held]?.use !== 'sigil') { if (!q.t) tell('emptySocket'); return; } if (q.t) return; q.t = 1; G.held = null; emitNoise(q.x, q.y, T.wire.leverNoise); const n = w.devs.filter(o => o.use === 'socket' && !o.t).length; if (n) think('moreSigils', { n }); }
     else if (q.use === 'rune') { q.t = (q.t + 1) % T.wire.runes; emitNoise(q.x, q.y, T.wire.runeNoise); }
-    else if (q.use === 'sluice') { q.t = q.t ? 0 : 1; emitNoise(q.x, q.y, T.wire.sluiceNoise); }
+    else if (q.use === 'sluice') { const to = q.t ? 0 : 1; for (const o of w.devs) if (o.use === 'sluice') o.t = to; /* wheels on one pipe turn together */ emitNoise(q.x, q.y, T.wire.sluiceNoise); }
     else if (q.use === 'seal') { if (w.devs.filter(o => o.use === 'rune').every((o, i) => o.t === w.code[i])) q.t = 1; else { emitNoise(q.x, q.y, T.wire.wrongNoise); think('wrongRunes'); emitAll('scrape', { noise: .8 }); } }
     else if (q.use === 'lock') { for (const o of w.devs) if (o.key === me) { o.t = 0; o.key = null; } q.t = w.within ?? T.wire.lockSecs; q.key = me; emitNoise(q.x, q.y, T.wire.lockNoise); if (w.devs.some(o => o !== q && o.use === 'lock' && !(o.t > 0))) think('otherLock'); }
     else { q.t = w.secs ?? T.wire.leverSecs; emitNoise(q.x, q.y, T.wire.leverNoise); }
@@ -579,7 +579,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const inReach = () => G.creatures.filter(c => !c.within && !untouchable(c) && dist(c, G.p) <= T.shoveRange && hasLOS(G.p.x, G.p.y, c.x, c.y));
   // What the empty hand would do here: { do: 'crank' | 'cart' | 'drag' | 'break' }, or null for a plain shove. A monster within reach always comes first
   function handAt() {
-    if (inReach().length) return null; const dev = deviceNear(); if (dev) return { do: useOf(dev), dev, takes: FITS[useOf(dev)], gate: gates[tile(dev.x, dev.y)] };
+    if (inReach().length) return null; const dev = deviceNear(); if (dev) return { do: useOf(dev), dev, oneHand: useOf(dev) === 'sluice' && ['key', 'sigil'].includes(itemDefs[G.held]?.use), // a wheel turns with one hand, and what is in the other has no use there
+      takes: FITS[useOf(dev)], gate: gates[tile(dev.x, dev.y)] };
     const o = G.objects.find(o => gapTo(o) < T.grabReach && !G.players.some(P => P !== me && P.grab === o)); if (o?.def.rides) return o.path ? null : { do: 'cart', o }; if (o) return { do: 'drag', o };
     const wall = wallAhead(); if (wall) return { do: 'break', wall }; return !(G.squeeze > 0) && gapAhead() ? { do: 'squeeze' } : null;
   }
@@ -1140,7 +1141,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
     lit: (x, y) => G.players.some(P => P.layer === me.layer && as(P.i, () => inBeam(x, y))) || lights().some(f => shinesOn(f, { x, y })), wall: (x, y) => strikeWall(x, y, 99) });
   const BEASTS = createBeasts({ G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, hears, strikeWall, moveObject, mapChanged, untouchable, solid, pitAt, me: () => me });
-  const SWIMMERS = createSwimmers({ G, T, rng, emit, dist, move, hasLOS, walkTowards, flowField, fieldAt, playerField, prowl, pace: pace_, sight, hears, deepAt, solid, blockedAt, unstick, toLayer, tileSolid, as, me: () => me, deepIn: (L, x, y) => !!floors[L.map[y]?.[x]]?.deep, roomy: (L, x, y) => !hazards[L.map[y][x]] && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !tileSolid(L.map[y + b]?.[x + a])).length > 1 });
+  const SWIMMERS = createSwimmers({ G, T, rng, emit, dist, move, hasLOS, walkTowards, flowField, fieldAt, playerField, prowl, pace: pace_, sight, hears, deepAt, tideAt, solid, blockedAt, unstick, toLayer, tileSolid, as, me: () => me, deepIn: (L, x, y) => !!floors[L.map[y]?.[x]]?.deep, roomy: (L, x, y) => !hazards[L.map[y][x]] && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !tileSolid(L.map[y + b]?.[x + a])).length > 1 });
   const PLANTS = createPlants({ G, T, rng, floors, gates, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, strikeWall, mapChanged, move, solid, lights, shinesOn, layer: () => me.layer });
   // Patience walks straight at you, through rock if it has to. It cannot touch you from inside it.
   function come(c, dt, { speed }) { const d = dist(c, G.p); c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); const k = Math.min(1, speed / (d || 1)); c.x += (G.p.x - c.x) * k; c.y += (G.p.y - c.y) * k; c.within = !outside(c); return true; }
@@ -1299,6 +1300,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (input.act && !(G.shock > 0)) {
       const can = handAt();
       if (FITS[can?.do] && (!G.held || itemDefs[G.held].use === FITS[can.do])) pull(can.dev); // a key in the hand is what a lock wants
+      else if (can?.oneHand) pull(can.dev);
       else if (G.held && gapAhead() && !inReach().length) think('handFull');
       else if (G.held) useHeld(input.aimDist);
       else if (can?.do === 'squeeze') { G.squeeze = T.gap.enterSecs; emit('squeeze'); }

@@ -3,7 +3,7 @@
 // careful (uses the monsters' rules and sees everything: used to prove a level can be finished), torch (just points the torch at the nearest monster), rush (sprints for the exit).
 // No file reading here, so the browser can run it too (heat.js). Scripts get it with the data loader from scripts/lib/bot.mjs.
 import { createSim, seededRng, dist } from './sim.js';
-import { route } from './route.js';
+import { floodedMaps, route, sluiceWires, turnFor } from './route.js';
 
 const harmless = c => ['drain', 'none'].includes(c.def.touch); // slows you down, but does not bite
 
@@ -28,7 +28,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
   const crateAt = () => (G.layers.surf.objects.filter(o => o.def.id === 'crate').map(o => dist(o, plate)).sort((a, b) => a - b)[0]), cleared = () => !(G.L.solve || []).some(q => q.clears && G.layers.surf.map.slice(q.clears[1], q.clears[1] + q.clears[3]).some(r => r.slice(q.clears[0], q.clears[0] + q.clears[2]).some(c => data.hazards[c])));
   const holdPlate = () => sim.as(1, () => { // what the second player presses meanwhile
     const p = G.p; if (!forKey && crateAt() < 1.4) { const o = G.objects.find(o => dist(o, plate) < 1.4), side = p.y >= o.y ? 1 : -1; return Math.abs(p.y - o.y) < 1.1 ? { iy: side } : {}; }
-    if (dist(p, plate) < .15) return {}; walk = route(sim, data, { goal: (l, x, y) => l === 'surf' && x + .5 === plate.x && y + .5 === plate.y })?.path; if (!walk) return null; const q = walk[1] || plate, d = dist(q, p) || 1; return { ix: (q.x - p.x) / d, iy: (q.y - p.y) / d };
+    if (dist(p, plate) < .15) return eyes() || {}; walk = route(sim, data, { goal: (l, x, y) => l === 'surf' && x + .5 === plate.x && y + .5 === plate.y })?.path; if (!walk) return null; const q = walk[1] || plate, d = dist(q, p) || 1; return { ix: (q.x - p.x) / d, iy: (q.y - p.y) / d };
   });
   // `solve` step {"send": "f"}: put a flare in the mine cart and shove it, to set off what waits at the end of the rails
   const load = care && (G.L.solve || []).find(q => q.send), cart = load && G.layers.surf.objects.find(o => o.def.rides); let sent = !cart; const loaded = () => G.flares.some(f => f.on);
@@ -48,9 +48,25 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     if (w.code) return w.devs.filter(q => q.use === 'rune').find((q, i) => q.t !== w.code[i]) || w.devs.find(q => q.use === 'seal');
     return data.items[G.held]?.use === 'sigil' ? near(w.devs.filter(q => !q.t)) : near(surf.items.filter(i => i.def?.use === 'sigil').map(i => ({ x: i.x, y: i.y, item: true })));
   };
-  const errandWalk = i => sim.as(i, () => { // the second one keeps its light on whatever light holds, and shoves what gets close
-    const p = G.p, foe = G.creatures.map(c => ({ c, d: dist(c, p) })).filter(q => q.d < 8 && (lightRule(q.c) || q.d < 1.1)).sort((a, b) => a.d - b.d)[0], eyes = foe && { aim: Math.atan2(foe.c.y - p.y, foe.c.x - p.x), torch: !G.torchOn, ...(foe.d < 1.1 && !G.held && G.stamina > T.shoveCost && !(G.shoveT > 0) && { act: true }) };
-    const e = errand(i); if (e && !e.go) return { ...eyes, ...e, act: e.act || eyes?.act }; const r = route(sim, data, { goal: e?.go || ((l, x, y) => l === 'surf' && G.layers.surf.map[y][x] === 'E') })?.path; if (!r) return {}; const q = r.length > 1 && r[1].layer !== G.layer ? r[0] : r[1] || r[0], d = dist(q, p) || 1; return { ...eyes, ix: (q.x - p.x) / d, iy: (q.y - p.y) / d }; });
+  // Nothing it wants can be reached: the water has to go up or down somewhere first. Which wheel, and the way there
+  let wheel = null, wheelFor = ''; const waterNow = () => [G.held, G.layer, G.basins.map(F => F.phase), G.wires.map(w => w.up), G.wires.flatMap(w => w.devs.map(q => q.t))].join();
+  const wheelPath = danger => {
+    const by = q => (l, x, y) => l === 'surf' && Math.abs(x + .5 - q.x) + Math.abs(y + .5 - q.y) < 1.1, at = i => (l, x, y) => l === 'surf' ? G.layers.surf.items.some(q => i(q) && Math.floor(q.x) === x && Math.floor(q.y) === y) : G.layers.under.items.some(q => i(q) && Math.floor(q.x) === x && Math.floor(q.y) === y);
+    const now = waterNow(); if (now === wheelFor && wheel) { const r = route(sim, data, { danger, goal: by(wheel) })?.path; if (r) return r; }
+    const step = puzzleStep(), lift = (G.L.solve || []).find(q => q.wire != null && q.use && !G.wires[q.wire].up), key = data.items[G.held]?.use === 'key', wants = [(l, x, y) => l === 'surf' && G.layers.surf.map[y][x] === 'E', step && (step.item ? at(q => q.def?.use === 'sigil') : by(step)), !key && at(q => q.def?.use === 'key'), lift && ((l, x, y) => l === 'surf' && x === lift.use[0] && y === lift.use[1])].filter(Boolean);
+    const still = [{ layer: G.layer, x: G.p.x, y: G.p.y }], moving = G.basins.some(F => F.phase !== (F.want ? 'full' : 'dry')); if (moving) { const water = floodedMaps(sim, data, sluiceWires(G).map(({ w }) => w.devs.some(q => q.use === 'sluice' && q.t > 0))); if (wants.some(goal => route(sim, data, { water, goal }))) return still; } // the water is on its way: wait for it
+    wheel = null; wheelFor = now; for (const goal of wants) if ((wheel = turnFor(sim, data, { goal })?.q)) break; return wheel && route(sim, data, { danger, goal: by(wheel) })?.path || (moving ? still : null);
+  };
+  const errandWalk = i => sim.as(i, () => {
+    const p = G.p, look = eyes(), e = errand(i); if (e && !e.go) return { ...look, ...e, act: e.act || look?.act }; const r = route(sim, data, { goal: e?.go || ((l, x, y) => l === 'surf' && G.layers.surf.map[y][x] === 'E') })?.path; if (!r) return {}; const q = r.length > 1 && r[1].layer !== G.layer ? r[0] : r[1] || r[0], d = dist(q, p) || 1; return { ...look, ix: (q.x - p.x) / d, iy: (q.y - p.y) / d }; });
+  const eyes = () => { // the second one keeps its light on whatever light holds, and shoves what gets close
+    const p = G.p, foe = G.creatures.map(c => ({ c, d: dist(c, p) })).filter(q => q.d < 8 && (lightRule(q.c) || q.d < 1.1)).sort((a, b) => a.d - b.d)[0]; return foe && { aim: Math.atan2(foe.c.y - p.y, foe.c.x - p.x), torch: !G.torchOn, ...(foe.d < 1.1 && !G.held && G.stamina > T.shoveCost && !(G.shoveT > 0) && { act: true }) };
+  };
+  let upT = 0, up = null; const after = gap => sim.as(1, () => { // the second one comes along behind. Left alone in the water, or a long way back, it finds its own way
+    const [a, b] = G.players, to = steps[0] || { ...a.p, layer: a.layer }, gone = !G.layers[a.layer], far = gone || to.layer !== b.layer || dist(to, b.p) > 1.6; if (!(b.layer === 'under' && a.layer !== 'under') && !far) { up = null; return { ...eyes(), ...follow(steps, G.players, gap) }; }
+    if (!up || (upT -= dt) <= 0) { upT = .3; up = route(sim, data, { goal: gone ? (l, x, y) => l === 'surf' && G.layers.surf.map[y][x] === 'E' : (l, x, y) => l === a.layer && Math.floor(a.p.x) === x && Math.floor(a.p.y) === y })?.path || b.layer === 'under' && route(sim, data, { goal: l => l === 'surf' })?.path || []; }
+    while (up.length > 1 && up[0].layer === b.layer && dist(up[0], b.p) < .2) up.shift(); const q = up[0]; steps.length = 0; if (!q) return eyes() || {}; const d = dist(q, b.p) || 1; return { ...eyes(), ix: (q.x - b.p.x) / d, iy: (q.y - b.p.y) / d };
+  });
   for (; t < maxSecs && G.state === 'play' && G.level === level && !finished; t += dt) {
     const p = G.p; let near = G.creatures.filter(c => c.def.touch !== 'none').map(c => ({ c, d: bodyGap(c, p) })).sort((a, b) => a.d - b.d);
     if (human) near = near.filter(({ c, d }) => { // noticed after a moment, remembered for a few seconds
@@ -70,12 +86,13 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
       else if (!path && !sent) { path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && G.items.some(i => i.ch === load.send && Math.floor(i.x) === x && Math.floor(i.y) === y) })?.path; if (!path) sent = true; } // none left: by hand, then
       path ??= route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && (G.layer === 'surf' ? G.map : G.layers.surf.map)[y][x] === 'E' })?.path;
       if (!fetched && !forKey && cleared()) path = null;
+      if (!path) { const q = puzzleStep(); if (q) path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && (q.item ? Math.floor(q.x) === x && Math.floor(q.y) === y : Math.abs(x + .5 - q.x) + Math.abs(y + .5 - q.y) < 1.1) })?.path; }
       if (!path && !(data.items[G.held]?.use === 'key')) { // locked in: fetch the key
         const lies = (x, y) => i => i.def?.use === 'key' && Math.floor(i.x) === x && Math.floor(i.y) === y, laden = G.layers.surf.creatures.filter(c => c.carry && !c.carry.loose).map(c => ({ ...c.carry.q, x: c.x, y: c.y })); // a Hoarder may have it
         path = route(sim, data, { danger, goal: (l, x, y) => !!G.layers[l]?.items.some(lies(x, y)) || l === 'surf' && laden.some(lies(x, y)) })?.path;
       }
-      if (!path) { const q = puzzleStep(); if (q) path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && (q.item ? Math.floor(q.x) === x && Math.floor(q.y) === y : Math.abs(x + .5 - q.x) + Math.abs(y + .5 - q.y) < 1.1) })?.path; }
       for (const lift of (G.L.solve || []).filter(q => q.wire != null && !G.wires[q.wire].up)) if (path || !lift.use) break; else path = route(sim, data, { danger, goal: (l, x, y) => l === 'surf' && x === lift.use[0] && y === lift.use[1] })?.path; // the first thing on a wire that is shut and can be reached
+      if (!path && G.basins.length) path = wheelPath(danger);
       if (!path) { // something heavy has to move: do the level's first unfinished `solve` step
         const surf = G.layer === 'surf' ? G : G.layers.surf, down = surf.objects.some(q => data.gates[surf.map[Math.floor(q.y)][Math.floor(q.x)]]?.plate);
         const st = (G.L.solve || []).filter(q => !q.hold && !q.send && !q.use && !q.first).find(q => q.wire != null ? !G.wires[q.wire].up : q.clears ? surf.map.slice(q.clears[1], q.clears[1] + q.clears[3]).some(r => r.slice(q.clears[0], q.clears[0] + q.clears[2]).some(c => data.hazards[c])) : !down || !G.gateOpen), o = st && surf.objects.find(q => q.def.id === (st.push || 'crate'));
@@ -131,10 +148,11 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     const second = !fetched && cleared() && holdPlate(); if (fetched && plate && !walk?.done) { walk = sim.as(1, () => route(sim, data, { danger: (l, x, y) => (dist({ x, y }, plate) < 1.6 ? 9 : 0), goal: (l, x, y) => l === G.players[0].layer && x === Math.floor(p.x) && y === Math.floor(p.y) }))?.path || []; steps.push(...walk); walk.done = true; }
     const at = !errands && (G.L.solve || []).find(q => q.use && dist({ x: q.use[0] + .5, y: q.use[1] + .5 }, p) < .5 && !(G.wires[q.wire].up && G.wires[q.wire].devs.every(o => o.use !== 'winch' || G.wires[q.wire].open > .98))), can = at && sim.handAt();
     if (can?.dev) { mine.ix = mine.iy = 0; stuckT = 0; const spare = G.held && !(can.do === 'lock' && data.items[G.held].use === 'key'); mine.drop = !!spare; mine.act = !spare && !G.cranking; mine.hold = true; }
+    if (wheel && G.layer === 'surf' && !errands && wheelFor === waterNow() && sim.handAt()?.dev === wheel) { mine.ix = mine.iy = 0; stuckT = 0; mine.act = true; planT = 0; }
     { const q = G.layer === 'surf' && !errands && puzzleStep(), c = q && !q.item && sim.handAt(); if (c?.dev === q && q) { mine.ix = mine.iy = 0; stuckT = 0; const spare = G.held && data.items[G.held].use !== c.takes; mine.drop = !!spare; mine.act = !spare; planT = 0; } }
     if (G.layer === 'under' && G.o2 < 90 && sim.tile(p.x, p.y) === 'o') mine.ix = mine.iy = 0; // breathe
     if (todo && !todo.go) { Object.assign(mine, { ix: 0, iy: 0 }, todo); stuckT = 0; if (data.items[G.held]?.use === 'key') mine.drop = false; }
-    if (errands) sim.step(dt, [mine, errandWalk(1)]); else sim.step(dt, second ? [mine, second] : mate ? [mine, G.map[Math.floor(p.y)][Math.floor(p.x)] === 'E' && G.layer === 'surf' ? follow(steps, G.players, 0) : follow(steps, G.players, 1.2)] : mine);
+    if (errands) sim.step(dt, [mine, errandWalk(1)]); else sim.step(dt, second ? [mine, second] : mate ? [mine, G.map[Math.floor(p.y)][Math.floor(p.x)] === 'E' && G.layer === 'surf' ? after(0) : after(1.2)] : mine);
     if (each && G.level === level) each(G);
     if (G.hp < hp) res.hits++; if (G.level === level) { hp = G.hp; minB = Math.min(minB, G.battery); }
   }

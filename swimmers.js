@@ -52,10 +52,10 @@ export function createSwimmers(q) {
   // ---- the Pearlsiren: she never leaves the water. Her song brings whatever listens, and you will not see it come ----
   function wade(c, x, y, v) { // only ever through deep water
     const a = Math.atan2(y - c.y, x - c.x), d = Math.hypot(x - c.x, y - c.y), s = Math.min(v, d), was = [c.x, c.y]; if (d < .05) return false; c.ang = a;
-    for (const [ax, ay] of [[Math.cos(a) * s, 0], [0, Math.sin(a) * s]]) { const px = c.x, py = c.y; move(c, ax, ay, .28); if (![[-.3, 0], [.3, 0], [0, -.3], [0, .3]].every(([i, j]) => deepAt(c.x + i, c.y + j))) { c.x = px; c.y = py; } } return Math.hypot(c.x - was[0], c.y - was[1]) > s * .2;
+    for (const [ax, ay] of [[Math.cos(a) * s, 0], [0, Math.sin(a) * s]]) { const px = c.x, py = c.y; move(c, ax, ay, .28); if (![[-.3, 0], [.3, 0], [0, -.3], [0, .3]].every(([i, j]) => deepAt(c.x + i, c.y + j) && !q.tideAt(c.x + i, c.y + j))) { c.x = px; c.y = py; } } return Math.hypot(c.x - was[0], c.y - was[1]) > s * .2;
   }
   function lure(c, dt, { here, path }) {
-    const D = c.def, held = c.lit && !c.dim; c.harmless = held; c.intent = true; if (c.surfT > 0) c.surfT -= dt; if (held) { c.sings = 0; return false; }
+    const D = c.def, held = c.lit && !c.dim; c.den ??= [c.x, c.y]; c.harmless = held; c.intent = true; if (c.surfT > 0) c.surfT -= dt; if (held) { c.sings = 0; return false; }
     if (under()) { c.sings = 0; const P = me(); if (path < D.smellRange) { walkTowards(c, P.p.x, P.p.y, playerField(), D.rageSpeed * pace() * dt); return true; } prowl(c, D.speed * pace() * dt, dt); return false; }
     const P = nearest(c, here), d = dist(P.p, c), close = d < D.voiceRange * 1.4; if (close) wade(c, P.p.x, P.p.y, D.speed * pace() * dt); else if (!c.drift || !wade(c, ...c.drift, D.speed * D.prowlMult * pace() * dt)) c.drift = [c.home[0] + (rng() - .5) * 6, c.home[1] + (rng() - .5) * 6];
     if (close) { if ((c.songT = (c.songT || 0) - dt) <= 0) { c.songT = D.callEverySecs; loudly(c, D.songNoise); emit('song', { c }); } c.sings = 1; } else c.sings = 0; return close;
