@@ -6,6 +6,7 @@
   "viewTiles": 11,
   "playerSpeed": 3.4,
   "wallSpikes": 0.22,
+  "stairs": { "secs": 2.6, "leastSecs": 0.8, "mostSecs": 14, "fadeSecs": 0.35, "stepSecs": 0.62 },
   "playerRadius": 0.28,
   "coneAngleDeg": 52,
   "coneRange": 7.5,

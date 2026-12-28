@@ -13,6 +13,7 @@ import { marked } from './lang.js';
 import { createLibrary } from './library.js';
 import { createHost, createGuest, fingerprint, isWorld } from './coop.js';
 import { createCinema } from './cinema.js';
+import { createClimb } from './climb.js';
 import { connect, newCode, cleanCode } from './link.js';
 import { createCavern } from './title.js';
 import { createTitle, arrows } from './menu.js';
@@ -45,7 +46,7 @@ const root = document.documentElement, dress = () => { const o = view.opts; root
 const tame = t => tameWords(data, t), setTame = () => { data.tame = view.opts.noSpiders; }; setTame(); dress(); // everything the game says goes through tame()
 let lastLevel = 0;
 const speak = t => { if ($('spoken').textContent !== t) $('spoken').textContent = t; }; // for screen readers: the game itself is a picture
-const say = (t, s = T.bannerSecs, head = '') => { speak(tame(head ? `${head}. ${t}` : t)); view.banner = tame(t); view.bannerT = s; view.bannerHead = tame(head); };
+const say = (t, s = T.bannerSecs, head = '') => { speak(tame([head, t].filter(Boolean).join('. '))); view.banner = tame(t); view.bannerT = s; view.bannerHead = tame(head); };
 const chatSay = t => { speak(tame(t)); view.chat.push({ t: tame(t), age: 0 }); if (view.chat.length > 5) view.chat.shift(); };
 function caption(name, dx, dist, range) { // sounds as text, with an arrow to where they came from
   const text = tame(data.audio.captions[name]); if (!view.opts.captions || !text || dist > range) return;
@@ -72,7 +73,7 @@ const on = {
   left: ({ name, secs }) => { // a story level is done: its time
     if (G.run.debug) return; const at = party ? 'timesCoop' : 'times', id = data.currentDifficulty.id, all = store.get(at, {}), was = all[id]?.[name], best = !(was <= secs); runTimes = { ...runTimes, [name]: { secs, best: best && was > 0 } }; if (best) store.set(at, { ...all, [id]: { ...all[id], [name]: Math.round(secs * 100) / 100 } });
   },
-  level: ({ level, L }) => { if (level === 0) runTimes = {}; if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (!G.endless && level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless) { if (level > 0) store.set('save', { ...sim.saveRun(), times: runTimes, difficulty: data.currentDifficulty.id }); if (level > savedAt('furthest')) store.set('furthest', { level, name: L.name }); } view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.title }) : L.title); settings.using(); if (G.endless && !G.run.debug && level + 1 > bestDepth()) store.set(bestKey(), { ...store.get(bestKey(), {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (level === 0) runTimes = {}; if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (!G.endless && level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless) { if (level > 0) store.set('save', { ...sim.saveRun(), times: runTimes, difficulty: data.currentDifficulty.id }); if (level > savedAt('furthest')) store.set('furthest', { level, name: L.name }); } view.gibs = []; R.buildTexture(); exitSeen = false; stairs(L); say(level || G.endless ? '' : props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.title }) : L.title); settings.using(); if (G.endless && !G.run.debug && level + 1 > bestDepth()) store.set(bestKey(), { ...store.get(bestKey(), {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   wall: ({ x, y, fell }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 12); A.thud((fell ? 1.4 : .9) * near); A.scrape((fell ? 1 : .5) * near); if (fell) view.shake = Math.max(view.shake, .7 * near); }, glow: () => A.glow(), crank: ({ x, y, soft }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14) * (soft ? .3 : 1); A.scrape(near); A.thud(.35 * near); },
   lever: ({ x, y, use }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); A.thud(near); if (use === 'lock') A.scrape(near); }, tick: ({ x, y, last }) => { const near = 1 - Math.hypot(x - G.p.x, y - G.p.y) / 24; if (near > 0) A.tock(last, near); }, valve: () => A.splash(true), gurgle: () => { A.splash(true); caption('gurgle', 0, 0, 1); },
   echo: ({ x, y, r }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), range = r + T.rustleHear; caption('echo', x - G.p.x, d, range); if (d < range) A.echo(1 - d / range, (x - G.p.x) / 6); },
@@ -127,7 +128,7 @@ function press(code, repeat) { // a key or a mouse button went down in play
 }
 const pause = () => { if (window.DDGDMenu) window.DDGDMenu.open(); else setState('pause'); };
 addEventListener('keydown', e => {
-  if (settings.waiting || film.on) return; const typing = e.target.matches?.('input:not([type=checkbox], [type=range]), select');
+  if (settings.waiting || busy()) return; const typing = e.target.matches?.('input:not([type=checkbox], [type=range]), select');
   if (readouts.open && !e.repeat) { readouts.close(); if (e.key === 'Escape') return; }
   if (state === 'play') { if (Object.values(BIND).flat().includes(keyCode(e.code)) && !e.altKey && !e.metaKey) e.preventDefault(); if (e.code === 'Backquote' && view.opts.dev) return tools(); return press(keyCode(e.code), e.repeat); } // a key that plays the game does nothing else: no focus moving with Tab, no save dialog if you sneak with Ctrl
   if (e.key === 'Escape') { if (panelUp) closePanel(); else if (state === 'title') title.back(); else if (state === 'pause') setState('play'); return; }
@@ -149,7 +150,7 @@ function startStick(e) {
   canvas.setPointerCapture(e.pointerId);
 }
 const reads = { torch: () => G.battery / T.batteryMax, stamina: () => G.stamina / T.staminaMax, noise: () => G.noiseLevel, fear: () => G.fear, life: () => G.hp / T.healthMax, air: () => G.o2 / T.o2Max };
-const readouts = createReadouts({ canvas, view, T, words, speak, value: name => reads[name](), waits: () => !party, live: () => state === 'play' && !film.on && !window.DDGDMenu?.isOpen, swiped: (e, from) => startStick(from) });
+const readouts = createReadouts({ canvas, view, T, words, speak, value: name => reads[name](), waits: () => !party, live: () => state === 'play' && !busy() && !window.DDGDMenu?.isOpen, swiped: (e, from) => startStick(from) });
 canvas.addEventListener('pointermove', e => {
   const s = [stick, aimStick].find(q => q?.id === e.pointerId); if (!s) return;
   const dx = e.clientX - s.ox, dy = e.clientY - s.oy, m = Math.hypot(dx, dy), S = T.stick, r = s === stick ? S.radius : S.aimRadius;
@@ -164,7 +165,7 @@ $('btnTorch').addEventListener('pointerdown', e => { e.preventDefault(); torchPr
 $('btnAct').addEventListener('pointerdown', e => { e.preventDefault(); actPressed = actHeld = true; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('btnAct').addEventListener(ev, () => { actHeld = false; });
 $('btnDrop').addEventListener('pointerdown', e => { e.preventDefault(); dropPressed = true; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !party && !film.on) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !party && !busy()) pause(); });
 const letGo = () => { actHeld = actPressed = dropPressed = torchPressed = false; stick = aimStick = null; toggled.sprint = toggled.sneak = false; keys.clear(); };
 addEventListener('blur', letGo);
 function readInput() {
@@ -184,8 +185,8 @@ function setState(s) {
   state = s; document.body.classList.toggle('playing', s === 'play'); document.body.classList.toggle('title', s === 'title'); showPanel(null);
   $('title').hidden = s !== 'title'; cavern?.show(s === 'title'); $('overlay').hidden = s === 'play' || s === 'title';
   if (s === 'play') { document.activeElement?.blur(); return; }
-  if (s === 'title') { const saved = store.get('save', null); if (saved) difficulty = data.difficulty.find(d => d.id === saved.difficulty) || difficulty; renderDifficulty(); A.stopMusic(); title.home(); return; }
-  if (s !== 'win') film.stop(); $('overlay').classList.toggle('won', s === 'win'); $('scores').hidden = s !== 'win'; if (s === 'win') renderScores(); $('btnDeeper').hidden = s !== 'win' || !!party;
+  if (s === 'title') { cameTo = null; climb.stop(); const saved = store.get('save', null); if (saved) difficulty = data.difficulty.find(d => d.id === saved.difficulty) || difficulty; renderDifficulty(); A.stopMusic(); title.home(); return; }
+  climb.stop(); if (s !== 'win') film.stop(); $('overlay').classList.toggle('won', s === 'win'); $('scores').hidden = s !== 'win'; if (s === 'win') renderScores(); $('btnDeeper').hidden = s !== 'win' || !!party;
   const deep = s === 'dead' && G.endless, says = k => words(`screens.${deep ? 'deep' : s}.${k}`, { n: G.level + 1 });
   $('ovTitle').textContent = says('head'); $('ovSub').textContent = s === 'dead' ? (party && G.fallen !== sim.viewer ? words('coop.partnerDied', { name: partnerName(), cause: tame(G.deathNote) }) : tame(G.deathNote)) : says('sub');
   const over = s === 'win' || s === 'dead'; $('btnTitle').hidden = !over; $('stats').hidden = !over; $('btnShare').hidden = s !== 'win' && !deep; $('btnShare').textContent = words('share.button'); if (over) renderStats();
@@ -223,6 +224,14 @@ function renderTimes(list) { // the same in the Library: your best, by difficult
 }
 // ---- the intro and the outro (cinema.js), and the grid in Settings that plays them again ----
 const film = createCinema({ C: data.cinematics, words, tame, sound: A, options: () => ({ calm: view.opts.calm, shake: view.opts.shake, size: view.opts.hud }) });
+const climb = createClimb({ T, sound: A, options: () => ({ calm: view.opts.calm }) }), busy = () => film.on || climb.on; // the stairs to the next level (climb.js). Busy: the level waits
+let cameTo = null; // the level the stairs last led to: trying it again has none
+function stairs(L) {
+  if (cameTo === L || state !== 'play') return; const first = cameTo === null; cameTo = L; if (noStairs || first && !G.level && !G.endless) return; letGo(); // the first level begins with a fall, not with stairs
+  const p = party; if (p?.host && p.ready) { p.watching = true; p.waited = 0; }
+  climb.play({ bodies: party ? [lookOf(0), lookOf(1)].map(bodyOf) : [bodyOf(title.look)], ready: R.ready || (() => true), done: () => { letGo(); if (p && p === party && p.guest) p.link.send({ watched: 1 }); } });
+}
+let noStairs = false; // for tests
 const lookOf = i => (party ? view.looks?.[i] : title.look) || title.look, bodyOf = q => (q?.body === 'f' ? 'f' : 'm'); // the character editor's choice
 function playFilm(name, { button = 'skip', done } = {}) { // you are always "you", on both screens
   const me = lookOf(sim.viewer), other = party ? lookOf(1 - sim.viewer) : null, you = bodyOf(me); letGo();
@@ -341,7 +350,7 @@ function onMessage(m) {
   else if (m.world && guest) { party.quiet = 0; party.watching = !!m.film; guest.receive(m.world); if (G.state === 'play') { party.over = 0; if (state === 'dead' || state === 'win') { film.stop(); setState('play'); } } }
 }
 const wearLooks = () => { view.looks = party.link.role === 'host' ? [title.look, party.look] : [party.look, title.look]; view.partnerName = partnerName(); R.wear?.(view.looks); };
-function hostStart(level, seed) { const intro = seed === null && !level, go = () => begin(level, difficulty.id, seed); party.link.send({ start: { level, difficulty: difficulty.id, seed, intro } }); if (intro) { party.watching = true; playIntro(go); } else go(); }
+function hostStart(level, seed) { const intro = seed === null && !level, go = () => begin(level, difficulty.id, seed); party.link.send({ start: { level, difficulty: difficulty.id, seed, intro } }); if (intro) { party.watching = true; party.waited = -1e9; playIntro(go); } else go(); }
 function begin(level, id, seed) { // both computers, each with its own seat. seed: Endless, and both dig the same tunnels from it
   const host = party.link.role === 'host'; party.seed = seed; wearLooks(); applyDifficulty(data, id, data.coop.tunables); sim.setSource(seed === null ? null : n => generateLevel(data, { depth: n + 1, seed })); sim.setPlayers(2, host ? 0 : 1); view.map.forget(); setState('play'); party.host = party.guest = null; sim.load(seed === null ? Math.min(data.levels.length - 1, Math.max(0, level)) : Math.max(0, level));
   if (host) party.host = createHost(sim, data); else party.guest = createGuest(sim, data, show); party.running = true; party.quiet = 0;
@@ -353,17 +362,17 @@ function endParty(why) {
   const ran = party?.running; party?.link.close(); party = null; if (ran) { applyDifficulty(data, difficulty.id); sim.setPlayers(1); sim.setSource(null); sim.load(0); setState('title'); title.openCoop(); } status(why); renderCoop();
 }
 function stepParty(dt) {
-  const { link, host, guest } = party, live = state === 'play' || state === 'pause', held = film.on || party.watching, input = state === 'play' && !held && !window.DDGDMenu?.isOpen ? readInput() : {}, C = data.coop; view.now += dt; // your menu does not stop the other player
+  const { link, host, guest } = party, live = state === 'play' || state === 'pause', held = busy() || party.watching, input = state === 'play' && !held && !window.DDGDMenu?.isOpen ? readInput() : {}, C = data.coop; view.now += dt; if (host && party.watching && !film.on && (party.waited += dt) > T.stairs.mostSecs + 4) party.watching = false; // your menu does not stop the other player
   if (host) {
     if (party.ready && !held) sim.step(dt, [input, host.take(dt)]); // nobody plays until both have seen the intro
-    if (party.ready && (party.wait -= dt) <= 0 && link.clear) { party.wait = Math.max(0, party.wait + 1 / C.snapshotHz); link.send({ world: host.snapshot(), film: film.on ? 1 : 0 }); }
+    if (party.ready && (party.wait -= dt) <= 0 && link.clear) { party.wait = Math.max(0, party.wait + 1 / C.snapshotHz); link.send({ world: host.snapshot(), film: busy() ? 1 : 0 }); }
   } else {
     if ((party.quiet += dt) < C.stalledSecs) { guest.smooth(dt); sim.guess(dt, input); } const press = guest.press(input, dt); if (press) link.send({ press });
     if (G.state !== 'play' && state === 'play' && (party.over += dt) > (R.deathSecs || 0) + 2) setState(G.state); // the news of it was lost on the way
   }
   if (live && (host ? !party.ready : party.quiet > C.stalledSecs)) say(words('coop.away'), .5);
-  if (state === 'play' && !film.on && party.watching) say(words('cinema.watching'), .5);
-  if (live && !film.on) present(dt);
+  if (state === 'play' && !busy() && party.watching) say(words('cinema.watching'), .5);
+  if (live && !busy()) present(dt);
 }
 $('btnMake').addEventListener('click', () => openRoom('host', newCode()));
 $('coopForm').addEventListener('submit', e => { e.preventDefault(); const code = cleanCode($('coopCode').value); if (code.length < 5) return status('short'); openRoom('guest', code); });
@@ -442,16 +451,16 @@ function rate(dt) { // developer tools: frames per second
 }
 function frame(t) {
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)), wall = Math.min(.5, Math.max(0, (t - last) / 1000)); last = t;
-  const showing = film.on; film.step(wall); readouts.step(dt);
+  const showing = busy(); film.step(wall); climb.step(wall); readouts.step(dt);
   if (party?.running) stepParty(dt);
   else if (showing || readouts.open) { /* the level waits */ }
   else if (state === 'play') { const slow = view.stop > 0 ? .06 : 1; view.stop = Math.max(0, (view.stop || 0) - dt); view.now += dt * slow; const k = slow * view.opts.speed * (G.cheat?.speed || 1), n = Math.ceil(k), input = readInput(); if (G.cheat?.torch) G.battery = T.batteryMax; for (let i = 0; i < n && state === 'play'; i++) { sim.step(dt * k / n, i ? { ...input, torch: false, act: false, drop: false } : input); } present(dt * slow); }
-  view.title = state === 'title'; view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; rate(dt); if (view.title) cavern?.draw(dt, view.opts.calm); else { handUi(); if (!film.covers) R.draw(view); }
+  view.title = state === 'title'; view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; rate(dt); if (view.title) cavern?.draw(dt, view.opts.calm); else { handUi(); if (!film.covers && !climb.covers) R.draw(view); }
   requestAnimationFrame(frame);
 }
 for (const f of ['Alegreya', 'Fell']) document.fonts?.load('16px ' + f); view.looks = [title.look]; R.wear?.(view.looks); sim.load(0); view.chat = []; document.body.classList.add('still'); setState('title'); $('loading').remove(); requestAnimationFrame(t => { frame(t); document.body.classList.remove('still'); });
 if (relay && Q.has('room')) { title.openCoop(); $('coopCode').value = cleanCode(Q.get('room')); } // came by a link: one tap to join
-window.__tunnels = { start: (level, saved) => startStory(level, saved, true), film, playFilm, title, sim, G, data, view, get state() { return state; }, get panic() { return panic; }, R };
+window.__tunnels = { start: (level, saved, walk) => { noStairs = !walk; climb.stop(); startStory(level, saved, true); }, climb, film, playFilm, title, sim, G, data, view, get state() { return state; }, get panic() { return panic; }, R };
 
 // a wedged boulder or crate must never end a run: start the level again (Endless has one life, so there it ends the run)
 const restartLevel = () => { if (party) again(); else if (G.endless) { G.deathNote = words('death.gaveUp'); setState('dead'); } else sim.load(G.level, true); };
@@ -460,7 +469,7 @@ function whereYouAre() { // 1-4: The Hall (Old mines)
   if (G.endless) return words('endless.depth', { n: G.level + 1, name: G.L.title }); const parts = [...new Set(data.levels.map(L => L.biome))], biome = data.levels[G.level].biome; return words('menu.where', { part: parts.indexOf(biome) + 1, n: data.levels.slice(0, G.level + 1).filter(L => L.biome === biome).length, name: G.L.title, biome: biome.name });
 }
 window.DDGDMenu?.setup({
-  playing: () => state === 'play' && !film.on && !readouts.open,
+  playing: () => state === 'play' && !busy() && !readouts.open,
   get pausable() { return !party; }, // the other player carries on
   onPause: letGo, toTitle: () => (party ? location.assign(location.pathname) : setState('title')),
   // the game's own settings screen sits on its pause card

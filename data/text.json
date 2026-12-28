@@ -112,7 +112,7 @@
   "deep": "I reached depth {n} in The Tunnels (Endless, {difficulty}) before something found me."
  },
  "cinema": {
-  "intro": "Intro", "outro": "Ending", "start": "Start", "skip": "Skip", "watching": "Your partner is still watching the intro…", "unlocked": "ENDLESS MODE IS. NOW. UNLOCKED", "you": "You", "partner": "Partner", "says": "{name}: {text}",
+  "intro": "Intro", "outro": "Ending", "start": "Start", "skip": "Skip", "watching": "Waiting for your partner…", "unlocked": "ENDLESS MODE IS. NOW. UNLOCKED", "you": "You", "partner": "Partner", "says": "{name}: {text}",
   "lines": {
    "i1a": "We've been lost for hours.",
    "i1b": "If we keep going down, we'll hit the road.",
