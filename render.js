@@ -5,6 +5,8 @@ import { railSides } from './mine.js';
 import { createHud, glyph, ringAlpha, drained, sputter } from './hud.js';
 import { tameShape } from './content.js';
 import { mist } from './iso-water.js';
+import { DIRS4 } from './gems.js';
+import { rayHue, reflect, twin } from './iso-gems.js';
 export function createGoop(T) { // what a slimy monster leaves on the floor: only to look at, and soon gone. Both views draw it
   let last = new Map(), list = [];
   return { get list() { return list; }, step(creatures, now) {
@@ -23,7 +25,7 @@ function resize() {
   scale = Math.min(W, H) / T.viewTiles; // px per tile
 }
 const hash = (x, y, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
-const goop = createGoop(T); let tex = null, marks = null; const TS = 32;
+const goop = createGoop(T); let shown = { map: [], faces: [] }, tex = null, marks = null; const TS = 32;
 function waterMarks() { // surfacing tiles (x) and air pockets (o) on this layer
   if (!marks) { marks = []; G.map.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'x' || ch === 'o') marks.push({ ch, x: x + .5, y: y + .5 }); })); }
   return marks;
@@ -31,7 +33,7 @@ function waterMarks() { // surfacing tiles (x) and air pockets (o) on this layer
 function buildTexture() {
   marks = null;
   tex = document.createElement('canvas'); tex.width = G.map[0].length * TS; tex.height = G.map.length * TS;
-  const t = tex.getContext('2d'), wall = (x, y) => G.map[y]?.[x] === '#' || G.map[y]?.[x] === undefined;
+  shown = reflect(G.map, gates, sim.tileSolid); const t = tex.getContext('2d'), wall = (x, y) => shown.map[y]?.[x] === '#' || shown.map[y]?.[x] === undefined;
   for (let y = 0; y < G.map.length; y++) for (let x = 0; x < G.map[y].length; x++) {
     const px = x * TS, py = y * TS;
     if (wall(x, y)) { t.fillStyle = G.layer === 'under' ? '#0b1820' : '#17151a'; t.fillRect(px, py, TS, TS); continue; }
@@ -47,6 +49,8 @@ function buildTexture() {
     const hz = hazards[G.map[y][x]];
     const pl = data.floors[G.map[y][x]]; if (pl?.plant) { for (let i = 0; i < 6; i++) { t.fillStyle = i % 2 ? pl.color : '#2f5a22'; t.beginPath(); t.ellipse(px + TS / 2 + Math.cos(i * 1.05) * 8, py + TS / 2 + Math.sin(i * 1.05) * 8, 8, 5, i * 1.05, 0, 7); t.fill(); } t.fillStyle = pl.color; t.beginPath(); t.arc(px + TS / 2, py + TS / 2, 6, 0, 7); t.fill(); }
     if (hz?.kind === 'pit') { t.fillStyle = '#4a3520'; t.fillRect(px, py, TS, TS); t.fillStyle = '#020202'; const o = ([a, b]) => (hazards[G.map[y + b]?.[x + a]]?.kind === 'pit' ? 0 : 4), l = o([-1, 0]), u = o([0, -1]); t.fillRect(px + l, py + u, TS - l - o([1, 0]), TS - u - o([0, 1])); }
+    if (gates[G.map[y][x]]?.reflects) { const g = t.createLinearGradient(px, py, px + TS, py + TS); for (const [k, a] of [[0, .05], [.45, .2], [.55, .2], [1, .05]]) g.addColorStop(k, `rgba(160,176,255,${a})`); t.fillStyle = g; t.fillRect(px, py, TS, TS); }
+    if (hz?.look === 'crystal') { t.fillStyle = hz.color; for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) if (!sim.tileSolid(G.map[y + b]?.[x + a])) for (let i = 0; i < 4; i++) { const u = (i + .5) / 4 * TS - TS / 2, mx = px + TS / 2 + a * TS * .4 + b * u, my = py + TS / 2 + b * TS * .4 + a * u; t.beginPath(); t.moveTo(mx + b * 4, my + a * 4); t.lineTo(mx - b * 4, my - a * 4); t.lineTo(mx + a * TS * .5, my + b * TS * .5); t.fill(); } }
     if (hz?.kind === 'floor') { t.fillStyle = hz.color; for (let i = 0; i < 5; i++) { const sx2 = px + 4 + (i % 3) * 10 + (i > 2 ? 5 : 0), sy2 = py + 8 + (i > 2 ? 14 : 0); t.beginPath(); t.moveTo(sx2 - 4, sy2 + 8); t.lineTo(sx2, sy2 - 5); t.lineTo(sx2 + 4, sy2 + 8); t.fill(); } }
     if (U && 'xo'.includes(G.map[y][x])) { // way up: shaft of daylight; air pocket: ring of bubbles
       const up = G.map[y][x] === 'x', g = t.createRadialGradient(px + TS / 2, py + TS / 2, 2, px + TS / 2, py + TS / 2, TS * .6);
@@ -55,7 +59,8 @@ function buildTexture() {
     const gt = gates[G.map[y][x]];
     if (gt?.opens === 'shove') { t.fillStyle = '#2a2521'; t.fillRect(px, py, TS, TS); for (let i = 0; i < 9; i++) { t.fillStyle = i % 2 ? gt.color : '#7d7166'; t.beginPath(); t.ellipse(px + (i % 3 + .5) * TS / 3, py + (Math.floor(i / 3) + .5) * TS / 3, TS * .18, TS * .15, hash(x, y, i) * 3, 0, 7); t.fill(); } }
     if (gt?.opens === 'blast') { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.strokeStyle = '#0d0b0a'; t.lineWidth = 3; t.beginPath(); t.moveTo(px + 14, py); t.lineTo(px + 19, py + 9); t.lineTo(px + 11, py + 18); t.lineTo(px + 18, py + TS); t.moveTo(px + 11, py + 18); t.lineTo(px + 2, py + 24); t.stroke(); }
-    if (gt?.window) { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.fillStyle = '#14110f'; for (const [a, b] of [[5, 5], [18, 5], [5, 18], [18, 18]]) t.fillRect(px + a, py + b, 9, 9); }
+    if (gt?.look === 'lattice') { t.strokeStyle = gt.color; t.lineWidth = 3; for (let i = -1; i < 3; i++) { t.beginPath(); t.moveTo(px + i * 12, py); t.lineTo(px + i * 12 + 20, py + TS); t.moveTo(px + i * 12 + 20, py); t.lineTo(px + i * 12, py + TS); t.stroke(); } }
+    else if (gt?.window) { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.fillStyle = '#14110f'; for (const [a, b] of [[5, 5], [18, 5], [5, 18], [18, 18]]) t.fillRect(px + a, py + b, 9, 9); }
     if (gt?.tight) { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.fillStyle = '#0d0b0a'; const side = sim.tileSolid(G.map[y][x - 1]) && !gates[G.map[y][x - 1]]?.tight; side ? t.fillRect(px + 12, py, 8, TS) : t.fillRect(px, py + 12, TS, 8); }
     if (gt?.mirror) { const q = G.crystals.find(q => q.x === x + .5 && q.y === y + .5), pts = [[0, 0], [1, 0], [1, 1], [0, 1]].filter(([a, b]) => !q?.cut || (a - .5) * q.cut[0] + (b - .5) * q.cut[1] < .9); const shape = () => { t.beginPath(); for (const [a, b] of pts) t.lineTo(px + a * TS, py + b * TS); t.closePath(); }; shape(); t.fillStyle = gt.color; t.fill(); t.strokeStyle = '#e6dcff'; t.lineWidth = 2; t.stroke(); t.save(); shape(); t.clip(); t.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 3; i++) { t.beginPath(); t.moveTo(px + i * 12, py); t.lineTo(px + i * 12 + 6, py); t.lineTo(px + i * 12 - 10, py + TS); t.lineTo(px + i * 12 - 14, py + TS); t.fill(); } t.restore(); }
     if (gt?.opens === 'key') { t.fillStyle = gt.color; t.fillRect(px, py, TS, TS); t.fillStyle = '#3c2814'; for (let i = 0; i < 4; i++) t.fillRect(px + i * 8 + 6, py, 2, TS); t.fillStyle = '#8d8f96'; t.fillRect(px, py + 5, TS, 4); t.fillRect(px, py + 23, TS, 4); t.fillStyle = '#d6a748'; t.beginPath(); t.arc(px + 16, py + 16, 4, 0, 7); t.fill(); }
@@ -66,6 +71,7 @@ function buildTexture() {
     if (fl?.echoes) { const long = G.halls.find(h => x >= h.x && y >= h.y && x < h.x + h.w && y < h.y + h.h)?.long; t.fillStyle = fl.color; long ? t.fillRect(px, py + 15, TS, 2) : t.fillRect(px + 15, py, 2, TS); }
     else if (fl?.spans) { t.fillStyle = '#0b1c28'; t.fillRect(px, py, TS, TS); const br = G.bridges.find(b => b.tiles.some(q => q.x === x && q.y === y)); t.fillStyle = fl.color; for (let i = 0; i < 4; i++) if (hash(x, y, i + 80) > (br?.worn ? .3 : .07)) br?.along === 'y' ? t.fillRect(px, py + i * TS / 4 + 1, TS, TS / 4 - 2) : t.fillRect(px + i * TS / 4 + 1, py, TS / 4 - 2, TS); }
     else if (fl?.rail) { const on = railSides(G.map, x, y, G.map[y][x]), mx = px + TS / 2, my = py + TS / 2; for (const [a, b] of on.length ? on : [[1, 0]]) { t.fillStyle = '#4a3520'; for (const k of [4, 12]) t.fillRect(mx + a * k - (a ? 2 : 11), my + b * k - (b ? 2 : 11), a ? 4 : 22, b ? 4 : 22); t.fillStyle = '#8d857a'; for (const q of [-8, 6]) t.fillRect(a ? Math.min(mx, mx + a * TS / 2) : mx + q, b ? Math.min(my, my + b * TS / 2) : my + q, a ? TS / 2 : 2, b ? TS / 2 : 2); } }
+    else if (fl?.shards) { t.fillStyle = 'rgba(40,34,70,.7)'; t.fillRect(px, py, TS, TS); for (let i = 0; i < 16; i++) { const a = hash(x, y, i + 90) * TS, b = hash(x, y, i + 110) * TS, r = 2 + 3 * hash(x, y, i + 130); t.fillStyle = i % 3 ? fl.color : '#e6dcff'; t.beginPath(); t.moveTo(px + a - r, py + b); t.lineTo(px + a + r * .4, py + b - r); t.lineTo(px + a + r, py + b + r * .6); t.fill(); } }
     else if (fl) { t.fillStyle = fl.color + 'cc'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .46, TS * .4, hash(x, y, 70) * 3, 0, 7); t.fill();
       t.strokeStyle = 'rgba(255,255,255,.15)'; t.beginPath(); t.ellipse(px + TS / 2, py + TS / 2, TS * .3, TS * .22, 0, 0, 7); t.stroke(); }
     t.strokeStyle = 'rgba(0,0,0,.3)'; t.lineWidth = 1; t.beginPath();
@@ -196,6 +202,17 @@ Object.assign(SHAPES, {
 function drawSmog(c, x, y, s) { // no body: a few dozen dark puffs turning round each other
   for (let i = 0; i < 26; i++) { const a = i * 2.4 + now * (.1 + .02 * (i % 5)) * (i % 2 ? 1 : -1), d = Math.sqrt((i + .5) / 26) * c.size * .85 * s, r = s * (.7 + .3 * Math.sin(now + i)), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, c.def.chills ? (i % 3 ? 'rgba(96,112,124,.45)' : 'rgba(190,208,220,.4)') : i % 3 ? 'rgba(20,19,23,.5)' : 'rgba(74,72,80,.4)'); g.addColorStop(1, c.def.chills ? 'rgba(96,112,124,0)' : 'rgba(20,19,23,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); }
 }
+function drawGems(sx, sy, s, echoes) { // the pieces of the crystal caves that move or shine
+  const disc = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx(x), sy(y), r * s, 0, 7); ctx.fill(); }, S = G.gems, c = `rgb(${rayHue(T.ray, now).map(v => Math.round(v * 255))})`;
+  for (const r of sim.rays()) for (const [w, a] of [[.22, .3], [.07, 1]]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = s * w; ctx.beginPath(); for (const [x, y] of r.pts) ctx.lineTo(sx(x), sy(y)); ctx.stroke(); ctx.globalAlpha = 1; }
+  for (const q of S.turners) { const [dx, dy] = DIRS4[q.dir]; disc(q.x, q.y, .34, '#4c4740'); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(sx(q.x + dx * .5), sy(q.y + dy * .5)); ctx.lineTo(sx(q.x - dx * .2 - dy * .24), sy(q.y - dy * .2 + dx * .24)); ctx.lineTo(sx(q.x - dx * .2 + dy * .24), sy(q.y - dy * .2 - dx * .24)); ctx.fill(); }
+  if (G.layer === 'surf') for (const w of G.wires) for (const q of w.devs) if (q.use === 'receptor') { disc(q.x, q.y, .38, '#5a5560'); disc(q.x, q.y, .22, w.done || q.t > 0 ? c : '#22212b'); disc(q.x, q.y, .08, '#050508'); }
+  for (const q of S.chimes) for (let i = 0; i < 6; i++) { const a = i * 1.047, k = q.t > 0 ? .03 * Math.sin(now * 61 + i * 2) : 0; disc(q.x + (i ? Math.cos(a) * .24 : 0) + k, q.y + (i ? Math.sin(a) * .24 : 0), .1, q.t > 0 ? '#ffffff' : '#9fd8e6'); }
+  for (const q of G.lamps) if (q.use === 'strike') { disc(q.x, q.y, .36, '#5c4a2c'); disc(q.x, q.y, .28, q.t > 0 ? '#fff2c0' : '#b0925c'); }
+  for (const o of S.thorns) for (const k of o.tiles) for (let i = 0; i < 7; i++) { const a = i * .9, r = .46 * (1 - .7 * Math.min(1, o.t / T.ray.openSecs)); ctx.strokeStyle = i % 2 ? '#e58ad8' : '#b85cb0'; ctx.lineWidth = s * .08; ctx.beginPath(); ctx.moveTo(sx(k.x + .5), sy(k.y + .5)); ctx.lineTo(sx(k.x + .5 + Math.cos(a) * r), sy(k.y + .5 + Math.sin(a) * r)); ctx.stroke(); }
+  for (const q of S.glass) for (let i = 0; i < 6; i++) { const x = q.x + (hash(q.x * 2, q.y * 2, i) - .5) * .75, y = q.y + (hash(q.x * 2, q.y * 2, i + 9) - .5) * .75, a = i * 1.3; ctx.fillStyle = i % 2 ? '#d6f2fa' : '#8fc4d4'; ctx.beginPath(); ctx.moveTo(sx(x), sy(y)); ctx.lineTo(sx(x + Math.cos(a) * .16), sy(y + Math.sin(a) * .16)); ctx.lineTo(sx(x + Math.cos(a + .6) * .08), sy(y + Math.sin(a + .6) * .08)); ctx.fill(); }
+  for (const q of echoes) { const k = (now - q.at) / T.echo.secs; if (k > 1) continue; disc(q.sx + (q.x - q.sx) * k, q.sy + (q.y - q.sy) * k, .3, 'rgba(170,140,255,.5)'); }
+}
 function drawPlants(sx, sy, s) { // moss, Wallcreepers, Mantrap Doors, smoke, and what has hold of you
   const disc = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx(x), sy(y), r * s, 0, 7); ctx.fill(); };
   for (const q of G.moss.cells.values()) { const lit = G.moss.glow.has(q.y * 4096 + q.x); if (sim.mossHides(q.x, q.y)) for (let i = 0; i < 4; i++) disc(q.x + .25 + .5 * (i % 2), q.y + (i < 2 ? .25 : .75), .34, i % 2 ? '#214a3c' : '#2a5a45'); else for (let i = 0; i < 4; i++) disc(q.x + .2 + .6 * (i % 2), q.y + (i < 2 ? .2 : .8), .07, lit ? '#8dffc8' : '#3f7a5e'); }
@@ -221,7 +238,7 @@ function drawCreature(c, x, y, s) {
   if (c.hid) return; if (c.size) return drawSmog(c, x, y, s);
   c._sx = x; c._sy = y;
   if (c.feed) { x += (Math.random() - .5) * s * .12; y += (Math.random() - .5) * s * .12; }
-  ctx.save(); ctx.translate(x, y); ctx.fillStyle = c.def.color; ctx.globalAlpha = (c.within ? .3 : c.lit ? 1 : .85) * (typeof c.form === 'number' ? .1 + .7 * c.form : 1);
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = c.def.color; ctx.globalAlpha *= (c.within ? .3 : c.lit ? 1 : .85) * (typeof c.form === 'number' ? .1 + .7 * c.form : 1);
   if (c.def.aura) { // a mixed monster glows with its second half
     const g = ctx.createRadialGradient(0, 0, s * .1, 0, 0, s * .6); g.addColorStop(0, c.def.aura + 'aa'); g.addColorStop(1, c.def.aura + '00'); const f = ctx.fillStyle; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s * .6, 0, 7); ctx.fill(); ctx.fillStyle = f;
     for (let i = 0; i < 3; i++) { const a = now * 2 + i * 2.1; ctx.beginPath(); ctx.arc(Math.cos(a) * s * .42, Math.sin(a) * s * .42, s * .05, 0, 7); ctx.fill(); }
@@ -241,6 +258,8 @@ const ICONS = {
 };
 function drawItem(c, def, x, y, r) { c.save(); c.translate(x, y); (ICONS[def.id] || ICONS.stone)(c, r); c.restore(); }
 const OBJECTS = {
+  magnet(o, s) { const w = o.def.w * s / 2; ctx.fillStyle = '#4c4740'; ctx.fillRect(-w, -w, w * 2, w * 2); ctx.fillStyle = o.def.color; ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = w * (i % 2 ? .55 : .98); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill(); },
+  prism(o, s) { const w = o.def.w * s / 2, h = o.def.h * s / 2, v = h > w; ctx.fillStyle = o.def.color; ctx.fillRect(-w, -h, w * 2, h * 2); const k = ((v ? o.x : o.y) * 1.4 % 1 + 1) % 1; ctx.fillStyle = 'rgba(255,255,255,.28)'; for (const q of [k, (k + .5) % 1]) v ? ctx.fillRect(-w + q * w * 1.6, -h, w * .35, h * 2) : ctx.fillRect(-w, -h + q * h * 1.6, w * 2, h * .35); },
   boulder(o, s) { const w = o.def.w * s / 2; ctx.fillStyle = '#4c4740'; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283, r = w * (.93 + .07 * Math.sin(i * 2.7)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill();
     ctx.fillStyle = o.def.color; ctx.beginPath(); ctx.ellipse(-w * .08, -w * .1, w * .76, w * .72, 0, 0, 7); ctx.fill(); const roll = (o.x + o.y) * 1.2; ctx.strokeStyle = '#3f3a34'; ctx.lineWidth = s * .04;
     for (let i = 0; i < 3; i++) { const a = roll + i * 2.1; ctx.beginPath(); ctx.moveTo(Math.cos(a) * w * .2, Math.sin(a) * w * .2); ctx.lineTo(Math.cos(a + .3) * w * .62, Math.sin(a + .3) * w * .62); ctx.stroke(); } },
@@ -312,14 +331,16 @@ function draw(view) {
   goop.step(G.creatures, now); for (const q of goop.list) { ctx.fillStyle = `rgba(150,146,84,${.5 * q.a})`; ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), q.r * s, 0, 7); ctx.fill(); }
   for (const w of G.walls) if (w.hits > 0) for (const q of w.tiles) { ctx.strokeStyle = '#15110e'; ctx.lineWidth = s * .05; ctx.beginPath(); for (let i = 0; i < 1 + (1 - w.hits / w.of) * 6; i++) { const a = hash(q.x, q.y, i) * 6.28; ctx.moveTo(sx(q.x + .5), sy(q.y + .5)); ctx.lineTo(sx(q.x + .5 + Math.cos(a) * .25), sy(q.y + .5 + Math.sin(a) * .3)); ctx.lineTo(sx(q.x + .5 + Math.cos(a + .5) * .48), sy(q.y + .5 + Math.sin(a + .5) * .48)); } ctx.stroke(); } // cracks
   for (const q of G.caps) if (q.t > 0) { ctx.fillStyle = T.iso.glowcap; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(sx(q.x + (hash(q.x, q.y, i) - .5) * .6), sy(q.y + (hash(q.x, q.y, i + 9) - .5) * .6), s * .09, 0, 7); ctx.fill(); } }
-  if (G.layer === 'surf') for (const w of G.wires) for (const q of w.devs) if (q.use !== 'plate') { const X = sx(q.x), Y = sy(q.y), a = q.t * 3; ctx.fillStyle = '#3a342c'; ctx.fillRect(X - s * .32, Y - s * .32, s * .64, s * .64); ctx.fillStyle = w.done || q.t > 0 ? '#ffd27a' : G.L.biome?.switches || gates[sim.tile(q.x, q.y)]?.color || '#888'; ctx.beginPath(); if (q.use === 'lock') ctx.rect(X - s * .15, Y - s * .2, s * .3, s * .4); else ctx.arc(X, Y, s * .2, 0, 7); ctx.fill(); ctx.strokeStyle = '#d6a748'; ctx.lineWidth = s * .06; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * s * .3, Y + Math.sin(a) * s * .3); ctx.stroke(); }
-  for (const q of G.lamps) { const X = sx(q.x), Y = sy(q.y); ctx.fillStyle = '#4b4238'; ctx.beginPath(); ctx.arc(X, Y, s * .36, 0, 7); ctx.fill(); ctx.fillStyle = q.t > 0 ? '#ffe2a0' : '#8a7a58'; ctx.beginPath(); ctx.arc(X, Y, s * .2, 0, 7); ctx.fill(); const a = q.t * 5; ctx.strokeStyle = '#d6a748'; ctx.lineWidth = s * .07; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * s * .42, Y + Math.sin(a) * s * .42); ctx.stroke(); }
-  for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || OBJECTS.crate)(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
+  if (G.layer === 'surf') for (const w of G.wires) for (const q of w.devs) if (q.use !== 'plate' && q.use !== 'receptor') { const X = sx(q.x), Y = sy(q.y), a = q.t * 3; ctx.fillStyle = '#3a342c'; ctx.fillRect(X - s * .32, Y - s * .32, s * .64, s * .64); ctx.fillStyle = w.done || q.t > 0 ? '#ffd27a' : G.L.biome?.switches || gates[sim.tile(q.x, q.y)]?.color || '#888'; ctx.beginPath(); if (q.use === 'lock') ctx.rect(X - s * .15, Y - s * .2, s * .3, s * .4); else ctx.arc(X, Y, s * .2, 0, 7); ctx.fill(); ctx.strokeStyle = '#d6a748'; ctx.lineWidth = s * .06; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * s * .3, Y + Math.sin(a) * s * .3); ctx.stroke(); }
+  drawGems(sx, sy, s, view.echoes || []);
+  for (const q of G.lamps) if (q.use !== 'strike') { const X = sx(q.x), Y = sy(q.y); ctx.fillStyle = '#4b4238'; ctx.beginPath(); ctx.arc(X, Y, s * .36, 0, 7); ctx.fill(); ctx.fillStyle = q.t > 0 ? '#ffe2a0' : '#8a7a58'; ctx.beginPath(); ctx.arc(X, Y, s * .2, 0, 7); ctx.fill(); const a = q.t * 5; ctx.strokeStyle = '#d6a748'; ctx.lineWidth = s * .07; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * s * .42, Y + Math.sin(a) * s * .42); ctx.stroke(); }
+  for (const o of G.objects) { ctx.save(); ctx.translate(sx(o.x), sy(o.y)); (OBJECTS[o.def.id] || (o.def.pole ? OBJECTS.magnet : o.def.rolls ? OBJECTS.prism : OBJECTS.crate))(o, s); if (o === G.grab) { ctx.strokeStyle = '#f5c542aa'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(-o.def.w * s / 2, -o.def.h * s / 2, o.def.w * s, o.def.h * s); } ctx.restore(); }
   for (const f of G.flares) { const fl = (f.flame ? 3 : 1) + Math.sin(now * 31) * .25; ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .13 * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe2a8'; ctx.beginPath(); ctx.arc(sx(f.x), sy(f.y), s * .06 * fl, 0, 7); ctx.fill(); }
   for (const c of G.creatures) if (c.def.traits.includes('amphibious') && data.floors[sim.tile(c.x, c.y)]?.deep) { ctx.strokeStyle = '#7fb6c0'; ctx.lineWidth = s * .03; for (let i = 0; i < 3; i++) { const k = (now * .7 + i / 3) % 1; ctx.globalAlpha = .45 * (1 - k); ctx.beginPath(); ctx.arc(sx(c.x), sy(c.y), s * (.25 + .8 * k), 0, 7); ctx.stroke(); } ctx.globalAlpha = 1; } // a swimmer stirs the pool
   for (const c of G.creatures) drawCreature(c, sx(c.x), sy(c.y), s);
   for (const q of G.shots) { ctx.save(); ctx.translate(sx(q.x), sy(q.y) - s * .15 * Math.sin(Math.min(1, q.left / 3) * Math.PI)); ctx.rotate(now * 14); drawItem(ctx, q.def, 0, 0, s * .16); ctx.restore(); }
   for (const P of G.players) if (P.i !== G.i && P.layer === G.layer) sim.as(P.i, () => drawPlayer(view, sx(P.p.x), sy(P.p.y), s));
+  for (const [q, draw] of shown.faces.length ? [...G.creatures.map(c => [c, (x, y) => drawCreature(c, x, y, s)]), [G.p, (x, y) => drawPlayer(view, x, y, s)]] : []) { const at = twin(shown.faces, G.map, gates, q, T.mirrorRock.seesTiles); if (!at) continue; ctx.save(); ctx.globalAlpha = T.mirrorRock.alpha * (.3 + .7 * at.near); const flip = at.x !== q.x; ctx.translate(sx(flip ? at.x : q.x), sy(flip ? q.y : at.y)); ctx.scale(flip ? -1 : 1, flip ? 1 : -1); draw(0, 0); ctx.restore(); } // Mirror Rock
   drawPlayer(view, sx(G.p.x), sy(G.p.y), s);
 
   for (const g of view.gibs) { // the lost part flies off, spinning, and lands where the eaters will find it
@@ -345,7 +366,7 @@ function draw(view) {
     if (on) for (let i = 0; i <= 32; i++) { const a = P.face - h + 2 * h * i / 32, ux = Math.cos(a), uy = Math.sin(a); let d = .2; while (d < far && !sim.opaque(P.p.x + ux * d, P.p.y + uy * d)) d += .1; fctx.lineTo(px + ux * d * s, py + uy * d * s); } else fctx.arc(px, py, r, 0, 7);
     fctx.fill();
   }
-  for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 })), ...G.pods.filter(o => o.plant === 'reedling').map(o => ({ x: o.x, y: o.y, r: T.reedling.glow * .6, t: 9 })), ...G.lamps.filter(q => q.t > 0).map(q => ({ ...q, r: T.crank.range * .9 }))]) {
+  for (const f of [...G.flares, ...G.caps.filter(q => q.t > 0).map(q => ({ ...q, r: T.glowcap.range * .9 })), ...G.pods.filter(o => o.plant === 'reedling').map(o => ({ x: o.x, y: o.y, r: T.reedling.glow * .6, t: 9 })), ...G.lamps.filter(q => q.t > 0).map(q => ({ ...q, r: (q.use === 'strike' ? T.percussion : T.crank).range * .9 })), ...G.pods.filter(o => o.plant === 'synaestheacite').map(o => ({ x: o.x, y: o.y, r: T.synaestheacite.glow * .6, t: 9 })), ...sim.rays().flatMap(r => r.pts.flatMap(([x, y], i) => { if (!i) return []; const [a, b] = r.pts[i - 1], n = Math.ceil(Math.hypot(x - a, y - b)); return Array.from({ length: n + 1 }, (_, k) => ({ x: a + (x - a) * k / n, y: b + (y - b) * k / n, r: .8, t: 9 })); }))]) {
     const lx = sx(f.x), ly = sy(f.y), lr = f.r * 1.5 * s * (1 + Math.sin(now * 23) * .05) * Math.min(1, f.t / 2 + .3), lg = fctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
     lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(.6, 'rgba(0,0,0,.7)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = lg; fctx.beginPath(); fctx.arc(lx, ly, lr, 0, 7); fctx.fill();
   }
@@ -364,7 +385,7 @@ function draw(view) {
     const N = 48, h = sim.coneHalf();
     for (let i = 0; i <= N; i++) {
       const a = G.face - h + 2 * h * i / N, ux = Math.cos(a), uy = Math.sin(a);
-      let d = 0.2; while (d < reach && !sim.opaque(G.p.x + ux * d, G.p.y + uy * d)) d += .1;
+      let d = 0.2; while (d < reach && !sim.opaque(G.p.x + ux * d, G.p.y + uy * d)) d += .1; if (d < reach && gates[sim.tile(G.p.x + ux * d, G.p.y + uy * d)]?.reflects) d += T.mirrorRock.seesTiles;
       cone.lineTo(cx + ux * d * s, cy + uy * d * s);
     }
     cone.closePath(); fctx.fill(cone);

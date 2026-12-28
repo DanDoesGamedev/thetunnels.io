@@ -267,3 +267,15 @@ export function monsterCall(snd, dx, dist, range) {
     d.delayTime.value = .24; fb.gain.value = .35; o.connect(f); f.connect(g); g.connect(p); g.connect(d); d.connect(fb); fb.connect(d); fb.connect(p); p.connect(busMon); env(g, t, .04, .32 * k, .5); o.start(t); o.stop(t + .6); setTimeout(() => fb.disconnect(), 3000);
   }
 }
+
+// ---- crystal ----
+function ring(f, k, dur = 1, when = 0) { if (k > 0) for (const [m, v, d] of [[1, .1, 1], [2.76, .05, .6], [5.4, .025, .35]]) tone('sine', f * m, f * m * .995, v * k, .004, dur * d, when); } // struck crystal: a note and two that do not quite fit it
+export function chime(k, near) { ring(1050 + 260 * Math.floor(k * 4), near * (.35 + .8 * k), .7); ring(1590 + 260 * Math.floor(k * 4), near * (.2 + .5 * k), .5, .07); } // it climbs as it gets louder
+export function shimmer(near) { for (let i = 0; i < 6; i++) ring(900 + 420 * ((i * 5) % 7), .35 * near, .4, i * .06); } // many small notes, falling over each other
+export function knock(near) { thud(.4 * near); ring(420, .9 * near, 1.6); }
+export function turns(near) { scrape(.4 * near); ring(1400, .3 * near, .5, .12); }
+export function answers(near) { ring(660, .8 * near, 1.8); ring(990, .6 * near, 1.8, .12); } // the light has found what it was for
+export function shatter(near) { if (near > 0) { burst('highpass', 5200, 2400, .7, .7 * near, .003, .5); thud(1.5 * near); for (let i = 0; i < 9; i++) ring(1700 + 330 * ((i * 4) % 9), .4 * near, .3, .05 + i * .05); } }
+export function crunch(near) { if (near > 0) { burst('highpass', 6800, 4200, .9, .4 * near, .003, .09); ring(3100, .25 * near, .16); ring(3900, .2 * near, .12, .04); } }
+export function clack(near) { thud(.7 * near); ring(780, .6 * near, .25); }
+export function rolls(near) { burst('lowpass', 260, 180, 1.2, .5 * near, .08, .3); ring(520, .08 * near, .2); }

@@ -96,8 +96,8 @@
   "air": { "name": "Air", "tip": "Air: {n}%", "text": "Runs out under water. Bubbles mark air pockets, and the bright shaft is the way up." },
   "close": "The level waits. Press anything to go on.", "closeCoop": "Your partner is still playing. Press anything to go on."
  },
- "hand": { "shove": "Shove", "break": "Break", "squeeze": "Squeeze", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
- "tags": { "fork": "{name}: {beyond}", "battery": "Battery", "diary": "Diary entry", "slip": "Old parchment", "wallTorch": "Wall torch", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner", "rune": "{n}. {rune}" },
+ "hand": { "shove": "Shove", "break": "Break", "squeeze": "Squeeze", "cart": "Shove the cart", "push": "Cart", "holdTo": "Hold: {verb}", "hold": "Hold to drag", "roll": "Tap: roll. Hold: drag", "drag": "Drag", "drop": "Drop", "swap": "Swap", "act": "Act", "torch": "Torch" },
+ "tags": { "fork": "{name}: {beyond}", "battery": "Battery", "diary": "Diary entry", "slip": "Old parchment", "wallTorch": "Wall torch", "wallGem": "Glowing crystals", "wayUp": "Way up: swim here", "air": "Air pocket", "partner": "Partner", "rune": "{n}. {rune}" },
  "runes": ["Moth", "Eye", "Tide", "Thorn"],
  "screens": {
   "title": { "head": "THE TUNNELS", "button": "Play" },

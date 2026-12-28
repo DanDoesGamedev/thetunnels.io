@@ -335,7 +335,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   function stepEchoes(dt) {
     for (const h of G.halls) for (const e of G.events) {
       if (e.heard || e.ripple || e.echo || e.signal || e.r < T.ringMinLoud * T.noiseRange) continue; if (e.x < h.x || e.y < h.y || e.x >= h.x + h.w || e.y >= h.y + h.h) continue; e.heard = true;
-      const [a, b] = h.ends, end = dist(a, e) > dist(b, e) ? a : b; G.echoes.push({ x: end.x, y: end.y, r: e.r * T.echo.gain, from: e.from, t: T.echo.secs });
+      const [a, b] = h.ends, end = dist(a, e) > dist(b, e) ? a : b; G.echoes.push({ x: end.x, y: end.y, sx: e.x, sy: e.y, r: e.r * T.echo.gain, from: e.from, t: T.echo.secs }); emit('echoRuns', { x: end.x, y: end.y, sx: e.x, sy: e.y });
     }
     G.echoes = G.echoes.filter(q => {
       if ((q.t -= dt) > 0) return true; const loud = q.r / T.noiseRange; G.events.push({ x: q.x, y: q.y, r: q.r, t: T.noiseEventSecs, at: G.now, from: q.from, echo: true });
