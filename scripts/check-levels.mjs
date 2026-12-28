@@ -24,5 +24,6 @@ function check(name, rows) {
   }
 }
 for (const l of levels) { check(l.name, l.map); checkMine(l.name, l, errors); if (l.under) { check(l.name + ' (under)', l.under); checkAir(l.name, l.map, l.under); } }
+for (const l of levels) for (const n of [1, 2]) { const count = [l.map, l.under || []].flat().join('').split('K').length - 1 + (l.with?.[n] || []).filter(q => q[2] === 'K').length; if (count > 1) errors.push(`${l.name}: ${count} Snatchers. One is enough: it follows you everywhere`); }
 if (errors.length) { console.error(errors.slice(0, 25).join('\n')); if (errors.length > 25) console.error(`...and ${errors.length - 25} more`); process.exit(1); }
 console.log(`levels OK: ${levels.length} levels, all passages at least 2 tiles wide, or marked slim`);

@@ -678,7 +678,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     let best = null; if (!c.def.hearMult) return best; const { traits, hearMult } = c.def, water = traits.includes('feelsMotion'), heeds = traits.includes('heedsSignals');
     for (const e of G.events) {
       if (e.from === c || (water ? !e.ripple && !e.fast : e.ripple) || e.signal && !heeds || e.at <= c.heardAt || traits.includes('signals') && e.from?.def.traits.includes('heedsSignals')) continue; // a signal means something only to those it is for, and nobody signals about their own hunters
-      const k = e.r * (e.signal ? 1 : hearMult) - dist(e, c); if (k > 0 && (!best || k > best.k)) best = { e, k };
+      const k = e.r * (e.signal ? 1 : e.from && c.def.hearKin || hearMult) - dist(e, c); if (k > 0 && (!best || k > best.k)) best = { e, k };
     }
     return best;
   }
@@ -708,24 +708,36 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     if (loud >= T.ringMinLoud) { G.rings.push({ x: c.x, y: c.y, r, loud, t: 0 }); if (!(c.stirT > G.now)) { c.stirT = G.now + D.stirSecs; stir(c, r); } }
     if (dist(c, G.p) < D.voiceRange) emit('voice', { c, loud: c.buzz });
   }
-  // The Hound: goes for light it can see, faster than you walk. Without a light it sees next to nothing: it walks to what it hears.
+  // The Hound: walks to light it can see, and to what it hears. When it finds you it stops to howl. It only runs once enough of them are after you.
   function seekLight(c) {
-    const D = c.def, flare = lights().find(f => f.half === undefined && sees(c, f, D.lightSight)), noise = hears(c);
-    if (flare) { goTo(c, flare.x, flare.y); c.rage = D.rageSecs; } // it tears at the brightest thing there is
-    else if ((lamp(me) || shown(me)) && sees(c, G.p, D.lightSight)) { goTo(c, G.p.x, G.p.y, 0, playerField()); c.rage = D.rageSecs; }
+    const D = c.def, flare = lights().find(f => f.half === undefined && sees(c, f, D.lightSight)), noise = hears(c), found = sees(c, G.p, lamp(me) || shown(me) ? D.findRange : D.darkSight);
+    if (found) { if (!(G.now - c.foundAt < D.searchSecs)) { c.signT = D.signalSecs; c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); emit('voice', { c, alert: true }); if (D.call) callOthers(c); } c.foundAt = G.now; }
+    const onYou = o => o.def.traits.includes('seeksLight') && G.now - o.foundAt < 1 && !(o.stun > 0); if (onYou(c) && G.creatures.filter(onYou).length >= D.packSize) c.rage = D.rageSecs;
+    if (flare) { goTo(c, flare.x, flare.y); }
+    else if ((lamp(me) || shown(me)) && sees(c, G.p, D.lightSight)) goTo(c, G.p.x, G.p.y, 0, playerField());
     else if (sees(c, G.p, D.darkSight)) goTo(c, G.p.x, G.p.y, 0, playerField());
-    else if (noise && !(c.rage > 0)) goTo(c, noise.e.x, noise.e.y);
+    else if (noise) goTo(c, noise.e.x, noise.e.y);
     if (c.target && Math.hypot(c.target.x - c.x, c.target.y - c.y) < .4 && !flare) { c.search = { t: D.searchSecs, ...c.target }; c.target = null; } // it lost you: it noses about for a while
   }
   // The Clickers and the Siltclaw: nothing but noise, loudest first. While it runs to one, a quieter one does not turn it.
   function seekNoise(c, dt) {
     const D = c.def, best = hears(c); if (c.target) c.target.k -= dt * T.noiseForget;
+    if (D.traits.includes('signals') && trailYou(c, best, dt)) return;
     if (best && D.traits.includes('signals') && !(c.callCd > 0)) signal(c, best.e);
-    if (best && (!c.target || best.k >= c.target.k)) { const q = best.e.about || (D.traits.includes('boxesIn') ? flank(c, best.e) : best.e); goTo(c, q.x, q.y, best.k); c.target.at = best.e.at; c.trailN = best.e.n ?? c.trailN; }
+    if (best && (!c.target || best.k >= c.target.k)) { const q = best.e.about || (D.traits.includes('boxesIn') ? flank(c, best.e) : best.e); goTo(c, q.x, q.y, best.k); c.target.at = best.e.at; c.target.v = [best.e.vx || 0, best.e.vy || 0]; c.trailN = best.e.n ?? c.trailN; }
     if (c.target && Math.hypot(c.target.x - c.x, c.target.y - c.y) < .35) {
-      c.heardAt = c.target.at ?? c.heardAt; c.target = null; // nothing here: older noises do not matter any more
-      if (D.traits.includes('followsTrail')) { const q = G.trail.find(q => q.n > (c.trailN || 0) && dist(q, c) < D.trailReach); if (q) { c.trailN = q.n; goTo(c, q.x, q.y); } } // step by step along the newer echoes of loud footsteps
+      const v = c.target.v; c.heardAt = c.target.at ?? c.heardAt; c.target = null; // nothing here: older noises do not matter any more
+      if (D.traits.includes('followsTrail')) { const q = G.trail.find(q => q.n > (c.trailN || 0) && dist(q, c) < D.trailReach); if (q) { c.trailN = q.n; goTo(c, q.x, q.y); c.target.v = v; } else if (v && Math.hypot(...v) > .5) runOn(c, v); } // step by step along the newer echoes of loud footsteps
     }
+  }
+  function runOn(c, [vx, vy]) { // the trail ends here: it runs on the way you were going. Go quiet and turn off, and it runs past you
+    const v = Math.hypot(vx, vy); let q = null; for (let d = .5; d <= c.def.runOnTiles; d += .5) { const x = c.x + vx / v * d, y = c.y + vy / v * d; if (blockedAt(x, y, .28)) break; q = { x, y }; } if (q && dist(q, c) > .6) goTo(c, q.x, q.y);
+  }
+  // The Clicker Scout trails whoever it has heard, at a distance, clicking all the while. It loses you when you have been quiet for long enough.
+  function trailYou(c, best, dt) {
+    const D = c.def, you = best && !best.e.from && dist(best.e, G.p) < 1.5; if (best && !you) c.markT = 0; else c.markT = Math.max(0, (c.markT || 0) - dt); if (you) { c.markT = D.huntSecs; c.heardAt = best.e.at; } c.harmless = false;
+    if (!(c.markT > 0)) return false; const still = me.still >= D.preyStillSecs; c.harmless = !still; if (!(c.callCd > 0)) signal(c, { x: G.p.x, y: G.p.y });
+    if (still || dist(c, G.p) > D.standOff) goTo(c, G.p.x, G.p.y, 0, playerField()); else { c.target = null; c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); c.search = c.stroll = null; c.idle = 1; } return true;
   }
   // The Clicker Scout: tells every Clicker Hunter in earshot where the noise was. It comes too, but slowly.
   function signal(c, e) {
@@ -911,7 +923,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       const turn = Math.abs(wrap(c.ang - was)); c.x = x; c.y = y; c.ang = was; if (turn < 1.7 || i > 8) c.roam = { ...s, f };
     }
     const w = Math.cos(G.now * 2) * c.def.swaySpeed * dt; if (c.roam) { const a = c.ang; move(c, -Math.sin(a) * w, Math.cos(a) * w, .28); } // it winds as it goes
-    trail(c);
+    trail(c); if (c.def.slideNoise && (c.slideT = (c.slideT || 0) - dt) <= 0) { c.slideT = c.def.slideSecs; const r = c.def.slideNoise * T.noiseRange; G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); emitAll('slide', { x: c.x, y: c.y }); } // scales over stone, softly
   }
   function trail(c) { // the rest of a long body follows exactly where its head went, so it never cuts through rock
     if (!c.segs) return; const D = c.def, gap = D.segmentGap, { segments } = D, P = c.path ??= []; if (!P.length || dist(P[0], c) > .1) P.unshift({ x: c.x, y: c.y });
@@ -960,7 +972,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   // Two players: it goes for the nearest one it cares about, and changes its mind only when the other is clearly nearer.
   function choose(c, here) {
     if (here.length < 2) return here[0];
-    const tr = c.def.traits, wants = P => (tr.includes('bloodOnly') || tr.includes('smellsBlood') && P.hp < T.healthMax ? P.hp < T.healthMax : tr.some(k => ['drawnToLight', 'angeredByLight', 'drainsTorch', 'engulfs'].includes(k)) ? lamp(P) : true);
+    const tr = c.def.traits, wants = P => (tr.includes('bloodOnly') || tr.includes('smellsBlood') && P.hp < T.healthMax ? P.hp < T.healthMax : tr.some(k => ['drawnToLight', 'seeksLight', 'drainsTorch', 'engulfs'].includes(k)) ? lamp(P) : true);
     const far = P => as(P.i, () => Math.min(fieldAt(playerField(), c.x, c.y), 999)) + (wants(P) ? 0 : 1000) - (c.prey === P ? T.preyLoyalty : 0);
     return (c.prey = here.reduce((a, b) => (far(b) < far(a) ? b : a)));
   }
@@ -1059,7 +1071,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
     lit: (x, y) => G.players.some(P => P.layer === me.layer && as(P.i, () => inBeam(x, y))) || lights().some(f => shinesOn(f, { x, y })), wall: (x, y) => strikeWall(x, y, 99) });
-  const MINDS = [...HUNTERS, ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
+  // Patience walks straight at you, through rock if it has to. It cannot touch you from inside it.
+  function come(c, dt, { speed }) { const d = dist(c, G.p); c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); const k = Math.min(1, speed / (d || 1)); c.x += (G.p.x - c.x) * k; c.y += (G.p.y - c.y) * k; c.within = !outside(c); return true; }
+  const MINDS = [...HUNTERS, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
   const slowed = c => (c.lit && c.dim && ['freezeWhenLit', 'fleeWhenLit'].some(k => c.def.traits.includes(k)) ? T.weakTorch.creep : 1); // what a bright light stops, a weak one only slows
   function swallow(c) { // the bite rule, for every monster that bites: it has a piece of you, and until that is eaten it does not bite again
     c.rush = null; c.bitAt = G.now; c.full = T.devourSecs; c.meal = G.remains.at(-1); if (!c.def.eats || c.def.traits.includes('clingsToWalls')) Object.assign(c.meal, { x: c.x, y: c.y }); // those that do not come for meat keep it in their jaws
@@ -1096,7 +1110,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     let go = path < sight(c, me), tx = p.x, ty = p.y, tf = field;
     if (tr.includes('smellsBlood') && G.hp < T.healthMax && path < D.smellRange) go = true;
     const follow = () => { if (c.target) { go = true; tx = c.target.x; ty = c.target.y; tf = c.target.f; } else go = false; };
-    if (tr.includes('angeredByLight')) { seekLight(c); follow(); }
+    if (tr.includes('seeksLight')) { seekLight(c); follow(); if (c.signT > 0) { c.signT -= dt; c.go = c.near = true; return false; } }
     if (tr.includes('hearsNoise') || tr.includes('feelsMotion')) { seekNoise(c, dt); follow(); }
     if (tr.includes('drainsTorch')) {
       here.forEach((P, i) => { // the nearer, the faster: a trickle at the edge of its reach, a torrent beside you
@@ -1119,7 +1133,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     // a monster that starts hunting you near by gives itself away, and calls the others
     if (c.broken) return false; // it will not hurt anyone again
     c.vt -= dt; const near = d < D.voiceRange && go, [soon, late] = D.voiceEverySecs;
-    if (near && !c.near) { emit('voice', { c, alert: true }); c.vt = soon; if (D.call && c.callCd <= 0) callOthers(c); }
+    if (near && !c.near) { emit('voice', { c, alert: true }); c.vt = soon; if (D.call && c.callCd <= 0 && !tr.includes('seeksLight')) callOthers(c); }
     else if (d < D.voiceRange && c.vt <= 0 && !D.flapNoise && !c.within) { emit('voice', { c }); c.vt = soon + rng() * (late - soon); }
     c.near = near;
       if (c.within) return false; rustle(c); if (D.cloud || c.harmless || ['none', 'drain'].includes(D.touch) || c.busy > 0 || c.full > 0) return false; // no teeth in a cloud, none to spare in a fight, and none for you while it still has your last piece

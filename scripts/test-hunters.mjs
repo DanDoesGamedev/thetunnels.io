@@ -10,7 +10,7 @@ const loud = (G, x, y, r) => G.events.push({ x, y, r, t: .9, at: G.now });
 
 // ---- Phanthom ----
 test('a Phanthom stops when you look its way, with or without a torch, and comes when you look away', () => {
-  for (const torch of [true, false]) { const { G, run } = scene(hall(5, '', '', 'S.......A')), c = G.creatures[0]; G.torchOn = torch; const d = dist(c, G.p); run(1.8, { aim: 0 }); assert.ok(Math.abs(dist(c, G.p) - d) < .1, `moved ${dist(c, G.p) - d}`); run(6, { aim: Math.PI }); assert.equal(G.hp, 1, 'bitten from behind'); }
+  for (const torch of [true, false]) { const { G, run } = scene(hall(5, '', '', 'S.......A')), c = G.creatures[0]; G.torchOn = torch; const d = dist(c, G.p); run(1.4, { aim: 0 }); assert.ok(Math.abs(dist(c, G.p) - d) < .1, `moved ${dist(c, G.p) - d}`); run(6, { aim: Math.PI }); assert.equal(G.hp, 1, 'bitten from behind'); }
 });
 test('it crouches and growls before it pounces: turn round in time and it stops', () => {
   const { G, run, log } = scene(hall(5, '', '', 'S.......A')), c = G.creatures[0]; let t = 0; while (c.stage !== 'crouch' && t++ < 400) run(1 / 60, { aim: Math.PI }); assert.equal(c.stage, 'crouch'); assert.ok(log.some(q => q[0] === 'voice' && q[1].alert));
@@ -21,8 +21,8 @@ test('both apparitions are always as far from the real one as each other, pass t
   for (let i = 0; i < 1500; i++) { c.nerve = 0; run(1 / 60, { aim: 0 }); const [a, b] = c.ghosts; assert.ok(Math.abs(dist(a, c) - dist(b, c)) < 1e-6); gaps.add(dist(a, c).toFixed(1)); least = Math.min(least, dist(a, G.p), dist(b, G.p)); rock ||= G.map[Math.floor(a.y)]?.[Math.floor(a.x)] !== '.'; } assert.ok(rock && gaps.size > 3); assert.equal(c.veil, 1);
   assert.ok(least < 2.5, `a copy makes a run at you, and came within ${least}`); assert.equal(G.hp, 2);
 });
-test('stare at it and it stops and growls, but after two seconds it comes anyway', () => {
-  const { G, run, log } = scene(hall(5, '', '', 'S.......A')), c = G.creatures[0]; run(.1, { aim: 0 }); assert.equal(c.stage, 'held'); assert.ok(log.some(q => q[0] === 'voice' && q[1].alert) && G.events.some(e => e.from === c)); run(1.7, { aim: 0 }); assert.equal(c.stage, 'held'); assert.equal(G.hp, 2); run(4, { aim: 0 }); assert.equal(G.hp, 1);
+test('stare at it and it stops and growls, twitches a step nearer, and after two and a half seconds it comes anyway', () => {
+  const { G, run, log } = scene(hall(5, '', '', 'S.......A')), c = G.creatures[0]; run(.1, { aim: 0 }); assert.equal(c.stage, 'held'); assert.ok(log.some(q => q[0] === 'voice' && q[1].alert) && G.events.some(e => e.from === c)); const d = dist(c, G.p); run(2.2, { aim: 0 }); assert.equal(c.stage, 'held'); assert.ok(d - dist(c, G.p) > .3); assert.equal(G.hp, 2); run(4, { aim: 0 }); assert.equal(G.hp, 1);
 });
 test('a torch on it wipes the copies away, and they come back in the dark', () => {
   const { G, run } = scene(hall(5, '', '', 'S....A')), c = G.creatures[0]; G.graceT = 99; run(1.2, { aim: Math.PI }); assert.ok(c.veil > .9); run(.5, { aim: 0 }); assert.ok(c.lit); assert.equal(c.veil, 0); c.nerve = 0; run(1.2, { aim: Math.PI }); assert.ok(c.veil > .9);
@@ -36,15 +36,15 @@ test('run at it, or make a loud noise, and it bolts and the apparitions go; ordi
   const a = scene(hall(7, '', '', '', 'S.......A')), c = a.G.creatures[0]; a.run(1, { aim: 0 }); assert.ok(c.veil > .9); a.run(.8, { aim: 0, ix: 1, sprint: true }); assert.equal(c.stage, 'flee'); a.run(.6, {}); assert.equal(c.veil, 0);
   const b = scene(hall(7, '', '', '', 'S.......A')), e = b.G.creatures[0]; b.run(.5, { aim: 0 }); loud(b.G, 14, 4, .84 * b.T.noiseRange); b.run(.1, { aim: 0 }); assert.notEqual(e.stage, 'flee'); loud(b.G, 14, 4, 1.1 * b.T.noiseRange); b.run(.1, { aim: 0 }); assert.equal(e.stage, 'flee');
 });
-test('run from it and it follows at a distance without biting', () => {
-  const { G, run } = scene(hall(5, '', '', 'A...S')), c = G.creatures[0]; run(.2, { aim: Math.PI }); let least = 9; for (let i = 0; i < 150; i++) { run(1 / 60, { ix: 1, sprint: true }); least = Math.min(least, dist(c, G.p)); } assert.ok(least > 3 && dist(c, G.p) < 8, `${least}, ${dist(c, G.p)}`); assert.equal(G.hp, 2);
+test('sprint, and it runs from you, whichever way you go (#113)', () => {
+  const { G, run } = scene(hall(5, '', '', 'A...S')), c = G.creatures[0]; run(.2, { aim: Math.PI }); run(.4, { ix: 1, sprint: true }); assert.equal(c.stage, 'flee'); assert.equal(G.hp, 2);
 });
 test('one bite, and it runs off', () => { const { G, run } = scene(hall(5, '', '', 'S.......A')), c = G.creatures[0]; for (let i = 0; i < 600 && G.hp === 2; i++) run(1 / 60, { aim: Math.PI }); run(1.5, { aim: Math.PI }); assert.equal(G.hp, 1); assert.equal(c.stage, 'flee'); assert.ok(dist(c, G.p) > 3); });
 
 // ---- Angler ----
 test('an Angler ambles, slowly, until you stare; half a second later it charges, faster than you walk', () => {
   const { G, run, T } = scene(hall(5, '', '', 'S......Y')), c = G.creatures[0], x = c.x, y = c.y; c.ang = Math.PI; run(4, { aim: Math.PI }); assert.ok(!c.charge && c.stare === 0); assert.ok(Math.hypot(c.x - x, c.y - y) < 4.5);
-  c.x = 8.5; c.y = 3.5; c.stroll = null; c.ang = Math.PI; run(.3, { aim: 0 }); assert.ok(!c.charge && c.stare > 0, 'snarling'); run(.4, { aim: 0 }); assert.ok(c.charge); const x1 = c.x; run(.3, { aim: 0 }); const v = (x1 - c.x) / .3; assert.ok(v > T.playerSpeed && v < 4.4, `speed ${v}`);
+  G.graceT = 99; c.x = 10.5; c.y = 3.5; G.p.x = 3.5; c.stroll = null; c.ang = Math.PI; run(.3, { aim: 0 }); assert.ok(!c.charge && c.stare > 0, 'snarling'); run(.4, { aim: 0 }); assert.ok(c.charge); const x1 = c.x; run(.6, { aim: 0 }); const v = (x1 - c.x) / .6; assert.ok(v > 6 && v < 9.5, `speed ${v}`);
 });
 test('look away and it calms down; it has to turn on the spot first, which makes noise', () => {
   const a = scene(hall(5, '', '', 'S......Y')), c = a.G.creatures[0]; c.ang = Math.PI; a.run(.3, { aim: 0 }); a.run(1.5, { aim: Math.PI }); assert.ok(!c.charge && !(c.stare > 0));
@@ -62,7 +62,7 @@ test('its two beams always travel with it, and both turn to whoever stares', () 
 
 test('its light is real light: it holds a Weeper, and shows you to a Hound, which never goes for the Angler', () => {
   const a = scene(hall(5, '', '', 'S...W.Y')), w = a.G.creatures.find(q => q.def.id === 'W'), y = a.G.creatures.find(q => q.def.id === 'Y'); a.G.torchOn = false; a.G.graceT = 99; for (let i = 0; i < 60; i++) { y.ang = Math.PI; y.x = 7.5; y.y = 3.5; a.run(1 / 60, { aim: Math.PI / 2 }); } assert.ok(w.lit, 'lit by the Angler');
-  const lured = beam => { const { G, run } = scene(hall(5, 'H', '', '', '', '........S...Y')), h = G.creatures.find(q => q.def.id === 'H'), e = G.creatures.find(q => q.def.id === 'Y'); G.torchOn = false; G.graceT = 99; h.home = { x: h.x, y: h.y }; let near = 9; for (let i = 0; i < 300; i++) { e.x = 13.5; e.y = 5.5; e.ang = beam ? Math.PI : 0; run(1 / 60, { aim: Math.PI }); near = Math.min(near, dist(h, e)); } return { near, you: dist(h, G.p) }; };
+  const lured = beam => { const { G, run } = scene(hall(5, 'H', '', '', '', '........S...Y')), h = G.creatures.find(q => q.def.id === 'H'), e = G.creatures.find(q => q.def.id === 'Y'); G.torchOn = false; G.graceT = 99; h.home = [h.x, h.y]; let near = 9; for (let i = 0; i < 480; i++) { e.x = 13.5; e.y = 5.5; e.ang = beam ? Math.PI : 0; run(1 / 60, { aim: Math.PI }); near = Math.min(near, dist(h, e)); } return { near, you: dist(h, G.p) }; };
   const lit = lured(true), dark = lured(false); assert.ok(lit.you < 2 && dark.you > 4, JSON.stringify({ lit, dark })); assert.ok(lit.near > 2.5, `the Hound came within ${lit.near} of the Angler`);
 });
 test('it breaks a crumbling wall that it runs into', () => {

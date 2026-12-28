@@ -11,7 +11,6 @@ export function createHunters(q) {
   const heading = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const facing = (P, c, deg) => Math.abs(wrap(heading(P.p, c) - P.face)) < deg * Math.PI / 180;
   const looksAt = (P, c, deg, range) => dist(P.p, c) < range * eyes() && facing(P, c, deg) && hasLOS(P.p.x, P.p.y, c.x, c.y);
-  const closing = (P, c) => { const d = dist(P.p, c) || 1; return (P.vx * (c.x - P.p.x) + P.vy * (c.y - P.p.y)) / d; }; // how fast this player is coming nearer, in tiles a second
   function loudly(c, loud) { const r = loud * T.noiseRange; G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); if (loud >= T.ringMinLoud) G.rings.push({ x: c.x, y: c.y, r, loud, t: 0 }); }
   const alarm = (c, least) => G.events.find(e => e.from !== c && !e.ripple && !e.signal && e.at > (c.calmAt || -1) && e.r >= least * T.noiseRange && dist(e, c) < e.r); // a noise that is loud, and close enough to hear
   function spot(c, near, far, score) { // the best of some random open tiles it can walk to
@@ -24,7 +23,7 @@ export function createHunters(q) {
   function skulk(c, dt, { path, here }) {
     const D = c.def, P = q.me(), p = P.p, d = dist(c, p), step = v => v * pace() * dt; c.harmless = false;
     const looked = c.lit || here.some(o => looksAt(o, c, D.gazeDeg, D.gazeRange)), noise = alarm(c, D.startleAt), near = path < sight(c, P); c.fleeT = Math.max(0, (c.fleeT || 0) - dt);
-    c.rush = here.some(o => o.sprinting && closing(o, c) > T.playerSpeed && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)) ? (c.rush || 0) + dt : 0; // somebody is running at it
+    c.rush = here.some(o => o.sprinting && dist(o.p, c) < D.gazeRange && hasLOS(c.x, c.y, o.p.x, o.p.y)) ? (c.rush || 0) + dt : 0; // somebody is running: whichever way, it wants nothing to do with that
     if (noise || c.rush >= D.rushSecs || Math.max(c.bitAt ?? -1, c.struck ?? -1) > (c.wentAt ?? -1)) { // startled, run at, shoved, hit by a stone, or it has had its bite
       if (!(c.fleeT > 0)) { c.away = spot(c, ...D.hideTiles, (x, y) => Math.min(...here.map(o => Math.hypot(x - o.p.x, y - o.p.y))) - .2 * Math.hypot(x - c.x, y - c.y)); emit('voice', { c }); }
       c.fleeT = D.fleeSecs; c.wentAt = G.now; c.calmAt = noise ? noise.at : c.calmAt;
@@ -33,16 +32,15 @@ export function createHunters(q) {
     if (!near || c.fleeT > 0) { c.crouch = c.nerve = 0; c.bold = false; } else if (!looked) c.nerve = Math.max(0, (c.nerve || 0) - dt / 3); // looking away and back does not hold it for ever
     if (c.fleeT > 0) { c.harmless = true; c.stage = 'flee'; if (c.away && !walkTowards(c, c.away.x, c.away.y, c.away.f, step(D.speed))) c.away = null; else if (c.away && dist(c, c.away) < .3) c.away = null; }
     else if (!near) { c.stage = null; prowl(c, step(D.speed), dt); }
-    else if (P.sprinting && closing(P, c) < -T.playerSpeed) { c.stage = 'shadow'; c.crouch = 0; if (path > D.standOff) walkTowards(c, p.x, p.y, playerField(), step(D.speed)); else c.ang = heading(c, p); } // you run, it lopes after you and waits for you to tire
     else if (looked && !c.bold) {
-      if (c.stage !== 'held') alert(); c.stage = 'held'; c.crouch = 0; c.ang = heading(c, p); if ((c.nerve = (c.nerve || 0) + dt) >= D.nerveSecs) { c.bold = true; alert(); }
+      if (c.stage !== 'held') alert(); c.stage = 'held'; c.crouch = 0; c.ang = heading(c, p); const was = c.nerve || 0; c.nerve = was + dt; if (was < D.twitchAt && c.nerve >= D.twitchAt) { c.twitch = D.twitchSecs; alert(); } if (c.twitch > 0) { c.twitch -= dt; const v = step(D.twitchSpeed); move(c, Math.cos(c.ang) * v, Math.sin(c.ang) * v, .28); } if (c.nerve >= D.nerveSecs) { c.bold = true; alert(); }
       if (d < D.standOff * D.crowdMult) { const x = Math.cos(c.ang) * -step(T.playerSpeed), y = Math.sin(c.ang) * -step(T.playerSpeed); move(c, x, y, .28); }
     } else if (c.crouch >= D.crouchSecs || c.bold && path < D.standOff) { c.stage = 'pounce'; if (path > D.standOff * 1.5) c.crouch = 0; walkTowards(c, p.x, p.y, playerField(), step(D.speed)); }
     else if (!c.bold && path < D.standOff && hasLOS(c.x, c.y, p.x, p.y)) { if (!(c.crouch > 0)) emit('voice', { c, alert: true }); c.crouch = (c.crouch || 0) + dt; c.stage = 'crouch'; c.ang = heading(c, p); }
     else { c.stage = 'creep'; walkTowards(c, p.x, p.y, playerField(), step(D.creepSpeed)); }
     c.intent = c.stage === 'pounce' || c.stage === 'flee'; // it does not stop to eat what it bit off. It comes back for it
     haunt(c, dt, near && c.stage !== 'flee' && !c.lit, near ? p : null);
-    return ['pounce', 'crouch', 'creep', 'shadow'].includes(c.stage);
+    return ['pounce', 'crouch', 'creep'].includes(c.stage);
   }
   function haunt(c, dt, on, prey) { // both apparitions are always exactly as far from the real one as each other: that is how you tell
     const D = c.def, [least, most] = D.ghostGap, towards = prey ? heading(c, prey) : c.ang, F = c.form ||= { t: 0, gap: least, open: [Math.PI / 2, Math.PI / 2], head: towards }, k = Math.min(1, dt * 1.5);
@@ -61,7 +59,8 @@ export function createHunters(q) {
     const watcher = here.filter(P => looksAt(P, c, D.gazeDeg, sight(c, P) / eyes())).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0];
     if (c.rest > 0) c.rest -= dt;
     else if (c.charge) {
-      busy = true; mark = watcher; const s = D.chargeSpeed * pace() * wet * dt, x = c.x, y = c.y, C = c.charge; move(c, Math.cos(c.ang) * s, Math.sin(c.ang) * s, .3); C.left -= s;
+      busy = true; mark = watcher; const x = c.x, y = c.y, C = c.charge; C.phase = ((C.phase || 0) + D.chargeSpeed * pace() * wet * dt / D.boundTiles) % 1; const s = D.chargeSpeed * pace() * wet * dt * (.55 + .7 * Math.sin(C.phase * Math.PI)); // one leap after another, fast in the air and slow where it lands
+      move(c, Math.cos(c.ang) * s, Math.sin(c.ang) * s, .3); C.left -= s;
       if ((C.noise -= dt) <= 0) { C.noise = D.chargeNoiseSecs; loudly(c, D.chargeNoise); }
       for (const o of G.creatures) if (o !== c && !untouchable(o) && !o.within && dist(o, c) < D.ramRange && !(o.stun > 0)) { if (!o.def.heavy) stagger(o, D.ramSecs, c.ang); else C.left = 0; emit('crash', { c, soft: true }); }
       const hit = Math.hypot(c.x - x, c.y - y) < s * .6; if (hit) { wall(c.x + Math.cos(c.ang) * .7, c.y + Math.sin(c.ang) * .7); loudly(c, D.crashNoise); emit('crash', { c }); }
@@ -121,8 +120,8 @@ export function createHunters(q) {
 }
 
 // What a partner's screen needs to know to draw one of these: a short list of numbers, or 0 for everyone else (coop.js).
-export const packLook = c => (c.ghosts ? [1, c.veil, ...c.ghosts.flatMap(g => [g.x, g.y, g.dim])] : c.beams ? [2, c.focus, c.beams[0].r, c.beams[0].half, ...c.beams.map(b => b.ang)] : c.wind !== undefined ? [3, c.wind] : c.sit !== undefined ? [4, c.sit ? 1 : 0, c.leap ? 1 : 0] : 0);
+export const packLook = c => (c.ghosts ? [1, c.veil, ...c.ghosts.flatMap(g => [g.x, g.y, g.dim])] : c.beams ? [2, c.focus, c.beams[0].r, c.beams[0].half, ...c.beams.map(b => b.ang), c.charge?.phase ?? 0] : c.wind !== undefined ? [3, c.wind] : c.sit !== undefined ? [4, c.sit ? 1 : 0, c.leap ? 1 : 0] : 0);
 export function unpackLook(c, v) {
   if (!v) return; const [k, a, ...r] = v;
-  if (k === 1) { c.veil = a; c.ghosts ||= [{}, {}]; c.ghosts.forEach((g, i) => Object.assign(g, { x: r[i * 3], y: r[i * 3 + 1], dim: r[i * 3 + 2] })); } else if (k === 2) { c.focus = a; c.beams = r.slice(2).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
+  if (k === 1) { c.veil = a; c.ghosts ||= [{}, {}]; c.ghosts.forEach((g, i) => Object.assign(g, { x: r[i * 3], y: r[i * 3 + 1], dim: r[i * 3 + 2] })); } else if (k === 2) { c.focus = a; c.phase = r[4] || 0; c.beams = r.slice(2, 4).map(ang => ({ x: c.x, y: c.y, r: r[0], half: r[1], ang })); } else if (k === 3) c.wind = a; else if (k === 4) { c.sit = !!a; c.leap = r[0] ? {} : null; }
 }

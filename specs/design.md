@@ -49,8 +49,9 @@ flowchart LR
 - Only the Hound howls for others (and the Bloodgill, under water). Mothrit draw others with their wings. A Clicker Scout's rattle reaches Clicker Hunters and nobody else
 - Every hit stuns: a shove, a stone, a flare, bait. Heavy ones (Serpent, Angler and the other big ones) are not stunned or moved, and the Library says so. After a shove a monster braces for a while, so nobody can be held for ever. A cart or an explosion still knocks a heavy one
 - The bite rule: whatever bites tears out meat and stops to eat it (`devourSecs`). Nothing bites again before that, so being bitten buys time to get away. Patience does not eat: one touch is the end
-- The Clicker Hunter is the fast one and the usual one. The Scout is slow, hears three times as well, and rattles about what it hears; a Hunter hears the rattle and runs to the sound, not to the Scout. Each is met alone first, and together only later
-- The Hound has good ears and bad eyes. In the dark it walks to sounds; only light makes it charge
+- The Clicker Hunter is the fast one and the usual one. The Scout is slow, hears half as well again, and rattles about what it hears; a Hunter hears the rattle and runs to the sound, not to the Scout.
+- The Hound walks to light and to sound, and hears other monsters from twice as far as you. When it finds you it stands and howls for half a second, then follows. It runs only while at least two of them are after you, so one alone can be walked away from
+- The Clicker Scout trails you at a distance, clicking, and tells the Hunters where you are. It bites only those who stand still, and loses you after 6 quiet seconds. A Clicker Hunter that reaches the end of your trail runs on the way you were going: go quiet and turn off
 - The Wick feeds on electricity: more the closer it is, faint sparks showing which way they go. Wall fires mean nothing to it. With no torch near it drifts without a home
 - The Serpent is a moving obstacle: 1 tile thick, 13 long, slow, and random. Give it a wide berth, or put bait down
 - The Gloom's arms lie on the wall behind it; only the front two reach into the room
@@ -104,6 +105,11 @@ flowchart LR
 - Mixed monsters take every trait of both parents; conflicting traits are refused by `data/traits.json`
 - Something wedged: Restart level in the menu (in Endless, End this run)
 - Monsters follow passages, never rock, except the Shade, which crosses rock but never stops in it; surfacing never drops you inside a wall
+
+- Patience walks straight at you, through rock. The Serpent makes a small, soft sound as it slides
+- The Phanthom twitches a step nearer after 1.5 seconds of being stared at and charges after 2.5. It runs from anyone who sprints, whichever way
+- At most one Snatcher in a level (`check-levels.mjs`)
+- The Angler charges in leaps at 8 tiles a second, faster than any sprint: step aside
 
 ### Co-op (experimental, `data/coop.json`)
 - Two players, the same levels; each has their own torch, hand, wounds, fear and air

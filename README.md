@@ -7,21 +7,21 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Creature | Rule |
 |---|---|
 | Weeper | Freezes when the torch is on it |
-| Hound | Charges any torch or flare it sees; hears well; nearly blind in the dark, where it only walks to sounds; howls for the others |
+| Hound | Walks to light and to sound; hears other monsters from far off; howls when it finds you; runs only when two or more are after you |
 | Mothrit | Drawn to light; the brighter it is, the faster and louder it flies; bumps you |
 | Shade | Walks through rock, blind and harmless inside it; backs away from light |
 | Wick | Drains your torch, faster the closer it is; wanders aimlessly without a torch near; no use for fire, it wants electricity |
 | Clicker Hunter | Blind and rather deaf; runs to the loudest noise, faster than you walk; always hears a Scout |
-| Clicker Scout | Blind and slow, with the best ears; rattles, which calls every Hunter to what it heard |
+| Clicker Scout | Blind and slow; trails you at a distance, clicking, and calls every Hunter to where you are; bites only those who stand still |
 | Gloom | Never leaves the wall; as fast as you walk |
 | Serpent | A giant: one tile thick, 13 long. Slow, goes where it likes, fills a passage. Goes for bait. Heavy |
 | Dread | Follows and stands off; the longer it stands, the more it frightens you; attacks when you break |
-| Patience | No head, arms out in front. Arrives as time passes; slow, unstoppable, kills with one touch |
+| Patience | No head, arms out in front. Arrives as time passes; slow, comes straight through rock, kills with one touch |
 | Bloodgill | Lives in deep water; hunts the bleeding |
 | Siltclaw | Lives in deep water; blind; big and slow; feels a sprint from 22 tiles, and several swim ahead of you to box you in |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
-| Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2 seconds it comes anyway. A sprint at it, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
-| Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it charges in a straight line, through crumbling walls and other monsters |
+| Phanthom | A coward that stalks you between two false copies. Looked at or lit, it stops and growls, and after 2.5 seconds it comes anyway. A sprint, a shove, a stone or a loud noise sends it running. The copies make runs at you but only the real one bites, and torchlight on the real one wipes them away |
+| Angler | Heavy. Ambles along with two lights that work like your torch; stare for half a second and it comes in great leaps, in a straight line, through crumbling walls and other monsters |
 | Snatcher | Hangs from the ceiling and follows; grabs whatever stands still, never what moves. It hurts you and drops you at the start of the level. A monster goes back to its own zone, and the second time it is gone; heavy ones it cannot lift. It waits 6 seconds at the start of a level |
 | Ghoulcub | Sits in open places; at 4 tiles it screams, which maxes your fear and stops you for 1 second, and leaps 2 tiles. A loud noise, a flare or a stone sets it off from further away, and then it does not leap |
 | Warden | Owns the bones; attacks whatever stands on them, monsters before you, and never leaves them. Charges in a straight line, faster than a sprint. Stops to eat any meat on them |
@@ -247,7 +247,11 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | `darkSight`, `lightSight` | How far it notices you with your torch off, and with it on or in some other light. Every row must say; 0 is blind |
 | `scare`, `scareGrow`, `scareSecs`, `scareFade` | How frightening it is: more scare is felt sooner and from further off. How much that grows, over how many seconds of standing still, and how much faster it fades when it moves |
 | `scaredAt`, `calmAt`, `standOff` | For `knowsWhenScared`: the fear (0 to 1) that makes it attack, the fear that makes it stop, and how far off it stands |
-| `rageSpeed`, `rageSecs` | For `angeredByLight`: how fast it charges, and how long it goes on after losing the light |
+| `rageSpeed`, `rageSecs`, `packSize`, `findRange`, `signalSecs`, `hearKin` | For `seeksLight`: how fast it runs once `packSize` of them are after you, from how near it finds a lit player, how long it stops to howl then, and how well it hears other monsters |
+| `runOnTiles` | For `followsTrail`: how far it runs on the way you were going once the trail ends |
+| `slideNoise`, `slideSecs` | The sound a long body makes as it moves, and how often |
+| `twitchAt`, `twitchSpeed`, `twitchSecs` | For `stalksUnseen`: when it twitches a step forward while you hold its eye |
+| `boundTiles` | For `chargesWhenSeen`: how long one leap of its charge is |
 | `huntSecs`, `tireSecs`, `restSecs` | For `clingsToWalls`: how long it hunts after last noticing you, how long before it tires, how long it rests |
 | `strollMult` | How fast a `crossesWalls` monster crosses the level when it is not hunting, as a share of `speed` |
 | `wanders`, `zone`, `prowlMult`, `idleSecs` | Whether it ambles about when nothing disturbs it, how far from its home (tiles), how fast (share of `speed`), and the shortest and longest rest between walks |

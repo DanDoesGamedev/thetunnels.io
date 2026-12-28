@@ -97,7 +97,7 @@ export function play(data, { level, seed = 1, policy = 'careful', maxSecs = 420,
     // torch
     let want = true, aimAt = null; const threat = near.find(n => n.d < 8 && (care ? lightRule(n.c) : true));
     if (care) {
-      const hates = near.find(n => n.d < 10 && ['drawnToLight', 'angeredByLight', 'drainsTorch', 'engulfs'].some(k => n.c.def.traits.includes(k)));
+      const hates = near.find(n => n.d < 10 && ['drawnToLight', 'seeksLight', 'drainsTorch', 'engulfs'].some(k => n.c.def.traits.includes(k)));
       want = !!threat || (G.battery > 45 && !hates); if (threat && threat.d < 8) aimAt = threat.c; const behind = near.find(n => n.d < 8 && watch(n.c) && !(n.c.fleeT > 0)); if (behind && !(aimAt && threat.d < 3)) aimAt = behind.c;
     } else if (policy === 'torch') aimAt = near[0]?.d < 9 ? near[0].c : null;
     const target = aimAt ? Math.atan2(aimAt.y - p.y, aimAt.x - p.x) : Math.atan2(iy, ix) + (human ? Math.sin(t * 1.9 + sway) * H.sway : 0); // turn like a hand on a mouse, not instantly

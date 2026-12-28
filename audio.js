@@ -228,6 +228,7 @@ export function tock(last, k = 1) { tone('square', last ? 1300 : 900, last ? 900
 export function thud(k = 1) { burst('lowpass', 420, 120, .8, .6 * k, .005, .16); tone('sine', 120, 45, .5 * k, .005, .18); }
 export function whoosh() { burst('bandpass', 500, 1600, 1.2, .3, .06, .16); }
 export function scrape(k = 1) { if (ac && sample('scrape', { vol: k })) return; burst('bandpass', 260, 170, 1.6, .5 * k, .05, .34); }
+export function slither(k) { burst('bandpass', 1500, 800, 1.1, .12 * k, .25, .5); } // scales over stone
 export function spit(k) { if (k > 0) { burst('bandpass', 900, 2600, 1.4, .4 * k, .02, .14); burst('lowpass', 700, 240, 1, .4 * k, .01, .1); } }
 export function splat(k) { if (k > 0) { burst('lowpass', 1500, 180, 1.2, .7 * k, .004, .16); burst('bandpass', 420, 240, 5, .35 * k, .03, .2); } }
 export function tear() { for (const f of [1200, 1700, 2300]) burst('bandpass', f, f * 1.6, 3, .3, .03, .12); }
