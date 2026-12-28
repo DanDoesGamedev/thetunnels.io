@@ -159,11 +159,11 @@
   "name": "Gloom",
   "treads": false,
   "call": 0,
-  "speed": 3.4,
+  "speed": 3.1, "leapTiles": 3, "leapSpeed": 9, "leapClear": 1.8,
   "traits": ["clingsToWalls"],
   "touch": "kill",
   "color": "#4a3a63",
-  "rule": "Clings to the rock and races along it, as fast as you walk. It cannot leave the wall. Keep to the middle, or lure it off before you take a gap.", "two": "It races for the nearer of you. One can keep it busy on its wall while the other takes the gap.",
+  "rule": "Clings to the rock and races along it, nearly as fast as you walk. It cannot leave the wall, but it leaps a narrow gap if nobody is near. Keep to the middle, or stand by the gap.", "two": "It races for the nearer of you. One can keep it busy on its wall while the other takes the gap.",
   "feedReach": 1.4,
   "lore": "A knot of shadow with one pale eye. Most of its arms grip the rock. The front two are for you.",
   "sound": {

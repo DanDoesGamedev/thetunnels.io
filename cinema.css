@@ -1,7 +1,11 @@
 /* The intro and outro, the score table, the replay grid and the credits. Colours follow ui.css where it is loaded. */
-#cinema { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #0b0a08; touch-action: manipulation; }
+#cinema { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #0b0a08 radial-gradient(ellipse at 50% 60%, #2b2018, #120d09 60%, #070504); touch-action: manipulation; }
+/* behind the page: two banks of smog sliding past each other in a cavern */
+#cinema::before, #cinema::after { content: ''; position: absolute; inset: -30%; pointer-events: none; background: radial-gradient(ellipse 30% 22% at 22% 30%, #6e5f4a66, #0000 70%), radial-gradient(ellipse 36% 20% at 70% 22%, #4c443a77, #0000 70%), radial-gradient(ellipse 40% 26% at 45% 72%, #75644a55, #0000 70%), radial-gradient(ellipse 26% 24% at 84% 78%, #57493877, #0000 70%); animation: cinema-smog 38s ease-in-out infinite alternate; }
+#cinema::after { z-index: -1; animation-duration: 57s; animation-direction: alternate-reverse; scale: -1.2 1.1; } #cinema { isolation: isolate; } #cinema.calm::before, #cinema.calm::after { animation: none; }
+@keyframes cinema-smog { from { transform: translate(-9%, 3%); } to { transform: translate(9%, -4%); } }
 #cinema[hidden] { display: none; }
-#cinema .paper { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; background: #8f8263 radial-gradient(ellipse at 40% 30%, #9d9070, #776b50); }
+#cinema .paper { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; box-shadow: 0 0 0 10px #0a0a0c, 0 30px 90px #000c; background: radial-gradient(ellipse at 45% 40%, #d9c48ce6 0 25%, #c9ab6a99 55%, #8c4a2433), radial-gradient(circle, #8c3a20 0 30%, #0000 33%) 0 0 / 26px 26px, radial-gradient(circle, #8c3a20 0 30%, #0000 33%) 13px 13px / 26px 26px, #cbb079; } /* printed dots, thicker towards the edges, like a cheap comic */
 #cinema .panel { position: absolute; }
 #cinema .panel svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #0a0a0c; stroke-width: 11; stroke-linejoin: miter; }
 #cinema .art { position: absolute; inset: 0; opacity: 0; background: #0a0f16 center / cover no-repeat; }

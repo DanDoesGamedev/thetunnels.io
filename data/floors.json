@@ -116,7 +116,7 @@
   "foul": true,
   "color": "#8a8432",
   "quips": ["The air is on fire!", "Aah! My coat! My coat!", "Never. Again."],
-  "death": "The bad air went up, with you in it.",
+  "death": "Killed by an explosion",
   "rule": "A low yellow haze. A torch is safe in it. A flare is not: the whole pocket goes off at once, wounds you if you are in it, staggers everything beside it, brings down crumbling walls, and is gone.", "two": "One lures, the other throws. Agree on when."
  }
 }

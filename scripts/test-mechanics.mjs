@@ -627,6 +627,19 @@ test('Siltclaws box you in: one behind, the others ahead; quiet, they go home', 
   assert.ok(pack.every(c => c.target), 'all three felt it'); assert.ok(pack.filter(c => c.target.x > G.p.x + 1).length >= 2, `aiming at ${pack.map(c => c.target.x.toFixed(1))}, swimmer at ${G.p.x.toFixed(1)}`);
   G.p.x = 2; G.p.y = 2; for (let i = 0; i < 90; i++) { G.o2 = 100; G.graceT = 9; run(1); } for (const c of pack) assert.ok(Math.hypot(c.x - c.home[0], c.y - c.home[1]) < c.def.zone * 1.5 + 1, 'back home');
 });
+test('a Gloom leaps a narrow gap in its wall, never runs across it, and never near you (#108)', () => {
+  const go = (gap, near) => { const wall = '#'.repeat(8) + '.'.repeat(gap) + '#'.repeat(14 - gap), { G, run } = scene(['######################', '#S...................#', ...Array(5).fill('#....................#'), '#....G...............#', wall, wall, '#....................#', '#....................#', '######################']), c = G.creatures[0]; G.torchOn = false; run(.1); c.hunt = 0; let loose = 0, over = false, hopped = 99;
+    for (let i = 0; i < 1500; i++) { G.graceT = 9; G.p.x = near ? 8 + gap / 2 : 14.5; G.p.y = near ? 6.6 : 6; c.rest = 0; run(1 / 60); if (c.hop) hopped = Math.min(hopped, dist(c, G.p)); if (!c.hop && c.y < 8 && c.y > 7 && c.x > 8.4 && c.x < 7.6 + gap) loose++; over ||= c.x > 8 + gap; } return { loose, over, hopped }; };
+  const free = go(2, false); assert.ok(free.over && free.hopped < 99 && !free.loose); assert.ok(go(2, true).hopped > 1.8, 'not at you'); const wide = go(4, false); assert.equal(wide.hopped, 99, 'too wide'); assert.equal(wide.loose, 0);
+});
+test('spikes on a wall hurt whoever brushes past them (#108)', () => {
+  const { G, run } = scene(['##########', '#S.......#', '#........#', '####vv####', '##########']); G.p.y = 2.52; run(1.5, { ix: 1 }); assert.ok(G.hp < 2); const far = scene(['##########', '#S.......#', '#........#', '####vv####', '##########']); far.G.p.y = 2.1; far.run(1.5, { ix: 1 }); assert.equal(far.G.hp, 2);
+});
+test('nothing walks into a flood room before it has drained, and nobody is left in a wall (#108)', () => {
+  const { G, run, T, sim } = scene(['##############', '#S..zzzzz.C..#', '#...zzzzz....#', '#...zzzzz....#', '##############'], { under: TIDE.under }), F = T.flood, c = G.creatures[0]; G.torchOn = false; c.stun = F.firstSecs + F.riseSecs + F.fullSecs - .2; run(F.firstSecs + F.riseSecs + F.fullSecs + .1); assert.equal(G.flood.phase, 'drain');
+  for (let t = 0; t < F.drainSecs - .3; t += .1) { G.events.push({ x: 2.5, y: 2.5, r: 20, t: 1, at: G.now }); G.graceT = 9; run(.1); assert.ok(!(c.x > 4 && c.x < 9), `in the water at ${c.x}`); }
+  const u = scene(TIDE.map, { under: TIDE.under }); u.run(F.firstSecs + F.riseSecs + 1); const edge = TIDE.under[1].indexOf('.'); u.G.layer = 'under'; for (const x of [edge + .5, edge + 1.1]) { u.G.p.x = x; u.G.p.y = 1.5; } u.run(F.fullSecs + .5); assert.ok(!u.sim.solid(u.G.p.x, u.G.p.y), 'on open ground');
+});
 test('a Gloom turns its back to the rock, and stays on it to eat', () => {
   const { G, run } = scene(['###############', '#S............#', ...Array(7).fill('#.............#'), '#......G......#', '###############']), c = G.creatures[0]; G.torchOn = false; run(1); assert.ok(Math.sin(c.ang) < -.8, `faces ${c.ang}`);
   G.remains.push({ x: 9.5, y: 8.5, left: 3, full: 3, kind: 'bait', eaters: 0 }); let ate = false; for (let i = 0; i < 80; i++) { run(.1); ate ||= !!c.feed; assert.ok(Math.min(c.x - 1, c.y - 1, 14 - c.x, 10 - c.y) < 1, 'it let go of the wall'); } assert.ok(ate);

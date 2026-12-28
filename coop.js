@@ -29,7 +29,7 @@ export function createHost(sim, data) {
     return v?.id ? { id: v.id } : v; // grab, throw, scrape
   };
   return {
-    event(type, v, who) { if (type !== 'texture' && type !== 'level' && !(NEARBY.has(type) && G.players[1].layer !== G.layer)) events.push([type, pack(type, v) ?? null, who]); },
+    event(type, v, who) { if (type !== 'texture' && type !== 'level' && !(NEARBY.has(type) && G.players[sim.eyeOf(1)].layer !== G.layer)) events.push([type, pack(type, v) ?? null, who]); },
     receive(m) { // what the guest pressed
       const n = q => (Number.isFinite(q) ? q : 0), opt = q => (Number.isFinite(q) ? q : undefined); if (!(m.n > seen)) return; seen = m.n; age = 0;
       input = { ix: n(m.ix), iy: n(m.iy), aim: opt(m.aim) ?? null, aimDist: opt(m.d), sprint: !!m.s, sneak: !!m.k, hold: !!m.h }; for (const k of ['torch', 'act', 'drop']) if (m[k]) press[k] = true;
@@ -38,7 +38,7 @@ export function createHost(sim, data) {
     fresh() { sent = {}; seen = 0; events = []; }, // the guest starts from nothing
     snapshot() {
       if (loads !== G.loads) { loads = G.loads; sent = {}; }
-      const out = sim.as(1, () => {
+      const out = sim.as(sim.eyeOf(1), () => { // what the guest sees: their partner's view once they are out
         const w = G.layer, rows = G.map.map(r => r.join('')), key = rows.join('/'), m = sent[w] === key ? undefined : rows; sent[w] = key; const K = sent[w + 'Rot'] === G.rot.v ? undefined : packRot(G.rot); sent[w + 'Rot'] = G.rot.v; const webs = G.webs.length, spun = (sent[w + 'webs'] ?? 0) !== webs ? G.webs.flatMap(q => [num(q.x), num(q.y)]) : undefined; sent[w + 'webs'] = webs;
         const list = (a, f) => a.map(o => [idOf(o), ...f(o).map(num)]);
         return {
@@ -55,11 +55,11 @@ export function createHost(sim, data) {
 }
 
 export function createGuest(sim, data, show) { // show(type, v, who): play or draw something that happened
-  const G = sim.G, C = data.coop, defs = Object.fromEntries([...Object.values(data.items), ...Object.values(data.objects)].map(d => [d.id, d])); let loads = -1, n = 0, wait = 0, last = '', clock = 0, marks = new Map(), path = [], known = new Map(), gap = 1 / C.snapshotHz;
+  const G = sim.G, C = data.coop, defs = Object.fromEntries([...Object.values(data.items), ...Object.values(data.objects)].map(d => [d.id, d])); let loads = -1, n = 0, wait = 0, last = '', clock = 0, marks = new Map(), seen = '', path = [], known = new Map(), gap = 1 / C.snapshotHz;
   const glide = (o, x, y) => { if (Math.hypot(o.x - x, o.y - y) > C.snapTiles) { o.x = x; o.y = y; o.to = null; } else o.to = { x, y, t: gap }; };
   const slide = (o, dt) => { const q = o.to; if (!q) return; const k = q.t > dt ? dt / q.t : 1; o.x += (q.x - o.x) * k; o.y += (q.y - o.y) * k; if ((q.t -= dt) <= 0) o.to = null; };
   function list(now, rows, make, set) { const next = new Map(rows.map(r => { const o = known.get(r[0]) || make(r); set(o, r, known.has(r[0])); return [r[0], o]; })); for (const [id, o] of next) now.set(id, o); return [...next.values()]; }
-  const unpack = (type, v) => (Number.isInteger(v?.c) ? { ...v, c: G.creatures[v.c] } : type === 'land' ? { ...v, def: defs[v.def] } : v?.id ? defs[v.id] : v);
+  const unpack = (type, v) => (Number.isInteger(v?.c) ? { ...v, c: G.creatures[v.c] } : type === 'pickup' ? v : type === 'land' ? { ...v, def: defs[v.def] } : v?.id ? defs[v.id] : v);
   return {
     // Every press, and otherwise a few times a second. Returns what to send, or null
     press(input, dt) {
@@ -70,7 +70,8 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
     reset() { loads = -1; n = 0; path = []; marks.clear(); },
     receive(m) {
       const fresh = m.n !== loads; if (fresh) { sim.load(m.l); loads = m.n; path = []; known = new Map(); }
-      const me = G.players[1], moved = me.layer !== m.w; Object.assign(G, { state: m.s, levelTime: m.t, gateOpen: m.g, fallen: m.f, deathNote: m.d, run: m.r }); me.layer = m.w;
+      const own = G.players[1]; own.layer = m.P[1][4]; sim.look(); const me = G.players[sim.eyeOf(1)], moved = seen !== m.w; seen = m.w; // layer is the first of FIELDS
+      Object.assign(G, { state: m.s, levelTime: m.t, gateOpen: m.g, fallen: m.f, deathNote: m.d, run: m.r }); me.layer = m.w;
       let texture = moved; if (m.m) m.m.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (G.map[y][x] !== row[x]) { G.map[y][x] = row[x]; texture = true; } }); // the map keeps its identity: the drawn cave hangs on it
       if (m.K) unpackRot(G.rot, m.K);
       const now = new Map(), at = ([, x, y]) => ({ x, y });
@@ -87,7 +88,7 @@ export function createGuest(sim, data, show) { // show(type, v, who): play or dr
       m.o.forEach(([x, y], i) => glide(G.objects[i], x, y));
       m.P.forEach(([x, y, near, grab, ...rest], i) => {
         const P = G.players[i]; FIELDS.forEach((k, j) => { if (i !== 1 || !LOCAL.has(k) || fresh) P[k] = rest[j]; }); P.near = known.get(near) || null; P.grab = P.layer === m.w ? G.objects[grab] || null : null;
-        if (i !== 1) return glide(P.p, x, y);
+        if (i !== 1) return glide(P.p, x, y); if (P !== me) return; // out: there is nobody to move
         const when = (marks.get(m.a) ?? clock) + Math.min(m.A, 1); while (path.length > 1 && path[1].at <= when) path.shift(); const then = path[0] || P.p; // where this screen had you at the moment the host is telling us about
         const dx = x - then.x, dy = y - then.y; if (fresh || moved || Math.hypot(dx, dy) > C.snapTiles) { P.p.x = x; P.p.y = y; path = []; return; }
         const k = C.correct; P.p.x += dx * k; P.p.y += dy * k; for (const q of path) { q.x += dx * k; q.y += dy * k; }

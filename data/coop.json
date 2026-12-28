@@ -5,6 +5,9 @@
   "inputHz": 15,
   "staleSecs": 1,
   "stalledSecs": 2.5,
+  "resumeSecs": 3,
+  "retrySecs": 2,
+  "retries": 300,
   "snapTiles": 1.5,
   "correct": 0.25,
   "tunables": { "bandagesPerLevel": 2 }

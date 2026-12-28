@@ -19,7 +19,7 @@ const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.slice(1), rule: d.rule });
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
-  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'waitT', 'choke', 'coughT', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet
+  'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet
 const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs'];
 export function createSim(data, { rng = Math.random, emit: send = () => {} } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
@@ -36,6 +36,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const here = () => G.layers[me.layer] || G.layers.surf;
   for (const k of HERE) Object.defineProperty(G, k, { get: () => here()?.[k], set: v => { here()[k] = v; } });
   function setPlayers(n, view = 0) { G.players = Array.from({ length: n }, (_, i) => newPlayer(i)); viewer = view; me = G.players[view]; G.run = null; }
+  const isOut = P => P.layer === 'out'; // up the steps, while their partner is still down here: on no layer, so nothing sees, hears or bumps into them
+  const eyeOf = i => (isOut(G.players[i]) ? G.players.length - 1 - i : i), look = () => { me = G.players[eyeOf(viewer)]; }; // whose eyes that player sees through: their own, or their partner's once they are out
   function as(i, fn) { const was = me; me = G.players[i]; try { return fn(); } finally { me = was; } }
 
   // ---- map queries ----
@@ -44,7 +46,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   const objectAt = (x, y, skip) => here().objects.find(o => o !== skip && Math.abs(x - o.x) < o.def.w / 2 && Math.abs(y - o.y) < o.def.h / 2);
   let afoot = false; // true while something that walks and cannot swim is taking its turn: deep water, and water on its way, is as good as rock to it
   const deepAt = (x, y) => !!floors[tile(x, y)]?.deep, tideAt = (x, y) => me.layer === 'surf' && !!G.flood?.at.has(Math.floor(y) * 1000 + Math.floor(x)); // tideAt: ground the tide covers, wet or dry
-  const solid = (x, y) => tileSolid(tile(x, y)) || !!objectAt(x, y) || (afoot && (deepAt(x, y) || (G.flood?.phase === 'rise' && tideAt(x, y))));
+  const solid = (x, y) => tileSolid(tile(x, y)) || !!objectAt(x, y) || (afoot && (deepAt(x, y) || (G.flood && G.flood.phase !== 'dry' && tideAt(x, y))));
   const crystalAt = (x, y) => here().crystals.find(q => q.x === Math.floor(x) + .5 && q.y === Math.floor(y) + .5);
   const opaque = (x, y) => { const c = tile(x, y); return gates[c] && !gates[c].opaque || gates[c]?.mirror && !inGlass(crystalAt(x, y), x, y) ? false : tileSolid(c) || !!objectAt(x, y)?.def.opaque; }; // what stops light and sight
   const blockedAt = (x, y, r) => solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r);
@@ -197,7 +199,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const s of G.strays || []) surf.creatures.push(mkCreature(defById[s.id], s.x + .5, s.y + .5));
     for (const P of G.players) {
       Object.assign(P, {
-        layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, waitT: 0, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
+        layer: 'surf', p: { x: start[0], y: start[1] }, grab: null, calmT: 0, near: null, hp: T.healthMax, lost: null, bandaged: null, graceT: 0, slowT: 0, kb: null, hitFlash: 0, bloodT: 0,
         stamina: T.staminaMax, tired: false, sprinting: false, sneaking: false, cranking: false, lowered: 0, fear: 0, noise: 0, noiseLevel: 0, stepAcc: 0, o2: T.o2Max, switchCd: 0, fade: 0, torchOn: true, torchDim: 0, face: 0, sway: 0, choke: 0, coughT: 0, rotT: 0, rotWound: 0, webT: 0, webRun: 0, vx: 0, vy: 0, still: 0, shock: 0,
       });
       if (P.i) as(P.i, () => { for (const [dx, dy] of [[.6, 0], [0, .6], [-.6, 0], [0, -.6]]) if (!blockedAt(start[0] + dx, start[1] + dy, T.playerRadius)) { P.p = { x: start[0] + dx, y: start[1] + dy }; break; } }); // beside your partner, not inside them
@@ -207,7 +209,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     }
     if (fresh) G.run = newRun();
     if (retry) G.run.pages = G.startRun.pages; G.startRun = { ...G.run };
-    mapChanged(); emitAll('level', { level: n, L }); for (const P of G.players) if (wasHurt[P.i] && n > 0) as(P.i, () => think('patchedUp'));
+    me = G.players[viewer]; mapChanged(); emitAll('level', { level: n, L }); for (const P of G.players) if (wasHurt[P.i] && n > 0) as(P.i, () => think('patchedUp'));
   }
   function carryBack() { // the Snatcher has you: up, across the dark, and down where you came in
     if (me.layer !== 'surf') return; const [x, y] = G.startPos; G.grab = null; G.cranking = false; G.kb = null; G.p = { x, y }; G.fade = 1; G.switchCd = T.layerSwitchCd; unstick(G.p); mapChanged(); emit('carried'); think('carried');
@@ -267,6 +269,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       const a = i * Math.PI / 4, rr = i === 8 ? 0 : r, x = G.p.x + Math.cos(a) * rr, y = G.p.y + Math.sin(a) * rr, h = hazards[tile(x, y)];
       if (h) return { x: Math.floor(x) + .5, y: Math.floor(y) + .5, h };
     }
+    for (let y = Math.floor(G.p.y) - 1; y <= G.p.y + 1; y++) for (let x = Math.floor(G.p.x) - 1; x <= G.p.x + 1; x++) { const h = hazards[tile(x, y)]; if (h?.kind === 'wall' && Math.hypot(Math.max(x - G.p.x, 0, G.p.x - x - 1), Math.max(y - G.p.y, 0, G.p.y - y - 1)) < T.playerRadius + T.wallSpikes) return { x: x + .5, y: y + .5, h }; } // spikes on a wall reach out of it, as far as they are drawn
     return null;
   }
 
@@ -342,7 +345,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     mapChanged(); for (const c of [...surf.creatures, ...under.creatures]) Object.assign(c, { homeF: null, stroll: null, search: null, ledge: null, swimTo: null });
     const inIt = c => F.at.has(Math.floor(c.y) * 1000 + Math.floor(c.x));
     if (full) { surf.flares = surf.flares.filter(f => !inIt(f)); for (const c of surf.creatures.filter(c => inIt(c) && c.def.traits.includes('amphibious'))) toLayer(c, surf, under); } // the rest is seen to in stepFalls
-    if (drain) { for (const c of under.creatures.filter(inIt)) { toLayer(c, under, surf); c.stranded = true; } for (const P of G.players) if (P.layer === 'under' && inIt(P.p)) as(P.i, () => switchLayer('surf')); }
+    if (drain) { for (const c of under.creatures.filter(inIt)) { toLayer(c, under, surf); c.stranded = true; } for (const P of G.players) if (P.layer === 'under' && inIt(P.p)) as(P.i, () => switchLayer('surf')); else if (P.layer === 'under') as(P.i, () => unstick(P.p)); }
     emitAll('texture'); emitAll('tide', F.phase); if (F.phase === 'rise' && !F.told) { F.told = true; emitAll('say', { t: t('tell.tide.text'), s: data.text.tell.tide.secs }); }
   }
   function toLayer(c, from, to) { from.creatures = from.creatures.filter(o => o !== c); to.creatures.push(c); Object.assign(c, { home: [c.x, c.y], homeF: null, target: null, stroll: null, search: null, dry: null, stranded: false }); }
@@ -558,7 +561,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
       B.to = best && { ...best, f: flowField(best.x, best.y) };
     }
     const to = B.to, step = Math.max(c.def.speed, T.wound.fleeSpeed) * pace_() * dt; if (!to) return;
-    if (wall) { const s = alongWall(c, to.f), d = dist(c, s); if (d > .02) { c.ang = Math.atan2(s.y - c.y, s.x - c.x); c.x += (s.x - c.x) / d * Math.min(d, step); c.y += (s.y - c.y) / d * Math.min(d, step); } } else walkTowards(c, to.x, to.y, to.f, step);
+    if (wall) cling(c, to.f, step, dt); else walkTowards(c, to.x, to.y, to.f, step);
     trail(c);
   }
   function stagger(c, secs, a) { c.struck = G.now; if (c.carry) putDown(c); const k = T.shoveKnock * c.def.knockMult; c.stun = Math.max(c.stun || 0, secs * c.def.stunMult); c.kb = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .16 }; c.target = c.gape = null; }
@@ -734,34 +737,46 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     const a = Math.atan2(e.vy, e.vx) + (n < 2 ? 0 : (n % 2 ? .6 : -.6)), far = Math.min(c.def.flankTiles, 1 + dist(c, e) * .7); let q = e;
     for (let d = .5; d <= far; d += .5) { const x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d; if (blockedAt(x, y, .28)) break; q = { x, y }; } return q;
   }
-  // The Gloom: only ever on floor that touches rock, as fast as you walk. It loses interest, or tires, and goes home.
-  const rock = (x, y) => { const ch = G.map[y]?.[x]; return ch === undefined || ch === '#' || hazards[ch]?.kind === 'wall'; };
+  // The Gloom: only ever on floor that touches rock, a little slower than you walk. It loses interest, or tires, and goes home.
+  const rock = (x, y) => { const ch = G.map[y]?.[x]; return ch === undefined || ch === '#' || hazards[ch]?.kind === 'wall' || !!gates[ch]?.mirror; };
   const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const ledge = (x, y) => !solid(x + .5, y + .5) && AROUND.some(([a, b]) => rock(x + a, y + b));
-  const hug = (x, y) => { let a = 0, b = 0; for (const [i, j] of AROUND.slice(0, 4)) if (rock(x + i, y + j)) { a += i; b += j; } return { x: x + .5 + a * .2, y: y + .5 + b * .2 }; }; // tight against the wall
-  function alongWall(c, field) { // the next step towards the place on this wall that is nearest to where `field` starts
-    const W = G.map[0].length, at = [Math.floor(c.x), Math.floor(c.y)], from = new Map([[at[1] * W + at[0], null]]), q = [at]; let best = at, bv = Infinity;
-    for (const [x, y] of q) { const v = fieldAt(field, x + .5, y + .5); if (v < bv) { bv = v; best = [x, y]; } for (const [a, b] of AROUND.slice(0, 4)) { const k = (y + b) * W + x + a; if (!from.has(k) && ledge(x + a, y + b)) { from.set(k, [x, y]); q.push([x + a, y + b]); } } }
-    let step = best; for (let p = from.get(step[1] * W + step[0]); p && (p[0] !== at[0] || p[1] !== at[1]); p = from.get(p[1] * W + p[0])) step = p; return hug(...step);
+  // What it holds on to: the rock at AROUND[k] from its tile. It can only go where one hold leads to the next, so an opening in the wall
+  // stops it, unless it can leap to the same wall on the other side (creatures.json `leapTiles`). It never leaps near a player.
+  const holds = (x, y) => { if (solid(x + .5, y + .5)) return []; const at = k => rock(x + AROUND[k][0], y + AROUND[k][1]); return AROUND.map((_, k) => k).filter(k => at(k) && (k < 4 || !at(AROUND[k][0] > 0 ? 0 : 1) && !at(AROUND[k][1] > 0 ? 2 : 3))); }; // a corner counts only where there is no flat wall beside it
+  const hug = (x, y, k) => { let [a, b] = AROUND[k]; if (k > 3) return { x: x + .5 + a * .3, y: y + .5 + b * .3, k }; if (a) { const u = rock(x, y - 1), d = rock(x, y + 1); b = u === d ? 0 : u ? -1 : 1; } else { const l = rock(x - 1, y), r = rock(x + 1, y); a = l === r ? 0 : l ? -1 : 1; } return { x: x + .5 + a * .2, y: y + .5 + b * .2, k }; }; // tight against the wall
+  const grip = (c, x = Math.floor(c.x), y = Math.floor(c.y)) => { let best = null, bd = 9; for (const k of holds(x, y)) { const d = k === c.grip ? -1 : dist(c, { x: x + .5 + AROUND[k][0] * .5, y: y + .5 + AROUND[k][1] * .5 }); if (d < bd) { bd = d; best = k; } } return best; };
+  const inTheWay = (a, b, far) => G.players.some(P => { if (P.layer !== me.layer) return false; const x = b.x - a.x, y = b.y - a.y, t = Math.max(0, Math.min(1, ((P.p.x - a.x) * x + (P.p.y - a.y) * y) / (x * x + y * y || 1))); return Math.hypot(P.p.x - a.x - x * t, P.p.y - a.y - y * t) < far; });
+  function alongWall(c, field) { // the next step, { x, y, k, hop }, towards the place on this wall that is nearest to where `field` starts. Null if it has lost its hold
+    const W = G.map[0].length, k0 = grip(c); if (k0 === null) return null; const key = ([x, y, k]) => (y * W + x) * 8 + k, start = [Math.floor(c.x), Math.floor(c.y), k0], from = new Map([[key(start), null]]), q = [start], seen = new Map(), at = (x, y) => { const i = y * W + x; if (!seen.has(i)) seen.set(i, holds(x, y)); return seen.get(i); }; let best = start, bv = Infinity;
+    for (const n of q) {
+      const [x, y, k] = n, [a, b] = AROUND[k], X = x + a, Y = y + b, v = fieldAt(field, x + .5, y + .5), add = (m, hop) => { const i = key(m); if (!from.has(i)) { from.set(i, n); m.hop = hop; q.push(m); } }; if (v < bv) { bv = v; best = n; }
+      for (const [i, j] of [[0, 0], ...AROUND.slice(0, 4)]) for (const g of at(x + i, y + j)) if (Math.abs(x + i + AROUND[g][0] - X) < 2 && Math.abs(y + j + AROUND[g][1] - Y) < 2) add([x + i, y + j, g]);
+      if (k < 4) for (const w of [-1, 1]) for (let d = 1, gap = false; d <= c.def.leapTiles; d++) { const i = x + (a ? 0 : w * d), j = y + (a ? w * d : 0); if (solid(i + .5, j + .5)) break; if (!rock(i + a, j + b)) { gap = true; continue; } if (gap && at(i, j).includes(k) && !inTheWay(hug(x, y, k), hug(i, j, k), c.def.leapClear)) add([i, j, k], true); break; }
+    }
+    let step = best; for (let p = from.get(key(step)); p && p !== start; p = from.get(key(p))) step = p; return { ...hug(...step), hop: !!step.hop };
   }
   const offWall = c => { let a = 0, b = 0; for (const [i, j] of AROUND) if (rock(Math.floor(c.x) + i, Math.floor(c.y) + j)) { const k = i && j ? .4 : 1; a -= i * k; b -= j * k; } return a || b ? Math.atan2(b, a) : c.ang; }; // it faces the room, whatever way it is going: its back holds on
-  function reachAlong(c, q, speed, dt) { // along the wall to the place nearest to q. False if it cannot get any closer
-    if ((c.feedT = (c.feedT || 0) - dt) <= 0 || !c.feedStep || dist(c, c.feedStep) < .08) { c.feedT = .4; c.feedStep = alongWall(c, q.field); } const s = c.feedStep, d = dist(c, s), go = Math.min(d, speed); c.ang = offWall(c); if (d < .08) return false; c.x += (s.x - c.x) / d * go; c.y += (s.y - c.y) / d * go; return true;
+  function cling(c, field, speed, dt) { // move along the wall towards where `field` starts. False if it cannot get any closer
+    if (!c.hop && ((c.stepT = (c.stepT || 0) - dt) <= 0 || !c.step || dist(c, c.step) < .02)) {
+      c.stepT = .4; c.step = alongWall(c, field); if (c.step?.hop) c.hop = { ...c.step, fast: true };
+      if (!c.step) { let best = null, bd = Infinity; for (let y = Math.floor(c.y) - 3; y <= c.y + 3; y++) for (let x = Math.floor(c.x) - 3; x <= c.x + 3; x++) for (const k of ledge(x, y) ? holds(x, y) : []) { const h = hug(x, y, k), d = dist(c, h); if (d < bd && clearWalk(c.x, c.y, h.x, h.y)) { bd = d; best = h; } } if (!best) return false; c.hop = best; } // shoved off: straight back to the nearest rock
+    }
+    const s = c.hop || c.step, d = dist(c, s), go = Math.min(d, c.hop?.fast ? c.def.leapSpeed * pace_() * dt : speed); c.ang = offWall(c); if (d > .001) { c.x += (s.x - c.x) / d * go; c.y += (s.y - c.y) / d * go; } if (d - go < .02) { c.grip = s.k; c.hop = null; } return d > .02;
   }
+  const reachAlong = (c, q, speed, dt) => { if (c.aimed !== q) { c.aimed = q; c.stepT = 0; } return cling(c, q.field, speed, dt); };
   function crawl(c, dt) {
     const D = c.def, noise = hears(c); let field = null;
     if (!c.onWall) { // where it starts: the nearest bit of wall
       const f = flowField(c.x, c.y); let best = null, bv = Infinity; for (let y = 0; y < G.map.length; y++) for (let x = 0; x < G.map[0].length; x++) { const v = fieldAt(f, x + .5, y + .5); if (v < bv && ledge(x, y)) { bv = v; best = [x, y]; } }
-      c.onWall = true; if (best) Object.assign(c, hug(...best)); c.home = [c.x, c.y];
+      c.onWall = true; if (best) { c.grip = holds(...best)[0]; Object.assign(c, { x: hug(...best, c.grip).x, y: hug(...best, c.grip).y }); } c.home = [c.x, c.y];
     }
     c.rest = Math.max(0, (c.rest || 0) - dt); const seen = !c.rest && spots(c, me);
     if (seen || noise && !c.rest) { c.hunt = D.huntSecs; const q = seen ? G.p : noise.e; if (!c.aim || Math.hypot(q.x - c.aim.x, q.y - c.aim.y) > .5) { c.aim = { x: q.x, y: q.y, f: flowField(q.x, q.y) }; c.stepT = 0; } }
     if (c.hunt > 0) { c.hunt -= dt; if ((c.tire = (c.tire || 0) + dt) > D.tireSecs) { c.hunt = c.tire = 0; c.rest = D.restSecs; } } else { c.tire = Math.max(0, (c.tire || 0) - dt); if (c.aim) { c.aim = null; c.stepT = 0; } }
     const hunting = c.hunt > 0; if (!hunting && (c.idle = (c.idle ?? 0) - dt) <= 0) { const [a, b] = D.idleSecs, s = zoneSpot(c); c.idle = a + b + rng() * b; c.beat = s && flowField(s.x, s.y); }
     field = hunting ? c.aim.f : c.beat || (c.homeF ??= flowField(...c.home));
-    if ((c.stepT = (c.stepT || 0) - dt) <= 0 || !c.step || dist(c, c.step) < .08) { c.stepT = .4; c.step = alongWall(c, field); }
-    const s = c.step, d = dist(c, s), go = Math.min(d, D.speed * pace_() * dt * (hunting ? 1 : D.prowlMult)); c.ang = offWall(c); if (d > .02) { c.x += (s.x - c.x) / d * go; c.y += (s.y - c.y) / d * go; }
-    return hunting;
+    c.aimed = null; cling(c, field, D.speed * pace_() * dt * (hunting ? 1 : D.prowlMult), dt); return hunting;
   }
   // The Shade: walks through rock, in straight lines. In there it is blind and deaf; half out, it is awake. It never stops inside.
   const outside = c => { let n = solid(c.x, c.y) ? 0 : 1; for (let i = 0; i < 8; i++) if (!solid(c.x + Math.cos(i * Math.PI / 4) * .3, c.y + Math.sin(i * Math.PI / 4) * .3)) n++; return n / 9 >= .5; };
@@ -1209,7 +1224,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     });
   }
   function step(dt, input) { // input: one player's, or a list with one for each
-    if (G.state === 'play') { try { stepAll(dt, [input].flat()); } finally { me = G.players[viewer]; } }
+    if (G.state === 'play') { try { stepAll(dt, [input].flat()); } finally { look(); } }
   }
   function nerve(P) { // two players: fear climbs slower beside your partner and faster on your own. A player alone is used to it
     const far = Math.min(...G.players.filter(q => q !== P).map(q => (q.layer === P.layer ? dist(q.p, P.p) : Infinity))), { near, apart, calm, alone } = T.nerve;
@@ -1217,7 +1232,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
   }
   function stepAll(dt, inputs) {
     G.now += dt; G.levelTime += dt; G.run.time += dt; stepFlood(dt); swimIn(dt);
-    const up = []; for (const P of G.players) { me = P; if (stepPlayer(dt, inputs[P.i] || {})) up.push(P); if (G.state !== 'play') return; }
+    const up = []; for (const P of G.players) if (!isOut(P)) { me = P; if (stepPlayer(dt, inputs[P.i] || {})) up.push(P); if (G.state !== 'play') return; }
     if (!up.length) return;
     const places = [...new Set(up.map(P => P.layer))].map(l => up.filter(P => P.layer === l));
     for (const [first] of places) { me = first; stepShots(dt); if (G.state !== 'play') return; stepBlobs(dt); }
@@ -1251,20 +1266,20 @@ export function createSim(data, { rng = Math.random, emit: send = () => {} } = {
     for (const P of up) { me = P; pickUp(); }
 
     const out = up.filter(P => { me = P; return tile(P.p.x, P.p.y) === 'E'; });
-    if (out.length === G.players.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
-    else for (const P of out) if (!(P.waitT > G.now)) { me = P; P.waitT = G.now + 6; tell('waitAtExit'); }
+    for (const P of out) if (out.length < up.length) { me = P; tell('leftFirst'); G.grab = null; P.layer = 'out'; for (const Q of up) if (Q !== P) { me = Q; tell('partnerOut'); } }
+    if (out.length === up.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
   }
   // The screen of a player who joined someone else's game (coop.js). It moves you at once and lets what fades fade;
   // everything that matters is worked out on the other computer and arrives a moment later.
   function guess(dt, input) {
     if (G.state !== 'play') return;
-    G.now += dt; G.levelTime += dt; const go = pace(dt, input); move(G.p, go.ix * go.sp, go.iy * go.sp, T.playerRadius); turnTo(dt, input, go); G.noise = Math.min(1, go.m);
+    G.now += dt; G.levelTime += dt; if (me.i === viewer) { const go = pace(dt, input); move(G.p, go.ix * go.sp, go.iy * go.sp, T.playerRadius); turnTo(dt, input, go); G.noise = Math.min(1, go.m); }
     for (const P of G.players) as(P.i, () => { bleed(dt); G.fade = Math.max(0, G.fade - dt / T.layerFadeSecs); });
     for (const c of G.creatures) drip(c, dt); for (const q of [...G.flares, ...G.trail, ...G.caps, ...G.lamps]) q.t -= dt; for (const q of G.rings) q.t += dt; if (G.flood) G.flood.t += dt;
   }
 
   const spawn = (id, x, y) => { G.creatures.push(mkCreature(defById[id], x, y)); }; // developer tools
-  return { G, wound, spawn, get viewer() { return viewer; }, load, step, guess, setPlayers, as, strikeWall, dropPlanks, tideHeight, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, allThrown, dip, coneHalf, coneReach, weak, flowField, fieldAt, hasLOS, clearWalk, defById, tile, inCloud, rotAt: (x, y) => rotAt(G.rot, x, y), webAt };
+  return { G, wound, spawn, get viewer() { return viewer; }, eyeOf, look, load, step, guess, setPlayers, as, strikeWall, dropPlanks, tideHeight, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, inBeam, allThrown, dip, coneHalf, coneReach, weak, flowField, fieldAt, hasLOS, clearWalk, defById, tile, inCloud, rotAt: (x, y) => rotAt(G.rot, x, y), webAt };
 }
 
 // Where a saved game goes on. Levels are found by name: new ones may have been put in before it since.

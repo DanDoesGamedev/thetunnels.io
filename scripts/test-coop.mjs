@@ -38,9 +38,20 @@ test('two bright torches at once break a Vigil; one of them on its last pip does
   const go = (one, two) => { const { a, b, G, run } = pair(room('S....2....', empty, empty)), c = G.creatures[0]; a.p = { x: 1.5, y: 1.5 }; b.p = { x: 1.5, y: 3.5 }; a.battery = one; b.battery = two; for (let i = 0; i < 8; i++) run(.1, { aim: Math.atan2(c.y - a.p.y, c.x - a.p.x) }, { aim: Math.atan2(c.y - b.p.y, c.x - b.p.x) }); return !!c.broken; };
   assert.equal(go(100, 100), true); assert.equal(go(100, 15), false); assert.equal(go(15, 15), false);
 });
-test('you leave together', () => {
-  const { a, b, G, log, run } = pair(room('S.......EE', '........EE')); a.p = { x: 9.5, y: 1.5 }; run(.5); assert.equal(G.level, 0); assert.ok(log.some(q => q[0] === 'say' && q[2] === 0 && /partner/.test(q[1].t)));
-  b.p = { x: 10.5, y: 2.5 }; run(.1); assert.equal(G.level, 1);
+test('you leave one at a time: the first one out is safe and watches, and the level ends when both are out', () => {
+  const { a, b, G, sim, log, run } = pair(room('S.......EE', '........EE', 'W.........')); a.p = { x: 9.5, y: 1.5 }; b.p = { x: 6.5, y: 1.5 }; run(.3); assert.equal(G.level, 0); assert.equal(a.layer, 'out'); assert.equal(G.i, 1, 'the screen follows the partner');
+  assert.ok(log.some(q => q[0] === 'say' && q[2] === 0 && /You are out/.test(q[1].t))); assert.ok(log.some(q => q[0] === 'say' && q[2] === 1 && /partner is out/.test(q[1].t))); const hp = a.hp; Object.assign(G.creatures[0], { x: 9.5, y: 1.5 }); a.torchOn = b.torchOn = false; run(.3, { ix: -1 }); assert.equal(a.hp, hp); assert.equal(a.p.x, 9.5);
+  b.p = { x: 10.5, y: 2.5 }; run(.1); assert.equal(G.level, 1); assert.equal(G.i, 0); assert.equal(sim.viewer, 0); assert.ok(G.players.every(P => P.layer === 'surf'));
+});
+test('if the second one dies, both start the level again', () => {
+  const { a, b, G, sim, run } = pair(room('SW......EE', empty)); a.p = { x: 9.5, y: 1.5 }; b.p = { x: 3.2, y: 1.5 }; b.hp = 1; a.torchOn = b.torchOn = false; run(.6); assert.equal(G.state, 'dead'); assert.equal(G.fallen, 1); sim.load(0, true); assert.equal(a.layer, 'surf'); assert.equal(G.i, 0);
+});
+test('a guest who is out sees through the host, on either layer', () => {
+  const q = line({ map: room('S.......E.', empty), under: ['############', '##........##', '##........##', '############'] }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.players[1].p = { x: 9.5, y: 1.5 }; for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.players[1].layer, 'out'); assert.equal(q.A.i, 0); assert.ok(q.heard.some(e => e[0] === 'say' && /You are out/.test(e[1].t)));
+  const x = q.A.p.x; for (let i = 0; i < 40; i++) q.frame({ ix: 1 }, {}); assert.ok(q.A.p.x > x + .5, 'follows'); q.sim.as(0, () => { q.H.layer = 'under'; }); for (let i = 0; i < 20; i++) q.frame({}, {}); assert.equal(q.A.layer, 'under');
+});
+test('a diary page is for both', () => {
+  const q = line({ map: room('S...D.....', empty) }); for (let i = 0; i < 20; i++) q.frame({}, {}); q.H.players[0].p = { x: 5.5, y: 1.5 }; for (let i = 0; i < 20; i++) q.frame({}, {}); assert.ok(q.heard.some(e => e[0] === 'pickup' && e[1]?.kind === 'diary'));
 });
 test('a partner on the plate holds the grate; nothing heavy can be pushed into them', () => {
   const g = pair(['############', '#S.p..#...E#', '#.....g...E#', '#.....g...E#', '#######....#', '############']); g.a.p = { x: 3.5, y: 1.5 }; g.b.p = { x: 5, y: 2.5 }; g.run(.1); assert.ok(g.G.gateOpen); g.run(1, {}, { ix: 1 }); assert.ok(g.b.p.x > 6.8); g.run(.5, { iy: 1 }); assert.ok(!g.G.gateOpen);

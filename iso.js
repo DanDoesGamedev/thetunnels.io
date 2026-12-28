@@ -520,8 +520,9 @@ export async function createIsoRenderer(canvas, data, sim, base) {
       if (c.lit || d > T.eyeRange || (now * .37 + c.def.speed * 7 + w.seed) % 1 > .96) continue; // eyes in the dark, and they blink
       if (!sheet.eyes) continue; const [fx, side, z] = sheet.eyes, co = Math.cos(w.ang), si = Math.sin(w.ang); for (const q of [-1, 1]) { const [X, Y] = toScreen(c.x + co * fx - si * side * q * 1.3, c.y + si * fx + co * side * q * 1.3, z), r = s * .075, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#fff'); g.addColorStop(.25, c.def.color); g.addColorStop(1, c.def.color + '00'); ctx.globalAlpha = .95 * (1 - d / T.eyeRange) * (fade ?? 1); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); } ctx.globalAlpha = 1;
     }
-    for (const c of G.creatures) if (!c.def.cloud && !sheetOf(c.def) && Math.hypot(c.x - p.x, c.y - p.y) < 7 && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange)) { // its picture is still loading: a shadow with eyes, never an invisible monster
-      const [X, Y] = toScreen(c.x, c.y, .8), r = s * .7, g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); ctx.fillStyle = c.def.color; for (const q of [-1, 1]) { ctx.beginPath(); ctx.arc(X + q * s * .1, Y - s * .3, s * .04, 0, TAU); ctx.fill(); }
+    for (const c of G.creatures) if (!c.def.cloud && !sheetOf(c.def) && Math.hypot(c.x - p.x, c.y - p.y) < 7 && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange)) { // its picture is still loading: its outline with eyes, never eyes alone (#107)
+      const [X, Y] = toScreen(c.x, c.y, 0), h = s * 1.9 * (c.def.size || 1), n = art.silhouettes.order.indexOf(spriteOf(c.def)), px = art.silhouettes.px; if (shades && n >= 0) ctx.drawImage(shades, n * px, 0, px, px, X - h / 2, Y - h * .92, h, h);
+      ctx.fillStyle = c.def.color; for (const q of [-1, 1]) { ctx.beginPath(); ctx.arc(X + q * s * .1, Y - h * .62, s * .04, 0, TAU); ctx.fill(); }
     }
     base.hud(view, ...toScreen(p.x, p.y), s * 2.3);
   }
@@ -529,9 +530,15 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     const n = art.portraits.order.indexOf(spriteOf(def)), px = faces.height; if (def.aura) { const g = c2.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * .6); g.addColorStop(0, def.aura + 'cc'); g.addColorStop(1, def.aura + '00'); c2.fillStyle = g; c2.fillRect(0, 0, size, size); }
     c2.drawImage(faces, n * px, 0, px, px, 0, 0, size, size);
   }
+  let shades = null; { const i = new Image(); i.onload = () => { shades = document.createElement('canvas'); shades.width = i.width; shades.height = i.height; const c = shades.getContext('2d'); c.drawImage(i, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#3a332c'; c.fillRect(0, 0, i.width, i.height); }; i.src = art.folder + art.silhouettes.file; } // the outlines, lighter than the dark, for a monster whose picture is late
+  let fetched = new Map(); // the files of every monster in this level, so one far off is quick to show later
+  function ready() { // is everything near you drawn, and everything else in the level here?
+    gather(); for (const c of [...new Set(Object.values(G.layers).flatMap(l => l?.creatures || []))]) { const s = art.sprites[spriteOf(c.def)]; for (const file of [s?.file, s?.normals]) if (file && !fetched.has(file)) { fetched.set(file, false); fetch(art.folder + file).then(r => r.blob()).catch(() => {}).then(() => fetched.set(file, true)); } }
+    return [...needed].every(n => !known(n)?.file || sheets[n]) && [...fetched.values()].every(Boolean);
+  }
   const album = new Image(); album.src = art.folder + art.library.file;
   function picture(c2, key, size) { // library picture of a floor, item or thing, photographed in the game (scripts/art/make-pictures.mjs)
     const n = art.library.order.indexOf(key), put = () => c2.drawImage(album, n * album.height, 0, album.height, album.height, 0, 0, size, size); if (n < 0) return; if (album.naturalWidth) put(); else album.addEventListener('load', put, { once: true });
   }
-  return { ...base, iso: true, sheets: () => Object.keys(sheets), portrait, picture, squash: SE, resize, buildTexture, wear, draw, event, turn, ground, aimAt, get deathSecs() { return F.deathSecs; }, get W() { return base.W; }, get H() { return base.H; }, get scale() { return tilePx(); } };
+  return { ...base, iso: true, ready, sheets: () => Object.keys(sheets), portrait, picture, squash: SE, resize, buildTexture, wear, draw, event, turn, ground, aimAt, get deathSecs() { return F.deathSecs; }, get W() { return base.W; }, get H() { return base.H; }, get scale() { return tilePx(); } };
 }
