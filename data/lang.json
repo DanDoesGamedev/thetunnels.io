@@ -16,7 +16,7 @@
   "levels": ["*.title", "*.two", "*.hints.*.text", "*.hints.*.touch"],
   "diary": ["*.text"],
   "help": ["*.title", "*.text", "*.touch", "*.more"],
-  "difficulty": ["*.name", "*.blurb"],
+  "difficulty": ["*.name", "*.mapAbout", "*.playAbout"],
   "biomes": ["rows.*.name"],
   "generator": ["names.first.*", "names.second.*"],
   "audio": ["credit", "captions.*", "mix.sounds.*.1", "mix.ambience.*.1"],

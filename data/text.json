@@ -95,7 +95,7 @@
  },
  "menu": {
   "quit": "Quit game",   "toTitle": "Return to title", "back": "Back", "help": "How to play", "library": "Library", "settings": "Settings",
-  "pauseSettings": "Sound, screen and controls", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
+  "options": "Options", "audio": "Audio", "controls": "Controls", "notPaused": "The game is not paused during multiplayer - are you safe?", "where": "{part}-{n}: {name} ({biome})", "mapIs": "MAP:", "playIs": "GAMEPLAY:", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
  },
  "coop": {
   "about": "Two players, two torches, the same tunnels. If one is taken, you both start the level again. You leave together.",
@@ -149,8 +149,8 @@
   "master": "Master", "mute": "Mute all", "sounds": "Sounds", "ambience": "Ambience", "volume": "{name} volume",
   "sections": "Settings sections", "sound": "Sound", "access": "Accessibility", "dev": "Developer", "language": "Language", "resetSection": "Reset these",
   "plainFont": "Plain, easy to read letters", "contrast": "Bolder meters and text", "speed": "Game speed (singleplayer)", "toggleSprint": "Press once to sprint, again to stop", "toggleSneak": "Press once to sneak, again to stop", "vibrate": "Vibrate when hit", "detail": "Picture detail", "lefty": "Swap sides: move with the right thumb", "buttons": "Size of touch buttons", "devMode": "Developer tools", "mouse": "{n} mouse button", "mouseLeft": "Left", "mouseMiddle": "Middle", "mouseRight": "Right", "mouseOther": "Side", "keysAbout": "Each action can have two buttons. Choose one, then press a key or a mouse button. Escape cancels, and in play it always opens the menu.", "keyFor": "{action}, button {n}: {key}", "ctrlWarning": "Careful: Ctrl and W together close the tab, and a web page cannot stop that.",
-  "screen": "Screen", "brightness": "Brightness", "size": "Text and meter size", "shake": "Shake when hit", "calm": "Reduce flashing", "captions": "Caption the sounds of monsters", "noSpiders": "Arachnophobia: a beetle that spits glue replaces the spider",
-  "game": "Game", "hints": "Show tips on Easy", "controls": "Controls", "touchAim": "Right thumb aims the torch", "pressKey": "Press a key…", "noKey": "Not set", "extras": "Extras"
+  "display": "Display", "gameplay": "Gameplay", "playing": "Playing", "other": "Other", "brightness": "Brightness", "size": "Text and meter size", "shake": "Shake when hit", "calm": "Reduce flashing", "captions": "Caption the sounds of monsters", "noSpiders": "Arachnophobia: a beetle that spits glue replaces the spider",
+  "hints": "Show tips on Easy", "controls": "Controls", "touchAim": "Right thumb aims the torch", "pressKey": "Press a key…", "noKey": "Not set", "extras": "Extras"
  },
  "controls": { "up": "Move up", "down": "Move down", "left": "Move left", "right": "Move right", "torch": "Torch", "sprint": "Sprint", "sneak": "Sneak", "act": "Use item / shove", "drop": "Drop / swap", "pause": "Pause" },
  "spoken": { "torch": "Toggle torch", "act": "Use item, or shove with an empty hand", "drop": "Drop or swap item" },

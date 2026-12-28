@@ -1,4 +1,4 @@
-// Settings. Each <section id="set-…" data-title="…"> in index.html becomes a tab; one with `hidden` stays out of the row until something shows it.
+// Audio, Controls and Settings. Each <section id="set-…" data-group="…" data-title="…"> in index.html belongs to one of the three, and becomes a tab if its group has more than one; one with `hidden` stays out until something shows it.
 // data-k: a sound setting (audio.js). data-o: an option (OPTIONS below, read as view.opts). Keys and mouse buttons, and the developer tools, are built here.
 import { make } from './menu.js';
 import { drawTouchGuide } from './stick.js';
@@ -19,13 +19,14 @@ export function loadKeys(store) {
 }
 
 export function createSettings({ data, words, store, view, A, BIND, G, sim, on }) { // on: { option(key), language(id), wiped(), finish() }
-  const box = $('settings'), sections = () => [...box.querySelectorAll('section')], defaults = optionDefaults(matchMedia('(prefers-reduced-motion: reduce)').matches); let open = 'set-sound';
+  const box = $('settings'), sections = () => [...box.querySelectorAll('section')], defaults = optionDefaults(matchMedia('(prefers-reduced-motion: reduce)').matches); let open = 'set-game';
   // ---- tabs ----
   function tab(id) {
-    if (!$(id) || $(id).dataset.off) id = 'set-sound'; open = id; for (const s of sections()) s.hidden = s.id !== id; for (const b of $('setTabs').children) { b.setAttribute('aria-selected', b.dataset.id === id); b.tabIndex = b.dataset.id === id ? 0 : -1; } $('btnResetSection').hidden = !$(id).querySelector('[data-k], [data-o]'); if (id === 'set-dev') tools();
+    if (!$(id) || $(id).dataset.off) id = 'set-game'; open = id; for (const s of sections()) s.hidden = s.id !== id; for (const b of $('setTabs').children) { b.setAttribute('aria-selected', b.dataset.id === id); b.tabIndex = b.dataset.id === id ? 0 : -1; } $('btnResetSection').hidden = !$(id).querySelector('[data-k], [data-o]'); if (id === 'set-dev') tools();
   }
-  function show(id = open) {
-    on.prepare(); $('set-extras').dataset.off = $('set-extras').hidden ? 1 : ''; $('set-dev').dataset.off = view.opts.dev ? '' : 1; $('setTabs').replaceChildren(...sections().filter(s => !s.dataset.off).map(s => { const b = make('button', { textContent: words(s.dataset.title) }); b.dataset.id = s.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', s.id); b.addEventListener('click', () => { A.ui(); tab(s.id); }); return b; })); for (const s of sections()) s.setAttribute('role', 'tabpanel'); tab(id);
+  const FIRST = { audio: 'set-sound', controls: 'set-controls', settings: 'set-game' };
+  function show(id = 'set-game') { // a section, or one of the three
+    id = FIRST[id] || id; const group = $(id).dataset.group; $('setHead').textContent = words('menu.' + group); on.prepare(); $('set-extras').dataset.off = $('set-extras').hidden ? 1 : ''; $('set-dev').dataset.off = view.opts.dev ? '' : 1; $('setTabs').replaceChildren(...sections().filter(s => !s.dataset.off && s.dataset.group === group).map(s => { const b = make('button', { textContent: words(s.dataset.title) }); b.dataset.id = s.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', s.id); b.addEventListener('click', () => { A.ui(); tab(s.id); }); return b; })); for (const s of sections()) s.setAttribute('role', 'tabpanel'); $('setTabs').hidden = $('setTabs').children.length < 2; tab(id);
   }
   $('setTabs').addEventListener('keydown', e => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key], all = [...$('setTabs').children]; if (!n) return; e.preventDefault(); e.stopPropagation(); const to = all[(all.findIndex(b => b.dataset.id === open) + n + all.length) % all.length]; tab(to.dataset.id); to.focus(); });
 

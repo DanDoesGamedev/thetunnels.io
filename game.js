@@ -72,7 +72,7 @@ const on = {
   left: ({ name, secs }) => { // a story level is done: its time
     if (G.run.debug) return; const at = party ? 'timesCoop' : 'times', id = data.currentDifficulty.id, all = store.get(at, {}), was = all[id]?.[name], best = !(was <= secs); runTimes = { ...runTimes, [name]: { secs, best: best && was > 0 } }; if (best) store.set(at, { ...all, [id]: { ...all[id], [name]: Math.round(secs * 100) / 100 } });
   },
-  level: ({ level, L }) => { if (level === 0) runTimes = {}; if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (!G.endless && level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless) { if (level > 0) store.set('save', { ...sim.saveRun(), times: runTimes, difficulty: data.currentDifficulty.id }); if (level > savedAt('furthest')) store.set('furthest', { level, name: L.name }); } view.gibs = []; R.buildTexture(); exitSeen = false; const place = L.biome ? ` · ${L.biome.name}` : ''; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.title })  + place : L.title + place); settings.using(); if (G.endless && !G.run.debug && level + 1 > bestDepth()) store.set(bestKey(), { ...store.get(bestKey(), {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
+  level: ({ level, L }) => { if (level === 0) runTimes = {}; if (state === 'play' && G.levelTime === 0 && level > lastLevel) A.levelDone(); lastLevel = level; if (state === 'play' && !G.endless) { lib.places[L.name] = 1; saveLib(); } view.caps = []; view.shake = 0; view.lowT = false; hintsSeen.clear(); view.hintT = 0; if (party) { if (!G.endless && level > store.get('coopLevel', 0)) store.set('coopLevel', level); } else if (state === 'play' && !G.endless) { if (level > 0) store.set('save', { ...sim.saveRun(), times: runTimes, difficulty: data.currentDifficulty.id }); if (level > savedAt('furthest')) store.set('furthest', { level, name: L.name }); } view.gibs = []; R.buildTexture(); exitSeen = false; say(props.exit.goal, T.goalSecs, G.endless ? words('endless.depth', { n: level + 1, name: L.title }) : L.title); settings.using(); if (G.endless && !G.run.debug && level + 1 > bestDepth()) store.set(bestKey(), { ...store.get(bestKey(), {}), [data.currentDifficulty.id]: level + 1 }); A.startMusic(L.music, T); },
   wall: ({ x, y, fell }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 12); A.thud((fell ? 1.4 : .9) * near); A.scrape((fell ? 1 : .5) * near); if (fell) view.shake = Math.max(view.shake, .7 * near); }, glow: () => A.glow(), crank: ({ x, y, soft }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14) * (soft ? .3 : 1); A.scrape(near); A.thud(.35 * near); },
   lever: ({ x, y, use }) => { const near = Math.max(.15, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); A.thud(near); if (use === 'lock') A.scrape(near); }, tick: ({ x, y, last }) => { const near = 1 - Math.hypot(x - G.p.x, y - G.p.y) / 24; if (near > 0) A.tock(last, near); }, valve: () => A.splash(true), gurgle: () => { A.splash(true); caption('gurgle', 0, 0, 1); },
   echo: ({ x, y, r }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), range = r + T.rustleHear; caption('echo', x - G.p.x, d, range); if (d < range) A.echo(1 - d / range, (x - G.p.x) / 6); },
@@ -99,7 +99,7 @@ const on = {
   dead: () => { buzz([200, 80, 300]); if (!R.deathSecs) return setState('dead'); A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
   win: () => { if (!party) store.del('save'); store.set('finished', true); setState('win'); playFilm('outro', { done: () => $(party ? 'btnPlay' : 'btnDeeper').focus({ preventScroll: true }) }); },
 };
-A.useManifest(data.audio); $('audioCredit').textContent = data.audio.credit;
+A.useManifest(data.audio);
 const bestKey = () => (party ? 'bestCoop' : 'best'), bestDepth = (id = data.currentDifficulty.id) => store.get(bestKey(), {})[id] || 0;
 const savedAt = key => { const at = k => { const s = store.get(k, null); return s ? savedLevel(data.levels, s) : 0; }; return key ? at(key) : Math.max(at('furthest'), at('save')); }; // the furthest level reached, or `save`: the one you are in
 const hintsSeen = new Set(); let exitSeen = false; // told about the stairs yet?
@@ -202,7 +202,7 @@ function mapPicture(c, d) { // the map you get, in miniature
 }
 function renderDifficulty() {
   $('diffButtons').replaceChildren(...data.difficulty.map(d => { const b = document.createElement('button'); b.className = d === difficulty ? 'on' : ''; const pic = document.createElement('canvas'); pic.width = 96; pic.height = 60; mapPicture(pic.getContext('2d'), d); b.append(pic, d.name); b.setAttribute('aria-pressed', d === difficulty); b.addEventListener('click', () => { pickDifficulty(d); A.ui(); $('diffButtons').children[data.difficulty.indexOf(d)].focus(); }); return b; }));
-  $('diffBlurb').textContent = difficulty.blurb;
+  $('diffBlurb').replaceChildren(...[['mapIs', difficulty.mapAbout], ['playIs', difficulty.playAbout]].flatMap(([k, about]) => [cell('b', words('menu.' + k)), ...about.split(/(?<=\.) /).map(q => cell('span', q))])); // one sentence to a line, so none is broken
 }
 // ---- results ----
 const cell = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
@@ -233,7 +233,7 @@ function playIntro(then) { // `then` starts the game: the level is loaded and wa
 }
 function renderReplay() { // hidden until there is something to play again
   const done = store.get('finished', false) || store.get('unlocked', false); $('set-extras').hidden = !(done || store.get('introSeen', false) || store.get('save', null));
-  $('replay').replaceChildren(...[['intro', 'intro-1', true, () => playFilm('intro')], ['outro', 'outro-4', done, () => playFilm('outro')], ['view', 'intro-7', true, () => { backTo = 'settings'; showPanel('credits'); }]].map(([id, pic, open, click]) => {
+  $('replay').replaceChildren(...[['intro', 'intro-1', true, () => playFilm('intro')], ['outro', 'outro-4', done, () => playFilm('outro')], ['view', 'intro-7', true, () => { backTo = 'set-extras'; showPanel('credits'); }]].map(([id, pic, open, click]) => {
     const b = document.createElement('button'), i = document.createElement(open ? 'img' : 'i'); b.type = 'button'; b.disabled = !open; if (open) { i.alt = ''; i.src = `assets/cinema/${pic}.webp`; } b.append(i, words('credits.' + (open ? id : 'locked'))); b.addEventListener('click', () => { A.init(); A.ui(); click(); }); return b;
   }));
 }
@@ -260,17 +260,20 @@ const settings = createSettings({ data, words, store, view, A, BIND, G, sim, on:
   language(id) { store.set('lang', id); location.assign(location.pathname); }, wipe() { for (const k of ['save', 'furthest', 'finished', 'unlocked', 'coopLevel', 'best', 'bestCoop', 'times', 'timesCoop', 'introSeen', 'library']) store.del(k); location.assign(location.pathname); },
   finish() { for (let y = 0; y < G.L.map.length; y++) { const x = G.L.map[y].indexOf('E'); if (x >= 0) { G.p.x = x + .5; G.p.y = y + .5; } } setState('play'); }, // on to the way out
 } }), keyName = settings.keyName;
-const PANELS = { settings: at => settings.show(at), credits: renderCredits, library: () => library.open(), help: renderHelp }; let panelUp = null, openedBy = null;
+const OPTIONS = [['audio', 'settings', 'audio'], ['controls', 'settings', 'controls'], ['settings', 'settings', 'settings'], ['library', 'library'], ['help', 'help']]; // [name in text.json `menu`, panel, part of it]: on the title's Options page and on the pause menu
+function renderOptions() { $('optionList').replaceChildren(...OPTIONS.map(([label, name, at]) => { const b = cell('button', words('menu.' + label)); b.addEventListener('click', () => { A.ui(); showPanel(name, at); fromOptions = b.textContent; }); return b; })); }
+let fromOptions = null;
+const PANELS = { options: renderOptions, settings: at => settings.show(at), credits: renderCredits, library: () => library.open(), help: renderHelp }; let panelUp = null, openedBy = null;
 function showPanel(name, at) {
   if (!name && !panelUp) return; panelUp = name; for (const id in PANELS) $(id).hidden = id !== name; $('overlay').classList.toggle('panel', !!name); $('overlay').scrollTop = 0;
   if (state === 'title') { $('overlay').hidden = !name; title.away(!!name); cavern?.depth(title.deep + (name ? 1 : 0)); }
   if (name) { A.init(); PANELS[name](at); if (!isTouch()) ($(name).querySelector('[role=tab][aria-selected=true]') || $(name).querySelector('.tabs button, .ink:last-child'))?.focus({ preventScroll: true }); }
 }
-function closePanel() { A.ui(); showPanel(null); if (state === 'title') openedBy?.focus(); else if (state === 'pause') { setState('play'); if (window.DDGDMenu) window.DDGDMenu.open(); } } // back to where it was opened from
+function closePanel() { A.ui(); const was = fromOptions; fromOptions = null; if (was) { showPanel('options'); [...$('optionList').children].find(b => b.textContent === was)?.focus(); return; } showPanel(null); if (state === 'title') openedBy?.focus(); else if (state === 'pause') { setState('play'); if (window.DDGDMenu) window.DDGDMenu.open(); } } // back to where it was opened from
 const tools = () => { setState('pause'); showPanel('settings', 'set-dev'); };
 for (const b of document.querySelectorAll('[data-panel]')) b.addEventListener('click', () => { openedBy = b; showPanel(b.dataset.panel); });
-$('btnCreditsBack').addEventListener('click', () => { if (!backTo) return closePanel(); A.ui(); showPanel(backTo, 'set-extras'); backTo = null; });
-for (const btn of ['btnBack', 'btnLibBack', 'btnHelpBack']) $(btn).addEventListener('click', closePanel);
+$('btnCreditsBack').addEventListener('click', () => { if (!backTo) return closePanel(); A.ui(); showPanel('settings', backTo); backTo = null; });
+for (const btn of ['btnBack', 'btnLibBack', 'btnHelpBack', 'btnOptionsBack']) $(btn).addEventListener('click', closePanel);
 const isTouch = () => matchMedia('(pointer: coarse)').matches;
 function renderHelp() { // data/help.json; {act} becomes the key it is bound to
   const list = $('helpList'); list.innerHTML = '';
@@ -452,10 +455,23 @@ window.__tunnels = { start: (level, saved) => startStory(level, saved, true), fi
 
 // a wedged boulder or crate must never end a run: start the level again (Endless has one life, so there it ends the run)
 const restartLevel = () => { if (party) again(); else if (G.endless) { G.deathNote = words('death.gaveUp'); setState('dead'); } else sim.load(G.level, true); };
+const openOption = (name, at) => { setState('pause'); showPanel(name, at); }, restartLabel = () => words(G.endless ? 'menu.endRun' : 'menu.restart');
+function whereYouAre() { // 1-4: The Hall (Old mines)
+  if (G.endless) return words('endless.depth', { n: G.level + 1, name: G.L.title }); const parts = [...new Set(data.levels.map(L => L.biome))], biome = data.levels[G.level].biome; return words('menu.where', { part: parts.indexOf(biome) + 1, n: data.levels.slice(0, G.level + 1).filter(L => L.biome === biome).length, name: G.L.title, biome: biome.name });
+}
 window.DDGDMenu?.setup({
   playing: () => state === 'play' && !film.on && !readouts.open,
   get pausable() { return !party; }, // the other player carries on
   onPause: letGo, toTitle: () => (party ? location.assign(location.pathname) : setState('title')),
   // the game's own settings screen sits on its pause card
-  settings: [['pauseSettings', 'settings'], ['help', 'help'], ['library', 'library']].map(([label, name]) => ({ label: () => words('menu.' + label), close: true, click: () => { setState('pause'); showPanel(name); } })).concat({ label: () => (words(G.endless ? 'menu.endRun' : 'menu.restart')), close: true, click: restartLevel }),
+  settings: OPTIONS.map(([label, name, at]) => ({ label: () => words('menu.' + label), close: true, click: () => openOption(name, at) })).concat({ label: restartLabel, close: true, click: restartLevel }),
 });
+// The hub's pause menu keeps the options one step away, behind "Settings". Here they stand on its first page, with the level under them.
+// If the hub ever changes that page, it is left as it is.
+function dressPause() {
+  const box = $('ddgd-menu')?.querySelector('.box'), rows = box && [...box.querySelectorAll('button')]; if (!box || box.dataset.dressed || rows.length !== 3 || !box.querySelector('a')) return; box.dataset.dressed = 1;
+  const warn = box.querySelector('p'); if (warn) { warn.textContent = words('menu.notPaused'); warn.className = 'warn'; }
+  const row = (label, click) => { const b = cell('button', label); b.type = 'button'; b.addEventListener('click', () => { window.DDGDMenu.close(); click(); }); return b; };
+  rows[1].replaceWith(...OPTIONS.map(([label, name, at]) => row(words('menu.' + label), () => openOption(name, at))), row(restartLabel(), restartLevel)); box.append(cell('p', whereYouAre(), 'where'));
+}
+{ const layer = $('ddgd-menu'); if (layer) new MutationObserver(dressPause).observe(layer, { childList: true }); }

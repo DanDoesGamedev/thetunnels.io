@@ -30,8 +30,7 @@
         <button id="btnStory" class="slip" disabled><b data-t="title.story"></b><small id="storyAt"></small></button>
         <button id="btnEndless" class="slip" disabled><b data-t="title.endless"></b><small id="endlessAt"></small></button>
       </nav>
-      <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="settings" data-t="menu.settings"></button><button data-panel="credits" data-t="credits.head"></button><a class="ddgd-quit" href="/" data-t="menu.quit"></a></div>
-      <small id="audioCredit"></small>
+      <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="options" data-t="menu.options"></button><button data-panel="credits" data-t="credits.head"></button><a class="ddgd-quit" href="/" data-t="menu.quit"></a></div>
     </section>
     <section class="leaf" id="pgWho">
       <h2 id="whoHead"></h2>
@@ -78,17 +77,22 @@
     <button id="btnDeeper" class="slip" hidden data-t="title.endless"></button>
     <button id="btnPlay" class="slip"></button>
     <button id="btnTitle" class="slip" hidden data-t="menu.toTitle"></button>
-    <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="settings" data-t="menu.settings"></button></div>
+    <div class="more"><button data-panel="help" data-t="menu.help"></button><button data-panel="library" data-t="menu.library"></button><button data-panel="options" data-t="menu.options"></button></div>
     <div id="library" class="paper" hidden>
       <h2 data-t="menu.library"></h2>
       <div class="tabs" id="libTabs"></div>
       <div id="libList"></div>
       <button id="btnLibBack" class="ink" data-t="menu.back"></button>
     </div>
+    <div id="options" class="paper" hidden>
+      <h2 data-t="menu.options"></h2>
+      <nav id="optionList"></nav>
+      <button id="btnOptionsBack" class="ink" data-t="menu.back"></button>
+    </div>
     <div id="settings" class="paper" hidden>
-      <h2 data-t="menu.settings"></h2>
+      <h2 id="setHead"></h2>
       <div class="tabs" id="setTabs" role="tablist" data-spoken="settings.sections"></div>
-      <section id="set-sound" data-title="settings.sound">
+      <section id="set-sound" data-group="audio" data-title="settings.sound">
         <label class="row"><span data-t="settings.master"></span><input type="range" min="0" max="1" step="0.05" data-k="master"></label>
         <label class="row"><span data-t="settings.mute"></span><input type="checkbox" data-k="mute"></label>
         <h3 data-t="settings.sounds"></h3>
@@ -96,29 +100,7 @@
         <h3 data-t="settings.ambience"></h3>
         <div id="ambience"></div>
       </section>
-      <section id="set-screen" data-title="settings.screen">
-        <label class="row"><span data-t="settings.brightness"></span><input type="range" min="0" max="1" step="0.1" data-o="brightness"></label>
-        <label class="row"><span data-t="settings.size"></span><input type="range" min="1" max="1.6" step="0.1" data-o="hud"></label>
-        <label class="row"><span data-t="settings.detail"></span><input type="range" min="0.5" max="1" step="0.1" data-o="detail"></label>
-        <label class="row"><span data-t="settings.shake"></span><input type="checkbox" data-o="shake"></label>
-        <label class="row touchonly"><span data-t="settings.vibrate"></span><input type="checkbox" data-o="vibrate"></label>
-      </section>
-      <section id="set-access" data-title="settings.access">
-        <label class="row"><span data-t="settings.plainFont"></span><input type="checkbox" data-o="plainFont"></label>
-        <label class="row"><span data-t="settings.contrast"></span><input type="checkbox" data-o="contrast"></label>
-        <label class="row"><span data-t="settings.captions"></span><input type="checkbox" data-o="captions"></label>
-        <label class="row"><span data-t="settings.calm"></span><input type="checkbox" data-o="calm"></label>
-        <label class="row"><span data-t="settings.noSpiders"></span><input type="checkbox" data-o="noSpiders"></label>
-        <label class="row"><span data-t="settings.speed"></span><input type="range" min="0.6" max="1" step="0.1" data-o="speed"></label>
-        <label class="row"><span data-t="settings.toggleSprint"></span><input type="checkbox" data-o="toggleSprint"></label>
-        <label class="row"><span data-t="settings.toggleSneak"></span><input type="checkbox" data-o="toggleSneak"></label>
-      </section>
-      <section id="set-game" data-title="settings.game">
-        <label class="row"><span data-t="settings.hints"></span><input type="checkbox" data-o="hints"></label>
-        <label class="row" id="langRow" hidden><span data-t="settings.language"></span><select id="langPick"></select></label>
-        <label class="row"><span data-t="settings.devMode"></span><input type="checkbox" data-o="dev"></label>
-      </section>
-      <section id="set-controls" data-title="settings.controls">
+      <section id="set-controls" data-group="controls" data-title="settings.controls">
         <label class="row touchonly"><span data-t="settings.touchAim"></span><input type="checkbox" data-o="touchAim"></label>
         <label class="row touchonly"><span data-t="settings.lefty"></span><input type="checkbox" data-o="lefty"></label>
         <label class="row touchonly"><span data-t="settings.buttons"></span><input type="range" min="0.8" max="1.5" step="0.1" data-o="buttons"></label>
@@ -127,8 +109,31 @@
         <small id="keysNote" class="keysonly" role="status"></small>
         <div id="keys" class="keysonly"></div>
       </section>
-      <section id="set-extras" data-title="settings.extras" hidden><div class="replay" id="replay"></div></section>
-      <section id="set-dev" data-title="settings.dev" hidden></section>
+      <section id="set-game" data-group="settings" data-title="settings.gameplay">
+        <h3 data-t="settings.playing"></h3>
+        <label class="row"><span data-t="settings.hints"></span><input type="checkbox" data-o="hints"></label>
+        <label class="row"><span data-t="settings.speed"></span><input type="range" min="0.6" max="1" step="0.1" data-o="speed"></label>
+        <label class="row"><span data-t="settings.toggleSprint"></span><input type="checkbox" data-o="toggleSprint"></label>
+        <label class="row"><span data-t="settings.toggleSneak"></span><input type="checkbox" data-o="toggleSneak"></label>
+        <h3 data-t="settings.access"></h3>
+        <label class="row"><span data-t="settings.plainFont"></span><input type="checkbox" data-o="plainFont"></label>
+        <label class="row"><span data-t="settings.contrast"></span><input type="checkbox" data-o="contrast"></label>
+        <label class="row"><span data-t="settings.captions"></span><input type="checkbox" data-o="captions"></label>
+        <label class="row"><span data-t="settings.calm"></span><input type="checkbox" data-o="calm"></label>
+        <label class="row"><span data-t="settings.noSpiders"></span><input type="checkbox" data-o="noSpiders"></label>
+        <h3 data-t="settings.other"></h3>
+        <label class="row" id="langRow" hidden><span data-t="settings.language"></span><select id="langPick"></select></label>
+        <label class="row"><span data-t="settings.devMode"></span><input type="checkbox" data-o="dev"></label>
+      </section>
+      <section id="set-screen" data-group="settings" data-title="settings.display">
+        <label class="row"><span data-t="settings.brightness"></span><input type="range" min="0" max="1" step="0.1" data-o="brightness"></label>
+        <label class="row"><span data-t="settings.size"></span><input type="range" min="1" max="1.6" step="0.1" data-o="hud"></label>
+        <label class="row"><span data-t="settings.detail"></span><input type="range" min="0.5" max="1" step="0.1" data-o="detail"></label>
+        <label class="row"><span data-t="settings.shake"></span><input type="checkbox" data-o="shake"></label>
+        <label class="row touchonly"><span data-t="settings.vibrate"></span><input type="checkbox" data-o="vibrate"></label>
+      </section>
+      <section id="set-extras" data-group="settings" data-title="settings.extras" hidden><div class="replay" id="replay"></div></section>
+      <section id="set-dev" data-group="settings" data-title="settings.dev" hidden></section>
       <div class="ends"><button id="btnResetSection" class="ink" data-t="settings.resetSection"></button><button id="btnBack" class="ink" data-t="menu.back"></button></div>
     </div>
     <div id="credits" class="paper" hidden>
