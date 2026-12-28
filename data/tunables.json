@@ -5,6 +5,7 @@
   "tileSize": 48,
   "viewTiles": 11,
   "playerSpeed": 3.4,
+  "wallSpikes": 0.22,
   "playerRadius": 0.28,
   "coneAngleDeg": 52,
   "coneRange": 7.5,
