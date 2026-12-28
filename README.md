@@ -204,6 +204,7 @@ Everything a designer or a translator changes is a row in `data/*.json`. Words s
 | `rules.js`, `specs/level-rules.md` | The level rules that can be counted, and all of them in words |
 | `bot.js`, `scripts/lib/bot.mjs` | The headless player, and the loader that scripts use with it |
 | `heat.html`, `heat.js`, `heat-page.js`, `heat-worker.js` | The danger maps: open `/heat.html`, pick a level, the bot plays it and colours it. `heat.js` does the counting and the drawing, for the level editor too |
+| `editor.html`, `editor.js`, `editor.css`, `custom.js` | The level editor: open the game with `?editor_enabled=true`, then Custom Levels, Level Editor. `custom.js` keeps the levels, makes and reads the codes, and says what is wrong with a level. *Share, Copy as a row* gives the row for `data/levels.json` |
 | `library.js`, `library.css` | The Library: its tabs, and what an entry shows at each stage |
 | `lang.js` | Puts a translation over the English |
 

@@ -4,7 +4,7 @@
 import { cleanLook, randomLook, createPreview } from './look.js';
 import { createCards } from './cards.js';
 
-const $ = id => document.getElementById(id), DEEP = { pgMain: 0, pgWho: 1, pgSolo: 2, pgCoop: 2 };
+const $ = id => document.getElementById(id), DEEP = { pgMain: 0, pgWho: 1, pgCustom: 1, pgSolo: 2, pgCoop: 2 };
 export const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const reachable = root => [...root.querySelectorAll('button, a[href], input, select')].filter(e => !e.disabled && e.tabIndex >= 0 && e.offsetParent);
 
@@ -28,9 +28,9 @@ export function createTitle({ data, words, art, folder, on }) {
   let page = 'pgMain', mode = 'story', chosen = 0, part = null, seat = 'pgSolo'; const from = {}; const pages = Object.keys(DEEP).map($), card = createCards(data, { ...art, folder }), drawn = new WeakMap();
   function place() { for (const p of pages) { const d = DEEP[p.id] - DEEP[page], here = p.id === page && !document.body.classList.contains('away'); p.classList.toggle('behind', d < 0 || p.id === page && !here); p.classList.toggle('ahead', d > 0 || !d && p.id !== page); p.inert = !here; } }
   function go(id, back = false) {
-    if (id === page) return; untip(); if (!back) from[page] = document.activeElement?.id; page = id; place(); on.depth(DEEP[id]); $(id).scrollTop = 0; const first = back && $(from[id]) || { pgMain: $('btnStory'), pgWho: $('btnSolo'), pgSolo: $('btnStart'), pgCoop: $('btnMake') }[id]; setTimeout(() => { if (page === id && !document.body.classList.contains('away')) first.focus({ preventScroll: true }); }, 80);
+    if (id === page) return; untip(); if (!back) from[page] = document.activeElement?.id; page = id; place(); on.depth(DEEP[id]); $(id).scrollTop = 0; const first = back && $(from[id]) || { pgMain: $('btnStory'), pgWho: $('btnSolo'), pgSolo: $('btnStart'), pgCoop: $('btnMake'), pgCustom: $('btnEditor') }[id]; setTimeout(() => { if (page === id && !document.body.classList.contains('away')) first.focus({ preventScroll: true }); }, 80);
   }
-  const back = () => { if (page === 'pgMain') return false; on.sound(); if (page === 'pgCoop') on.leaveCoop(); go(page === 'pgWho' ? 'pgMain' : 'pgWho', true); return true; };
+  const back = () => { if (page === 'pgMain') return false; on.sound(); if (page === 'pgCoop') on.leaveCoop(); go(DEEP[page] === 1 ? 'pgMain' : 'pgWho', true); return true; };
   for (const b of document.querySelectorAll('#title .back')) b.addEventListener('click', back);
 
   // ---- first page ----
@@ -41,6 +41,7 @@ export function createTitle({ data, words, art, folder, on }) {
   tipOn($('btnEndless'), () => (on.progress().beaten ? '' : words('title.endlessLocked'))); tipOn($('btnCoop'), () => (on.progress().coop ? '' : words('title.coopOff')));
   const choose = m => { on.sound(); mode = m; $('whoHead').textContent = words('look.head'); $('btnCoop').setAttribute('aria-disabled', !on.progress().coop); go('pgWho'); };
   $('btnStory').addEventListener('click', () => choose('story')); $('btnEndless').addEventListener('click', () => { if (on.progress().beaten) choose('endless'); });
+  const openCustom = () => { on.custom(); go('pgCustom'); }; $('btnCustom').hidden = !on.making; $('btnCustom').addEventListener('click', () => { on.sound(); openCustom(); });
   $('btnSolo').addEventListener('click', () => { on.sound(); chosen = on.progress().at; seats('pgSolo'); go('pgSolo'); });
   $('btnCoop').addEventListener('click', () => { if (!on.progress().coop) return; on.sound(); openCoop(); });
   const openCoop = () => { chosen = on.progress(true).at; seats('pgCoop'); on.coop(); go('pgCoop'); };
@@ -87,7 +88,7 @@ export function createTitle({ data, words, art, folder, on }) {
 
   place();
   return {
-    main, back, levels, mark, go, openCoop, get page() { return page; }, get deep() { return DEEP[page]; }, get mode() { return mode; }, get look() { return look; },
+    main, back, levels, mark, go, openCoop, openCustom, card, get page() { return page; }, get deep() { return DEEP[page]; }, get mode() { return mode; }, get look() { return look; },
     away(yes) { document.body.classList.toggle('away', yes); place(); }, // a panel lies over the title
     home() { page = 'pgMain'; main(); place(); on.depth(0); },
   };

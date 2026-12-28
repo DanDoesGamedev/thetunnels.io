@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>The Tunnels: level editor</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body class="editor">
+  <header>
+    <a id="back" class="btn" data-t="menu.back"></a>
+    <input id="name" autocomplete="off" spellcheck="false" enterkeyhint="done" data-spoken="editor.name">
+    <button id="undo" data-t="editor.undo"></button><button id="redo" data-t="editor.redo"></button>
+    <button id="play" class="main" data-t="editor.play"></button>
+  </header>
+  <main><canvas id="board" tabindex="0" role="application" data-spoken="editor.board"></canvas><p id="said" role="status"></p></main>
+  <aside>
+    <div id="tools" class="row" role="group" data-spoken="editor.tools"></div>
+    <div id="groups" class="row" role="group" data-spoken="editor.pieces"></div>
+    <div id="pieces"></div>
+    <p id="about"></p>
+    <div id="panel" hidden></div>
+    <div id="open" class="row"><button id="btnHeat" data-t="editor.heat"></button><button id="btnFaults" data-t="editor.check"></button><button id="btnShare" data-t="editor.share"></button><button id="btnMore" data-t="editor.more"></button></div>
+  </aside>
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

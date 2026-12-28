@@ -28,7 +28,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const says = (D, key, v) => fill(D.text[key], { name: D.name, rule: D.rule, ...v }); // a monster's own words: creatures.json `text`
   let source = null; // Endless mode: a function depth -> level. null plays the story levels
   const levelAt = n => (source ? source(n) : levels[n]);
-  function setSource(fn) { source = fn; G.endless = !!fn; }
+  function setSource(fn, once) { source = fn; G.endless = !!fn && !once; G.custom = !!fn && !!once; } // once: a single level that somebody made
   const newPlayer = i => ({ i, layer: 'surf', battery: T.batteryMax, held: null, startHeld: null });
   let me = newPlayer(0), viewer = 0; // me: whose turn it is
   const G = { state: 'title', level: 0, now: 0, loads: 0, wires: [], players: [me], layers: { surf: null, under: null } };
@@ -191,8 +191,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     const wasHurt = G.players.map(P => P.hp < T.healthMax && !retry && !keep);
     const codes = G.wires.map(w => w.code), L = retry && G.L ? G.L : tailor(levelAt(n)); if (L !== G.L) { L.enter = n === 0 ? null : source ? G.L?.exit : exitOf(data, levels[n - 1]); L.exit = exitOf(data, L); } G.level = n; bandages = -(L.spare || 0); // a long level can spare one more
     for (const c of L.creatures || []) defById[c.id] = fullCreature(c, data); // mixes made for this level only
-    const left = source && diary.filter(d => !d.slip && !owned(d.id)); // a made level holds any entry you still miss
-    const { start, ...surf } = readMap(L.map, source ? [left[Math.floor(rng() * left.length)]] : pagesOf(diary, n)), fresh = !G.run || (n === 0 && !retry && !keep);
+    const left = G.endless && diary.filter(d => !d.slip && !owned(d.id)); // a made level holds any entry you still miss
+    const { start, ...surf } = readMap(L.map, G.custom ? [] : source ? [left[Math.floor(rng() * left.length)]] : pagesOf(diary, n)), fresh = !G.run || (n === 0 && !retry && !keep);
     Object.assign(G, { state: 'play', L, loads: G.loads + 1, startPos: start, layers: { surf: place(surf), under: null }, trailN: 0, gateOpen: false, timed: (L.timed || []).map(t => ({ ...t })), remains: [], blood: [], levelTime: 0, deathNote: '', fallen: null });
     if (L.under) { const { start: _, ...u } = readMap(L.under, []); G.layers.under = place(u); }
     G.flood = readFlood();
@@ -1301,7 +1301,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
 
     const out = up.filter(P => { me = P; return tile(P.p.x, P.p.y) === 'E'; });
     for (const P of out) if (out.length < up.length) { me = P; tell('leftFirst'); G.grab = null; P.layer = 'out'; for (const Q of up) if (Q !== P) { me = Q; tell('partnerOut'); } }
-    if (out.length === up.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
+    if (out.length === up.length) { me = G.players[viewer]; if (!source) emitAll('left', { name: G.L.name, secs: G.levelTime }); if (G.custom ? false : source || G.level + 1 < levels.length) load(G.level + 1); else { G.state = 'win'; emitAll('win'); } }
   }
   // The screen of a player who joined someone else's game (coop.js). It moves you at once and lets what fades fade;
   // everything that matters is worked out on the other computer and arrives a moment later.

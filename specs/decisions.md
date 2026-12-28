@@ -318,3 +318,7 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | Runes are new each time, so nobody can look them up, and stay the same on a retry, so finding them is not wasted | #121 | |
 | 2026-12-28 | The way in is worked out from the way out before it, so the two cannot disagree and nothing needs checking by hand | #121 | |
 | 2026-12-28 | Puzzles have a page of their own, `puzzles.md`, with Borrowed Air as the example. Of the ideas in the issue only light through bars is in it, because no other was ticked | #123 | |
+| 2026-12-28 | The level editor is for every player, reached by `?editor_enabled=true`. Levels are shared by a copied code, kept on the device, and never touch the story or Endless | #119 | |
+| 2026-12-28 | "Beaten" belongs to the exact level: any change afterwards has to be beaten again before the code can be copied. The row for `levels.json` can always be copied | #119 | |
+| 2026-12-28 | Diary pages, monsters on a timer and strays are left out of custom levels: they belong to the story | #119 | |
+| 2026-12-28 | Two players can play a custom level: the host picks it and it is sent along. Only solo plays count in the list | #119 | |

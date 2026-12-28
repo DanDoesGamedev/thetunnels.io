@@ -5,15 +5,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readData } from './lib/bot.mjs';
 import { titled } from '../content.js';
 import { eachWord, wordsIn } from '../lang.js';
-const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'mine', 'coop', 'link', 'rot', 'hunters', 'mirror', 'lang', 'library', 'cinema', 'title', 'menu', 'settings', 'look', 'cards', 'readouts', 'stick', 'climb', 'bot', 'rules', 'heat', 'heat-page'], errors = [];
-const code = Object.fromEntries(files.map(f => [f, readFileSync(f + '.js', 'utf8').replace(/^\s*\/\/.*$/gm, '')])), all = Object.values(code).join('\n') + ['index.html', 'heat.html'].map(f => readFileSync(f, 'utf8')).join('\n'), text = J('text');
+const J = n => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')), files = ['game', 'sim', 'gen', 'hud', 'render', 'iso', 'content', 'map', 'mine', 'coop', 'link', 'rot', 'hunters', 'mirror', 'lang', 'library', 'cinema', 'title', 'menu', 'settings', 'look', 'cards', 'readouts', 'stick', 'climb', 'bot', 'rules', 'heat', 'heat-page', 'custom', 'editor'], errors = [];
+const code = Object.fromEntries(files.map(f => [f, readFileSync(f + '.js', 'utf8').replace(/^\s*\/\/.*$/gm, '')])), all = Object.values(code).join('\n') + ['index.html', 'heat.html', 'editor.html'].map(f => readFileSync(f, 'utf8')).join('\n'), text = J('text');
 
 const has = id => id.split('.').reduce((o, k) => o?.[k], text) !== undefined, need = (id, where) => { if (!has(id)) errors.push(`${where} asks for "${id}", which is not in text.json`); };
 const calls = (src, name) => [...src.matchAll(new RegExp(`\\b${name}\\(([^()]*(?:\\([^()]*\\))?[^()]*)`, 'g'))].flatMap(m => [...m[1].split('{')[0].replace(/=== '\w+'/g, '').matchAll(/'([\w.]+)'(?!\s*\+)/g)].map(q => q[1]));
 for (const f of files) for (const n of ['data\\.t', 'words', 't']) for (const id of calls(code[f], n)) if (f !== 'hud' && Object.keys(text).includes(id.split('.')[0]) && id.includes('.') && !id.endsWith('.')) need(id, f + '.js');
 for (const id of calls(code.sim, 'think')) need('think.' + id, 'sim.js'); for (const id of calls(code.sim, 'tell')) need('tell.' + id, 'sim.js'); for (const id of calls(code.hud, 'words')) need('hud.' + id, 'hud.js');
 for (const m of all.matchAll(/data-(?:t|spoken)="([\w.]+)"/g)) need(m[1], 'index.html');
-for (const [group, rows] of Object.entries(text)) if (!['controls', 'screens', 'readouts', 'runes'].includes(group)) for (const k of Object.keys(rows)) if (!new RegExp(`['".]${k}['"]`).test(all)) errors.push(`text.json: nothing uses ${group}.${k}`);
+for (const [group, rows] of Object.entries(text)) if (!['controls', 'screens', 'readouts', 'runes', 'rules'].includes(group)) for (const k of Object.keys(rows)) if (!new RegExp(`['".]${k}['".]`).test(all)) errors.push(`text.json: nothing uses ${group}.${k}`);
 for (const [f, src] of Object.entries(code)) for (const line of src.split('\n')) if (!/console\.|new Error/.test(line)) for (const [q] of line.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g)) if (/^.[A-Z*][\w*']*[!.?,:]? .*[a-z]{2}/.test(q)) errors.push(`${f}.js has words in the code: ${q.slice(0, 50)}`);
 
 for (const [f, src] of Object.entries(code)) for (const [q] of src.matchAll(/(?:textContent|innerText|placeholder|title|alt)(?: = |: )(?:'[^']*[A-Za-z]{2}[^']*'|"[^"]*[A-Za-z]{2}[^"]*")|setAttribute\('aria-label', '[^']+'/g)) errors.push(`${f}.js types a word a player sees: ${q.slice(0, 60)}`);
