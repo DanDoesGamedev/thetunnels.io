@@ -421,10 +421,11 @@
   "traits": ["guardsGround"],
   "lightSight": 0, "darkSight": 0, "hearMult": 0,
   "touch": "kill",
-  "feedRange": 12,
   "heavy": true,
+  "boss": true,
+  "eats": false,
   "color": "#d8c9a0",
-  "rule": "Attacks whatever stands on its bones, other monsters before you, and never leaves them. It rears up, then charges in a straight line, faster than you can run: step aside. Any meat on its bones it stops to eat.",
+  "rule": "Attacks whatever stands on its bones, other monsters before you, and never leaves them. It rears up, then charges in a straight line, faster than you can run: step aside. It never eats. After a blow it stands and roars for a moment, then comes again, sooner than any other monster would.",
   "lore": "It wears what it has killed. Every floor it owns is paved with the rest.",
   "sound": {
    "voice": "snort",
