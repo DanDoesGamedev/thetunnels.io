@@ -402,3 +402,17 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | Tile letters: `Θ` room that floods, `Ω` sluice wheel. Creatures: `Λ` Mongilesis, `Δ` Aligrat, `Ψ` Pearlsiren, `Σ` Snow-wight, `Ξ` Wightsmog, `Φ` Undine | the keyboard has run out |  |
 | 2026-12-28 | One Weeper more in The Held Breath, one Clicker Hunter more in The Echo Hall (one player only): the last levels had become easier than the first ones | difficulty test |  |
 | 2026-12-28 | Above the water the Pearlsiren shows only from the waist up. Her tentacles hang below her and are seen only under water. Her library portrait shows the woman alone | dev, on PR 152 | `sunk` and the `under` animation in art.json |
+| 2026-12-28 | Order of the Crystal levels: The Hollow Dark, The Mirror Gallery, The Echo Hall, The Open Dark, The Magnet Vault, The Other Voice, The Loom, Coils, The Vigil, The Glass Floor, The Blue Double. Coils stays in the middle until the Forest has levels | plan v4; the boss has to be last |  |
+| 2026-12-28 | The Brightseeker is first met in The Magnet Vault, not in The Other Voice, and returns in The Other Voice and The Glass Floor. The Magnet Vault has no Glooms | The Likeness is already new in The Other Voice, and a level may bring in only one new monster and four kinds |  |
+| 2026-12-28 | The Vigil is first met in The Mirror Gallery, behind crystal bars, before the key. The key door is now the way into its den | It can be studied, and broken with a torch and a crystal, before it can reach you |  |
+| 2026-12-28 | One torch counts as two lights on a Vigil when it also comes off mirror crystal | plan v4: torch and crystal together. It gives one player an answer without a flare |  |
+| 2026-12-28 | The Loom has one Weaver, not two, and no Clicker or Scout near the key. The Other Voice has two Likenesses, not three | plan v4 |  |
+| 2026-12-28 | The Crystalline and Sapphire Likeness are the survivor's own picture, turned to crystal while it is drawn (`gem` in art.json). The Sapphire one always wears a player's clothes | No new pictures, and it copies whatever you chose to look like |  |
+| 2026-12-28 | The Sapphire Likeness only does tricks from a list in the level. Each has a note 1.5 seconds before, looking stops it, and nothing lasts | dev, #130 (approved) |  |
+| 2026-12-28 | Mirror Rock shows hidden monsters | #130. The wall is worth looking at |  |
+| 2026-12-28 | Ways out may name places that have no levels yet (`forks` with a `glow`): both then lead on to the same place | The Blue Double needs no rebuilding when the Fungal Creep and the Forest come |  |
+| 2026-12-28 | A red and a blue magnet count as one new thing in the pacing check | Neither does anything alone |  |
+| 2026-12-28 | A Snow-wight never bit a player on a touch screen: the half second of grace asked for a blow it never gave. Fixed with `blow` | found while building the Crystalline Likeness |  |
+| 2026-12-28 | The Library's pictures are a grid, 16 across | One long strip had passed the size a picture may have |  |
+| 2026-12-28 | Sounds of the Crystal pieces and creatures are made in code for now. Wanted recordings are listed in #141 | as with the other new creatures |  |
+| 2026-12-28 | In Endless the Shardshedder and the Crystalline Likeness join the Crystal cavern, with shards, synaestheacite and shed glass. The Sapphire Likeness does not | Bosses stay in the story |  |

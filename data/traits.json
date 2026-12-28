@@ -39,5 +39,8 @@
   "followsThrough": {"text": "Follows you in and out of the water.", "alone": true, "conflicts": []},
   "sings": {"text": "Sings. Others come, and you do not see them.", "alone": true, "conflicts": []},
   "unseen": {"text": "Invisible, but the air turns cold.", "alone": true, "conflicts": []},
-  "formsFromWater": {"text": "Gathers itself from the water around it.", "alone": true, "conflicts": []}
+  "formsFromWater": {"text": "Gathers itself from the water around it.", "alone": true, "conflicts": []},
+  "shedsGlass": {"text": "Leaves glass where it walks.", "alone": true, "conflicts": []},
+  "stillWhenSeen": {"text": "Never moves while you can see it.", "alone": true, "conflicts": []},
+  "haunts": {"text": "Watches, vanishes, and meddles with things.", "alone": true, "conflicts": []}
 }

@@ -41,7 +41,7 @@ for (const el of document.querySelectorAll('[data-t]')) el.textContent = words(e
 for (const el of document.querySelectorAll('[data-spoken]')) el.setAttribute('aria-label', words(el.dataset.spoken)); // for screen readers
 
 // ---- what the player sees and hears beyond the rules ----
-const view = { hint: '', hintT: 0, now: 0, banner: '', bannerT: 0, chat: [], ecg: [], beatPulse: 0, breathPhase: 0, breathAmp: .02, stick: null, gibs: [], nofog: Q.has('nofog') };
+const view = { hint: '', hintT: 0, now: 0, banner: '', bannerT: 0, chat: [], ecg: [], beatPulse: 0, breathPhase: 0, breathAmp: .02, stick: null, gibs: [], echoes: [], nofog: Q.has('nofog') };
 const calmer = matchMedia('(prefers-reduced-motion: reduce)').matches; view.shake = 0; view.caps = [];
 view.opts = Object.assign(optionDefaults(calmer), store.get('options', {})); // settings that change how the game shows or controls
 const root = document.documentElement, dress = () => { const o = view.opts; root.classList.toggle('plain', o.plainFont); root.classList.toggle('contrast', o.contrast); root.style.setProperty('--btn', o.buttons); document.body.classList.toggle('lefty', o.lefty); document.body.classList.toggle('calm', o.calm); }; // what the options change in ui.css
@@ -59,6 +59,7 @@ const saveLib = () => store.set('library', lib);
 
 const buzz = ms => { if (view.opts.vibrate && isTouch()) navigator.vibrate?.(ms); };
 const nearness = v => Math.max(0, 1 - Math.hypot(v.x - G.p.x, v.y - G.p.y) / 11);
+const near = (v, name, sound, vol = 1) => { const k = nearness(v); if (k > 0) { caption(name, v.x - G.p.x, 0, 1); sound(k * vol); } return k; }; // something you hear, louder the nearer it is
 const on = {
   say: ({ t, s }) => say(t, s),
   chat: chatSay,
@@ -96,6 +97,9 @@ const on = {
   hiss: ({ x }) => { caption('air', x - G.p.x, 0, 1); A.fizz(); },
   blast: ({ x, y }) => { const near = Math.max(.25, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 16); caption('blast', x - G.p.x, 0, 1); A.blast(near); view.shake = Math.max(view.shake, near); },
   puff: v => A.puff(nearness(v)), budOpens: v => { A.creak(nearness(v)); caption('budOpens', v.x - G.p.x, 0, 1); }, budShuts: v => { A.thud(1.2 * nearness(v)); A.splat(.6 * nearness(v)); caption('budShuts', v.x - G.p.x, 0, 1); }, mossLit: () => A.glow(), flit: v => { A.flit(nearness(v), (v.x - G.p.x) / 6); caption('flit', v.x - G.p.x, 0, 1); },
+  trick: v => { const k = Math.max(.35, nearness(v)); caption('trick', v.x - G.p.x, 0, 1); A.omen(k); }, caughtOut: v => near(v, 'caughtOut', A.clack, .6), stoneFalls: v => near(v, 'stoneFalls', A.thud),
+  thornStirs: v => near(v, 'thornStirs', A.shimmer, .5), thornOpens: v => near(v, 'thornOpens', A.shimmer), beamTurns: v => near(v, 'beamTurns', A.turns), sealLit: v => near(v, 'sealLit', A.answers), chime: v => near(v, 'chime', k => A.chime(v.k, k)), knockLight: v => near(v, 'knockLight', A.knock), gemRings: v => near(v, 'gemRings', A.shimmer, .7),
+  logRolls: v => near(v, 'logRolls', A.rolls), logStops: v => { const k = near(v, 'logStops', A.clack); view.shake = Math.max(view.shake, .4 * k); }, pillar: v => { const k = near(v, 'pillar', A.shatter); view.shake = Math.max(view.shake, k); }, clack: v => near(v, 'clack', A.clack), sheds: v => near(v, 'sheds', A.crunch, .4), crunch: v => near(v, 'crunch', A.crunch), echoRuns: v => { view.echoes = [...view.echoes.filter(q => view.now - q.at < T.echo.secs), { ...v, at: view.now }]; },
   knocked: () => { A.thud(1); view.shake = Math.max(view.shake, .6); chatSay(words('think.knocked')); },
   bump: () => { A.thud(.6); view.shake = Math.max(view.shake, .5); if (Math.random() < .5) chatSay(words('think.bumped')); },
   cough: () => { A.cough(); caption('cough', 0, 0, 1); view.shake = Math.max(view.shake, .25); }, creak: k => { A.creak(k); caption('creak', 0, 0, 1); }, lash: k => (k ? A.thud(.12 + k) : A.lash()),
@@ -473,7 +477,7 @@ const keyLabel = a => (isTouch() && data.text.hand[a] ? words('hand.' + a) : BIN
 let btnSig = '';
 const face = (id, text, draw) => { const b = $(id), cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 72, 72); c.save(); c.translate(36, 36); draw(c); c.restore(); b.lastElementChild.textContent = text; };
 function handUi() { // what your hand can do: key caps on a computer, the pictures on the buttons on a touch screen
-  const held = itemDefs[G.held], at = G.p && G.state === 'play' && sim.handAt(), locks = at?.takes && (!held || held.use === at.takes) || at?.oneHand, can = (!held || locks) && at?.do, dev = can && at.gate, label = held && !locks ? held.verb : dev ? (['crank', 'winch', 'valve'].includes(can) ? words('hand.holdTo', { verb: dev.verb }) : dev.verb) : words(can === 'cart' ? 'hand.cart' : can === 'drag' ? 'hand.hold' : can === 'break' ? 'hand.break' : can === 'squeeze' ? 'hand.squeeze' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
+  const held = itemDefs[G.held], at = G.p && G.state === 'play' && sim.handAt(), locks = at?.takes && (!held || held.use === at.takes) || at?.oneHand, can = (!held || locks) && at?.do, dev = can && at.gate, label = held && !locks ? held.verb : dev ? (['crank', 'winch', 'valve'].includes(can) ? words('hand.holdTo', { verb: dev.verb }) : dev.verb) : words(can === 'cart' ? 'hand.cart' : can === 'drag' && at.o?.def.rolls ? 'hand.roll' : can === 'drag' ? 'hand.hold' : can === 'break' ? 'hand.break' : can === 'squeeze' ? 'hand.squeeze' : 'hand.shove'), dropLabel = words(G.near ? 'hand.swap' : 'hand.drop'), lit = G.torchOn && G.battery > 0; view.dropKey = keyLabel('drop');
   view.actKeys = [label && [keyLabel('act'), label], held && [keyLabel('drop'), dropLabel]].filter(Boolean);
   const sig = [label, G.held, !!G.near, lit].join(); if (sig === btnSig) return; btnSig = sig; const g = (n, ...a) => c => inked(c, n, -30, -30, 60, ...a);
   face('btnAct', can === 'drag' ? words('hand.drag') : can === 'cart' ? words('hand.push') : dev ? dev.verb : label, held ? c => R.drawItem(c, held, 0, 0, 29) : g('hand')); face('btnDrop', dropLabel, g(G.near ? 'swap' : 'drop')); face('btnTorch', words('hand.torch'), g('torch', lit));

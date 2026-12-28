@@ -48,3 +48,8 @@ The puzzle is always the same question: *who holds the light while you are gone?
 | Rune door | To look around in the dark | Anything that hates or hunts your torch |
 | Glowcap | A moment of light, paid in advance | Weepers, Shades |
 | Mirror crystal | Light round a corner | Vigils, light hunters |
+| Beam crystal and light seal | To stand still in the open and turn it | Weepers behind you, a boss that turns it back |
+| Magnets and a plate behind bars | To drag slowly, best in the dark | Synaestheacite, Clickers, a Brightseeker |
+| Chiming stone | To be somewhere else in time | Clickers, an echo hall |
+| Crystal pillar | Three shoves, then a crash | Whatever feels or hears, a Weaver's web |
+| Mirror Rock | To look at the wall, not at the room | Anything that is hidden, glass on the floor |

@@ -186,6 +186,8 @@ export function monsterVoice(snd, dx, dist, range, alert = false, loud = null) {
     const n = noise(), f = ac.createBiquadFilter(), am = ac.createOscillator(), ag = ac.createGain(), m = ac.createGain(); f.type = 'bandpass'; f.frequency.value = P * 6; f.Q.value = 3; am.frequency.value = 35; ag.gain.value = .5; m.gain.value = .5; am.connect(ag); ag.connect(m.gain); n.connect(f); f.connect(m); m.connect(g); env(g, t, .05, peak * .8, .9); n.start(t); am.start(t); n.stop(t + 1.1); am.stop(t + 1.1);
   } else if (snd.voice === 'whisper') {
     const n = noise(), f = ac.createBiquadFilter(), lf = ac.createOscillator(), lg = ac.createGain(); f.type = 'bandpass'; f.frequency.value = P; f.Q.value = 4; lf.frequency.value = 5; lg.gain.value = P * .2; lf.connect(lg); lg.connect(f.frequency); n.connect(f); f.connect(g); env(g, t, .5, peak * 1.1, 1.4); n.start(t); lf.start(t); n.stop(t + 2); lf.stop(t + 2);
+  } else if (snd.voice === 'crackle') { // crystal under strain: small cracks, faster and faster
+    for (let i = 0; i < (alert ? 9 : 5); i++) { const tt = t + .5 * (1 - (1 - i / 9) ** 1.6), o = ac.createOscillator(), cg = ac.createGain(); o.type = 'triangle'; o.frequency.value = P * (2 + (i * 5) % 7 * .6); o.connect(cg); cg.connect(p); env(cg, tt, .002, peak * (.3 + .08 * i), .05); o.start(tt); o.stop(tt + .1); }
   } else if (snd.voice === 'tick') {
     for (let i = 0; i < 3; i++) { const tt = t + i * .5, o = ac.createOscillator(), cg = ac.createGain(); o.type = 'square'; o.frequency.value = P; o.connect(cg); cg.connect(p); env(cg, tt, .002, peak * .5, .05); o.start(tt); o.stop(tt + .1); }
   } else if (snd.voice === 'whine') {
@@ -267,3 +269,16 @@ export function monsterCall(snd, dx, dist, range) {
     d.delayTime.value = .24; fb.gain.value = .35; o.connect(f); f.connect(g); g.connect(p); g.connect(d); d.connect(fb); fb.connect(d); fb.connect(p); p.connect(busMon); env(g, t, .04, .32 * k, .5); o.start(t); o.stop(t + .6); setTimeout(() => fb.disconnect(), 3000);
   }
 }
+
+// ---- crystal ----
+function ring(f, k, dur = 1, when = 0) { if (k > 0) for (const [m, v, d] of [[1, .1, 1], [2.76, .05, .6], [5.4, .025, .35]]) tone('sine', f * m, f * m * .995, v * k, .004, dur * d, when); } // struck crystal: a note and two that do not quite fit it
+export function chime(k, near) { ring(1050 + 260 * Math.floor(k * 4), near * (.35 + .8 * k), .7); ring(1590 + 260 * Math.floor(k * 4), near * (.2 + .5 * k), .5, .07); } // it climbs as it gets louder
+export function shimmer(near) { for (let i = 0; i < 6; i++) ring(900 + 420 * ((i * 5) % 7), .35 * near, .4, i * .06); } // many small notes, falling over each other
+export function knock(near) { thud(.4 * near); ring(420, .9 * near, 1.6); }
+export function turns(near) { scrape(.4 * near); ring(1400, .3 * near, .5, .12); }
+export function answers(near) { ring(660, .8 * near, 1.8); ring(990, .6 * near, 1.8, .12); } // the light has found what it was for
+export function omen(near) { ring(587, .9 * near, 1.4); ring(622, .7 * near, 1.4, .02); ring(1175, .3 * near, .9, .5); } // two notes that rub against each other: something is about to be done
+export function shatter(near) { if (near > 0) { burst('highpass', 5200, 2400, .7, .7 * near, .003, .5); thud(1.5 * near); for (let i = 0; i < 9; i++) ring(1700 + 330 * ((i * 4) % 9), .4 * near, .3, .05 + i * .05); } }
+export function crunch(near) { if (near > 0) { burst('highpass', 6800, 4200, .9, .4 * near, .003, .09); ring(3100, .25 * near, .16); ring(3900, .2 * near, .12, .04); } }
+export function clack(near) { thud(.7 * near); ring(780, .6 * near, .25); }
+export function rolls(near) { burst('lowpass', 260, 180, 1.2, .5 * near, .08, .3); ring(520, .08 * near, .2); }

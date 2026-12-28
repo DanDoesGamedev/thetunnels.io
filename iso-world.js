@@ -6,6 +6,7 @@ import * as PL from './iso-plants.js';
 import { railSides } from './mine.js';
 import { wayOut } from './story.js';
 import { buildWet } from './iso-water.js';
+import * as GM from './iso-gems.js';
 export const Q2 = Math.SQRT1_2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mod = (a, n) => ((a % n) + n) % n;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const hash = (x, y = 0, k = 0) => { let h = (x * 374761393 + y * 668265263 + k * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
@@ -131,9 +132,10 @@ export function timber(map, tileSolid, much = 1) {
 }
 
 // ---- mirror crystal and echo halls ----
-const GEM = paint([.46, .35, .76], 3.2), GEMTIP = [.82, .74, 1];
+const GEMS = paint([.46, .35, .76], 3.2), GEMTIP = [.82, .74, 1];
 const OPEN4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-function crystal(out, q, map, solid, F, tan) { // a wall of crystal, as high as the rock round it and grown into it. It throws light off its open faces, or off the slant it is cut to in a corner
+const DULL = paint([.3, .27, .4], 1.1);
+function crystal(out, q, map, solid, F, tan, GEM = GEMS) { // a wall of crystal, as high as the rock round it and grown into it. It throws light off its open faces, or off the slant it is cut to in a corner
   const { x, y, cut } = q, tile = (a, b) => map[Math.floor(b)]?.[Math.floor(a)], rock = (a, b) => solid(tile(a, b)), k = x * 31 + y * 17 | 0, r = .5, grow = .42, ex = d => (rock(x + d, y) && tile(x + d, y) === '#' ? r + grow : r), ey = d => (rock(x, y + d) && tile(x, y + d) === '#' ? r + grow : r);
   const top = (px, py) => { let h = F.wallHeight * .92 + .3 * vnoise(px * 1.7, py * 1.7, 12); for (let d = .1; d < 3; d += .15) if (!rock(px - d * Q2, py - d * Q2)) { h = Math.min(h, F.crystalLow + d * tan * .8); break; } return h; }; // low where it would hide the floor behind it, as rock is
   const box = [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([a, b], i, all) => { const near = cut && (all[(i + 1) % 4].every((v, m) => v === cut[m]) ? 'before' : all[(i + 3) % 4].every((v, m) => v === cut[m]) ? 'after' : null), wide = [x + a * ex(a), y + b * ey(b)], plain = [x + a * r, y + b * r]; return cut && a === cut[0] && b === cut[1] ? [] : near === 'before' ? [wide, plain] : near === 'after' ? [plain, wide] : [wide]; });
@@ -142,10 +144,10 @@ function crystal(out, q, map, solid, F, tan) { // a wall of crystal, as high as 
   for (const [dx, dy] of cut ? [[cut[0] * Q2, cut[1] * Q2]] : OPEN4.filter(([a, b]) => !rock(x + a, y + b))) for (let i = 0; i < 5; i++) { // and more of them breaking out of the foot of each open face
     const al = (i / 4 - .5) * .9 + (hash(k, i, dx * 3 + dy * 7 + 20) - .5) * .15, l = .18 + .3 * hash(k, i, dx * 3 + dy * 7 + 30), o = cut ? -.06 : .42; shard(out, x + dx * o - dy * al, y + dy * o + dx * al, 0, dx * l * .75 - dy * al * .35, dy * l * .75 + dx * al * .35, l * 1.1, .045 + .05 * hash(k, i, 41), GEM, GEMTIP); }
 }
-function pipes(out, h, solid) { // stone pipes along both ends of an echo hall, where the sound comes back from
+function pipes(out, h, solid, grown) { // stone pipes, or columns of crystal, along both ends of an echo hall, where the sound comes back from
   const dull = paint([.27, .24, .32], .12), side = h.long ? h.w : h.h;
   for (const e of [0, 1]) for (let i = 0; i < side; i++) { const along = h.long ? h.x + i : h.y + i, at = (h.long ? h.y : h.x) + (e ? (h.long ? h.h : h.w) - 1 : 0), out1 = at + (e ? 1 : -1), T = h.long ? [along, out1] : [out1, along], I = h.long ? [along, at] : [at, along]; if (!solid(...T) || solid(...I)) continue;
-    for (let j = 0; j < 4; j++) { const a = along + .13 + j * .25, w = (e ? out1 : at) + (e ? -.02 : .02), z = (e ? .55 : 1.25) + .45 * Math.sin((i + j / 4) / side * Math.PI) * (e ? .4 : 1), [x, y] = h.long ? [a, w] : [w, a]; tube(out, [x, y, 0], [x, y, z], .1, .085, dull, { n: 8, tip: [.4, .36, .47] }); tube(out, [x, y, z], [x, y, z + .02], .06, .06, paint([.03, .02, .05], .1), { n: 8 }); }
+    for (let j = 0; j < 4; j++) { const a = along + .13 + j * .25, w = (e ? out1 : at) + (e ? -.02 : .02), z = (e ? .55 : 1.25) + .45 * Math.sin((i + j / 4) / side * Math.PI) * (e ? .4 : 1), [x, y] = h.long ? [a, w] : [w, a]; if (grown) { GM.organ(out, x, y, i * 4 + j, z); continue; } tube(out, [x, y, 0], [x, y, z], .1, .085, dull, { n: 8, tip: [.4, .36, .47] }); tube(out, [x, y, z], [x, y, z + .02], .06, .06, paint([.03, .02, .05], .1), { n: 8 }); }
   }
 }
 
@@ -156,7 +158,7 @@ export function runs(map, ch) { // neighbouring tiles of one kind, as rectangles
 }
 export const across = (map, r, solid) => (r.h > r.w || (r.h === r.w && solid(map[r.y - 1]?.[r.x]) && solid(map[r.y + r.h]?.[r.x])) ? 'y' : 'x'); // which way a door or grate spans
 export function buildStill({ G, L, layer, data, tileSolid, F, tan = .7 }) { // tan: the camera's tilt
-  const out = [], lights = [], beams = [], shafts = [], water = [], fumes = [], map = G.map, tile = (x, y) => map[y]?.[x], { floors, hazards, gates } = data;
+  const out = [], lights = [], beams = [], shafts = [], water = [], fumes = [], { map, faces } = GM.reflect(G.map, data.gates, tileSolid), tile = (x, y) => map[y]?.[x], { floors, hazards, gates } = data;
   const casts = (x, y, hx, hy, lo, hi) => beams.push([x, y, hx, hy, lo, hi]), rnd = (x, y, k) => hash(x, y, k + 300);
   if (layer === 'surf') for (const d of L.decor || timber(map, tileSolid, L.biome?.props)) if (d.type === 'frame') { const s = d.axis === 'x' ? [1, 0] : [0, 1], w = d.width / 2 - .1; for (const q of [-1, 1]) { box(out, d.x + s[0] * w * q, d.y + s[1] * w * q, .8, .09, .09, .82, WOOD, .04 * q, 2); casts(d.x + s[0] * w * q, d.y + s[1] * w * q, .09, .09, 0, 1.6); } box(out, d.x, d.y, 1.62, s[0] ? w + .25 : .1, s[0] ? .1 : w + .25, .1, WOOD, .02, s[0] ? 0 : 1); }
   for (const o of G.pods) if (o.plant === 'beam') { prop(out, Math.floor(o.x), Math.floor(o.y), o.open); if (!o.open) casts(o.x, o.y, .1, .1, 0, 1.7); }
@@ -179,6 +181,9 @@ export function buildStill({ G, L, layer, data, tileSolid, F, tan = .7 }) { // t
     if (gates[ch]?.look === 'fence') { const run = d => gates[tile(x + d[0], y + d[1])]?.look === 'fence' || tileSolid(tile(x + d[0], y + d[1])), X = run([1, 0]) && run([-1, 0]) && !(run([0, 1]) && run([0, -1]) && gates[tile(x, y + 1)]?.look === 'fence'), at = s => (X ? [x + s, cy] : [cx, y + s]); // welded bars, bent here and there
       for (let i = 0; i < 6; i++) { const [px, py] = at((i + .5) / 6), b = (rnd(x, y, i) - .5) * .09; if (rnd(x, y, i + 9) > .07) tube(out, [px, py, 0], [px + (X ? b : 0), py + (X ? 0 : b), 1.3], .024, .02, RUST, { n: 5 }); } for (const z of [.22, .72, 1.22]) tube(out, [...at(0), z], [...at(1), z + (rnd(x, y, z * 9 | 0) - .5) * .05], .03, .03, IRON, { n: 5, cap: false }); for (const s of [0, 1]) box(out, ...at(s), .72, .05, .05, .74, RUST, 0, 2); }
     if (fl?.look === 'rags') for (let i = 0; i < 6; i++) { const a = rnd(x, y, i) * TAU, px = x + rnd(x, y, i + 20), py = y + rnd(x, y, i + 40); if (i < 4) blob(out, px, py, .02, .2 + .1 * rnd(x, y, i + 60), paint([[.24, .17, .1], [.15, .16, .13], [.3, .22, .15], [.17, .1, .08]][i], .4), { flat: .28, seed: i + x * 3 + y, n: 6, rough: .5 }); else tube(out, [px, py, .1], [px + Math.cos(a) * .22, py + Math.sin(a) * .22, .13], .03, .02, i % 2 ? WOOD : BRASS, { n: 5 }); }
+    if (fl?.shards) GM.gravel(out, x, y); else if (fl?.plant === 'synaestheacite') GM.singer(out, x, y);
+    if (gates[ch]?.look === 'lattice') { const on = (a, b) => gates[tile(x + a, y + b)]?.look === 'lattice' || tileSolid(tile(x + a, y + b)); GM.lattice(out, x, y, on(1, 0) && on(-1, 0)); }
+    if (hz?.look === 'crystal') GM.spines(out, x, y, DIRS.filter(([dx, dy]) => tile(x + dx, y + dy) !== undefined && !tileSolid(tile(x + dx, y + dy))));
     if (fl?.sound === 'gravel' && !fl.look) for (let i = 0; i < 9; i++) blob(out, x + rnd(x, y, i), y + rnd(x, y, i + 20), .03, .035 + .06 * rnd(x, y, i + 40), STONE, { flat: .65, seed: i + x, n: 3 });
     if (fl?.glows) for (let i = 0; i < 8; i++) { const a = i * 2.4, d = .07 + .045 * i, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d, h = .3 - .025 * i + .08 * rnd(x, y, i), r = .15 - .009 * i; tube(out, [px, py, 0], [px, py, h], .03, .025, paint([.62, .66, .56], .3), { n: 5, cap: false }); blob(out, px, py, h, r, paint(i % 3 ? [.2, .52, .46] : [.34, .66, .52], .9), { flat: .5, seed: i + x, n: 5, rough: .1 }); }
     if (fl?.echoes) { const h = G.halls.find(h => x >= h.x && y >= h.y && x < h.x + h.w && y < h.y + h.h); box(out, cx, cy, .006, h?.long ? .5 : .018, h?.long ? .018 : .5, .012, paint([.5, .44, .66], .9)); } // grooves across the floor, like ripples
@@ -187,9 +192,7 @@ export function buildStill({ G, L, layer, data, tileSolid, F, tan = .7 }) { // t
     if (hz?.look === 'thorn') hz.kind === 'floor' ? PL.thorns(out, x, y) : PL.thornWall(out, x, y, DIRS.filter(([dx, dy]) => !tileSolid(tile(x + dx, y + dy)) || gates[tile(x + dx, y + dy)]));
     else if (hz?.kind === 'floor') for (let i = 0; i < 7; i++) { const px = x + .2 + .3 * (i % 3) + (i > 2 && i < 5 ? .15 : 0) + (rnd(x, y, i) - .5) * .1, py = y + .2 + .3 * Math.floor(i / 2.5) + (rnd(x, y, i + 9) - .5) * .1, h = .34 + .2 * rnd(x, y, i + 18); tube(out, [px, py, -.02], [px + (rnd(x, y, i + 27) - .5) * .1, py + (rnd(x, y, i + 36) - .5) * .1, h], .055, .004, RUST, { n: 6, tip: i % 3 ? [.62, .6, .58] : [.45, .06, .05], cap: false }); }
     if (hz?.kind === 'wall' && !hz.look) for (const [dx, dy] of DIRS) if (!tileSolid(tile(x + dx, y + dy)) || gates[tile(x + dx, y + dy)]) for (let i = 0; i < 13; i++) { const al = (rnd(x, y, i + dx * 5 + dy * 11) - .5) * .95, z = .12 + 1. * rnd(x, y, i + 50 + dx) * (i % 3 ? .55 : 1), l = .2 + (data.tunables.wallSpikes + .06) * rnd(x, y, i + 70 + dy), bx = cx + dx * .3 + (dy ? al : 0), by = cy + dy * .3 + (dx ? al : 0); tube(out, [bx, by, z * .75], [bx + dx * l + (rnd(x, y, i + 90) - .5) * .2, by + dy * l + (rnd(x, y, i + 95) - .5) * .2, z + .16], .095, .003, paint([.5, .45, .45], 1.1), { n: 4, tip: [.95, .4, .34], cap: false }); }
-    if (ch === '#' && L.biome?.gems && rnd(x, y, 7) < L.biome.gems) for (const [dx, dy] of DIRS) if (tile(x + dx, y + dy) !== undefined && !tileSolid(tile(x + dx, y + dy))) for (let i = 0; i < 6; i++) { // crystals growing out of the rock
-      const al = (rnd(x, y, i + dx * 5 + dy * 11) - .5) * .7, l = .2 + .34 * rnd(x, y, i + 70 + dy), bx = cx + dx * .34 + (dy ? al : 0), by = cy + dy * .34 + (dx ? al : 0), tone = rnd(x, y, i + 30); tube(out, [bx, by, .05 + .1 * i], [bx + dx * l * .7 + al * .3, by + dy * l * .7 + al * .3, .1 + .1 * i + l], .085, .012, paint([.42 + .2 * tone, .3 + .1 * tone, .72], 2.6), { n: 5, tip: [.72, .62, .95], cap: false });
-    }
+    if (ch === '#' && L.biome?.gems && rnd(x, y, 7) < L.biome.gems) GM.blunt(out, x, y, DIRS.filter(([dx, dy]) => tile(x + dx, y + dy) !== undefined && !tileSolid(tile(x + dx, y + dy)))); // harmless crystals growing out of the rock
     if (fl?.rail) rails(out, x, y, railSides(map, x, y, ch), rnd, !ridden(x, y));
     if (ch === '#' && L.biome?.shored) shore(out, x, y, (a, b) => { const c = tile(x + a, y + b); return c !== undefined && !tileSolid(c) && hazards[c]?.kind !== 'pit' && !floors[c]?.rail; }, rnd);
     if (fl?.foul) { foul(out, x, y, rnd); fumes.push([cx, cy]); }
@@ -197,19 +200,20 @@ export function buildStill({ G, L, layer, data, tileSolid, F, tan = .7 }) { // t
     if (layer === 'under' && ch === 'x' && tile(x - 1, y) !== 'x' && tile(x, y - 1) !== 'x') { let h = 1; while (tile(x, y + h) === 'x') h++; lights.push({ x: cx, y: y + h / 2, z: 1.9, r: 4.6, c: [.55, .95, 1.15], up: true }); shafts.push({ x: cx, y: y + h / 2, r: .5 + h * .22, top: 3.4, c: [.5, .85, 1] }); }
     if (layer === 'under' && ch === 'o' && tile(x - 1, y) !== 'o' && tile(x, y - 1) !== 'o') lights.push({ x: cx, y: cy, z: .8, r: 2.2, c: [.12, .42, .62], air: true });
   }));
-  G.crystals.forEach(q => crystal(out, q, map, tileSolid, F, tan)); G.halls.forEach(h => pipes(out, h, (a, b) => tileSolid(tile(a, b))));
+  for (const q of G.crystals) { const g = gates[tile(Math.floor(q.x), Math.floor(q.y))]; if (!g?.topples) crystal(out, q, map, tileSolid, F, tan, g?.carry ? DULL : GEMS); } G.halls.forEach(h => pipes(out, h, (a, b) => tileSolid(tile(a, b)), L.biome?.geode));
+  for (const q of G.gems.turners) shafts.push({ x: q.x, y: q.y, r: .34, top: 4.2, c: F.gemLight.map(k => k * 1.6), day: true }); // what a beam crystal throws on falls from a crack above it
   if (layer === 'surf') for (const e of runs(map, 'E')) { // the way out, in a shaft of daylight
     const mx = e.x + e.w / 2, my = e.y + e.h / 2, reach = ([dx, dy]) => { let n = 1; while (n < 6 && !tileSolid(tile(Math.floor(mx + dx * (n + .01)), Math.floor(my + dy * (n + .01))))) n++; return n; }, [dx, dy] = DIRS.map((d, i) => [d, reach(d) + i * .4]).sort((a, b) => a[1] - b[1])[0][0];
     const wide = dx ? e.h : e.w, deep = dx ? e.w : e.h; const fork = wayOut(L, mx, my); way(out, (fork?.way || L.exit)?.look || 'steps', mx, my, dx, dy, wide, deep, true);
-    const tx = mx + dx * .6, ty = my + dy * .6, c = fork?.place ? F.dayLight.map((q, i) => q * fork.place.tint[i] ** 2) : F.dayLight; lights.push({ x: tx, y: ty, z: 2.3, r: F.dayRange, c, day: true, to: fork?.place }); shafts.push({ x: tx - dx * .3, y: ty - dy * .3, r: .55 + wide * .24, top: 4.6, c, day: true }); // at a fork, in the colours of what lies beyond
+    const tx = mx + dx * .6, ty = my + dy * .6, hue = fork?.place?.tint || fork?.glow, c = hue ? F.dayLight.map((q, i) => q * hue[i] ** 2) : F.dayLight; lights.push({ x: tx, y: ty, z: 2.3, r: F.dayRange, c, day: true, to: fork?.place }); shafts.push({ x: tx - dx * .3, y: ty - dy * .3, r: .55 + wide * .24, top: 4.6, c, day: true }); // at a fork, in the colours of what lies beyond
   }
   if (layer === 'surf' && L.enter && G.startPos) { // the other end of the way out of the level before, against the nearest rock
     const x = Math.floor(G.startPos[0]), y = Math.floor(G.startPos[1]), to = DIRS.map(([dx, dy]) => { let n = 0; while (n < 6 && tile(x + dx * (n + 1), y + dy * (n + 1)) === '.') n++; return { dx, dy, n: tile(x + dx * (n + 1), y + dy * (n + 1)) === '#' ? n + (dx + dy > 0 ? .5 : 0) : 99 }; }).sort((a, b) => a.n - b.n)[0];
     if (to.n < 7) { const n = Math.floor(to.n), ex = x + .5 + to.dx * n, ey = y + .5 + to.dy * n; way(out, L.enter.look, ex, ey, to.dx, to.dy, 1, 1.1, false); }
   }
-  if (layer === 'surf') for (const l of L.lights || []) { let ox = 0, oy = 0; for (const [dx, dy] of DIRS) if (!ox && !oy && tile(Math.floor(l.x) + dx, Math.floor(l.y) + dy) === '#') { ox = dx * .42; oy = dy * .42; } tube(out, [l.x + ox * 1.15, l.y + oy * 1.15, .86], [l.x + ox * .8, l.y + oy * .8, 1.16], .028, .038, WOOD); tube(out, [l.x + ox * .82, l.y + oy * .82, 1.12], [l.x + ox * .78, l.y + oy * .78, 1.24], .05, .065, IRON); lights.push({ x: l.x + ox * .78, y: l.y + oy * .78, z: 1.32, r: l.r * 1.25, c: [1.5, .72, .26], fire: true }); }
+  if (layer === 'surf') for (const l of L.lights || []) { let ox = 0, oy = 0; for (const [dx, dy] of DIRS) if (!ox && !oy && tile(Math.floor(l.x) + dx, Math.floor(l.y) + dy) === '#') { ox = dx * .42; oy = dy * .42; } if (l.gem) { GM.torch(out, l, ox, oy); lights.push({ x: l.x + ox * .7, y: l.y + oy * .7, z: 1.1, r: l.r * 1.25, c: F.gemLight, gem: true }); continue; } tube(out, [l.x + ox * 1.15, l.y + oy * 1.15, .86], [l.x + ox * .8, l.y + oy * .8, 1.16], .028, .038, WOOD); tube(out, [l.x + ox * .82, l.y + oy * .82, 1.12], [l.x + ox * .78, l.y + oy * .78, 1.24], .05, .065, IRON); lights.push({ x: l.x + ox * .78, y: l.y + oy * .78, z: 1.32, r: l.r * 1.25, c: [1.5, .72, .26], fire: true }); }
   const mouths = layer === 'surf' ? buildWet(out, { G, map, solid: tileSolid, floors, wet: L.biome?.wet, rate: F.wet }) : [];
-  return { verts: new Float32Array(out), lights, beams, shafts, water, fumes, mouths };
+  return { verts: new Float32Array(out), lights, beams, shafts, water, fumes, mouths, faces };
 }
 
 // ---- things that move or change: doors, grates, plates, objects, items ----
@@ -333,6 +337,7 @@ export function crankLamp(out, x, y, lit, turn) { // a lamp on an iron post, wit
 export function plate(out, x, y, down, lit, color) { box(out, x, y, .02, .44, .44, .03, paint([.13, .12, .11], .2)); box(out, x, y, .075 - .055 * down, .36, .36, .03, STONE); for (const q of [-1, 1]) for (const v of [0, 1]) box(out, x + (v ? 0 : q * .33), y + (v ? q * .33 : 0), .1 - .055 * down, v ? .36 : .03, v ? .03 : .36, .014, lit ? paint([.35, .62, .36], .6) : paint(color, 1.1)); }
 export function thing(out, o, turn) { // boulder, crate or log
   const { id, w, h } = o.def;
+  if (GM.thing(out, o)) return;
   if (id === 'cart') cart(out, o.x, o.y, turn);
   else if (id === 'boulder') blob(out, o.x, o.y, w * .46, w * .49, STONE, { rough: .26, n: 11, seed: 4.2, turn });
   else if (id === 'log') { const v = h > w, l = Math.max(w, h) / 2, r = Math.min(w, h) * .44, e = v ? [0, 1] : [1, 0]; tube(out, [o.x - e[0] * l, o.y - e[1] * l, r], [o.x + e[0] * l, o.y + e[1] * l, r], r * 1.04, r * .94, WOOD, { n: 12 }); for (const [k, s] of [[-.4, 1], [.35, -1]]) tube(out, [o.x + e[0] * l * k, o.y + e[1] * l * k, r * 1.6], [o.x + e[0] * l * (k + .2) + e[1] * .16 * s, o.y + e[1] * l * (k + .2) + e[0] * .16 * s, r * 2.7], .05, .02, WOOD, { n: 5 }); }

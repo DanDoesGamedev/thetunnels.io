@@ -61,11 +61,12 @@ export function createPlants(q) {
     const lamps = G.players.filter(P => P.layer === q.layer()); for (const [k, c] of m.cells) if (lamps.some(P => as(P.i, () => inBeam(c.x + .5, c.y + .5)))) m.shown.set(k, M.shownSecs);
     m.light = mossLight(m, T);
   }
-  function stepReeds(dt) { // any light on them but their own, and they thrash. Nobody has to be there: whatever hears it comes to the reeds
-    const reeds = G.pods.filter(o => o.plant === 'reedling'); if (!reeds.length) return; const R = T.reedling, shining = lights(), here = G.players.filter(P => P.layer === q.layer());
+  const THRASH = ['reedling', 'synaestheacite'];
+  function stepReeds(dt) { // synaestheacite does the same with a bell. any light on them but their own, and they thrash. Nobody has to be there: whatever hears it comes to the reeds
+    const reeds = G.pods.filter(o => THRASH.includes(o.plant)); if (!reeds.length) return; const shining = lights(), here = G.players.filter(P => P.layer === q.layer());
     for (const o of reeds) {
-      const lit = here.some(P => as(P.i, () => inBeam(o.x, o.y))) || shining.some(f => shinesOn(f, o)); o.warm = lit ? Math.min(R.startSecs, (o.warm || 0) + dt) : Math.max(0, (o.warm || 0) - dt); const was = o.open; o.open = o.warm >= R.startSecs || was && o.warm > 0; o.flitT = Math.max(0, (o.flitT || 0) - dt);
-      if (!o.open || o.flitT > 0) continue; o.flitT = R.everySecs; emitNoise(o.x, o.y, R.noise); emit('flit', { x: o.x, y: o.y }); if (!was) stir(o, R.noise * T.noiseRange); // those that do not hunt by ear come and look, once
+      const R = T[o.plant], lit = here.some(P => as(P.i, () => inBeam(o.x, o.y))) || shining.some(f => shinesOn(f, o)); o.warm = lit ? Math.min(R.startSecs, (o.warm || 0) + dt) : Math.max(0, (o.warm || 0) - dt); const was = o.open; o.open = o.warm >= R.startSecs || was && o.warm > 0; o.flitT = Math.max(0, (o.flitT || 0) - dt);
+      if (!o.open || o.flitT > 0) continue; o.flitT = R.everySecs; emitNoise(o.x, o.y, R.noise); emit(o.plant === 'reedling' ? 'flit' : 'gemRings', { x: o.x, y: o.y }); if (!was) stir(o, R.noise * T.noiseRange); // those that do not hunt by ear come and look, once
     }
   }
   // A standing beam of the old mines: not a plant, but it answers to the same things, a body or a stone. A monster only knocks one down when it is in a hurry

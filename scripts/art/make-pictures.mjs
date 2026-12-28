@@ -30,6 +30,10 @@ const LIBRARY = {
   '§': { map: room({ 5: '#..##§....#' }), tiles: 3, up: .7 },
   '¤': { map: room({ 4: '#...¤¤¤...#', 5: '#...¤¤¤...#', 6: '#...¤¤¤...#' }), tiles: 2.8 }, '¶': { map: room({ 5: '#....¶....#' }), tiles: 3, up: .8 }, 'Ø': { map: room({ 4: '#...ØØ....#', 5: '#...ØØ....#' }), tiles: 3.6 },
   '¦': { map: room({ 1: wall, 2: wall, 3: '####...####', 4: '####¦¦¦####' }), tiles: 3.6, up: .6 },
+  'α': { map: room({ 4: '#...ααα...#', 5: '#...ααα...#', 6: '#...ααα...#' }), tiles: 2.6 }, 'ν': { map: room({ 5: '#....ν....#' }), tiles: 1.4, up: .2 }, 'σ': { map: room({ 1: wall, 2: wall, 3: wall, 4: '###σσσσσ###' }), tiles: 3.4, up: .6 }, 'ς': { map: room({ 4: '#...ςς....#', 5: '#...ςςς...#', 6: '#....ς....#' }), tiles: 2.4 },
+  'β': { map: room({ 1: wall, 4: '####βββ####' }), tiles: 3.4, up: .6 }, 'π': { map: room({ 5: '#....π....#' }), tiles: 3.4, up: .9 }, 'δ': { map: room({ 1: wall, 2: wall, 3: wall, 4: '#####δ#####' }), tiles: 3.2, up: .7 }, 'ζ': { map: room({ 5: '#....ζ....#' }), rays: [[5, 5, 0]], tiles: 2.6, up: .6 }, 'ρ': { map: room({ 5: '#....ρ....#' }), wires: [{ by: [[5, 5]] }], tiles: 2.4, up: .6 },
+  'γ': { map: room({ 1: wall, 4: '####γγ#####' }), tiles: 3, up: .5 }, 'χ': { map: room({ 5: '#....χ....#' }), tiles: 2.2, up: .5 }, 'φ': { map: room({ 5: '#....φ....#' }), tiles: 1.9, up: .4 }, 'ω': { map: room({ 4: '#..ωωωωω..#', 3: '#..ωωωωω..#', 2: '#..ωωωωω..#' }), tiles: 3.6, at: [5.5, 5.8], to: [5.5, 3], up: .4 },
+  crystalLog: { map: room({ 5: '#....λ....#' }), tiles: 2.8, up: .25 }, magnetRed: { map: room({ 5: '#....μ....#' }), tiles: 1.9, up: .4 }, magnetBlue: { map: room({ 5: '#....η....#' }), tiles: 1.9, up: .4 },
   cart: { map: room({ 5: '#.___j___.#' }), tiles: 2.4, up: .35 }, boulder: { map: room({ 5: '#....O....#' }), tiles: 3.6, up: .5 }, crate: { map: room({ 5: '#....c....#' }), tiles: 2, up: .35 }, log: { map: room({ 5: '#....l....#' }), tiles: 2.6, up: .25 },
 };
 
@@ -43,6 +47,7 @@ const SHOTS = [
   { level: 'Drowned Passage', dive: [17, 18], at: [24.6, 20.4], aim: [21.6, 17.8], cast: { L: [22.2, 18.4] } },
 ];
 
+const COLS = 16; // pictures in a row of the library sheet
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: job === 'shots' ? { width: 1280, height: 720 } : { width: 256, height: 512 } }), errors = []; page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => { const json = Response.prototype.json; Response.prototype.json = async function () { const v = await json.call(this); if (v?.camera?.viewTiles) window.__art = v; return v; }; }); // to zoom the camera
 const start = async (query = '') => { await page.goto(URL + query); await page.waitForFunction(() => window.__tunnels && window.__tunnels.start, null, { timeout: 60000 }); await page.addStyleTag({ content: '#ddgd-version,#ddgd-menu-btn{display:none!important}' }); await page.evaluate(() => window.__tunnels.start(Number(new URLSearchParams(location.search).get('level')) || 0)); };
@@ -52,10 +57,10 @@ if (job === 'library' || job === 'clouds') {
   await start(); await page.addStyleTag({ content: 'body > *:not(canvas), #game { visibility: hidden !important }' }); const SET = job === 'clouds' ? CLOUDS : LIBRARY, order = Object.keys(SET);
   for (const [i, key] of order.entries()) {
     const shot = SET[key], { tiles = 3, up = 0 } = shot;
-    await page.evaluate(({ map, under, tide, basins, wires, lights = [], tiles, dark, glow, at = [5, 8.4], to = [5.5, 5.5] }) => {
+    await page.evaluate(({ map, under, tide, basins, wires, rays, lights = [], tiles, dark, glow, at = [5, 8.4], to = [5.5, 5.5] }) => {
       const { sim, G, view, data, data: { T } } = __tunnels; view.opts.calm = true; view.opts.brightness = 1; T.coneAngleDeg = 84; __art.camera.viewTiles = tiles;
       Object.assign(T.iso, { grain: 0, motes: 0, haze: .02, fearZoom: 0, lookAhead: Math.hypot(to[0] - at[0], to[1] - at[1]) }); // the camera sits on the subject; whoever holds the torch is out of the picture
-      sim.setSource(() => ({ name: '', map: map.map((r, y) => (y === 8 ? r.slice(0, 5) + 'S' + r.slice(6) : r)), music: data.levels[0].music, wires, lights, under, basins, decor: [] })); sim.load(0); if (tide) { const F = G.waters[0]; F.want = true; F.phase = 'rise'; F.t = tide * (F.basin ? T.basin : T.flood).riseSecs; }
+      sim.setSource(() => ({ name: '', map: map.map((r, y) => (y === 8 ? r.slice(0, 5) + 'S' + r.slice(6) : r)), music: data.levels[0].music, wires, rays, lights, under, basins, decor: [] })); sim.load(0); if (tide) { const F = G.waters[0]; F.want = true; F.phase = 'rise'; F.t = tide * (F.basin ? T.basin : T.flood).riseSecs; }
       G.p.x = at[0]; G.p.y = at[1]; G.face = Math.atan2(to[1] - at[1], to[0] - at[0]); if (dark) G.battery = 0; if (glow) { G.battery = 0; for (const k of G.moss.cells.keys()) if (k % 2) G.moss.glow.set(k, 9); } for (const c of G.creatures) { c.def = { ...c.def, speed: 0, dim: 0 }; c.size = 1.5; }
     }, { ...shot, tiles });
     await frames(5); await page.screenshot({ path: `${tmp}/${i}.png`, clip: { x: 0, y: Math.round(128 - up * .82 * 256 / tiles), width: 256, height: 256 } });
@@ -63,10 +68,10 @@ if (job === 'library' || job === 'clouds') {
   if (job === 'clouds') for (const [i, key] of order.entries()) { execFileSync('python3', ['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], quality=90, method=6)', `${tmp}/${i}.png`, `assets/iso/portrait-${key}.webp`]); console.log('portrait:', key); }
   else { execFileSync('python3', ['-c', `import sys
 from PIL import Image
-n=int(sys.argv[2]); out=Image.new('RGB',(256*n,256))
-for i in range(n): out.paste(Image.open(f'{sys.argv[1]}/{i}.png').convert('RGB'),(256*i,0))
-out.save('assets/iso/library.webp',quality=84,method=6)`, tmp, String(order.length)]);
-  const art = readFileSync('data/art.json', 'utf8'), line = ` "library": ${JSON.stringify({ file: 'library.webp', order })},\n`; writeFileSync('data/art.json', art.includes(' "library":') ? art.replace(/ "library":.*\n/, line) : art.replace(' "sprites": {', line + ' "sprites": {')); console.log('library:', order.join(' ')); }
+n=int(sys.argv[2]); c=int(sys.argv[3]); out=Image.new('RGB',(256*c,256*-(-n//c)))
+for i in range(n): out.paste(Image.open(f'{sys.argv[1]}/{i}.png').convert('RGB'),(256*(i%c),256*(i//c)))
+out.save('assets/iso/library.webp',quality=84,method=6)`, tmp, String(order.length), String(COLS)]);
+  const art = readFileSync('data/art.json', 'utf8'), line = ` "library": ${JSON.stringify({ file: 'library.webp', px: 256, cols: COLS, order })},\n`; writeFileSync('data/art.json', art.includes(' "library":') ? art.replace(/ "library":.*\n/, line) : art.replace(' "sprites": {', line + ' "sprites": {')); console.log('library:', order.join(' ')); }
 }
 if (job === 'shots') { // `shots 2` retakes only the second
   const J = f => JSON.parse(readFileSync(`data/${f}.json`, 'utf8')), made = J('levels').map(L => L.name), order = J('level-order').filter(n => made.includes(n)); mkdirSync('assets/shots', { recursive: true });

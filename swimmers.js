@@ -67,11 +67,11 @@ export function createSwimmers(q) {
 
   // ---- the Snow-wight: you feel her before you see her. A light holds her, for as long as it is on her ----
   function chillNear(c, dt, { here, path }) {
-    const D = c.def, held = c.lit && !c.dim, P = me(), d = dist(c, P.p); c.rear ??= 0; c.intent = c.rear > 0; c.rooms ??= [];
+    const D = c.def, held = c.lit && !c.dim, P = me(), d = dist(c, P.p); c.rear ??= 0; c.blow = false; c.intent = c.rear > 0; c.rooms ??= [];
     for (const o of here) { const shares = dist(o.p, c) < D.range && hasLOS(c.x, c.y, o.p.x, o.p.y); c.rooms[o.i] = shares ? (c.rooms[o.i] || 0) + dt : 0; if (c.rooms[o.i] > D.chillSecs) o.haunt = G.now; }
     c.harmless = true; c.hid = !held && !(c.rear > 0) && !(c.stun > 0); if (held) return false;
     if (c.rear > 0 || d < D.touchRange + .5 && !(c.full > 0) && !(c.cool > 0) && hasLOS(c.x, c.y, P.p.x, P.p.y)) { // she shows herself, and only then does she strike
-      if (!c.rear) emit('voice', { c, alert: true }); c.ang = heading(c, P.p); if (d > D.touchRange * .6) walkTowards(c, P.p.x, P.p.y, playerField(), D.speed * pace() * dt); c.rear = Math.min(1, c.rear + dt / D.rearSecs); if (c.rear >= 1) { c.rear = 0; c.cool = D.clawRestSecs; c.harmless = false; } return true;
+      if (!c.rear) emit('voice', { c, alert: true }); c.ang = heading(c, P.p); if (d > D.touchRange * .6) walkTowards(c, P.p.x, P.p.y, playerField(), D.speed * pace() * dt); c.rear = Math.min(1, c.rear + dt / D.rearSecs); if (c.rear >= 1) { c.rear = 0; c.cool = D.clawRestSecs; c.harmless = false; c.blow = true; } return true;
     }
     if (path < sight(c, P) || c.rooms[P.i] > 0) { walkTowards(c, P.p.x, P.p.y, playerField(), D.speed * pace() * dt); return true; } prowl(c, D.speed * pace() * dt, dt); return false;
   }

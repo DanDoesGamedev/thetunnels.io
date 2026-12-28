@@ -13,7 +13,8 @@ test('every way through starts and ends together, and is in order', () => {
 });
 test('the numbers of the levels', () => { assert.equal(levels[0].no, '1.1'); assert.equal(levels[first('mines')].no, '2A.1'); assert.equal(levels[first('flooded')].no, '2B.1'); assert.equal(levels[first('crystal')].no, '3.1'); assert.equal(new Set(levels.map(L => L.no)).size, levels.length); });
 test('a level before a choice has a way out for each, and no other level has', () => levels.forEach((L, i) => {
-  assert.deepEqual((L.forks || []).map(f => f.to), forkAfter(data, i) || [], L.name); for (const f of L.forks || []) { assert.equal(L.map[f.at[1]][f.at[0]], 'E', L.name); assert.ok(data.biomes.rows.find(b => b.id === f.to).beyond); assert.ok(data.exits.rows.some(e => e.id === f.exit)); }
+  const steps = data.route.steps, unbuilt = levels[i + 1]?.biome !== L.biome ? (steps[steps.findIndex(s => s.includes(L.biome.id)) + 1] || []) : [], later = unbuilt.length > 1 && !unbuilt.some(b => levels.some(q => q.biome.id === b)) ? unbuilt : []; // places that are still to be built: the ways out are there, and lead on together until then
+  assert.deepEqual((L.forks || []).map(f => f.to), forkAfter(data, i) || later, L.name); for (const f of L.forks || []) { assert.equal(L.map[f.at[1]][f.at[0]], 'E', L.name); if (later.length) assert.equal(levels[nextLevel(data, i, f.to)].biome.id, 'blackstone'); else assert.ok(data.biomes.rows.find(b => b.id === f.to).beyond); assert.ok(data.exits.rows.some(e => e.id === f.exit)); }
 }));
 test('the way out you take is the place you go to, and the next way in is its other end', () => {
   for (const to of ['mines', 'flooded']) {

@@ -855,3 +855,28 @@ def undine():  # a ball of water that keeps turning: ropes of current wound roun
     return r, dict(px=192, units=2.8, anims={'freeze': (4, 5, idle, 8), 'walk': (8, 9, walk, 8, 1.6), 'lunge': (5, 13, lunge, 8)}), {'eyes': [.66, .098, Z + .09]}
 
 CAST.update(mongilesis=mongilesis, aligrat=aligrat, pearlsiren=pearlsiren, wight=wight, undine=undine)
+
+def shardshedder():  # a slow, low rock-eater the size of a sow: smooth stone hide, a broad scraping snout, no eyes, and far too much crystal on its back
+    hide = mat('shide', (.09, .085, .13), (.3, .28, .38), 9, .5, .05); belly = mat('sbelly', (.2, .17, .25), (.42, .37, .46), 10, .3); gem = mat('sgem', (.2, .42, .55), (.62, .9, .95), 6, .15); deep = mat('sgemd', (.14, .22, .5), (.42, .5, .88), 6, .15); claw = mat('sclaw', (.35, .33, .4), (.7, .68, .75), 9, .15)
+    r = Rig(sided({'root': (None, (-.3, 0, .42), (.05, 0, .48)), 'chest': ('root', (.05, 0, .48), (.42, 0, .42)), 'neck': ('chest', (.42, 0, .42), (.6, 0, .34)), 'head': ('neck', (.6, 0, .34), (.95, 0, .2)),
+        'fU+': ('chest', (.3, .22, .36), (.28, .3, .18)), 'fL+': ('fU+', (.28, .3, .18), (.36, .31, .03)), 'bU+': ('root', (-.34, .22, .38), (-.26, .31, .2)), 'bL+': ('bU+', (-.26, .31, .2), (-.36, .32, .03)), 'tail': ('root', (-.55, 0, .36), (-.95, 0, .14))}))
+    r.add([(chain([((-.6, 0, .34), .14), ((-.38, 0, .42), (.29, .26)), ((-.06, 0, .47), (.35, .3)), ((.24, 0, .44), (.31, .27)), ((.46, 0, .39), .2), ((.6, 0, .34), .15)]), ['root', 'chest', 'neck']), (chain([((-.55, 0, .34), .12), ((-.75, 0, .24), .08), ((-.95, 0, .13), .03)]), ['tail'])]
+        + [(chain([((.3, q * .2, .36), .13), ((.29, q * .29, .19), .095), ((.34, q * .31, .06), .1)]), ['fU' + k, 'fL' + k]) for q, k in SIDES] + [(chain([((-.34, q * .2, .38), .15), ((-.27, q * .3, .2), .1), ((-.33, q * .32, .06), .1)]), ['bU' + k, 'bL' + k]) for q, k in SIDES], hide, .015, .012, .05, 2)
+    r.add([(chain([((.56, 0, .36), .15), ((.72, 0, .3), (.15, .13)), ((.86, 0, .22), (.17, .09)), ((.97, 0, .15), (.16, .05))]), ['head'])] + [(chain([((.74, q * .1, .4), .03), ((.8, q * .12, .37), .035), ((.86, q * .11, .32), .02)]), ['head']) for q in (1, -1)], belly, .012, .008, .04, 2)  # two folds where eyes would have been
+    r.add([(chain([((.38 + .02 * abs(i), q * (.31 + .05 * i), .05), .028), ((.48 + .02 * abs(i), q * (.31 + .07 * i), .01), .006)]), ['fL' + k]) for q, k in SIDES for i in (-1, 0, 1)] + [(chain([((.96, .045 * i, .14), .016), ((1.03, .05 * i, .08), .005)]), ['head']) for i in (-2, -1, 0, 1, 2)], claw, 0)
+    G, D = [], []
+    for row in range(6):  # five- and six-sided rods, thick, leaning back and outwards, some broken off flat
+        x = .3 - row * .15; bone = 'chest' if row < 2 else 'root'; n = 5 if row % 2 else 4
+        for j in range(n):
+            a = (j - (n - 1) / 2) * .46 + .1 * sin(row * 3.1 + j); l = (.34 + .2 * abs(sin(row * 2.3 + j * 1.9))) * (1 - .22 * abs(a)); d = Vector((-.45 - .1 * sin(j * 2 + row), .85 * sin(a), .95 * cos(a))).normalized(); p = Vector((x, .27 * sin(a), .46 + .24 * cos(a))); w = .055 + .03 * abs(sin(row + j * 2.7)); m = p + d * l * .72
+            for s, e, ra, rb in ((p - d * .06, m, w, w * .92), (m, p + d * l, w * .92, .004 if (row + j) % 4 else w * .7)):
+                bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=ra, radius2=rb, depth=(e - s).length, location=(s + e) / 2); o = bpy.context.object; o.rotation_euler = (e - s).to_track_quat('Z', 'Y').to_euler(); bpy.context.view_layer.update(); (G if (row + j) % 3 else D).append((o, [bone]))
+    r.add(G, gem, 0); r.add(D, deep, 0)
+    for o, *_ in r.parts[-2:]: o.data.shade_flat()
+    def walk(t):  # like something that carries a cupboard
+        p = t * 2 * pi; g, c = sin(p), cos(p); return {'root': (.02 * sin(2 * p), .06 * g, .05 * g), 'chest': (.02, .03 * g, -.07 * g), 'neck': (-.1, 0, .1 * g), 'head': (-.12 + .07 * sin(2 * p), 0, .16 * g), 'tail': (0, 0, .25 * c), 'fU+': (.42 * g, 0, 0), 'fL+': (-.4 * max(0, c), 0, 0), 'fU-': (-.42 * g, 0, 0), 'fL-': (-.4 * max(0, -c), 0, 0), 'bU+': (-.38 * g, 0, 0), 'bL+': (-.35 * max(0, -c), 0, 0), 'bU-': (.38 * g, 0, 0), 'bL-': (-.35 * max(0, c), 0, 0)}
+    def idle(t): p = t / (4 / 6) * 2 * pi; return {'neck': (-.2 + .06 * sin(p), 0, .1 * sin(p)), 'head': (-.25 + .12 * sin(2 * p), 0, .16 * sin(p)), 'tail': (.05, 0, .15 * sin(p))}  # scraping at the floor
+    def lunge(t): e = sin(min(1, t) * pi); return {'root': (0, .16 * e, .12 * e), 'chest': (0, -.16 * e, -.1 * e), 'head': (-.2 * e, 0, .3 * e), 'tail': (0, 0, -.3 * e)}  # it shakes itself
+    return r, dict(px=176, units=2.6, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 9, walk, 8, 1.3), 'lunge': (4, 10, lunge, 8)}), {}
+
+CAST.update(shardshedder=shardshedder)

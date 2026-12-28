@@ -9,7 +9,7 @@ const reach = (sim, data, how) => route(sim, data, how) || turnFor(sim, data, ho
 const isExit = (sim) => (l, x, y) => l === 'surf' && (sim.G.layer === 'surf' ? sim.G.map : sim.G.layers.surf.map)[y][x] === 'E';
 data.levels.forEach((L, level) => {
   const sim = createSim(data); sim.load(level); const { G } = sim;
-  const open = { solved: true, keys: true, walls: !!L.solve?.some(q => q.send) }; // a level whose way out has to be blown open
+  const open = { solved: true, keys: true, walls: !!L.solve?.some(q => q.send) || L.map.some(r => [...r].some(c => data.gates[c]?.topples)) }; // a level whose way out has to be blown open, or has a crystal pillar in it that three shoves bring down
   if (!reach(sim, data, { goal: isExit(sim), ...open })) errors.push(`${L.name}: no route from start to exit`);
   if (L.map.some(r => r.includes('d')) && !reach(sim, data, { solved: true, goal: (l, x, y) => (l === 'surf' ? L.map : L.under)[y][x] === 'k' })) errors.push(`${L.name}: the key cannot be reached without opening its door`);
   if (L.under) L.map.forEach((row, y) => [...row].forEach((ch, x) => {
