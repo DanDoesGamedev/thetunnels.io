@@ -1,5 +1,5 @@
 {
- "endlessOnly": false, "size": 1, "health": 2, "damage": 1, "touchRange": 0.55, "heavy": false, "segments": 0, "segmentGap": 0.32,
+ "endlessOnly": false, "boss": false, "roarNoise": 1.2, "size": 1, "health": 2, "damage": 1, "touchRange": 0.55, "heavy": false, "segments": 0, "segmentGap": 0.32,
  "smellRange": 10, "trailReach": 2.4,
  "scare": 1, "scareGrow": 0, "scareSecs": 12, "scareFade": 2.5, "scaredAt": 0.9, "calmAt": 0.45, "standOff": 5,
  "rageSpeed": 4, "rageSecs": 1.2, "huntSecs": 8, "tireSecs": 26, "restSecs": 8, "strollMult": 0.7,
@@ -32,7 +32,7 @@
   "bite": "AAGH! It tore a chunk out of my {where}!", "biteWhere": ["arm", "leg", "side"],
   "death": "Killed by {name}",
   "drain": "It drank your battery dry!",
-  "arriveThought": "Something is following me...", "arrive": "You hear it coming behind you.",
+  "arriveThought": "Something is following me...", "arrive": "You hear it coming behind you.", "wake": "It wakes.",
   "secs": 2
  }
 }

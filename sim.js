@@ -261,7 +261,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const spared = () => !!G.cheat?.god; // developer tools
   function die(note, by) { if (spared()) return false; G.run.deaths++; G.state = 'dead'; G.deathNote = note; G.killer = by; G.fallen = me.i; emit('dead', note); return true; }
   function hurt(kind, src) { // kind: 'creature' | 'env'. Returns true if it killed you
-    if (G.graceT > 0 || spared()) return false;
+    if (G.graceT > (src.def?.boss ? T.hitGraceSecs * (1 - T.boss.again) : 0) || spared()) return false; // a boss does not wait as long as the others
     G.hp = Math.max(0, G.hp - (kind === 'env' ? 1 : src.def.damage)); G.run.hits++; G.cranking = false; G.hitFlash = 1; G.graceT = T.hitGraceSecs; G.slowT = T.hitSlowSecs; emit('hurt', { kind });
     if (G.hp <= 0) return die(kind === 'env' ? src.h.death : says(src.def, 'death'), kind === 'env' ? src.h.name : src.def.id);
     emitNoise(G.p.x, G.p.y, T.hazardNoise);
@@ -1035,7 +1035,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (foe.def && d < D.touchRange) maul(c, foe);
     return !foe.def;
   }
-  function maul(c, foe) { wound(foe, c, { noise: c.def.maulNoise }); c.busy = c.def.maulSecs; c.foe = c.target = c.rush = null; } // a fight is loud. What it tears off, it then eats
+  function roar(c) { c.busy = T.devourSecs * T.boss.pause; emitNoise(c.x, c.y, c.def.roarNoise, { from: c }); emit('roar', { c }); } // a boss never eats. After a blow it stands and roars, and what it tore off is left for others
+  function maul(c, foe) { wound(foe, c, { noise: c.def.maulNoise }); if (c.def.boss) roar(c); else c.busy = c.def.maulSecs; c.foe = c.target = c.rush = null; } // a fight is loud. a fight is loud
   function rush(c, dt) { // it rears up, picks a line and keeps to it, faster than anybody runs. It ends at a wall, at the edge of the bones, or at whoever is in the way
     const D = c.def, R = c.rush, end = () => { c.rush = null; c.cool = D.chargeRestSecs; }; c.target = null;
     if (R.wind > 0) { if ((R.wind -= dt) <= 0) c.aimT = 0; return R.you; }
@@ -1112,7 +1113,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const MINDS = [...HUNTERS, ...BEASTS, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
   const slowed = c => (c.lit && c.dim && ['freezeWhenLit', 'fleeWhenLit'].some(k => c.def.traits.includes(k)) ? T.weakTorch.creep : 1); // what a bright light stops, a weak one only slows
   function swallow(c) { // the bite rule, for every monster that bites: it has a piece of you, and until that is eaten it does not bite again
-    c.rush = null; c.bitAt = G.now; c.full = T.devourSecs; c.meal = G.remains.at(-1); if (!c.def.eats || c.def.traits.includes('clingsToWalls')) Object.assign(c.meal, { x: c.x, y: c.y }); // those that do not come for meat keep it in their jaws
+    c.rush = null; c.bitAt = G.now; if (c.def.boss) { c.foe = c.target = null; return roar(c); } c.full = T.devourSecs; c.meal = G.remains.at(-1); if (!c.def.eats || c.def.traits.includes('clingsToWalls')) Object.assign(c.meal, { x: c.x, y: c.y }); // those that do not come for meat keep it in their jaws
   }
   function rouse(c) { if (c.folded > T.unfoldSecs) { c.folded = T.unfoldSecs; emitAll('chat', says(c.def, 'arriveThought')); emitAll('say', { t: says(c.def, 'wake'), s: c.def.text.secs }); } }
   function moveCreature(c, dt, here) { // rot takes hold of whatever treads on it, not only you
@@ -1135,8 +1136,9 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (c.stun > 0) { c.stun -= dt; c.go = false; return false; }
     if (afoot && G.flood?.phase === 'rise' && !held() && body(c, tideAt)) { toLedge(c, D.speed * pace_() * dt); trail(c); c.go = false; rustle(c); return false; }
     const scourge = !held() && terrorOf(c); if (scourge) { if (c.carry) putDown(c); flee(c, scourge, dt); c.go = c.near = false; c.feed = null; rustle(c); return false; } c.bolt = null; // it has been bitten by that one before
+    if (D.boss && c.busy > 0) { c.go = c.near = false; c.aimT = 0; return false; }
     // feeding: eaters go to the nearest remains and devour them, ignoring the player. What it bit off you, every monster stops to eat
-    c.feed = null; const food = D.eats ? G.remains : c.full > 0 ? G.remains.filter(q => q === c.meal) : [];
+    c.feed = null; const food = D.boss ? [] : D.eats ? G.remains : c.full > 0 ? G.remains.filter(q => q === c.meal) : [];
     if (food.length && !c.rush && !held() && !c.within && !c.intent && !c.broken && c.gape == null && !(tr.includes('huntsMoths') && here.some(P => sees(c, P.p, D.findRange)))) {
       let r = null, rd = D.feedRange; for (const q of food) { const qd = dist(q, c); if (qd < rd && !(c.ground && !byGround(c, q))) { rd = qd; r = q; } }
       if (r) {
@@ -1180,7 +1182,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
       me = P; const hold = c.holds ??= []; if ((c.caught ? !c.caught.includes(P) : (c.segs ? gapToBody(c, P.p) : away[i]) >= D.touchRange) || c.ground && !owns(c, P.p)) { hold[P.i] = 0; continue; }
       if (P.thumbs && !oneGo && D.touch !== 'bump' && (hold[P.i] = (hold[P.i] || 0) + dt) < T.thumbBiteSecs) continue; // thumbs are slower than keys: it has to stay on you for a moment
       if (D.touch === 'bump') { if (!(c.cool > 0)) { const a = Math.atan2(P.p.y - c.y, P.p.x - c.x); G.kb = { vx: Math.cos(a) * D.bumpSpeed, vy: Math.sin(a) * D.bumpSpeed, t: T.bounceSecs }; c.cool = D.bumpEverySecs; c.hd = a + Math.PI; c.buzz = 1; flap(c); emit('bump'); } } // no harm done, except the noise
-      else if (hurt('creature', c)) return true; else { if (P.graceT === T.hitGraceSecs) { swallow(c); if (tr.includes('hangsFromCeiling')) carryBack(); } if (c.gape != null) { c.gape = null; c.cool = D.gulpSecs; } }
+      else { const hits = G.run.hits; if (hurt('creature', c)) return true; if (G.run.hits > hits) { swallow(c); if (tr.includes('hangsFromCeiling')) carryBack(); } if (c.gape != null) { c.gape = null; c.cool = D.gulpSecs; } }
     }
     return false;
   }

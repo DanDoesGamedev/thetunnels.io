@@ -341,10 +341,15 @@ test('a Warden that charges a wall stuns itself, and brings a crumbling one down
   const s = scene(bones(16, 'S.++++++++.', '..+N++++++.', '..++++++++r', '..........r')), { G, run } = s, c = G.creatures[0]; G.p.x = 1.5; c.ground.add(2011); c.ground.add(2012); G.map[3][11] = G.map[2][11] = 'r'; G.walls = [{ tiles: [{ x: 11, y: 2 }, { x: 11, y: 3 }], hits: 3, of: 3 }]; c.y = 2.5; c.ang = 0; c.rush = { wind: 0, left: 20, noise: 0, you: true };
   for (let i = 0; i < 90 && !(c.stun > 0); i++) run(1 / 60); assert.ok(c.stun > 1); assert.equal(G.map[2][11], '.', 'the wall fell');
 });
-test('a Warden goes for another monster before you, and stops to eat what it tears off either of you', () => {
-  const s = scene(bones(24, 'S.++++++++++++++++++', '..++++++++N+++++++++', '..+++++++++++++++W++')), { G, run } = s, [n, w] = G.creatures; G.torchOn = false; Object.assign(G.p, { x: 8.5, y: 2.5 }); w.x += 1; run(.02); assert.equal(n.foe?.def, w.def, 'the monster, though you are nearer');
-  G.creatures.pop(); n.rush = null; n.aimT = 0; G.hp = 2; let ate = 0; for (let i = 0; i < 400 && !ate; i++) { run(1 / 60); if (G.hp < 2) { for (let k = 0; k < 150; k++) { run(1 / 60); if (n.feed) ate++; } break; } } assert.ok(ate > 40, `it ate for ${ate} steps`); assert.equal(G.hp, 1);
-  const far = scene(bones(24, 'S.........++++++++++', '..........+++++N++++', '..........++++++++++')); far.G.torchOn = false; far.G.remains.push({ x: 4.5, y: 2.5, left: 9, kind: 'bait', eaters: 0 }); far.run(4); assert.ok(far.G.creatures[0].x > 10, 'but it will not leave its bones for meat');
+test('a Warden goes for another monster before you, never eats, and roars after a blow', () => {
+  const s = scene(bones(24, 'S.++++++++++++++++++', '..++++++++N+++++++++', '..+++++++++++++++W++')), { G, T, run } = s, [n, w] = G.creatures; G.torchOn = false; Object.assign(G.p, { x: 8.5, y: 2.5 }); w.x += 1; run(.02); assert.equal(n.foe?.def, w.def, 'the monster, though you are nearer');
+  G.creatures.pop(); n.rush = null; n.aimT = 0; G.hp = 2; for (let i = 0; i < 400 && G.hp === 2; i++) run(1 / 60); assert.equal(G.hp, 1); assert.ok(s.log.some(e => e[0] === 'roar')); const { x, y } = n, meat = G.remains.at(-1), left = meat.left; G.p.x = 1.5; G.cheat = { god: true };
+  let stood = 0; for (; stood < 9 && !n.stroll && !n.rush; stood += 1 / 60) { run(1 / 60); if (n.busy > 0) assert.ok(Math.hypot(n.x - x, n.y - y) < .01 && !n.feed, 'it stands there'); else break; } assert.ok(Math.abs(stood - T.devourSecs * T.boss.pause) < .1, `for ${stood} s`); assert.ok(G.remains.includes(meat) && left - meat.left < 3 * stood, 'the meat is still there');
+  const bait = scene(bones(24, 'S.++++++++++++++++++', '..+++++++++++N++++++', '..++++++++++++++++++')), c = bait.G.creatures[0]; bait.G.torchOn = false; bait.G.remains.push({ x: c.x + 1, y: c.y, left: 9, kind: 'bait', eaters: 0 }); for (let i = 0; i < 60; i++) { bait.run(.1); assert.ok(!c.feed, 'bait is nothing to it'); }
+});
+test('a boss hits you again after half the grace, any other monster after all of it', () => {
+  const again = (id, boss) => { const s = scene(bones(24, 'S.++++++++++++++++++', `..++++++${id}+++++++++++`, '..++++++++++++++++++')), { G, T, run } = s, c = G.creatures[0]; G.torchOn = false; c.def = { ...c.def, boss, traits: [], wanders: false }; G.hp = 9; G.graceT = T.hitGraceSecs; let t = 0; for (; t < 5 && G.hp === 9; t += 1 / 60) { Object.assign(G.p, { x: c.x, y: c.y }); run(1 / 60); } return t / T.hitGraceSecs; };
+  const b = again('N', true), o = again('N', false); assert.ok(Math.abs(b - .5) < .05, `boss ${b}`); assert.ok(Math.abs(o - 1) < .05, `other ${o}`);
 });
 test('a Hoarder makes its lair inside a bigger lair, and its owner leaves it alone', () => {
   for (const id of 'NV') { const { G, run } = scene(loom(id).map((r, y) => (y === 3 ? r.slice(0, 5) + 'I' + r.slice(6) : r))), big = G.creatures.find(c => c.def.id === id), c = G.creatures.find(c => c.def.id === 'I'); G.torchOn = false; assert.ok(dist(c, big) < 5, `${dist(c, big)} from the ${big.def.name}`); assert.equal(G.map[Math.floor(c.y)][Math.floor(c.x)], '='); run(20); assert.ok(!c.dead && c.hp !== 1 && !(c.silk > 0)); }
@@ -614,12 +619,12 @@ test('any hit stuns, unless the monster is heavy: a shove, a stone, a flare, bai
   for (const how of ['', 's', 'f', 'm']) { assert.ok(hit('W', how) > .3, `Weeper: ${how || 'shove'}`); assert.equal(hit('T', how), 0, `Patience: ${how || 'shove'}`); }
   assert.deepEqual(d.creatures.filter(c => c.heavy).map(c => c.name).sort(), ['Angler', 'Flenser', 'Mine-a-taur', 'Patience', 'Serpent', 'Warden', 'Weaver']);
 });
-test('the bite rule: nothing that has bitten you bites again until it has eaten the piece', () => {
+test('the bite rule: nothing that has bitten you bites again until it has eaten the piece, or a boss has roared', () => {
   const d = loadData(); let checked = 0;
   for (const def of d.creatures.filter(c => c.touch === 'kill' && !(c.damage > 1))) {
     const { G, run, T } = scene(['#'.repeat(14), '#S...........#', '#............#', '#.....' + def.id + '......#', '#............#', '#............#', '#'.repeat(14)]), c = G.creatures[0]; T.healthMax = 9; G.hp = 9; G.torchOn = false; const at = []; let hp = 9;
     for (let i = 0; i < 1500 && at.length < 3; i++) { if (c.segs || !c.ground) { G.p.x = c.x + .1; G.p.y = c.y; } else { G.p.x = c.x; G.p.y = c.y; } G.battery = 100; run(1 / 60); if (G.hp < hp) { at.push(G.now); hp = G.hp; } }
-    for (let i = 1; i < at.length; i++) { checked++; assert.ok(at[i] - at[i - 1] >= T.devourSecs - .05, `${def.name} bit again after ${(at[i] - at[i - 1]).toFixed(2)} s`); }
+    for (let i = 1; i < at.length; i++) { checked++; assert.ok(at[i] - at[i - 1] >= T.devourSecs * (def.boss ? T.boss.pause : 1) - .05, `${def.name} bit again after ${(at[i] - at[i - 1]).toFixed(2)} s`); }
   }
   assert.ok(checked > 10, `only ${checked} second bites seen`);
 });

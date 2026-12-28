@@ -97,7 +97,7 @@ export function createBeasts(q) {
   }
   const around = (at, load) => (load ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [at.x + a * (load.def.w / 2 + .5), at.y + b * (load.def.h / 2 + .5)]).filter(([x, y]) => !solid(x, y)).map(([x, y]) => flowField(x, y))[0] : null) || flowField(at.x, at.y); // to the open side of a crate
   const straight = (c, at, load) => { const d = dist(c, at) - (load ? load.def.w / 2 + .5 : 0), a = heading(c, at); for (let i = .4; i < d; i += .3) for (const s of [-.3, .3]) if (solid(c.x + Math.cos(a) * i - Math.sin(a) * s, c.y + Math.sin(a) * i + Math.cos(a) * s)) return false; return true; };
-  function roar(c) { c.charge = null; c.rear = 0; c.rest = T.gunk.goreSecs; loudly(c, c.def.crashNoise); emit('voice', { c, alert: true }); return false; }
+  function roar(c) { c.charge = null; c.rear = 0; c.rest = T.gunk.goreSecs; loudly(c, c.def.roarNoise); emit('roar', { c }); return false; }
   function gore(c, o) { // it tears at the crate until the smell is gone
     o.gunk = 0; o.clean = T.gunk.cleanSecs; strikeAside(c, o); emit('crash', { c }); roar(c);
   }

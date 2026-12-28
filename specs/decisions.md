@@ -349,3 +349,7 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | The Black Gallery is now The Thin Walls, with two Shades. The old name is free for the late level with crank lamps. It keeps its one crank lamp, because its diary page and the first use of the lamp are here | level plan v4 |  |
 | 2026-12-28 | Up to three kinds of monster from the third level and four from the seventh, as the plan asks | level plan v4 | two until the ninth, then three |
 | 2026-12-28 | The look of the Tunnels: earthy green-brown stone and more rubble. No wall torches, as everywhere | #127 |  |
+| 2026-12-28 | A boss hits a player again after half the grace, never eats, and roars for half of the time a meal takes. The meat it tears off stays for others. One flag, `boss`, for every boss to come | dev, on #127 | the Warden stops to eat |
+| 2026-12-28 | The roar follows a blow on a monster as well as on you, and it is loud: it calls whatever hears. So a lured Hound buys 2.5 seconds on the bones, not a whole meal | dev, on #127 |  |
+| 2026-12-28 | In The Bone Yard gates close both ways out. A lever in a chamber beyond the lair opens them, and they stay open: running from a clock on top of the Warden would be too much. With two players there are two levers, in two chambers, and each has to be pulled | dev, on #127: "a switch from a chamber leaving the lair" | no key and nothing to fetch |
+| 2026-12-28 | Diary pages are placed anew once every level is in, not biome by biome | dev, on #127 |  |

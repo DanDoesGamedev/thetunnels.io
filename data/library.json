@@ -11,6 +11,7 @@
  "bands": { "none": "None", "low": "Low", "medium": "Medium", "high": "High" },
  "tags": [
   { "id": "heavy", "name": "Heavy: a shove or a stone does nothing to it", "if": "heavy" },
+  { "id": "boss", "name": "Boss: more dangerous than the others. It never stops to eat, and it strikes again in half the time", "if": "boss" },
   { "id": "eats", "name": "Eats meat", "if": "eats" },
   { "id": "amphibious", "name": "At home in water", "trait": "amphibious" }
  ],
