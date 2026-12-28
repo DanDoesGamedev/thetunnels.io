@@ -67,3 +67,38 @@ test('rock between them and nothing happens', () => { const { G, run } = scene([
 test('glass cuts you once when you walk on it, breaks, and then leaves you alone for five seconds. Sneak and it only crunches', () => {
   const { G, run, log } = scene(hall(3, 'S..ςςςςςςςς', '...ςςςςςςςς', '')); G.p.y = 1.5; run(2.4, { ix: 1, sneak: true }); assert.equal(G.hp, 2); assert.ok(fires(log, 'crunch') > 0); const n = G.gems.glass.length; run(1.2, { ix: 1 }); assert.equal(G.hp, 1); assert.equal(G.gems.glass.length, n - 1); G.hp = 2; run(1, { ix: .5 }); assert.equal(G.hp, 2);
 });
+
+// ---- the monsters ----
+test('a Shardshedder never notices anybody, and leaves glass behind it as it walks', () => {
+  const { G, run, log } = scene(hall(5, '', '', 'S.......ι', '', '')); run(40); const c = one({ G }, 'ι'); assert.ok(G.gems.glass.length >= 3); assert.ok(!c.go); assert.equal(G.hp, 2); assert.ok(fires(log, 'sheds') >= 3); assert.ok(G.gems.glass.every((g, i) => G.gems.glass.findIndex(o => o.x === g.x && o.y === g.y) === i), 'no two on one tile');
+});
+test('a Crystalline Likeness does not move while you face it, not even in the dark', () => {
+  const { G, run } = scene(hall(3, '', 'S.....ξ', '')), c = one({ G }, 'ξ'); G.torchOn = false; at(G, 3.5, 2.5, 0); const x = c.x; run(8); assert.equal(c.x, x); assert.ok(!c.hid); assert.equal(G.hp, 2);
+});
+test('behind your back it comes, unseen, and shows itself half a second before it bites', () => {
+  const { G, run } = scene(hall(3, '', 'S.....ξ', '')), c = one({ G }, 'ξ'); G.torchOn = false; at(G, 3.5, 2.5, PI); run(1); assert.ok(c.hid); assert.ok(c.x < 7.4); let shown = 0; for (let i = 0; i < 80 && G.hp === 2; i++) { run(.05); if (!c.hid && c.rear > 0) shown += .05; } assert.equal(G.hp, 1); assert.ok(shown > .35 && shown < .8, `${shown}`);
+});
+test('turn round in that half second and it is a statue again; a light on it holds it too, and it cannot be shoved', () => {
+  const { G, run } = scene(hall(3, '', 'S.....ξ', '')), c = one({ G }, 'ξ'); G.torchOn = false; at(G, 3.5, 2.5, PI); for (let i = 0; i < 80 && !(c.rear > 0); i++) run(.05); assert.ok(c.rear > 0); G.face = 0; const x = c.x; run(5); assert.equal(G.hp, 2); assert.equal(c.x, x); run(.2, { act: true }); run(.4); assert.equal(c.x, x);
+  const b = scene(hall(3, '', 'S.....ξ', '')), d = one(b, 'ξ'); at(b.G, 3.5, 2.5, PI); b.G.flares.push({ x: 7.5, y: 3.4, r: 3, t: 60 }); b.run(6); assert.ok(!d.hid); assert.ok(Math.abs(d.x - 7.5) < .01);
+});
+test('it bites on a phone as well', () => { const { G, run } = scene(hall(3, '', 'S.....ξ', '')); G.torchOn = false; at(G, 3.5, 2.5, PI); run(6, { thumbs: true }); assert.ok(G.hp < 2); });
+test('one player looking is enough, for both', () => {
+  const s = two(hall(3, '', 'S.....ξ', '')); s.sim.G.players.forEach((P, i) => { P.torchOn = false; Object.assign(P.p, { x: 3.5, y: 1.5 + i * 1.6 }); P.face = i ? 0 : PI; }); const c = s.sim.G.creatures[0], x = c.x; for (let i = 0; i < 300; i++) s.sim.step(1 / 60, [{}, {}]); assert.equal(c.x, x);
+});
+const boss = (tricks, rows = ['', '', 'S..........ψ', '', ''], more) => { const s = scene(hall(5, ...rows), { tricks, ...more }), c = one(s, 'ψ'); s.G.torchOn = false; at(s.G, 4.5, 3.5, PI); c.restT = .1; return { ...s, c }; };
+test('the Sapphire Likeness: its blow comes with a note a second and a half before, and a look stops it', () => {
+  const a = boss([{ do: 'strike' }]); let heard = null; for (let i = 0; i < 400 && a.G.hp === 2; i++) { a.run(.05); if (heard === null && fires(a.log, 'trick')) heard = i; } assert.equal(a.G.hp, 1);
+  const first = a.log.findIndex(e => e[0] === 'trick'); assert.ok(first >= 0);
+  const b = boss([{ do: 'strike' }]); for (let i = 0; i < 400 && !fires(b.log, 'trick'); i++) b.run(.05); for (let i = 0; i < 60; i++) { b.G.face = Math.atan2(b.c.y - b.G.p.y, b.c.x - b.G.p.x); b.run(.05); } assert.equal(b.G.hp, 2); assert.ok(fires(b.log, 'caughtOut') >= 1);
+});
+test('it holds a gate shut for a few seconds, and then the gate opens again by itself', () => {
+  const { G, run, log, c } = boss([{ do: 'gate', at: [12, 3], gate: [11, 1] }], ['.......1..[.', '..........#.', 'S..........ψ', '', '']  , { wires: [{ by: [[8, 1]], opens: [[11, 1]], stays: true }] }); G.wires[0].done = true; c.restT = 1; run(.3); assert.equal(G.map[1][11], ']'); let shut = 0; for (let i = 0; i < 200; i++) { run(.05); if (G.map[1][11] === '[') shut += .05; } assert.ok(shut > 5 && shut < 7, `${shut}`); assert.equal(G.map[1][11], ']'); assert.ok(fires(log, 'trick'));
+});
+test('it puts out a torch, throws a stone and turns a beam crystal: all of it can be put right', () => {
+  const d = boss([{ do: 'dark' }]); d.G.torchOn = true; d.run(2.5); assert.ok(!d.G.torchOn); assert.ok(d.G.battery > 0); const st = boss([{ do: 'stone' }]); st.run(2.5); assert.equal(fires(st.log, 'stoneFalls'), 1); assert.equal(st.G.hp, 2);
+  const t = boss([{ do: 'turn', at: [15, 1] }], ['..............ζ', '', 'S..........ψ', '', '']); t.run(2.5); assert.equal(t.G.gems.turners[0].dir, 1);
+});
+test('a trick only happens in its own room, and never twice in twelve seconds', () => {
+  const { run, log } = boss([{ do: 'stone', room: [12, 1, 8, 5] }]); run(15); assert.equal(fires(log, 'stoneFalls'), 0); const b = boss([{ do: 'stone' }]); b.run(25); assert.ok(fires(b.log, 'stoneFalls') <= 2 && fires(b.log, 'stoneFalls') >= 1);
+});

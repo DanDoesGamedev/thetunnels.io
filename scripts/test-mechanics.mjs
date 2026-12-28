@@ -617,7 +617,7 @@ test('a valve lets air into the water below for as long as it is held, or for go
 test('any hit stuns, unless the monster is heavy: a shove, a stone, a flare, bait', () => {
   const d = loadData(), hit = (id, held) => { const { G, run } = scene(room('S....' + id + '....', '..........', '..........')), c = G.creatures[0]; c.def = { ...c.def, speed: 0, touchRange: 0 }; if (held) G.held = held; else { c.x = G.p.x + .8; c.y = G.p.y; } let stun = 0; run(.02, { act: true, aim: 0, aimDist: 7 }); for (let i = 0; i < 30; i++) { stun = Math.max(stun, c.stun || 0); run(1 / 60); } return stun; };
   for (const how of ['', 's', 'f', 'm']) { assert.ok(hit('W', how) > .3, `Weeper: ${how || 'shove'}`); assert.equal(hit('T', how), 0, `Patience: ${how || 'shove'}`); }
-  assert.deepEqual(d.creatures.filter(c => c.heavy).map(c => c.name).sort(), ['Aligrat', 'Angler', 'Flenser', 'Mine-a-taur', 'Patience', 'Serpent', 'Undine', 'Warden', 'Weaver']);
+  assert.deepEqual(d.creatures.filter(c => c.heavy).map(c => c.name).sort(), ['Aligrat', 'Angler', 'Crystalline Likeness', 'Flenser', 'Mine-a-taur', 'Patience', 'Sapphire Likeness', 'Serpent', 'Shardshedder', 'Undine', 'Warden', 'Weaver']);
 });
 test('the bite rule: nothing that has bitten you bites again until it has eaten the piece, or a boss has roared', () => {
   const d = loadData(); let checked = 0;

@@ -16,12 +16,14 @@ import { pockets, ride } from './mine.js';
 import { createPlants, mossHides, sow } from './plants.js';
 import { createSwimmers, crosses } from './swimmers.js';
 import { createGems, findGems } from './gems.js';
+import { createMimics } from './mimics.js';
 import { chill, coldAt, mistAt, readCold } from './cold.js';
 
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const HIDES = ['unseen', 'stillWhenSeen', 'haunts']; // these decide for themselves when they can be seen
 const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.slice(1), rule: d.rule });
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'restT', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
@@ -208,7 +210,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (L.under) { const { start: _, ...u } = readMap(L.under, []); G.layers.under = place(u); }
     for (const [x, y, dir] of L.rays || []) for (const q of surf.gems.turners) if (q.x === x + .5 && q.y === y + .5) q.dir = dir; // which way a beam crystal points at first
     G.flood = readFlood(); G.basins = readBasins(L); G.waters = [G.flood, ...G.basins].filter(Boolean);
-    G.wires = L.wires?.map(w => ({ ...w, open: 0, up: false, done: false, devs: w.by.map(([x, y]) => ({ x: x + .5, y: y + .5, use: gates[surf.map[y][x]]?.use || (gates[surf.map[y][x]]?.plate && 'plate'), t: 0, acc: 0 })).filter(q => q.use) })) || [];
+    G.wires = L.wires?.map(w => ({ ...w, open: 0, up: false, done: false, jam: 0, devs: w.by.map(([x, y]) => ({ x: x + .5, y: y + .5, use: gates[surf.map[y][x]]?.use || (gates[surf.map[y][x]]?.plate && 'plate'), t: 0, acc: 0 })).filter(q => q.use) })) || [];
     G.cold = readCold(L, surf.map, { open: (x, y) => !tileSolid(surf.map[y]?.[x]), deep: (x, y) => floors[surf.map[y]?.[x]]?.deep });
     G.wires.forEach((w, i) => { w.shut = w.opens && surf.map[w.opens[0][1]][w.opens[0][0]]; w.code = w.devs.some(q => q.use === 'seal') ? retry && codes[i] || w.devs.filter(q => q.use === 'rune').map((_, k) => (k ? Math.floor(rng() * T.wire.runes) : 1 + Math.floor(rng() * (T.wire.runes - 1)))) : null; }); // never the way the stones already stand. A retry keeps the runes you have found
     if (!retry) G.strays = (L.strays || []).filter(s => rng() < s.chance); // now and then something crawls out of the water. A retry meets the same ones
@@ -506,6 +508,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
       if (!w.done && (w.code ? w.devs.some(q => q.use === 'seal' && q.t) : w.devs.some(q => q.use === 'socket') && w.devs.every(on))) { w.done = true; emitAll('door'); }
       if (w.opens && !w.done && (someOut() || w.devs.some(q => q.t > 0 && w.keeps?.some(([x, y]) => q.x === x + .5 && q.y === y + .5) && (!winch || w.open >= T.wire.passAt)))) w.done = true; // `keeps`: a lever or winch on the far side opens it for good. And nobody is shut in behind a partner who has left
       let up = w.done || (winch ? w.open >= T.wire.passAt : w.code ? false : w.any ? w.devs.some(on) : w.devs.length > 0 && w.devs.every(on));
+      if (w.jam > 0) { w.jam -= dt; if (!someOut()) up = false; } // somebody else has a hand on it, for a few seconds
       const inside = (w.opens || []).some(([x, y]) => [...feet, ...surf.creatures].some(e => Math.abs(e.x - x - .5) < .8 && Math.abs(e.y - y - .5) < .8) || surf.objects.some(o => over(o, x + .5, y + .5, .4))); if (w.up && inside) { up = true; if (winch) w.open = Math.max(w.open, T.wire.passAt); } // nothing closes on a body, and a log or crate props it
       if (up === w.up) continue; w.up = up; for (const [x, y] of w.opens || []) surf.map[y][x] = up ? ']' : w.shut; for (const [x, y] of w.air || []) G.layers.under.map[y][x] = up ? 'o' : '.';
       for (const i of w.fills || []) G.basins[i].want = up || G.basins[i].full; for (const i of w.drains || []) G.basins[i].want = !up && G.basins[i].full;
@@ -1168,7 +1171,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const GEMS = createGems({ G, T, gates, floors, hazards, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, mapChanged, moveObject, rectBlocked, tileSolid, tile, opaque, crystalAt, objectAt, lights, shinesOn, tremble, weak, layer: () => me.layer, me: () => me });
   // Patience walks straight at you, through rock if it has to. It cannot touch you from inside it.
   function come(c, dt, { speed }) { const d = dist(c, G.p); c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); const k = Math.min(1, speed / (d || 1)); c.x += (G.p.x - c.x) * k; c.y += (G.p.y - c.y) * k; c.within = !outside(c); return true; }
-  const MINDS = [...HUNTERS, ...BEASTS, ...SWIMMERS.minds, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
+  const MIMICS = createMimics({ G, T, rng, emit, dist, hasLOS, walkTowards, fieldAt, playerField, prowl, pace: pace_, sight, as, blockedAt, emitNoise, tile, floors, me: () => me, gems: () => GEMS });
+  const MINDS = [...HUNTERS, ...BEASTS, ...SWIMMERS.minds, ...MIMICS.minds, ['relentless', come], ['guardsGround', guard], ['hoards', hoard], ['leadsOthers', lead], ['bounces', flit], ['roamsRandomly', roam], ['clingsToWalls', crawl], ['crossesWalls', phase], ['knowsWhenScared', stalk], ['engulfs', smother], ['weaves', weave], ['fearsTwoLights', stare]];
   const slowed = c => (c.lit && c.dim && ['freezeWhenLit', 'fleeWhenLit'].some(k => c.def.traits.includes(k)) ? T.weakTorch.creep : 1); // what a bright light stops, a weak one only slows
   function swallow(c) { // the bite rule, for every monster that bites: it has a piece of you, and until that is eaten it does not bite again
     c.rush = null; c.bitAt = G.now; if (c.def.boss) { c.foe = c.target = null; return roar(c); } c.full = T.devourSecs; c.meal = G.remains.at(-1); if (!c.def.eats || c.def.traits.includes('clingsToWalls')) Object.assign(c.meal, { x: c.x, y: c.y }); // those that do not come for meat keep it in their jaws
@@ -1246,7 +1250,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     c.near = near;
       if (c.within) return false; rustle(c); if (D.cloud || c.harmless || ['none', 'drain'].includes(D.touch) || c.busy > 0 || c.full > 0) return false; // no teeth in a cloud, none to spare in a fight, and none for you while it still has your last piece
     if (tr.includes('fearsTwoLights') && !(c.gape >= D.gapeSecs)) return false; // an eye that is shut has no teeth
-    const oneGo = c.caught || c.gape != null || c.charge || c.rush?.left || c.leap || c.hop || tr.includes('hangsFromCeiling'); // it comes past only once, and has already given its warning
+    const oneGo = c.caught || c.blow || c.gape != null || c.charge || c.rush?.left || c.leap || c.hop || tr.includes('hangsFromCeiling'); // it comes past only once, and has already given its warning
     for (const [i, P] of here.entries()) {
       me = P; const hold = c.holds ??= []; if ((c.caught ? !c.caught.includes(P) : (c.segs ? gapToBody(c, P.p) : away[i]) >= D.touchRange) || c.ground && !owns(c, P.p)) { hold[P.i] = 0; continue; }
       if (P.thumbs && !oneGo && D.touch !== 'bump' && (hold[P.i] = (hold[P.i] || 0) + dt) < T.thumbBiteSecs) continue; // thumbs are slower than keys: it has to stay on you for a moment
@@ -1382,7 +1386,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     }
     for (const P of up) { me = P; G.torchDim = 0; for (const c of G.creatures) if (c.def.traits.includes('dimsTorch')) G.torchDim = Math.max(G.torchDim, Math.min(1, Math.max(0, 1 - (dist(c, P.p) - (c.size || 0)) / c.def.range)) * c.def.dim); }
     if (!G.cheat?.freeze) for (const group of places) for (const c of (G.layers[group[0].layer] || G.layers.surf).creatures) { afoot = walks(c); grounded = !c.def.floats; const over = moveCreature(c, dt, group); afoot = grounded = false; if (over) return; }
-    if (!G.cheat?.freeze) stepCross(dt, up); for (const group of places) { me = group[0]; if (G.creatures.some(c => c.sings !== undefined || c.hid)) for (const c of G.creatures) if (!c.def.traits.includes('unseen')) c.hid = SWIMMERS.hide(c, group); }
+    if (!G.cheat?.freeze) stepCross(dt, up); for (const group of places) { me = group[0]; if (G.creatures.some(c => c.sings !== undefined || c.hid)) for (const c of G.creatures) if (!HIDES.some(k => c.def.traits.includes(k))) c.hid = SWIMMERS.hide(c, group); }
     for (const [first] of places) if (first.layer === 'surf') { me = first; stepBridges(dt); stepFalls(dt); }
     if (!places.some(([P]) => P.layer === 'surf')) { me = up[0]; me.layer = 'surf'; stepBridges(dt, true); me.layer = 'under'; } // planks go on falling over your head
     for (const q of G.remains) { if (q.eaters > 0) q.left -= dt; q.eaters = 0; }
