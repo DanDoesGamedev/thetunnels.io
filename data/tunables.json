@@ -59,6 +59,7 @@
   "healthMax": 2,
   "hitGraceSecs": 1.2,
   "thumbBiteSecs": 0.5,
+  "levelRules": { "exitClear": 8, "theme": [2, 3] },
   "hitSlowSecs": 1.0,
   "hitSlowMult": 0.45,
   "devourSecs": 5,
