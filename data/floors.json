@@ -186,5 +186,15 @@
   "sound": "stone",
   "color": "#7a5a34",
   "rule": "One rotten post, holding up nothing. Brush against it and it comes down, and everything hears. There is room to walk round it. A stone knocks it over from far away."
+ },
+ "Θ": {
+  "name": "sluice basin",
+  "noise": 1,
+  "speed": 1,
+  "sound": "stone",
+  "floods": true,
+  "sluiced": true,
+  "color": "#2f4f5c",
+  "rule": "The walls here are full of holes. A sluice wheel lets the water in over your head, or out again. What lies on the floor stays on it."
  }
 }

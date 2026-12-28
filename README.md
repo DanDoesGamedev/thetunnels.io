@@ -114,6 +114,9 @@ If it covers something of yours:
 | `rot.js` | Barnacle rot: how it creeps and burns. Numbers: `rot` in `tunables.json` |
 | `plants.js`, `iso-plants.js` | The plants: what they do, and how they look. Moss and Wallcreepers grow by the rule in `rot.js` |
 | `beasts.js` | The Flenser, Giant Bat and Brightseeker, called by `sim.js` in the same way as `hunters.js` |
+| `swimmers.js` | The Mongilesis, Aligrat, Pearlsiren, Snow-wight and Undine, called in the same way, and how three of them follow you in and out of the water |
+| `cold.js` | Cold rooms, how much they slow you, and how mist creeps out from cold water |
+| `iso-water.js` | What water leaves behind, for the 3D view: its height in each room, springs, porous walls, mist |
 | `hunters.js` | The Phanthom, Angler, Snatcher and Ghoulcub, called by `sim.js`. Their numbers are in `data/creature-defaults.json` |
 | `iso.js` | The view: isometric, WebGL 2. Lights the cave with your torch, animates sprites, particles, labels. Reads the rules, never changes them |
 | `iso-world.js` | Turns a level into triangles: rock, water, doors, grates, stairs, traps, objects, items. No drawing, so CI builds every level |
@@ -240,6 +243,8 @@ No code needed. Run `node scripts/check-data.mjs` afterwards: it catches typos a
 | Crank lamp | `crank` in `data/tunables.json` |
 | Mirror crystal (`@`), echo hall (floor `h`) | `crystal` and `echo` in `data/tunables.json`; how often Endless has them, in `data/generator.json`. How light is thrown: `mirror.js` |
 | Rotten bridge, flood room | `&` and `z` on the map, always with an `under` map; `bridge`, `sunkSecs` and `flood` in `data/tunables.json`. Put a way up (`x`) under dry floor at every edge |
+| Rooms that flood, and their wheels | `Θ` floor and `Ω` wheels on the map, with an `under` map. In `data/levels.json`: `"basins": [{ "at": [x, y], "full": true, "after": 45 }]` (a tile of each room; starts full; fills by itself after so many seconds) and a wire that `fills` or `drains` them by their place in that list. All wheels on one wire turn together. Every tile under a room must be open below. Times: `basin` in `data/tunables.json` |
+| Cold rooms and mist | `"cold": [[x, y, width, height]]` and `"mist": true` in `data/levels.json`; `cold`, `mist` and `iso.wet` in `data/tunables.json` |
 | Plants | On a map: `u` glowcaps, `-` Verdantsmoker, `;` Chemshroom, `'` Faerie Moss (starts there), `9` Reedling, `!` thornspikes, `/` thorn wall, `8` rock with a Wallcreeper, `}` Mantrap Door. Numbers: `smoke`, `chemshroom`, `mantrap`, `moss`, `creeper`, `reedling` in `data/tunables.json`. How many Endless has: `plants` in `data/generator.json` and `data/biomes.json` |
 | Mine cart and bad air | `cart` and `badAir` in `data/tunables.json`. On a map: `_` rails (one line, no forks), `j` a cart standing on them, `$` bad air |
 | Levers, twin locks, winches, air valves, wired plates | `wires` in `data/levels.json`: `{ "by": [[x, y]], "opens": [[x, y]] }`, or `"air"` for pockets under water; `"1": {...}` changes a wire for one player. Times are `wire` in `data/tunables.json` |

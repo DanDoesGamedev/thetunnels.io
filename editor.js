@@ -23,8 +23,8 @@ addEventListener('pagehide', save); $('undo').onclick = () => step(past, future)
 $('name').maxLength = E.nameLength; $('name').value = L.name; $('name').onchange = () => { L.name = $('name').value.trim() || words('editor.unnamed'); $('name').value = L.name; changed(); };
 const say = text => { $('said').textContent = text || ''; };
 
-// ---- the pieces ----
-const some = (file, test = () => true) => Object.entries(data[file]).filter(([k, q]) => k.length === 1 && !q.state && test(q)).map(([ch, q]) => ({ ch, name: q.name, rule: q.rule, color: q.color || '#7a6f60' }));
+// ---- the pieces ---- (rooms that flood and their wheels need `basins`, which only the built levels have)
+const some = (file, test = () => true) => Object.entries(data[file]).filter(([k, q]) => k.length === 1 && !q.state && !q.sluiced && q.use !== 'sluice' && test(q)).map(([ch, q]) => ({ ch, name: q.name, rule: q.rule, color: q.color || '#7a6f60' }));
 const beasts = data.creatures.filter(c => !c.parts).map(c => ({ ch: c.id, name: c.name, rule: c.lore, beast: true })).sort((a, b) => a.name.localeCompare(b.name)), plain = (ch, k, color) => ({ ch, name: words(`editor.piece.${k}`), rule: words(`editor.about.${k}`), color });
 const GROUPS = { ground: [plain('.', 'floor', '#8d8272'), plain('#', 'rock', '#2e2924'), plain('S', 'start', '#cfeeff'), plain('E', 'exit', '#9fdcff'), ...some('floors')], hazards: some('hazards'), doors: some('gates'), beasts, items: [plain('B', 'battery', '#7cc25a'), ...some('items')], objects: some('objects') };
 const BELOW = [plain('.', 'swim', '#3d6f80'), plain('#', 'rock', '#2e2924'), plain('o', 'air', '#9adcf0'), plain('x', 'wayUp', '#cfeeff'), ...beasts.filter(b => data.generator.monsters[b.ch]?.water), plain('B', 'battery', '#7cc25a'), ...some('items')], all = new Map([...Object.values(GROUPS).flat(), ...BELOW.slice(2, 4)].map(p => [p.ch, p]));

@@ -381,4 +381,24 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-28 | Version 2.7 comes after all rule and biome revisions of the current version, 2.8 after the new biomes are in and the sounds are recorded | dev |  |
 | 2026-12-28 | Tile letters: `§` Gunksprayer, `®` Razorback | #135, #137 |  |
 | 2026-12-28 | With two players The Lamp Below has one Hound less | bot plays |  |
+| 2026-12-28 | Slowdowns do not add up. Smoke 20%, cold 5% rising to 25% in 20 seconds and wearing off three times as fast: the worst one counts | dev, #131, #132: 20% then climbing; the 50% is dropped | the Nightsmog's 50% for the Wightsmog |
+| 2026-12-28 | Mist counts from the start of the level and spreads from cold water and cold rooms, 1.5 to 4.5 tiles. It takes 15% off the torch. Eyes shine through it | #131; two computers must draw the same mist |  |
+| 2026-12-28 | A room that somebody floods can always be turned back, all wheels on one pipe turn together, and a wheel turns with one hand while you hold a key or a sigil | nobody may get stuck |  |
+| 2026-12-28 | What lies on the floor of a room that fills goes under with it, and comes back when it drains | simplest rule that never loses a key |  |
+| 2026-12-28 | Sneaking weighs nothing on a rotten bridge | #133: the bridge holds when you sneak over it | one body, once, however it walks |
+| 2026-12-28 | The Bloodgill lives in water only, and never strays onto land. It smells blood in the water from 16 tiles | dev, #132 | amphibious, strays (2026-12-26) |
+| 2026-12-28 | The Aligrat is harmless on land and swims at 3.1. It eats bait | #132 |  |
+| 2026-12-28 | The Snow-wight walks at 1.1 and shows herself 1 second before she strikes. The Undine does 1.6 above the water, 3.4 below, and needs 4 seconds to gather itself after it changes sides | #132, #133, bot plays |  |
+| 2026-12-28 | The Undine is the boss of the Flooded cave, and the Snow-wight a late, hard enemy in The Cold Throat and The Sluice | dev, on #133 |  |
+| 2026-12-28 | The Cold Throat has no Shades: with them it had five kinds of monster, and four is the limit | pacing rule | the plan lists them |
+| 2026-12-28 | The Long Breath has no monsters. The big room fills after 75 seconds and stays full | #133: a cave with no monsters |  |
+| 2026-12-28 | The Sluice has no air valve: the two pipes already drain and fill, and air pockets lie on every way | one device less to learn at the boss | the plan lists one |
+| 2026-12-28 | A cloud (Nightsmog, Wightsmog) does not count as the one new monster of a level | it is weather more than a monster: you walk round it |  |
+| 2026-12-28 | One mind per creature: traits marked `alone` do not mix, except with a way to move (`body`, such as amphibious) | the new ones move in their own way |  |
+| 2026-12-28 | In Endless all but the Undine turn up in the flooded cave | a boss needs its room |  |
+| 2026-12-28 | The barnacle rot is gone from Drowned Passage and The Tide Hall | its page comes later on this road |  |
+| 2026-12-28 | The stuck check walks every state of the water, for one and two players. It found a real trap in The Long Breath | dev: nobody may get stuck | only gates were checked |
+| 2026-12-28 | The level editor does not offer rooms that flood or their wheels yet. A shared copy of a built level keeps them | they need more than a letter on the map |  |
+| 2026-12-28 | Tile letters: `Θ` room that floods, `Ω` sluice wheel. Creatures: `Λ` Mongilesis, `Δ` Aligrat, `Ψ` Pearlsiren, `Σ` Snow-wight, `Ξ` Wightsmog, `Φ` Undine | the keyboard has run out |  |
 | 2026-12-28 | One Weeper more in The Held Breath, one Clicker Hunter more in The Echo Hall (one player only): the last levels had become easier than the first ones | difficulty test |  |
+| 2026-12-28 | Above the water the Pearlsiren shows only from the waist up. Her tentacles hang below her and are seen only under water. Her library portrait shows the woman alone | dev, on PR 152 | `sunk` and the `under` animation in art.json |

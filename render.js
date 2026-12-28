@@ -4,6 +4,7 @@ import { RAYS, rayOf } from './mirror.js';
 import { railSides } from './mine.js';
 import { createHud, glyph, ringAlpha, drained, sputter } from './hud.js';
 import { tameShape } from './content.js';
+import { mist } from './iso-water.js';
 export function createGoop(T) { // what a slimy monster leaves on the floor: only to look at, and soon gone. Both views draw it
   let last = new Map(), list = [];
   return { get list() { return list; }, step(creatures, now) {
@@ -179,11 +180,21 @@ Object.assign(SHAPES, {
     ctx.beginPath(); ctx.arc(0, 0, r, open, -open || 6.283); ctx.lineTo(-r * .3, 0); ctx.fill(); ctx.strokeStyle = '#a3262a'; ctx.lineWidth = s * .015; for (let i = 0; i < 7; i++) { const a = 1.5 + i * .55; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * .95, Math.sin(a) * r * .95); ctx.lineTo(Math.cos(a + .2) * r * .6, Math.sin(a + .2) * r * .6); ctx.stroke(); }
     if (open) { ctx.fillStyle = '#f0e2b8'; for (const q of [-1, 1]) for (let i = 1; i < 6; i++) { const k = r * i / 5.5, x = Math.cos(open) * k, y = q * Math.sin(open) * k; ctx.beginPath(); ctx.moveTo(x - s * .03, y); ctx.lineTo(x + s * .03, y); ctx.lineTo(x, y - q * s * .1); ctx.fill(); } }
     else { const look = c.broken ? 0 : Math.cos(now * 2) * .1; ctx.fillStyle = '#b98a1c'; ctx.beginPath(); ctx.arc(r * .55, r * look, r * .42, 0, 7); ctx.fill(); ctx.fillStyle = '#080605'; ctx.beginPath(); ctx.arc(r * .68, r * look, r * .2, 0, 7); ctx.fill(); } },
+  mongilesis(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .3, s * .14, 0, 0, 7); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .05; for (const k of [-1, 1]) for (const [x, r] of [[.16, .1], [-.18, -.08]]) { ctx.beginPath(); ctx.moveTo(s * x, k * s * .1); ctx.lineTo(s * (x + r), k * s * (.32 + .03 * Math.sin(now * 9 + k + x * 9))); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-s * .28, 0); ctx.quadraticCurveTo(-s * .5, Math.sin(now * 5) * s * .12, -s * .66, 0); ctx.stroke(); for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .1, k * s * .12); ctx.lineTo(-s * .06, k * s * .3); ctx.lineTo(-s * .06, k * s * .1); ctx.fill(); } }, // a fish that has learned to walk
+  aligrat(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(-s * .08, 0, s * .34, s * .22, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(s * .18, -s * .13); ctx.lineTo(s * .62, -s * .07); ctx.lineTo(s * .62, s * .07); ctx.lineTo(s * .18, s * .13); ctx.fill(); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .05; ctx.beginPath(); ctx.moveTo(-s * .4, 0); ctx.quadraticCurveTo(-s * .62, Math.sin(now * 4) * s * .14, -s * .85, 0); ctx.stroke();
+    ctx.fillStyle = '#c99a8f'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(s * .12, k * s * .19, s * .08, 0, 7); ctx.fill(); } }, // a rat's ears and tail, a crocodile's jaws
+  pearlsiren(c, s) { ctx.rotate(c.ang); if (G.layer === 'under') { ctx.fillStyle = '#2f5a58'; ctx.beginPath(); ctx.moveTo(-s * .1, -s * .12); ctx.quadraticCurveTo(-s * .5, Math.sin(now * 3) * s * .1, -s * .72, -s * .16); ctx.lineTo(-s * .72, s * .16); ctx.quadraticCurveTo(-s * .5, Math.sin(now * 3) * s * .1, -s * .1, s * .12); ctx.fill(); } ctx.fillStyle = c.def.color; ctx.beginPath(); ctx.ellipse(0, 0, s * .12, s * .22, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(s * .04, 0, s * .12, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1d2b2c'; ctx.beginPath(); ctx.ellipse(-s * .06, 0, s * .18, s * .13, 0, 0, 7); ctx.fill(); if (c.sings) { ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .02; for (let i = 0; i < 3; i++) { const k = (now * .5 + i / 3) % 1; ctx.save(); ctx.globalAlpha *= 1 - k; ctx.beginPath(); ctx.arc(0, 0, s * (.3 + .9 * k), 0, 7); ctx.stroke(); ctx.restore(); } } },
+  wight(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.moveTo(s * .14, 0); ctx.quadraticCurveTo(0, -s * .3, -s * .42, -s * .26 + Math.sin(now * 2) * s * .03); for (let i = 0; i < 5; i++) ctx.lineTo(-s * (i % 2 ? .36 : .52), s * (-.18 + .1 * i)); ctx.quadraticCurveTo(0, s * .3, s * .14, 0); ctx.fill(); ctx.beginPath(); ctx.arc(s * .1, 0, s * .1, 0, 7); ctx.fill();
+    ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .04; const w = c.rear || 0; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, k * s * .16); ctx.lineTo(s * (.3 + .2 * w), k * s * (.22 - .1 * w)); ctx.stroke(); } },
+  undine(c, s) { for (let i = 0; i < 3; i++) { const k = (now * .6 + i / 3) % 1; ctx.save(); ctx.globalAlpha *= .5 * (1 - k); ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .04; ctx.beginPath(); ctx.arc(0, 0, s * (.25 + .4 * k), now * (i + 1), now * (i + 1) + 4.4); ctx.stroke(); ctx.restore(); } ctx.rotate(c.ang); ctx.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * 6.283, r = s * (.24 + .03 * Math.sin(a * 4 + now * 5)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill();
+    ctx.strokeStyle = c.def.color; ctx.lineWidth = s * .1; ctx.lineCap = 'round'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, k * s * .2); ctx.quadraticCurveTo(s * .25, k * s * .4, s * .48, k * s * (.2 + .06 * Math.sin(now * 3 + k))); ctx.stroke(); } ctx.fillStyle = '#eafaff'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(s * .13, k * s * .07, s * .03, 0, 7); ctx.fill(); } },
   gill(c, s) { ctx.rotate(c.ang); ctx.beginPath(); ctx.ellipse(0, 0, s * .34, s * .12, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-s * .3, 0); ctx.lineTo(-s * .5, -s * .14 + Math.sin(now * 8) * s * .05); ctx.lineTo(-s * .5, s * .14 + Math.sin(now * 8) * s * .05); ctx.fill();
     ctx.beginPath(); ctx.moveTo(0, -s * .1); ctx.lineTo(-s * .1, -s * .26); ctx.lineTo(s * .1, -s * .1); ctx.fill(); ctx.fillStyle = '#ff6a6a'; ctx.beginPath(); ctx.arc(s * .24, -s * .03, s * .03, 0, 7); ctx.fill(); }
 });
 function drawSmog(c, x, y, s) { // no body: a few dozen dark puffs turning round each other
-  for (let i = 0; i < 26; i++) { const a = i * 2.4 + now * (.1 + .02 * (i % 5)) * (i % 2 ? 1 : -1), d = Math.sqrt((i + .5) / 26) * c.size * .85 * s, r = s * (.7 + .3 * Math.sin(now + i)), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, i % 3 ? 'rgba(20,19,23,.5)' : 'rgba(74,72,80,.4)'); g.addColorStop(1, 'rgba(20,19,23,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); }
+  for (let i = 0; i < 26; i++) { const a = i * 2.4 + now * (.1 + .02 * (i % 5)) * (i % 2 ? 1 : -1), d = Math.sqrt((i + .5) / 26) * c.size * .85 * s, r = s * (.7 + .3 * Math.sin(now + i)), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, c.def.chills ? (i % 3 ? 'rgba(96,112,124,.45)' : 'rgba(190,208,220,.4)') : i % 3 ? 'rgba(20,19,23,.5)' : 'rgba(74,72,80,.4)'); g.addColorStop(1, c.def.chills ? 'rgba(96,112,124,0)' : 'rgba(20,19,23,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); }
 }
 function drawPlants(sx, sy, s) { // moss, Wallcreepers, Mantrap Doors, smoke, and what has hold of you
   const disc = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx(x), sy(y), r * s, 0, 7); ctx.fill(); };
@@ -197,16 +208,20 @@ function drawPlants(sx, sy, s) { // moss, Wallcreepers, Mantrap Doors, smoke, an
   for (const P of G.players) if (P.vineN && P.layer === G.layer) { ctx.strokeStyle = '#7d9a3c'; ctx.lineWidth = s * .05 * P.vineN; ctx.beginPath(); ctx.moveTo(sx(P.vineX + .5), sy(P.vineY + .5)); ctx.lineTo(sx(P.p.x), sy(P.p.y)); ctx.stroke(); }
 }
 const drawPuffs = (sx, sy, s) => { for (const q of G.smoke) for (let i = 0; i < 14; i++) { const a = i * 2.4 + now * .2, d = Math.sqrt((i + .5) / 14) * q.r * .8; ctx.fillStyle = `rgba(80,190,70,${.22 * Math.min(1, q.t / 1.5)})`; ctx.beginPath(); ctx.arc(sx(q.x + Math.cos(a) * d), sy(q.y + Math.sin(a) * d), s * .7, 0, 7); ctx.fill(); } }; // green smoke: over everything that stands in it
+function drawMist(view, sx, sy, s) { // over everything, as in the 3D view
+  const col = T.iso.wet.mist.map(v => Math.round(v * 255)).join(), puff = (x, y, z, size, k) => { ctx.fillStyle = `rgba(${col},${T.iso.wet.mistAlpha * .6 * k})`; ctx.beginPath(); ctx.arc(sx(x), sy(y), size * .7 * s, 0, 7); ctx.fill(); };
+  mist(G, sim, G.p, view.opts.calm ? now * .4 : now, T.iso.wet.mistReach, puff); if (G.fog > .02) for (let i = 0; i < 24; i++) { const a = i * 2.4 + now * .1, d = .4 + 3 * Math.sqrt((i + .5) / 24); puff(G.p.x + Math.cos(a) * d, G.p.y + Math.sin(a) * d, 0, 1.2, G.fog); }
+}
 function drawRot(sx, sy, s) {
   const at = (x, y) => sim.rotAt(x + .5, y + .5), h = (x, y, k) => { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5; return v - Math.floor(v); };
   for (const q of G.rot?.cells.values() || []) { const x = sx(q.x + .5), y = sy(q.y + .5); ctx.fillStyle = q.d % 2 ? '#3c4432' : '#454b38'; ctx.beginPath(); ctx.arc(x, y, s * .56, 0, 7); ctx.fill(); ctx.strokeStyle = '#5b4a3c'; ctx.lineWidth = s * .07; for (const [a, b] of [[1, 0], [0, 1]]) if (at(q.x + a, q.y + b)) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + s * (a * .5 + b * .25), y + s * (b * .5 + a * .25), x + a * s, y + b * s); ctx.stroke(); } }
   for (const q of G.rot?.cells.values() || []) for (let k = 0; k < 3; k++) { const x = sx(q.x + .15 + .7 * h(q.x, q.y, k)), y = sy(q.y + .15 + .7 * h(q.x, q.y, k + 9)), r = s * (.07 + .06 * h(q.x, q.y, k + 20)); ctx.fillStyle = '#a7a78e'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#1c1f18'; ctx.beginPath(); ctx.arc(x, y, r * .45, 0, 7); ctx.fill(); }
 }
 function drawCreature(c, x, y, s) {
-  if (c.size) return drawSmog(c, x, y, s);
+  if (c.hid) return; if (c.size) return drawSmog(c, x, y, s);
   c._sx = x; c._sy = y;
   if (c.feed) { x += (Math.random() - .5) * s * .12; y += (Math.random() - .5) * s * .12; }
-  ctx.save(); ctx.translate(x, y); ctx.fillStyle = c.def.color; ctx.globalAlpha = c.within ? .3 : c.lit ? 1 : .85;
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = c.def.color; ctx.globalAlpha = (c.within ? .3 : c.lit ? 1 : .85) * (typeof c.form === 'number' ? .1 + .7 * c.form : 1);
   if (c.def.aura) { // a mixed monster glows with its second half
     const g = ctx.createRadialGradient(0, 0, s * .1, 0, 0, s * .6); g.addColorStop(0, c.def.aura + 'aa'); g.addColorStop(1, c.def.aura + '00'); const f = ctx.fillStyle; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s * .6, 0, 7); ctx.fill(); ctx.fillStyle = f;
     for (let i = 0; i < 3; i++) { const a = now * 2 + i * 2.1; ctx.beginPath(); ctx.arc(Math.cos(a) * s * .42, Math.sin(a) * s * .42, s * .05, 0, 7); ctx.fill(); }
@@ -279,6 +294,7 @@ function draw(view) {
     if (it.kind !== 'item') tag(it.x, it.y, words('tags.' + it.kind));
   }
   for (const q of G.trail) { ctx.strokeStyle = `rgba(170,205,255,${.5 * Math.min(1, q.t / T.trailSecs)})`; ctx.lineWidth = 1.5 * dpr; for (const r of [.1, .2]) { ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), s * r * (1.6 - q.t / T.trailSecs * .6), 0, 7); ctx.stroke(); } } // echoes of loud steps
+  if (G.layer === 'surf') for (const n of G.cold.rooms) { const x = n % G.cold.W, y = Math.floor(n / G.cold.W); ctx.fillStyle = `rgba(190,215,235,${.16 + .14 * hash(x, y, 77)})`; ctx.fillRect(sx(x), sy(y), s + 1, s + 1); } // rime
   drawRot(sx, sy, s); drawPlants(sx, sy, s); for (const q of G.webs) { const X = sx(q.x), Y = sy(q.y), a0 = hash(q.x * 9 | 0, q.y * 7 | 0, 1) * 6, w = s * T.webSize / 1.05; if (data.tame) { ctx.fillStyle = '#b8761c70'; ctx.beginPath(); ctx.ellipse(X, Y, w * 1.1, w, a0, 0, 7); ctx.fill(); continue; }
     ctx.strokeStyle = 'rgba(225,225,215,.35)'; ctx.lineWidth = dpr; ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = a0 + i / 9 * 6.283; ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a) * w * 1.1, Y + Math.sin(a) * w * 1.1); } for (const r of [.35, .65, .95]) for (let i = 0; i <= 9; i++) { const a = a0 + i / 9 * 6.283; ctx[i ? 'lineTo' : 'moveTo'](X + Math.cos(a) * w * r, Y + Math.sin(a) * w * r); } ctx.stroke(); }
   ctx.fillStyle = data.tame ? '#d99a35' : '#e6e6dc'; for (const b of G.blobs) if (b.dart) { ctx.strokeStyle = '#ffe9b4'; ctx.lineWidth = s * .07; ctx.beginPath(); ctx.moveTo(sx(b.x - Math.cos(b.ang) * .5), sy(b.y - Math.sin(b.ang) * .5)); ctx.lineTo(sx(b.x), sy(b.y)); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(sx(b.x), sy(b.y), s * .17, 0, 7); ctx.fill(); }
@@ -309,7 +325,7 @@ function draw(view) {
   for (const g of view.gibs) { // the lost part flies off, spinning, and lands where the eaters will find it
     ctx.save(); ctx.translate(sx(g.x), sy(g.y) - s * 1.1 * Math.sin(g.t * Math.PI)); ctx.rotate(g.t * 9); if (g.kind) drawChunk(s); else { ctx.fillStyle = '#a3131b'; ctx.beginPath(); ctx.arc(0, 0, s * g.r, 0, 7); ctx.fill(); } ctx.restore();
   }
-  drawPuffs(sx, sy, s);
+  drawPuffs(sx, sy, s); drawMist(view, sx, sy, s);
   // fog: darken everything, then cut out ambient glow + raycast torch cone
   fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, W, H);
   fctx.fillStyle = `rgba(0,0,0,${T.fogAlpha - view.opts.brightness * T.brightnessMax - .03 * ((G.L.biome?.light ?? 1) - 1)})`; fctx.fillRect(0, 0, W, H);
@@ -380,7 +396,7 @@ function draw(view) {
   // eyes in the dark
   for (const c of G.creatures) {
     const d = Math.hypot(c.x - G.p.x, c.y - G.p.y);
-    if (!c.lit && d < T.eyeRange) {
+    if (!c.hid && !(c.form < .3) && (!c.lit || sim.mistOver(c) > .4 && d > 2) && d < T.eyeRange) {
       ctx.fillStyle = c.def.color; ctx.globalAlpha = .9 * (1 - d / T.eyeRange);
       const r = s * .05, ex = sx(c.x), ey = sy(c.y); if ((now * .37 + c.def.speed * 7 + c.def.id.charCodeAt(0) * .13) % 1 > .96) { ctx.globalAlpha = 1; continue; } // they blink
       ctx.fillRect(ex - r * 3, ey - r, r * 2, r * 2); ctx.fillRect(ex + r, ey - r, r * 2, r * 2); ctx.globalAlpha = 1;

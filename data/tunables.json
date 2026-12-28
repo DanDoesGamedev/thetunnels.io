@@ -138,9 +138,13 @@
   "bridge": { "offTiles": 1.2, "fallPerSec": 3, "noise": 1.2, "splashNoise": 0.9 },
   "sunkSecs": 7,
   "flood": { "firstSecs": 5, "drySecs": 10, "riseSecs": 4, "fullSecs": 8, "drainSecs": 3, "strandedMult": 0.5, "swimTiles": 16 },
+  "basin": { "drySecs": 0, "riseSecs": 4, "fullSecs": 0, "drainSecs": 4 },
+  "cold": { "first": 0.05, "most": 0.25, "secs": 20, "thaw": 3, "says": [0.5, 7, 15] },
+  "mist": { "first": 1.5, "most": 4.5, "perSec": 0.05, "reach": 0.85, "eyes": 0.5, "fadeSecs": 1.5 },
+  "songShowSecs": 0.5,
   "cart": { "speed": 5.2, "startSecs": 0.35, "cost": 10, "noise": 1.0, "noiseEverySecs": 0.3, "bang": 1.3, "stun": 1.6, "knock": 7, "reach": 0.35, "ram": 7 },
   "badAir": { "fuseSecs": 0.3, "spread": 14, "catches": 0.6, "reach": 1.7, "stun": 3.5, "knock": 9, "light": 3, "burnSecs": 0.9, "noise": 1.8 },
-  "wire": { "runes": 4, "runeNoise": 0.35, "wrongNoise": 1.2, "lockSecs": 2, "lockNoise": 1.1, "leverSecs": 5, "leverNoise": 0.6, "windSecs": 3, "fallSecs": 3.5, "passAt": 0.6, "winchNoise": 1, "valveSecs": 1.5 },
+  "wire": { "runes": 4, "runeNoise": 0.35, "wrongNoise": 1.2, "lockSecs": 2, "lockNoise": 1.1, "leverSecs": 5, "leverNoise": 0.6, "windSecs": 3, "fallSecs": 3.5, "passAt": 0.6, "winchNoise": 1, "valveSecs": 1.5, "sluiceNoise": 0.7 },
   "rustleHunting": 1.5,
   "rustleHear": 4,
   "nerve": { "near": 3, "apart": 12, "calm": 0.65, "alone": 1.4 },
@@ -170,6 +174,7 @@
     "crystalLow": 0.7, "poolDepth": 0.17, "pitDepth": 2.2, "pitLight": { "r": 2.2, "c": [0.34, 0.46, 0.55] }, "swimDepth": 0.45, "bound": 0.55, "flare": { "reach": 2.2, "light": [9, 3.6, 1.9] }, "block": { "wide": 0.2, "least": 0.3, "perTile": 0.7, "most": 0.94 },
     "beamPower": 1.0, "darkness": 0.006, "overhead": 0.55, "haze": 0.12, "partnerBeam": [[1.3, 2.2, 1.1], [3, 2.9, 1.3], [5, 3.2, 0.9]], "partnerHaze": 1.6, "stalkHaze": 3.2, "stalkBeam": [[1.1, 2, 2.4], [2.8, 2.6, 2.4], [4.7, 2.6, 1.8]], "monsterLight": 0.17, "lookLight": 0.55, "slowFrameMs": 26, "motes": 260, "grain": 0.05, "breathFog": 0.1,
     "lookAhead": 1.1, "cameraEase": 3.5, "fearZoom": 0.16, "threatRange": 6, "shakeTiles": 0.12,
+    "wet": { "shells": 0.12, "springs": 0.3, "drips": 2.5, "hideSecs": 0.35, "mist": [0.5, 0.58, 0.64], "mistAlpha": 0.16, "mistReach": 9 },
     "glowcap": "#66e0b8", "crystal": "#a98cff", "hitStopSecs": 0.14, "deathSecs": 1.9
   },
   "minimap": {

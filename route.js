@@ -1,11 +1,13 @@
 // Cheapest route over both layers (surface and under water) to any tile where goal(layer, x, y) is true.
 // solved: treat grates and the spikes a boulder is meant to flatten as open; keys: doors too, walls: through crumbling walls as well (for checking a level without playing it)
-export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, solved = false, keys = false, walls = false }) {
+export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, solved = false, keys = false, walls = false, water, from = null }) { // water: the two maps as they would be with other rooms flooded (see sluices). from: another place to start
+ 
   const { G } = sim, maps = {}; maps[G.layer] = G.map;
   for (const l of ['surf', 'under']) if (l !== G.layer && G.layers[l]) maps[l] = G.layers[l].map;
+  if (water) Object.assign(maps, water); const at = from || G.p;
   const H = G.map.length, W = G.map[0].length, N = W * H, names = ['surf', 'under'];
   const cost = new Float64Array(N * 2).fill(Infinity), prev = new Int32Array(N * 2).fill(-1);
-  const li = names.indexOf(fromLayer ?? G.layer), start = li * N + Math.floor(G.p.y) * W + Math.floor(G.p.x);
+  const li = names.indexOf(fromLayer ?? G.layer), start = li * N + Math.floor(at.y) * W + Math.floor(at.x);
   const buckets = [[start]]; cost[start] = 0;
   const plate = c => data.gates[c]?.plate, selfHeld = plate(G.map[Math.floor(G.p.y)]?.[Math.floor(G.p.x)]) && !G.objects.some(o => plate(G.map[Math.floor(o.y)]?.[Math.floor(o.x)]));
   const held = G.gateOpen && !selfHeld; // a grate you hold open by standing on its plate shuts when you leave
@@ -29,6 +31,24 @@ export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, sol
     if (l === 0 && data.floors[here]?.deep && maps.under) { if (open(1, x, y)) push(n + N, cost[n] + 1); continue; }
     if (l === 1 && here === 'x') { if (open(0, x, y)) push(n - N, cost[n] + 1); continue; }
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(l, x + dx, y + dy)) push(n + dx + dy * W, cost[n] + tileCost(l, x + dx, y + dy));
+  }
+  return null;
+}
+
+// The rooms a level's sluice wheels flood. `states`: one true or false for each wheel's wire. Which maps would that give?
+export const sluiceWires = G => G.wires.map((w, i) => ({ w, i })).filter(({ w }) => w.devs.some(q => q.use === 'sluice'));
+export function floodedMaps(sim, data, on) {
+  const { G } = sim, surf = G.layers.surf.map.map(r => [...r]), under = G.layers.under.map.map(r => [...r]), deep = Object.keys(data.floors).find(k => data.floors[k].deep), wires = sluiceWires(G);
+  G.basins.forEach((F, b) => { const by = wires.findIndex(({ w }) => [...w.fills || [], ...w.drains || []].includes(b)); if (by < 0) return; const { w } = wires[by], full = (w.fills || []).includes(b) ? on[by] || F.full : !on[by] && F.full; for (const q of F.tiles) { surf[q.y][q.x] = full ? deep : q.ch; under[q.y][q.x] = full ? q.below : '#'; } });
+  return { surf, under };
+}
+// Which wheel to turn first to get to a goal: tries every order of turns, few before many. Null if none of them helps
+export function turnFor(sim, data, { goal, most = 6, ...how }) {
+  const { G } = sim, wires = sluiceWires(G); if (!wires.length) return null; const spot = (g, w) => (l, x, y) => l === 'surf' && w.devs.some(q => q.use === 'sluice' && Math.abs(q.x - x - .5) + Math.abs(q.y - y - .5) < 1.1);
+  const now = wires.map(({ w }) => w.devs.some(q => q.use === 'sluice' && q.t > 0)), seen = new Set(), queue = [{ on: now, from: { ...G.p }, layer: G.layer, first: null, n: 0 }];
+  for (const s of queue) {
+    const water = floodedMaps(sim, data, s.on), at = { ...how, water, from: s.from, layer: s.layer }; if (s.n && route(sim, data, { ...at, goal })) return s.first; if (s.n >= most) continue;
+    wires.forEach(({ w }, i) => { for (const q of w.devs.filter(q => q.use === 'sluice')) { const r = route(sim, data, { ...at, goal: spot(0, { devs: [q] }) }); if (!r) continue; const end = r.path.at(-1), on = s.on.map((v, k) => (k === i ? !v : v)), key = on.join() + Math.floor(end.x) + ',' + Math.floor(end.y); if (seen.has(key)) continue; seen.add(key); queue.push({ on, from: { x: end.x, y: end.y }, layer: 'surf', first: s.first || { q, path: r.path }, n: s.n + 1 }); } });
   }
   return null;
 }

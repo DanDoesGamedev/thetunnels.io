@@ -13,7 +13,7 @@ test('a row out of levels.json works as a code too', async () => { const L = cle
 test('a bad code is refused, and a good one brings nothing strange with it', async () => {
   for (const bad of ['', 'hello', 'TUN1.', 'TUN1.!!!', 'TUN1.AAAA', '{', '{}', '{"map":[]}', '{"map":["####","#S"]}', JSON.stringify({ map: Array(90).fill('#'.repeat(90)) })]) await assert.rejects(fromCode(data, bad), /badCode|badLevel/, bad.slice(0, 20));
   const huge = await toCode({ map: ['#'.repeat(3e6)] }); await assert.rejects(fromCode(data, huge), /badCode/, 'it unpacks to far too much');
-  const L = cleanLevel(data, { name: 'a\u202eb\n' + 'x'.repeat(99), map: ['######', '#S?Ωé#', '#.E..#', '######'], evil: 1, creatures: [{ id: 'W' }], __proto__: { x: 1 }, hints: [{ x: 1, y: 1, text: '<img onerror=1>'.repeat(50) }, { text: 5 }, null], wires: [{ by: [[99, 1]], opens: [[1, 1]] }, { by: [[3, 1]], opens: [[2, 2]] }], with: { 1: [[2, 2, 'W'], [2, 2, 'Ω']] } });
+  const L = cleanLevel(data, { name: 'a\u202eb\n' + 'x'.repeat(99), map: ['######', '#S?€é#', '#.E..#', '######'], evil: 1, creatures: [{ id: 'W' }], __proto__: { x: 1 }, hints: [{ x: 1, y: 1, text: '<img onerror=1>'.repeat(50) }, { text: 5 }, null], wires: [{ by: [[99, 1]], opens: [[1, 1]] }, { by: [[3, 1]], opens: [[2, 2]] }], with: { 1: [[2, 2, 'W'], [2, 2, '€']] } });
   assert.deepEqual(Object.keys(L).sort(), ['biome', 'hints', 'map', 'name', 'with']); assert.equal(L.map[1], '#S?..#'); assert.ok(L.name.length <= 32 && !/[\u202e\n]/.test(L.name)); assert.equal(L.hints.length, 1); assert.ok(L.hints[0].text.length <= 160); assert.deepEqual(L.with, { 1: [[2, 2, 'W']] });
 });
 test('beaten holds for the level as it was, not after a change', () => {

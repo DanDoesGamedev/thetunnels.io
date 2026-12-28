@@ -19,6 +19,7 @@
   ")": { "name": "failing lever", "color": "#8c5a3a", "use": "lever", "verb": "Pull", "solid": true, "rule": "Pull it and a gate opens for a few seconds. It ticks, and faster near the end." },
   "{": { "name": "winch", "color": "#7a6a50", "use": "winch", "verb": "Wind", "solid": true, "rule": "Hold the button to raise a heavy gate. Let go and it sinks. A log or crate underneath props it." },
   "?": { "name": "air valve", "color": "#5d8aa0", "use": "valve", "verb": "Open", "solid": true, "rule": "Lets air into the tunnel below. Once open, it stays open." },
+  "Ω": { "name": "sluice wheel", "color": "#4f8f8a", "use": "sluice", "verb": "Turn", "solid": true, "rule": "Turn it and water comes in somewhere, or goes out. It stays as you leave it, and you can always turn it back." },
   "}": { "name": "mantrap door", "color": "#3f8f2c", "opens": "mantrap", "plant": "mantrap", "solid": true, "opaque": true, "quips": ["*** it bit me!", "The door has teeth!", "It nearly had my leg."], "death": "Eaten by a mantrap door", "rule": "A green bud as big as you. It opens only if you are frightened or bleeding. Walk through and it snaps shut on you, so run." },
   "<": { "name": "mantrap door", "color": "#3f8f2c", "state": "}" }
 }
