@@ -150,9 +150,10 @@ jobs:
         uses: actions/deploy-pages@v4
 
   tag:
-    # Every version gets a tag (v1.3) on the commit that set it in ddgd.json, so it can be found later. Also fills in any that are missing.
+    # Every version gets a tag on the commit that set it in ddgd.json: alpha-v0.0.2 (wip), beta-v0.1.3 (live)
+    # or release-v1.0.0 (full release). Two-number versions get "0." in front. Fills in any that are missing and replaces old v1.3 style tags.
     needs: check
-    if: ${{ !cancelled() && needs.check.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.is_template }}
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.is_template
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -162,7 +163,17 @@ jobs:
           fetch-depth: 0
       - run: |
           for c in $(git rev-list --reverse --first-parent HEAD -- ddgd.json); do
-            v=$(git show "$c:ddgd.json" | jq -r '.version // empty') || continue
-            [ -z "$v" ] || git rev-parse -q --verify "refs/tags/v$v" >/dev/null || git tag "v$v" "$c"
+            read -r v status <<<"$(git show "$c:ddgd.json" | jq -r '"\(.version // "") \(.status // "")"')" || continue
+            [ -n "$v" ] || continue
+            if [[ $v =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]]; then stage=release
+            elif [ "$status" = live ]; then stage=beta
+            else stage=alpha; fi
+            [ "$stage" = release ] || v="0.$v"
+            git rev-parse -q --verify "refs/tags/$stage-v$v" >/dev/null || git tag "$stage-v$v" "$c"
           done
           git push origin --tags
+          # An old tag goes only once its version has a new one.
+          for old in $(git tag -l 'v[0-9]*'); do
+            n=${old#v}
+            if [ -n "$(git tag -l "alpha-v0.$n" "beta-v0.$n" "release-v$n")" ]; then git push origin ":refs/tags/$old" && git tag -d "$old"; fi
+          done
