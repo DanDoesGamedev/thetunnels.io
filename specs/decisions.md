@@ -460,3 +460,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-29 | The Lair: the Jabberwocky breaks locked doors, iron grates and fences, never stone doors or heavy gates, so no puzzle piece can be destroyed | #134: it must never destroy a piece the puzzle needs | it breaks every door and the puzzle pieces are kept apart |
 | 2026-12-29 | Solved steps in The Lair are not kept after a death, and fear objects cannot be smashed | both were suggestions on #134 that were not ticked | tick either and it is built |
 
+| 2026-12-29 | A lookalike stands up to swipe, even while you are crouched (#172) | the crouched body has no swipe, and asking for one froze the game | draw and add a crouched swipe |
