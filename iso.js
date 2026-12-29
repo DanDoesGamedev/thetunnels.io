@@ -363,7 +363,7 @@ export async function createIsoRenderer(canvas, data, sim, base) {
     s.open = c.gape != null ? (s.open || 0) + dt * A.lunge.fps : 0;
     if (s.rear > .8 && !c.rear && !c.charge && !(c.stun > 0)) s.strike = 0; s.rear = c.rear || 0; if (c.rear > 0 || c.charge || c.def.traits.includes('clawsBlindly')) s.ang += wrap(c.ang - s.ang) * Math.min(1, dt * 14); // the way it is facing is the way the blow goes
     if (c.mull > .02 && A.wind && s.moving < .5) return { c, s, sheet: S, anim: 'wind', f: Math.min(A.wind.frames - 1, Math.floor(c.mull * A.wind.frames)) }; if (c.folded > 0 && A.fold) return { c, s, sheet: S, anim: 'fold', f: Math.floor((now + s.seed) * A.fold.fps) % 2 };
-    if (c.rear > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.rear * (A.wind.frames - .01)); } if (c.charge && A.charge) { anim = 'charge'; f = Math.floor(now * A.charge.fps) % A.charge.frames; }
+    if (c.rear > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.rear * (A.wind.frames - .01)); } if (c.charge && A.charge) { anim = 'charge'; f = Math.floor(A.charge.leap ? (c.charge.phase || 0) * A.charge.frames : now * A.charge.fps) % A.charge.frames; } // a leaping charge keeps time with its bounds
     else if (s.strike >= 0) { anim = 'lunge'; f = Math.floor(s.strike += dt * A.lunge.fps); if (f >= A.lunge.frames + 2) s.strike = -1; }
     else if (c.wind > 0 && A.wind) { anim = 'wind'; f = Math.floor(c.wind * A.wind.frames); }
     else if (c.gape != null) { anim = 'lunge'; f = Math.floor(s.open); } // it opens, and stays open

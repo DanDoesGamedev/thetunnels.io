@@ -452,3 +452,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-29 | Rune spikes and bolt slots answer any wrong combination within 6 tiles of the judging stone, so a level needs no extra wiring | works in the level editor as it is | listed one by one in the level's wire |
 | 2026-12-29 | A bolt gives a 0.3 second click and flies at where you stood when you pressed | it has to be dodgeable on a phone (#143) | follows you |
 | 2026-12-29 | Bone cairns and skull fetishes are solid, frighten within 4 tiles in sight, and cannot be smashed | #134; smashing was a suggestion the dev has not ticked | breakable, loudly |
+| 2026-12-29 | New Angler art: one smooth body, a single muscle per arm, spines and needle teeth, and its own charge animation that keeps time with each bound. Its walk no longer flails | #114, approved by Dan | the lumpy 2.3 model, and the charge drawn with the walk |
