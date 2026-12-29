@@ -184,5 +184,6 @@
  {"level": "The Black Breath", "text": "Day 57. A wrong turn of the stones and the floor has teeth. Read all the carvings first. All of them.", "about": "×", "part": 1},
  {"level": "The Sleepers", "text": "Day 50. Someone is standing in the first hall with its arms folded. It has not moved. I know what it is, and I am not waiting.", "creature": "T", "part": 3},
  {"level": "The Lair", "text": "Day 59. The floor gave way. It is still up there, the tall one, and it does not look for where I am. It looks for where I will be. Walk one way, then go the other.", "creature": "Ѣ", "part": 1},
- {"level": "The Lair", "text": "Day 59. The bars held it for as long as it took to think about them. So do not trust a door. Trust stone, and keep moving. It attacks fast, and it is more dangerous than the others.", "creature": "Ѣ", "part": 2}
+ {"level": "The Lair", "text": "Day 59. The bars held it for as long as it took to think about them. So do not trust a door. Trust stone, and keep moving. It attacks fast, and it is more dangerous than the others.", "creature": "Ѣ", "part": 2},
+ {"level": "The Rotten Span", "text": "Day 21. A hand comes down out of the roof. It follows along up there and drops on whatever stands still. Keep moving and it cannot aim. A stone passes right under it.", "creature": "K", "part": 3}
 ]

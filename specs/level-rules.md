@@ -44,7 +44,7 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 | Vigil | The Mirror Gallery | 3.8, 5.4 |
 | Phanthom | The Open Dark | 3.7, 3.9, 5.7, 5.10 |
 | Angler | The Lanterns | 5.5 |
-| Snatcher | The Relay | 2A.5 |
+| Snatcher | The Relay | 2A.5, 2B.2, 5.1, 5.3 |
 | Ghoulcub | The Cave-In | 1.9, 4B.5, 5.2 |
 | Warden | The Bone Yard | **nowhere yet** |
 | Hoarder | Loose Stones | 1.9, 2A.1, 2A.9, 3.7, 5.11 |
