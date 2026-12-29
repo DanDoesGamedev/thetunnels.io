@@ -105,11 +105,13 @@
       <section id="set-sound" data-group="audio" data-title="settings.sound">
         <label class="row"><span data-t="settings.master"></span><input type="range" min="0" max="1" step="0.05" data-k="master"></label>
         <label class="row"><span data-t="settings.mute"></span><input type="checkbox" data-k="mute"></label>
+        <button type="button" class="ink wide" id="btnSoundTest" data-t="menu.test"></button>
         <h3 data-t="settings.sounds"></h3>
         <div id="sounds"></div>
         <h3 data-t="settings.ambience"></h3>
         <div id="ambience"></div>
       </section>
+      <section id="set-test" data-group="test" data-title="menu.test" hidden><small data-t="settings.testAbout"></small><div id="soundTest"></div></section>
       <section id="set-controls" data-group="controls" data-title="settings.controls">
         <label class="row touchonly"><span data-t="settings.touchAim"></span><input type="checkbox" data-o="touchAim"></label>
         <label class="row touchonly"><span data-t="settings.lefty"></span><input type="checkbox" data-o="lefty"></label>
@@ -134,6 +136,10 @@
         <h3 data-t="settings.other"></h3>
         <label class="row" id="langRow" hidden><span data-t="settings.language"></span><select id="langPick"></select></label>
         <label class="row"><span data-t="settings.devMode"></span><input type="checkbox" data-o="dev"></label>
+        <h3 data-t="settings.backup"></h3>
+        <small data-t="settings.backupAbout"></small>
+        <div class="backup"><button type="button" class="ink" id="btnExport" data-t="settings.export"></button><button type="button" class="ink" id="btnImport" data-t="settings.import"></button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+        <small id="backupNote" role="status"></small>
       </section>
       <section id="set-screen" data-group="settings" data-title="settings.display">
         <label class="row"><span data-t="settings.brightness"></span><input type="range" min="0" max="1" step="0.1" data-o="brightness"></label>

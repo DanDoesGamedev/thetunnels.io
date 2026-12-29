@@ -184,3 +184,13 @@ body.title #ddgd-menu-btn { display: none; }
 #coopHold { position: fixed; z-index: 6; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; width: max-content; max-width: min(560px, 94vw); padding: 8px 18px; background: #0d0a08d9; border: 1px solid #d8c9a455; border-radius: 6px; color: #efe3c4; font: 600 17px/1.3 var(--body); text-align: center; pointer-events: none; }
 #coopHold[hidden], #coopHold [hidden], #coopHold :empty { display: none; } #coopHold p { margin: 0; } #coopHold b { font-size: 34px; line-height: 1; } #coopHold small { font-size: 15px; } #coopHold button { pointer-events: auto; min-height: 44px; padding: 4px 16px; background: none; border: 1px solid #d8c9a4; border-radius: 4px; color: inherit; font: inherit; cursor: pointer; }
 body.onhold.playing :is(#btnTorch, #btnAct, #btnDrop) { display: none; }
+
+/* the sound test, and settings export and import */
+.fx { display: flex; align-items: center; gap: 8px; min-height: 48px; border-bottom: 1px solid #2a1a0e22; }
+.fx > span { flex: 1; min-width: 0; text-align: left; }
+.fx input[type=range] { width: 96px; flex: none; }
+.fx output { min-width: 3.4em; text-align: right; }
+.paper .fx button.play { flex: none; width: 44px; min-width: 44px; height: 44px; padding: 0; }
+.paper button.wide { width: 100%; margin: 8px 0; }
+.backup { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.backup button { flex: 1 1 140px; }

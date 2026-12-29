@@ -128,7 +128,7 @@
  },
  "menu": {
   "quit": "Quit game",   "toTitle": "Return to title", "back": "Back", "help": "How to play", "library": "Library", "settings": "Settings",
-  "options": "Options", "audio": "Audio", "controls": "Controls", "notPaused": "The game is not paused during multiplayer - are you safe?", "where": "{part}-{n}: {name} ({biome})", "mapIs": "MAP:", "playIs": "GAMEPLAY:", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
+  "options": "Options", "audio": "Audio", "test": "Sound test", "controls": "Controls", "notPaused": "The game is not paused during multiplayer - are you safe?", "where": "{part}-{n}: {name} ({biome})", "mapIs": "MAP:", "playIs": "GAMEPLAY:", "endRun": "End this run", "restart": "Restart level", "difficulty": "Difficulty"
  },
  "coop": {
   "about": "Two players, two torches, the same tunnels. If one is taken, you both start the level again. You both have to get out.",
@@ -214,7 +214,7 @@
   "unknown": "????", "needsPage": "You have seen it. Find the diary entry that explains it.", "unseen": "Not yet encountered.", "unfound": "Not yet discovered."
  },
  "settings": {
-  "master": "Master", "mute": "Mute all", "sounds": "Sounds", "ambience": "Ambience", "volume": "{name} volume",
+  "master": "Master", "testAbout": "Every sound by name. Its group’s slider under Sound still applies on top.", "testPlay": "Play {name}", "backup": "Your settings", "backupAbout": "Save your settings to a file, and load it on another device.", "export": "Export settings", "import": "Import settings", "exported": "Settings saved to {file}.", "importBad": "That file is not a settings file for this game.", "importInGame": "Leave the level first, then import from the title screen.", "mute": "Mute all", "sounds": "Sounds", "ambience": "Ambience", "volume": "{name} volume",
   "sections": "Settings sections", "sound": "Sound", "access": "Accessibility", "dev": "Developer", "language": "Language", "resetSection": "Reset these",
   "plainFont": "Plain, easy to read letters", "contrast": "Bolder meters and text", "speed": "Game speed (singleplayer)", "toggleSprint": "Press once to sprint, again to stop", "toggleSneak": "Press once to sneak, again to stop", "vibrate": "Vibrate when hit", "detail": "Picture detail", "lefty": "Swap sides: move with the right thumb", "buttons": "Size of touch buttons", "devMode": "Developer tools", "mouse": "{n} mouse button", "mouseLeft": "Left", "mouseMiddle": "Middle", "mouseRight": "Right", "mouseOther": "Side", "keysAbout": "Each action can have two buttons. Choose one, then press a key or a mouse button. Escape cancels, and in play it always opens the menu.", "keyFor": "{action}, button {n}: {key}", "ctrlWarning": "Careful: Ctrl and W together close the tab, and a web page cannot stop that.",
   "display": "Display", "gameplay": "Gameplay", "playing": "Playing", "other": "Other", "brightness": "Brightness", "size": "Text and meter size", "shake": "Shake when hit", "calm": "Reduce flashing", "captions": "Caption the sounds of monsters", "noSpiders": "Arachnophobia: a beetle that spits glue replaces the spider",

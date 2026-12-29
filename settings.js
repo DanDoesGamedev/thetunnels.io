@@ -1,6 +1,7 @@
 // Audio, Controls and Settings. Each <section id="set-…" data-group="…" data-title="…"> in index.html belongs to one of the three, and becomes a tab if its group has more than one; one with `hidden` stays out until something shows it.
 // data-k: a sound setting (audio.js). data-o: an option (OPTIONS below, read as view.opts). Keys and mouse buttons, and the developer tools, are built here.
 import { make } from './menu.js';
+import { pack, unpack } from './backup.js';
 import { drawTouchGuide } from './stick.js';
 const $ = id => document.getElementById(id);
 
@@ -22,24 +23,43 @@ export function createSettings({ data, words, store, view, A, BIND, G, sim, on }
   const box = $('settings'), sections = () => [...box.querySelectorAll('section')], defaults = optionDefaults(matchMedia('(prefers-reduced-motion: reduce)').matches); let open = 'set-game';
   // ---- tabs ----
   function tab(id) {
-    if (!$(id) || $(id).dataset.off) id = 'set-game'; open = id; for (const s of sections()) s.hidden = s.id !== id; for (const b of $('setTabs').children) { b.setAttribute('aria-selected', b.dataset.id === id); b.tabIndex = b.dataset.id === id ? 0 : -1; } $('btnResetSection').hidden = !$(id).querySelector('[data-k], [data-o]'); if (id === 'set-dev') tools();
+    if (!$(id) || $(id).dataset.off) id = 'set-game'; open = id; for (const s of sections()) s.hidden = s.id !== id; for (const b of $('setTabs').children) { b.setAttribute('aria-selected', b.dataset.id === id); b.tabIndex = b.dataset.id === id ? 0 : -1; } $('btnResetSection').hidden = !$(id).querySelector('[data-k], [data-o], [data-fx]'); if (id === 'set-dev') tools();
   }
   const FIRST = { audio: 'set-sound', controls: 'set-controls', settings: 'set-game' };
   function show(id = 'set-game') { // a section, or one of the three
     id = FIRST[id] || id; const group = $(id).dataset.group; $('setHead').textContent = words('menu.' + group); on.prepare(); $('set-extras').dataset.off = $('set-extras').hidden ? 1 : ''; $('set-dev').dataset.off = view.opts.dev ? '' : 1; $('setTabs').replaceChildren(...sections().filter(s => !s.dataset.off && s.dataset.group === group).map(s => { const b = make('button', { textContent: words(s.dataset.title) }); b.dataset.id = s.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', s.id); b.addEventListener('click', () => { A.ui(); tab(s.id); }); return b; })); for (const s of sections()) s.setAttribute('role', 'tabpanel'); $('setTabs').hidden = $('setTabs').children.length < 2; tab(id);
   }
+  function back() { if (open !== 'set-test') return false; show('set-sound'); $('btnSoundTest').focus(); return true; } // the sound test is a page under Sound
+  $('btnSoundTest').addEventListener('click', () => { A.ui(); show('set-test'); });
   $('setTabs').addEventListener('keydown', e => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key], all = [...$('setTabs').children]; if (!n) return; e.preventDefault(); e.stopPropagation(); const to = all[(all.findIndex(b => b.dataset.id === open) + n + all.length) % all.length]; tab(to.dataset.id); to.focus(); });
 
   // ---- switches and levels ----
   for (const [id, rows] of [['sounds', data.audio.mix.sounds], ['ambience', data.audio.mix.ambience]]) $(id).replaceChildren(...rows.map(([k, name]) => { // one row for each kind of sound: a switch and a level
     const chk = make('input', { type: 'checkbox' }), range = make('input', { type: 'range', min: 0, max: 1, step: .05 }); chk.dataset.k = k + 'On'; range.dataset.k = k; range.setAttribute('aria-label', words('settings.volume', { name })); return make('div', { className: 'mix' }, make('label', {}, name, chk), range);
   }));
+  // ---- the sound test: every sound by name (audio.json), with a play button and a level of its own ----
+  const groups = [...data.audio.mix.sounds, ...data.audio.mix.ambience];
+  $('soundTest').replaceChildren(...groups.flatMap(([bus, group]) => { const rows = Object.entries(data.audio.sounds).filter(([, s]) => s.bus === bus); return rows.length ? [make('h3', { textContent: group }), ...rows.map(([id, s]) => {
+    const play = make('button', { type: 'button', className: 'ink play', textContent: '▶' }), range = make('input', { type: 'range', min: 0, max: 2, step: .05 }), out = make('output', { className: 'pc' }), read = () => { range.value = A.settings.fx[id] ?? 1; out.value = Math.round(range.value * 100) + '%'; };
+    play.setAttribute('aria-label', words('settings.testPlay', { name: s.name })); range.setAttribute('aria-label', words('settings.volume', { name: s.name })); range.dataset.fx = id; read();
+    play.addEventListener('click', () => A.test(id)); range.addEventListener('input', () => { if (+range.value === 1) delete A.settings.fx[id]; else A.settings.fx[id] = +range.value; read(); A.saveSettings(); });
+    return make('div', { className: 'fx' }, play, make('span', { textContent: s.name }), range, out);
+  })] : []; }));
+  // ---- export and import (backup.js) ----
+  const note = id => { $('backupNote').textContent = id ? words('settings.' + id, { file: FILE }) : ''; }, FILE = 'tunnels-settings.json';
+  $('btnExport').addEventListener('click', () => { A.ui(); const a = make('a', { download: FILE, href: URL.createObjectURL(new Blob([JSON.stringify(pack({ sound: A.settings, options: view.opts, keys: BIND, language: store.get('lang', 'en') }), null, 1)], { type: 'application/json' })) }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); note('exported'); });
+  $('btnImport').addEventListener('click', () => { A.ui(); if (on.playing()) return note('importInGame'); $('importFile').click(); });
+  $('importFile').addEventListener('change', async () => {
+    const file = $('importFile').files[0]; $('importFile').value = ''; if (!file) return;
+    const got = unpack(await file.text().catch(() => ''), { sound: A.defaults, options: defaults, keys: KEYS, sounds: Object.keys(data.audio.sounds), languages: data.lang.languages.map(l => l.id) }); if (!got) return note('importBad');
+    Object.assign(A.settings, got.sound); A.saveSettings(); store.set('options', { ...view.opts, ...got.options }); if (got.keys) store.set('keys', { ...got.keys, mouse: true, slots: true }); if (got.language) store.set('lang', got.language); location.reload(); // everything reads them again from the start
+  });
   const fields = [...box.querySelectorAll('[data-k], [data-o]')].map(el => {
     const sound = el.dataset.k, k = sound || el.dataset.o, from = sound ? A.settings : view.opts, first = sound ? A.defaults[k] : defaults[k], chk = el.type === 'checkbox', out = chk ? null : make('output', { className: 'pc' }); if (out) el.after(out);
     const read = () => { if (chk) el.checked = from[k]; else { el.value = from[k]; out.value = Math.round(from[k] * 100) + '%'; } if (chk) el.closest('.mix')?.classList.toggle('off', !el.checked); }; read();
     el.addEventListener('input', () => { from[k] = chk ? el.checked : +el.value; read(); if (sound) A.saveSettings(); else { store.set('options', view.opts); on.option(k); if (k === 'dev') show('set-game'); } }); return { el, k, from, first, chk };
   });
-  $('btnResetSection').addEventListener('click', () => { A.ui(); for (const f of fields) if (f.el.closest('section').id === open && f.from[f.k] !== f.first) { if (f.chk) f.el.checked = f.first; else f.el.value = f.first; f.el.dispatchEvent(new Event('input')); } if (open === 'set-controls') { Object.assign(BIND, structuredClone(KEYS)); store.del('keys'); waiting = null; warn(''); keys(); } });
+  $('btnResetSection').addEventListener('click', () => { A.ui(); for (const f of fields) if (f.el.closest('section').id === open && f.from[f.k] !== f.first) { if (f.chk) f.el.checked = f.first; else f.el.value = f.first; f.el.dispatchEvent(new Event('input')); } if (open === 'set-test') for (const r of $('soundTest').querySelectorAll('[data-fx]')) { r.value = 1; r.dispatchEvent(new Event('input')); } if (open === 'set-controls') { Object.assign(BIND, structuredClone(KEYS)); store.del('keys'); waiting = null; warn(''); keys(); } });
   const langs = data.lang.languages; if (langs.length > 1) { $('langRow').hidden = false; $('langPick').replaceChildren(...langs.map(l => new Option(l.name, l.id))); $('langPick').value = store.get('lang', 'en'); $('langPick').addEventListener('change', () => on.language($('langPick').value)); }
 
   // ---- keys and mouse buttons: choose an action, then press what should do it ----
@@ -79,5 +99,5 @@ export function createSettings({ data, words, store, view, A, BIND, G, sim, on }
     val.addEventListener('input', () => { if (val.value === '' || !Number.isFinite(+val.value)) return; for (const T of [data.tunables, data.T]) { const [o, k] = hold(T, pick.value); o[k] = +val.value; } changed[pick.value] = +val.value; touched(); }); row(label('tunable'), pick, val, button('copy', async b => { const text = JSON.stringify(changed, null, 1); try { await navigator.clipboard.writeText(text); b.textContent = words('dev.copied'); } catch { note.textContent = text; } }));
     let sure = false; row(button('wipe', b => { if (!sure) { sure = true; b.textContent = words('dev.wipeSure'); return; } on.wipe(); }));
   }
-  return { show, tab, keyName, get waiting() { return !!waiting; }, using };
+  return { show, tab, back, keyName, get waiting() { return !!waiting; }, using };
 }

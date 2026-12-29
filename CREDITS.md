@@ -9,7 +9,7 @@
 - Intro and ending: pictures and silhouettes by Daniel Newby, made with ChatGPT, Microsoft Copilot and Google Gemini (Nano Banana)
 
 ## Sound
-- Intro and ending voices (George and Lily), and some sound effects in `assets/audio/`: **ElevenLabs** (https://elevenlabs.io), free plan: **non-commercial use only, credit required**. The sound effects are listed in `data/audio.json`
+- Intro and ending voices (George, Lily, Liam and Alice) and the sound effects in `assets/audio/`: **ElevenLabs** (https://elevenlabs.io), all made on the paid Starter plan on 2026-12-29, which allows commercial use. The sound effects are listed in `data/audio.json`
 - Everything else is synthesised by the game
 
 ## Inspiration
