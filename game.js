@@ -60,6 +60,9 @@ const saveLib = () => store.set('library', lib);
 const buzz = ms => { if (view.opts.vibrate && isTouch()) navigator.vibrate?.(ms); };
 const nearness = v => Math.max(0, 1 - Math.hypot(v.x - G.p.x, v.y - G.p.y) / 11);
 const near = (v, name, sound, vol = 1) => { const k = nearness(v); if (k > 0) { caption(name, v.x - G.p.x, 0, 1); sound(k * vol); } return k; }; // something you hear, louder the nearer it is
+// some monsters have a sound of their own for a voice that others share (audio.json `cast`)
+const cast = (c, kind) => data.audio.cast[c.def.id]?.[kind];
+const own = (c, sound, alert) => (sound.voice === c.def.sound.voice ? { ...sound, sample: cast(c, alert ? 'alert' : 'voice') || cast(c, 'voice') } : sound);
 const on = {
   say: ({ t, s }) => say(t, s),
   chat: chatSay,
@@ -69,12 +72,12 @@ const on = {
   hurt: () => { A.hurt(); buzz(120); view.shake = 1; if (R.iso) view.stop = T.iso.hitStopSecs; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = .4 + Math.random() * .9; view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: G.p.x + Math.cos(a) * d, y1: G.p.y + Math.sin(a) * d, r: .03 + Math.random() * .04, t: 0, secs: .4 + Math.random() * .25 }); } },
   limb: kind => { const q = G.remains.at(-1); view.gibs.push({ x0: G.p.x, y0: G.p.y, x1: q.x, y1: q.y, kind, t: 0, secs: T.limbFlySecs, home: q }); },
   drain: ({ had }) => { view.drain = { had, at: view.now }; A.drained(); },
-  roar: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), range = c.def.roarNoise * T.noiseRange; caption('roar', c.x - G.p.x, d, range); A.monsterVoice({ ...c.def.sound, pitch: c.def.sound.pitch * .7 }, c.x - G.p.x, d, range, true); A.thud(1.4 * Math.max(0, 1 - d / range)); if (d < range) view.shake = Math.max(view.shake, 1 - d / range); },
-  maul: ({ c, x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); if (d > T.noiseRange * 1.5) return; caption('maul', x - G.p.x, d, T.noiseRange * 1.5); A.monsterVoice(c.def.sound, x - G.p.x, d, T.noiseRange * 1.5, true); A.thud(1 - d / T.noiseRange / 1.5); },
+  roar: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), range = c.def.roarNoise * T.noiseRange; caption('roar', c.x - G.p.x, d, range); if (!A.roar(cast(c, 'roar') || 'roar', c.x - G.p.x, d, range)) A.monsterVoice({ ...c.def.sound, pitch: c.def.sound.pitch * .7 }, c.x - G.p.x, d, range, true); A.thud(1.4 * Math.max(0, 1 - d / range)); if (d < range) view.shake = Math.max(view.shake, 1 - d / range); },
+  maul: ({ c, x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); if (d > T.noiseRange * 1.5) return; caption('maul', x - G.p.x, d, T.noiseRange * 1.5); A.monsterVoice(own(c, c.def.sound, true), x - G.p.x, d, T.noiseRange * 1.5, true); A.thud(1 - d / T.noiseRange / 1.5); },
   slide: ({ x, y }) => { const near = 1 - Math.hypot(x - G.p.x, y - G.p.y) / 9; if (near > 0) A.slither(near); },
-  voice: ({ c, alert, loud, wail }) => { const sound = wail ? { ...c.def.sound, voice: 'wail' } : c.def.traits.includes('signals') ? { ...c.def.sound, pitch: c.def.sound.pitch * (.7 + Math.random() * .7) } : c.def.sound; caption(alert && c.def.touch === 'none' ? 'cry' : sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert, loud); },
+  voice: ({ c, alert, loud, wail }) => { const sound = wail ? { ...c.def.sound, voice: 'wail' } : c.def.traits.includes('signals') ? { ...c.def.sound, pitch: c.def.sound.pitch * (.7 + Math.random() * .7) } : c.def.sound; caption(alert && c.def.touch === 'none' ? 'cry' : sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange); A.monsterVoice(own(c, sound, alert), c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.voiceRange, !!alert, loud); },
   call: ({ c, woken }) => { caption('call', c.x - G.p.x, 0, 1); if (woken) caption('answer', 0, 0, 1); A.monsterCall(c.def.sound, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), c.def.call); if (woken) chatSay(words(woken > 1 ? 'think.calledMany' : 'think.calledOne')); },
-  signal: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y); caption('signal', c.x - G.p.x, d, c.def.signal); for (const wait of [0, 260]) setTimeout(() => A.monsterVoice(c.def.sound, c.x - G.p.x, d, c.def.signal, true), wait); if (d < c.def.voiceRange && Math.random() < .4) chatSay(words('think.signalled')); },
+  signal: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y); caption('signal', c.x - G.p.x, d, c.def.signal); for (const wait of [0, 260]) setTimeout(() => A.monsterVoice(own(c, c.def.sound, true), c.x - G.p.x, d, c.def.signal, true), wait); if (d < c.def.voiceRange && Math.random() < .4) chatSay(words('think.signalled')); },
   left: ({ name, secs }) => { // a story level is done: its time
     if (G.run.debug) return; (lib.done ||= {})[name] = 1; saveLib(); const at = party ? 'timesCoop' : 'times', id = data.currentDifficulty.id, all = store.get(at, {}), was = all[id]?.[name], best = !(was <= secs); runTimes = { ...runTimes, [name]: { secs, best: best && was > 0 } }; if (best) store.set(at, { ...all, [id]: { ...all[id], [name]: Math.round(secs * 100) / 100 } });
   },
@@ -84,16 +87,16 @@ const on = {
   echo: ({ x, y, r }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), range = r + T.rustleHear; caption('echo', x - G.p.x, d, range); if (d < range) A.echo(1 - d / range, (x - G.p.x) / 6); },
   rustle: ({ x, y, floor, r }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), range = r + T.rustleHear; caption('rustle', x - G.p.x, d, range); if (d < range) A.footstep(floor, 1 - d / range, (x - G.p.x) / 6); },
   scream: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y); caption('scream', c.x - G.p.x, d, c.def.screamNoise * T.noiseRange); A.scream(c.x - G.p.x, d, c.def.screamNoise * T.noiseRange); if (G.shock > 0) { view.shake = 1; chatSay(words('think.frozen')); } },
-  crash: ({ c, soft }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), k = Math.max(0, 1 - d / 12) * (soft ? .5 : 1); caption('crash', c.x - G.p.x, d, 12); A.thud(1.3 * k); if (!soft) { A.scrape(k); view.shake = Math.max(view.shake, k * .8); } },
+  crash: ({ c, soft }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), k = Math.max(0, 1 - d / 12) * (soft ? .5 : 1); caption('crash', c.x - G.p.x, d, 12); if (cast(c, 'wall') && !soft) A.horn(cast(c, 'wall'), k); else A.thud(1.3 * k); if (!soft) { A.scrape(k); view.shake = Math.max(view.shake, k * .8); } },
   carried: () => { A.whoosh(); view.shake = 1; },
-  swipe: ({ c }) => { const k = nearness(c); if (k > 0) A.whoosh(); A.thud(.8 * k); caption('swipe', c.x - G.p.x, 0, 1); view.shake = Math.max(view.shake, .4 * k); }, sing: ({ c }) => { A.sing(nearness(c)); caption('sing', c.x - G.p.x, 0, 1); },
-  song: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), range = c.def.songNoise * T.noiseRange * 1.5; caption('song', c.x - G.p.x, d, range); A.monsterVoice(c.def.sound, c.x - G.p.x, d, range); },
+  swipe: ({ c }) => { const k = nearness(c); A.swipe(k); A.thud(.8 * k); caption('swipe', c.x - G.p.x, 0, 1); view.shake = Math.max(view.shake, .4 * k); }, sing: ({ c }) => { A.sing(nearness(c)); caption('sing', c.x - G.p.x, 0, 1); },
+  song: ({ c }) => { const d = Math.hypot(c.x - G.p.x, c.y - G.p.y), range = c.def.songNoise * T.noiseRange * 1.5; caption('song', c.x - G.p.x, d, range); A.monsterVoice(own(c, c.def.sound), c.x - G.p.x, d, range); },
   snatch: ({ c }) => { A.whoosh(); caption(c.def.sound.voice, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), 9); },
   strain: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); caption('strain', x - G.p.x, d, 12); A.strain(Math.max(.15, 1 - d / 12)); },
   planks: ({ x, y }) => { const d = Math.hypot(x - G.p.x, y - G.p.y), near = Math.max(.15, 1 - d / 14); caption('planks', x - G.p.x, d, 14); A.planks(near); view.shake = Math.max(view.shake, .4 * near); }, plank: ({ x, y }) => A.planks(.4 * Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14)),
   fellIn: ({ x, y, out }) => { const d = Math.hypot(x - G.p.x, y - G.p.y); caption(out ? 'crawlsOut' : 'fellIn', x - G.p.x, d, 14); if (d < 14) A.splash(!out); }, tide: phase => { caption({ rise: 'tideRise', full: 'tideFull', drain: 'tideDrain' }[phase], 0, 0, 1); A.tide(phase); },
   cart: ({ x, y, end }) => { const near = Math.max(.1, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 14); caption('cart', x - G.p.x, 0, 1); if (end) { A.thud(1.3 * near); view.shake = Math.max(view.shake, .5 * near * near); } else A.rattle(near, (x - G.p.x) / 6); },
-  beam: v => { caption('beam', v.x - G.p.x, 0, 1); A.planks(Math.max(.2, nearness(v))); A.thud(1.2 * nearness(v)); view.shake = Math.max(view.shake, .5 * nearness(v)); }, brink: () => { A.scrape(.3); view.shake = Math.max(view.shake, .3); }, smear: () => A.splat(.5), sprayed: v => { const k = nearness(v); if (k > 0) { caption('sprayed', v.x - G.p.x, 0, 1); A.spit(k); A.splat(.4 * k); } }, washed: () => A.splash('surf'),
+  beam: v => { caption('beam', v.x - G.p.x, 0, 1); A.planks(Math.max(.2, nearness(v))); A.thud(1.2 * nearness(v)); view.shake = Math.max(view.shake, .5 * nearness(v)); }, brink: () => { A.scrape(.3); view.shake = Math.max(view.shake, .3); }, smear: () => A.splat(.5), sprayed: v => { const k = nearness(v); if (k > 0) { caption('sprayed', v.x - G.p.x, 0, 1); A.spit(k); A.splat(.4 * k); } }, washed: () => A.wash(),
   hiss: ({ x }) => { caption('air', x - G.p.x, 0, 1); A.fizz(); },
   blast: ({ x, y }) => { const near = Math.max(.25, 1 - Math.hypot(x - G.p.x, y - G.p.y) / 16); caption('blast', x - G.p.x, 0, 1); A.blast(near); view.shake = Math.max(view.shake, near); },
   sondeEcho: v => { const d = Math.hypot(v.x - G.p.x, v.y - G.p.y), range = v.r + T.rustleHear; caption('sondeEcho', v.x - G.p.x, d, range); if (d < range) A.repeats((1 - d / range) * Math.min(1, .3 + v.loud), (v.x - G.p.x) / 6); }, blooms: v => { const k = near(v, 'blooms', A.swells); view.shake = Math.max(view.shake, .4 * k); }, sap: v => near(v, 'sap', A.drips), wilts: v => near(v, 'wilts', A.wilts),
@@ -108,14 +111,14 @@ const on = {
   cough: () => { A.cough(); caption('cough', 0, 0, 1); view.shake = Math.max(view.shake, .25); }, creak: k => { A.creak(k); caption('creak', 0, 0, 1); }, lash: k => (k ? A.thud(.12 + k) : A.lash()),
   scatter: ({ c }) => A.whoosh(c.size), scorch: () => A.fizz(),
   arm: v => near(v, 'arm', k => A.tock(true, k)), spring: v => near(v, 'spring', k => { A.thud(.7 * k); A.scrape(.8 * k); }),
-  needles: v => { const k = nearness(v); if (k > 0) { caption('needles', v.x - G.p.x, 0, 1); A.whoosh(); A.flit(k); } }, stick: v => { if (nearness(v) > 0) A.scrape(.15 * nearness(v)); },
+  needles: v => { const k = nearness(v); if (k > 0) { caption('needles', v.x - G.p.x, 0, 1); A.volley(k); } }, stick: v => A.stuck(nearness(v)),
   spit: v => A.spit(nearness(v)), splat: v => A.splat(nearness(v)), webbed: () => { A.splat(1); view.shake = Math.max(view.shake, .4); }, unwebbed: () => A.tear(),
-  shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),
-  grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
+  shove: hit => A.shoved(hit), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.flare() : A.landed()), hitCreature: () => A.thud(1),
+  grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.bandage(),
   squeeze: () => A.scrape(.12),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
   pickup: it => { A.pickup(); if (it.id) { const more = takePage(data, lib, it.id); for (const id of [it.id, ...more]) party?.have?.add(id); if (more.length) chatSay(words('think.tucked')); saveLib(); } },
-  dead: () => { if (G.custom && making.id) books.played(making.id, { won: false }); buzz([200, 80, 300]); if (!R.deathSecs) return setState('dead'); if (G.fell) { A.whoosh(); A.scream(0, 1, 12); setTimeout(() => A.thud(.35), 1300); } else A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
+  dead: () => { if (G.custom && making.id) books.played(making.id, { won: false }); buzz([200, 80, 300]); if (!R.deathSecs) return setState('dead'); if (G.fell) A.fall(); else A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
   win: () => { if (G.custom) { if (making.id) books.played(making.id, { won: !G.run.debug, secs: G.run.time }); return setState('win'); } if (!party) store.del('save'); store.set('finished', true); setState('win'); playFilm('outro', { done: () => $(party ? 'btnPlay' : 'btnDeeper').focus({ preventScroll: true }) }); },
 };
 A.useManifest(data.audio);
@@ -299,7 +302,7 @@ function showPanel(name, at) {
   if (state === 'title') { $('overlay').hidden = !name; title.away(!!name); cavern?.depth(title.deep + (name ? 1 : 0)); }
   if (name) { A.init(); PANELS[name](at); if (!isTouch()) ($(name).querySelector('[role=tab][aria-selected=true]') || $(name).querySelector('.tabs button, .ink:last-child'))?.focus({ preventScroll: true }); }
 }
-function closePanel() { A.ui(); const was = fromOptions; fromOptions = null; if (was) { showPanel('options'); [...$('optionList').children].find(b => b.textContent === was)?.focus(); return; } showPanel(null); if (state === 'title') openedBy?.focus(); else if (state === 'pause') { setState('play'); if (window.DDGDMenu) window.DDGDMenu.open(); } } // back to where it was opened from
+function closePanel() { A.ui(); if (panelUp === 'settings' && settings.back()) return; const was = fromOptions; fromOptions = null; if (was) { showPanel('options'); [...$('optionList').children].find(b => b.textContent === was)?.focus(); return; } showPanel(null); if (state === 'title') openedBy?.focus(); else if (state === 'pause') { setState('play'); if (window.DDGDMenu) window.DDGDMenu.open(); } } // back to where it was opened from
 const tools = () => { setState('pause'); showPanel('settings', 'set-dev'); };
 for (const b of document.querySelectorAll('[data-panel]')) b.addEventListener('click', () => { openedBy = b; showPanel(b.dataset.panel, b.dataset.at); });
 $('btnCreditsBack').addEventListener('click', () => { if (!backTo) return closePanel(); A.ui(); showPanel('settings', backTo); backTo = null; });
@@ -433,6 +436,23 @@ function showHints(dt) { // levels.json `hints`: a line of advice when you first
     hintsSeen.add(h); view.hint = fillKeys(tame(isTouch() && h.touch || h.text)); view.hintT = T.hintSecs; return;
   }
 }
+// how open it is here: the mean distance to rock in eight directions
+let roomT = 0;
+function openness() {
+  const E = T.echoRoom; let sum = 0;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; let d = .5; while (d < E.reach && !sim.solid(G.p.x + Math.cos(a) * d, G.p.y + Math.sin(a) * d)) d += .5; sum += d; }
+  return (sum / 8 - E.tightTiles) / (E.openTiles - E.tightTiles);
+}
+// a walker you can hear (audio.json `cast`.step): one footfall every stride, harder and quicker in a charge, none while it stands
+const strides = new WeakMap();
+function footfalls() {
+  for (const c of G.creatures) {
+    const w = data.audio.cast[c.def.id]; if (!w?.step) continue;
+    const at = strides.get(c) || { x: c.x, y: c.y, gone: 0 }, moved = Math.hypot(c.x - at.x, c.y - at.y); strides.set(c, at); at.x = c.x; at.y = c.y;
+    if (moved > 1 || (at.gone += moved) < w.stride) continue; at.gone = 0;
+    const charging = c.rush && !(c.rush.wind > 0); A.footfall(charging ? w.charge : w.step, c.x - G.p.x, Math.hypot(c.x - G.p.x, c.y - G.p.y), charging ? w.range * 1.4 : w.range);
+  }
+}
 function present(dt) {
   showHints(dt);
   view.shake = Math.max(0, view.shake - dt / T.shakeSecs); view.caps = view.caps.filter(c => (c.age += dt) < T.captionSecs);
@@ -464,6 +484,7 @@ function present(dt) {
   }
   if (G.fear > T.fearThreshold && G.state === 'play') { if ((mutterT -= dt) < 0) { const [a, b] = T.mutterSecs, bad = (G.fear - T.fearThreshold) / (1 - T.fearThreshold); mutterT = b - (b - a) * bad + Math.random(); const t = words('think.scared'); view.chat = view.chat.filter(c => !c.soft); view.chat.push({ t, age: T.chatSecs - 2.6, soft: true }); A.mutter(t, bad); } } else mutterT = Math.min(mutterT, .6); // frightened, under your breath
   A.tickMusic(dt);
+  footfalls(); if ((roomT -= dt) < 0) { roomT = T.echoRoom.everySecs; A.room(openness(), T.echoRoom); }
   // library sightings
   const p = G.p; let dirty = false;
   for (const c of G.creatures) if (!lib.seen[c.def.id] && (c.lit || Math.hypot(c.x - p.x, c.y - p.y) < T.eyeRange && sim.hasLOS(p.x, p.y, c.x, c.y))) {

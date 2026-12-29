@@ -26,7 +26,10 @@ for (const file of ['creatures', 'items', 'objects', 'gates', 'floors', 'hazards
 for (const [file, rows] of Object.entries(all.library.hints)) for (const k of Object.keys(rows)) if (!Object.entries(all[file]).some(([ch, q]) => (q.id || ch) === k)) errors.push(`library.json: a hint for ${file} "${k}", which does not exist`);
 const D = creatures[0]; for (const s of all.library.stats) for (const f of s.from) if (typeof all.creatureDefaults[f.stat || f] !== 'number' && typeof D[f.stat || f] !== 'number') errors.push(`library.json: ${s.name} is worked out from "${f.stat || f}", which is not a number in the monster data`);
 for (const s of all.library.stats) { const bands = new Set(creatures.map(c => rate(all, c).find(q => q.id === s.id).band)); for (const b of bands) if (!all.library.bands[b]) errors.push(`library.json: ${s.name} has no word for "${b}"`); if (bands.size < 2) errors.push(`library.json: every monster has the same ${s.name}`); }
-const { sounds } = JSON.parse(readFileSync('data/audio.json', 'utf8')), names = new Set(['call', 'scrape', 'door', 'splash', 'cave', 'step.stone', ...creatures.map(c => 'voice.' + c.sound.voice), ...Object.values(loadData().floors).map(f => 'step.' + f.sound)]);
-for (const [n, s] of Object.entries(sounds)) { if (!existsSync(s.file)) errors.push(`audio.json: ${s.file} does not exist`); if (!names.has(n)) errors.push(`audio.json: nothing plays "${n}"`); }
+const audio = JSON.parse(readFileSync('data/audio.json', 'utf8')), { sounds } = audio;
+for (const [n, s] of Object.entries(sounds)) { if (s.file && !existsSync(s.file)) errors.push(`audio.json: ${s.file} does not exist`); if (!s.name || !s.bus) errors.push(`audio.json: "${n}" needs a name and a bus`); }
+// every name the code or the data asks for has a row, so it shows in the sound test
+const asked = [...creatures.map(c => 'voice.' + c.sound.voice), ...Object.values(loadData().floors).map(f => 'step.' + f.sound), ...Object.values(audio.cast).flatMap(c => [c.voice, c.alert, c.roar, c.wall, ...(c.step || []), ...(c.charge || [])]).filter(Boolean), ...[...readFileSync('audio.js', 'utf8').matchAll(/(?:sample|made|heard|once)\('([a-z][a-z.]*)'[,)]/g)].map(m => m[1])];
+for (const n of new Set(asked)) if (!n.endsWith('.') && !sounds[n]) errors.push(`audio.json: no row for "${n}"`);
 if (errors.length) { errors.forEach(e => console.error('library: ' + e)); process.exit(1); }
 console.log(`library OK: ${creatures.length} creatures, ${diary.length} diary pages`);

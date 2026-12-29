@@ -58,7 +58,8 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 
 | Tab | What |
 |---|---|
-| Sound | Master, mute, and a switch and a level for every kind of sound, speech too |
+| Sound | Master, mute, a switch and a level for every kind of sound, speech too, and a sound test: every sound by name with a play button and its own level |
+| Your settings | Export to a file and import it on another device (`backup.js`) |
 | Screen | Brightness, text and meter size, detail, screen shake, vibration |
 | Accessibility | Plain letters, high contrast, captions, reduce flashing, game speed, press once to sprint or sneak, **Arachnophobia** (the giant spider becomes a beetle that spews glue, in every picture and word) |
 | Game | Hints, language, developer tools |
@@ -186,7 +187,7 @@ Check with `node scripts/check-cinema.mjs`. In the browser console, `__tunnels.p
 [CREDITS.md](CREDITS.md). Copyright (c) 2026 Daniel Newby, all rights reserved: free to play, not free to share, copy or reuse ([LICENSE](LICENSE)). In the game: Settings > Extras, from `data/credits.json`.
 
 
-- The intro and ending voices (George and Lily) and some sound effects in `assets/audio/` were made with ElevenLabs (elevenlabs.io) on a free plan: **non-commercial use only, credit required**. The sound effects are listed in `data/audio.json`.
+- The intro and ending voices (George, Lily, Liam and Alice) and the sound effects in `assets/audio/` were made with ElevenLabs (elevenlabs.io) on the paid Starter plan, which allows commercial use. The sound effects are listed in `data/audio.json`.
 
 ## Co-op (experimental)
 
