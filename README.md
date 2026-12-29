@@ -72,7 +72,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 - Static, no build step. Serve the folder (e.g. `npx serve .`) and open `index.html`.
 - Content lives in `data/*.json` (levels, creatures, floors, hazards, props, diary, tunables).
 - Every word on screen is in `data/text.json`, and every monster number is in `data/creatures.json`. See [Changing words and monsters](#changing-words-and-monsters).
-- Checks: `npm test` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level, `--phone` compares a laptop with a phone (slower presses, `heat.phoneLag` in `tunables.json`); `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`.
+- Checks: `npm test`, which is `npm run test:quick` then `npm run test:levels` (rules, balance, levels, library, a bot that plays every level, difficulty simulation, generated levels); `node scripts/test-difficulty.mjs --table` prints win rates per level, `--phone` compares a laptop with a phone (slower presses, `heat.phoneLag` in `tunables.json`); `node scripts/generate-level.mjs 7 3` prints a generated level and `node scripts/validate-manifest.mjs`. On GitHub the level tests are split over several machines and only run when `node scripts/level-fingerprint.mjs` differs from a run that passed (`--list` shows the files it covers). To run them anyway, start *Check and deploy* by hand.
 - Design: `specs/design.md`. Choices: `specs/decisions.md` (append-only).
 
 ## Hub integration

@@ -1,5 +1,6 @@
 // Difficulty simulation: bots play every level on every difficulty with fixed seeds, and the win rates must make sense.
 // Run: node scripts/test-difficulty.mjs [runs per level] [--table to skip the checks] [--phone to compare a laptop with a phone]
+// CI splits the work over several machines: `--shard 1/8 --out part.json` plays one eighth, `--from folder` checks all the parts.
 // The "person" bot sees and hears about as much as a player, reacts late and wanders. Read the numbers as "how hard is this
 // level compared with that one", not as real win rates. Limits live in data/balance.json.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -17,8 +18,8 @@ if (!isMainThread) {
     parentPort.postMessage(out);
   });
 } else {
-  const { readFileSync } = await import('node:fs');
-  const B = JSON.parse(readFileSync('data/balance.json', 'utf8')), args = process.argv.slice(2), runs = +args.find(a => /^\d+$/.test(a)) || B.runs, base = loadData(), jobs = [];
+  const { readdirSync, readFileSync, writeFileSync } = await import('node:fs');
+  const B = JSON.parse(readFileSync('data/balance.json', 'utf8')), args = process.argv.slice(2), option = name => args.includes(name) ? args[args.indexOf(name) + 1] : null, runs = +args.find(a => /^\d+$/.test(a)) || B.runs, base = loadData(), jobs = [];
   for (const d of base.difficulty) for (let level = 0; level < base.levels.length; level++) jobs.push({ difficulty: d.id, policy: 'person', level, runs });
   for (const policy of ['torch', 'rush']) for (let level = 0; level < base.levels.length; level++) jobs.push({ difficulty: 'normal', policy, level, runs });
   const simulate = async (jobs, res = []) => { await Promise.all(Array.from({ length: Math.min(jobs.length, Math.max(1, availableParallelism())) }, () => new Promise((ok, fail) => {
@@ -26,7 +27,13 @@ if (!isMainThread) {
     w.on('message', r => { res.push(r); next(); }); w.on('error', fail); next();
   }))); return res; };
   const phones = args.includes('--phone'); if (phones) { jobs.length = 0; for (let level = 0; level < base.levels.length; level++) [null, { lag: base.tunables.heat.phoneLag, help: false }, { lag: base.tunables.heat.phoneLag, help: true }].forEach((phone, kind) => jobs.push({ difficulty: 'normal', policy: 'person', level, runs, phone, kind })); }
-  const res = await simulate(jobs);
+  const shard = option('--shard'), from = option('--from');
+  if (shard) { // every n-th job, so that each machine gets every part of the game and they finish together
+    const [i, n] = shard.split('/').map(Number), part = jobs.filter((_, k) => k % n === i - 1);
+    writeFileSync(option('--out'), JSON.stringify(await simulate(part))); process.exit(0);
+  }
+  const wanted = jobs.length, res = from ? readdirSync(from).flatMap(f => JSON.parse(readFileSync(`${from}/${f}`, 'utf8'))) : await simulate(jobs);
+  if (from && res.length !== wanted) { console.error(`difficulty: ${res.length} of ${wanted} results in ${from}: a part is missing`); process.exit(1); }
   if (phones) { // the same person on a laptop, on a phone, and on a phone with the grace that phones get (tunables.json `thumbBiteSecs`)
     const at = (k, l) => res.find(r => r.kind === k && r.level === l), show = r => `${Math.round(r.won / r.runs * 100)}% ${(r.hits / r.runs).toFixed(1)}`.padStart(14), mean = (k, f) => base.levels.reduce((s, _, l) => s + f(at(k, l)), 0) / base.levels.length;
     console.log(`wins and hits, ${runs} runs`.padEnd(24) + ['laptop', 'phone', 'phone, helped'].map(q => q.padStart(14)).join('')); base.levels.forEach((L, l) => console.log(`${l + 1} ${L.name}`.padEnd(24) + [0, 1, 2].map(k => show(at(k, l))).join('')));
