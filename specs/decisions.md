@@ -461,3 +461,5 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-29 | Solved steps in The Lair are not kept after a death, and fear objects cannot be smashed | both were suggestions on #134 that were not ticked | tick either and it is built |
 
 | 2026-12-29 | A lookalike stands up to swipe, even while you are crouched (#172) | the crouched body has no swipe, and asking for one froze the game | draw and add a crouched swipe |
+| 2026-12-29 | A diary page brings any earlier part you lack with it (#150). The two sides of a fork need not repeat each other's pages | about 26 more pages would otherwise have had to be laid on maps | copies of the pages in both branches |
+| 2026-12-29 | Diary days are renumbered to the level order, both sides of a fork on the same days, ending at Day 59. The Mine-a-taur, Undine and Jabberwocky diaries now say they strike again fast | #150 | |

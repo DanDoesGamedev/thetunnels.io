@@ -7,7 +7,7 @@ import { createSim } from '../sim.js';
 import { fingerprint } from '../coop.js';
 import { titled } from '../content.js';
 import { marked, translate, wordsIn } from '../lang.js';
-import { hintFor, partsOf, rate, splitPages, tagsOf } from '../library.js';
+import { hintFor, partsOf, rate, splitPages, tagsOf, takePage } from '../library.js';
 import { onePlay, roomScore, roomsOf, scoreOf, together, valueAt } from '../heat.js';
 
 test('a translation changes what you read, never how the game finds things', () => {
@@ -35,6 +35,12 @@ test('a page is found when you pick it up, and an old save keeps what it had', (
   const old = { pages: { 'Footfalls/1': 1 }, read: { H: 1, W: 1 } }; splitPages(data, old); for (const k of ['H', 'W']) assert.ok(partsOf(data, old, k).full, 'a found page counts as every part'); assert.equal(partsOf(data, old, 'X').got, 0);
   const now = { pages: { 'Footfalls/1': 1 }, split: 1 }; splitPages(data, now); assert.equal(partsOf(data, now, 'H').got, 1);
 });
+test('a later page brings the earlier ones with it, so no way through reads them out of order', () => {
+  const data = loadData(), lib = { pages: {} }, last = data.diary.filter(d => d.creature === 'G').sort((a, b) => b.part - a.part)[0];
+  assert.equal(takePage(data, lib, last.id).length, last.part - 1); const q = partsOf(data, lib, 'G'); assert.ok(q.all.filter(d => d.part <= last.part).every(d => lib.pages[d.id]));
+  assert.deepEqual(takePage(data, lib, last.id), []);
+});
+
 test('an entry you own never appears again, and the first part lies nearest the way in', () => {
   const data = loadData(), have = new Set(), sim = createSim(data, { rng: () => .5, owned: id => have.has(id) }), pages = () => sim.G.items.filter(q => ['diary', 'slip'].includes(q.kind)), n = data.levels.findIndex(L => L.name === 'Winding Ways');
   sim.load(n); const all = pages(), [x, y] = sim.G.startPos, parts = all.map(q => data.diary.find(d => d.id === q.id)); assert.ok(all.length >= 4); assert.ok(all.some(q => q.kind === 'slip'));
