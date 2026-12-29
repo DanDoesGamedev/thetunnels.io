@@ -13,6 +13,7 @@ function applyVolumes() {
   const t = ac.currentTime;
   busMaster.gain.setTargetAtTime(settings.mute ? 0 : settings.master, t, 0.05);
   for (const k of KINDS) bus[k].gain.setTargetAtTime(settings[k + 'On'] ? settings[k] : 0, t, 0.05);
+  dry.gain.setTargetAtTime(settings.actsOn ? settings.acts : 0, t, 0.05);
 }
 export function init() { // call from a user gesture
   if (ac) { ac.resume(); return; }
@@ -21,16 +22,17 @@ export function init() { // call from a user gesture
   busMaster = mk(); for (const k of KINDS) bus[k] = mk(); busMusic = bus.music; busMon = bus.monsters;
   busMusic.connect(busMaster); muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; for (const k of KINDS) if (k !== 'music') bus[k].connect(muffle); muffle.connect(busMaster);
   const comp = ac.createDynamicsCompressor(); busMaster.connect(comp); comp.connect(ac.destination);
-  verb = ac.createConvolver(); verb.buffer = tail(1.6); wet = ac.createGain(); wet.gain.value = 0; wet.connect(verb); verb.connect(muffle); for (const k of ['steps', 'acts', 'monsters', 'drips']) bus[k].connect(wet);
+  echoIn = ac.createGain(); [short, long] = [.45, 1.8].map(secs => { const c = ac.createConvolver(), g = ac.createGain(); c.buffer = tail(secs); g.gain.value = 0; echoIn.connect(c); c.connect(g); g.connect(muffle); return g; }); for (const k of ['steps', 'acts', 'monsters', 'drips']) bus[k].connect(echoIn);
+  dry = mk(); dry.connect(muffle); // menus and chimes: the Your actions level, and no echo
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   applyVolumes();
   for (const [name, s] of Object.entries(manifest)) if (s.file) fetch(new URL(s.file, document.baseURI)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then(b => ac.decodeAudioData(b)).then(b => { buffers[name] = b; }).catch(() => { /* synthesised instead */ });
 }
-const buffers = {}, bus = {}; let manifest = {}, verb, wet, roomWet = 0, playing = {};
+const buffers = {}, bus = {}; let manifest = {}, echoIn, short, long, dry, playing = {};
 const tail = secs => { const b = ac.createBuffer(2, ac.sampleRate * secs, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; } return b; };
 // how open the place around you is, 0 to 1: the bigger, the longer and louder the echo (tunables.json `echoRoom`)
-export function room(open, cfg) { if (!ac) return; roomWet = cfg.wet * Math.max(0, Math.min(1, open)); wet.gain.setTargetAtTime(roomWet, ac.currentTime, cfg.easeSecs); }
+export function room(open, cfg) { if (!ac) return; const k = Math.max(0, Math.min(1, open)); short.gain.setTargetAtTime(cfg.wet * cfg.tight * (1 - k), ac.currentTime, cfg.easeSecs); long.gain.setTargetAtTime(cfg.wet * k, ac.currentTime, cfg.easeSecs); }
 export const level = name => settings.fx[name] ?? 1; // your own level for one sound, on top of its group's
 export const loaded = () => Object.keys(buffers); // for checks
 export const useManifest = m => { manifest = m.sounds; }; // call before init()
@@ -39,13 +41,13 @@ function sample(name, { to, vol = 1, pan = 0, rate = 1, when = 0, far = 0, jitte
   if (!ac) return false; if (level(name) === 0) return true;
   const b = buffers[name], row = manifest[name]; if (!b) return false;
   const s = ac.createBufferSource(), g = ac.createGain(), p = panner(pan), t = ac.currentTime + when; s.buffer = b; s.playbackRate.value = rate * rnd(1 - jitter, 1 + jitter); g.gain.value = vol * (row.vol ?? 1) * level(name);
-  s.connect(g); g.connect(p); p.connect(bus[to || row.bus || 'acts']); if (far > 0 && wet) { const send = ac.createGain(); send.gain.value = far * roomWet; p.connect(send); send.connect(verb); }
+  s.connect(g); g.connect(p); p.connect(bus[to || row.bus || 'acts']); if (far > 0 && echoIn) { const send = ac.createGain(); send.gain.value = far; p.connect(send); send.connect(echoIn); }
   if (secs) { s.loop = true; s.stop(t + secs); } s.start(t); return true;
 }
 // a sound with no file: the same, with your own level for it
 function made(name, fn) {
   if (!ac) return; const k = level(name); if (k === 1) return fn(); if (!k) return;
-  const to = manifest[name]?.bus || 'acts', was = bus[to], g = ac.createGain(), mon = busMon; g.gain.value = k; g.connect(was); bus[to] = g; if (to === 'monsters') busMon = g; fn(); bus[to] = was; busMon = mon;
+  const to = manifest[name]?.bus || 'acts', was = bus[to], g = ac.createGain(), mon = busMon, quiet = dry; g.gain.value = k; g.connect(name === 'ui' || name === 'level.done' ? dry : was); bus[to] = g; if (to === 'monsters') busMon = g; if (name === 'ui' || name === 'level.done') dry = g; fn(); bus[to] = was; busMon = mon; dry = quiet;
 }
 // a recorded sound, or the synthesised one
 const heard = (name, opts, fn) => { if (!sample(name, opts)) made(name, fn); };
@@ -125,7 +127,7 @@ export function cough() { // two or three barks from the chest, then a wheeze
 export function creak(k = 0) { if (sample('rot.creak', { vol: .5 + .5 * k, rate: .9 + .3 * k })) return; tone('sawtooth', 70 + 50 * k, 105 + 90 * k, .05 + .09 * k, .08, .3); burst('bandpass', 420, 640 + 500 * k, 9, .3 + .4 * k, .06, .28); } // wood under strain, tighter as it takes hold
 export function lash() { if (sample('rot.lash')) return; whoosh(); burst('highpass', 1800, 900, .8, .8, .003, .12); thud(.9); }
 export function drained() { if (sample('drained')) return; tone('sawtooth', 460, 60, .13, .01, .55); tone('triangle', 920, 110, .12, .01, .45, .04); } // wings, then the torch sagging
-export function levelDone() { made('level.done', () => [196, 247, 294, 392].forEach((f, i) => tone('triangle', f, f, .11, .02, .5, i * .11))); }
+export function levelDone() { made('level.done', () => { const was = bus.acts; bus.acts = dry; [196, 247, 294, 392].forEach((f, i) => tone('triangle', f, f, .11, .02, .5, i * .11)); bus.acts = was; }); }
 export function footstep(floor = 'stone', vol = 1, pan = 0) {
   if (!ac || sample('step.' + floor, { vol, pan, far: .5 * (1 - vol) })) return; if (level('step.' + floor) !== 1) return made('step.' + floor, () => stepSynth(floor, vol)); stepSynth(floor, vol);
 }
@@ -244,7 +246,7 @@ function mutterNow(text, k) { // quick frightened words without the words: one s
 export function hurt() { if (!ac || sample('hurt')) return; const t = ac.currentTime, n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 1.2; n.connect(f); f.connect(g); g.connect(bus.acts); env(g, t, .01, .7, .35); n.start(t); n.stop(t + .5);
   const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(110, t + .35); o.connect(og); og.connect(bus.acts); env(og, t, .01, .3, .35); o.start(t); o.stop(t + .45); }
 export function ui() { made('ui', uiNow); }
-function uiNow() { const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 220; o.connect(g); g.connect(bus.acts); env(g, t, .01, .15, .15); o.start(t); o.stop(t + .2); }
+function uiNow() { const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 220; o.connect(g); g.connect(dry); env(g, t, .01, .15, .15); o.start(t); o.stop(t + .2); }
 export function tickMusic(dt) {
   if (!ac || !music) return; musicT += dt;
   if (ac.currentTime >= music.next) { ping(music.cfg); music.next = ac.currentTime + rnd(...music.cfg.pingSecs); }
