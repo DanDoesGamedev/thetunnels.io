@@ -453,3 +453,7 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-29 | A bolt gives a 0.3 second click and flies at where you stood when you pressed | it has to be dodgeable on a phone (#143) | follows you |
 | 2026-12-29 | Bone cairns and skull fetishes are solid, frighten within 4 tiles in sight, and cannot be smashed | #134; smashing was a suggestion the dev has not ticked | breakable, loudly |
 | 2026-12-29 | New Angler art: one smooth body, a single muscle per arm, spines and needle teeth, and its own charge animation that keeps time with each bound. Its walk no longer flails | #114, approved by Dan | the lumpy 2.3 model, and the charge drawn with the walk |
+| 2026-12-29 | Blackstone has ten levels before the finale, built to level plan v4: five new (The Feeding Ground, The Nest, The Crowd, The Black Gallery, The Black Breath) and five reworked | #134, plan v4 confirmed by the dev |  |
+| 2026-12-29 | No Snatchers in the Blackstone for now, though the plan had three | a player who came through the flooded cave has never met one, and it cannot be met alone there | give it an introduction in the Blackstone |
+| 2026-12-29 | The Crowd has no Hounds | five kinds of monster was past the limit of four | raise the limit |
+| 2026-12-29 | Dread, Angler and Weeper numbers in the reworked levels come down to the plan's | the old maps had up to twice as many |  |

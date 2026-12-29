@@ -24,7 +24,7 @@ export function levelRules(data, L) { // the rules this level breaks, in words
   const R = data.tunables.levelRules, out = [], ids = new Set(data.creatures.map(c => c.id)), exit = find(L.map, c => c === 'E')[0], start = find(L.map, c => c === 'S')[0], name = id => data.creatures.find(c => c.id === id).name, say = (id, v) => out.push(data.t('rules.' + id, v));
   if (!start) say('noWayIn'); if (!exit) say('noWayOut'); if (!start || !exit) return out;
   // Nobody waits at the stairs, unless a locked door comes first: then the last room is part of the puzzle behind it
-  const near = stepsFrom(L.map, exit.slice(0, 2), '#v/80¦ДβδζρχφωσЩd'), locked = !near.has(start.slice(0, 2).join());
+  const near = stepsFrom(L.map, exit.slice(0, 2), '#v/80¦ДβδζρχφωσЩd5'), locked = !near.has(start.slice(0, 2).join());
   if (!locked) for (const [x, y, c] of find(L.map, c => ids.has(c))) if (near.get(x + ',' + y) < R.exitClear) say('waits', { name: name(c), n: near.get(x + ',' + y), least: R.exitClear });
   if (find(rowsOf(L), c => c === 'K').length > 1) say('snatchers');
   if (find(L.map, c => data.floors[c]?.plant === 'gunksprayer').length && !find(rowsOf(L), c => data.floors[c]?.sound === 'water').length && !find(rowsOf(L), c => data.creatures.find(d => d.id === c)?.traits.includes('tracksBait')).length) say('noWash');
