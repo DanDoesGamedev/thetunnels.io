@@ -1,3 +1,5 @@
+const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const SLOW_PLANTS = { chemshroom: 9, verdantsmoker: 3, beam: 6, sondebulb: 1.5, sondeclutch: 6 }; // plants a route would rather go round
 // Cheapest route over both layers (surface and under water) to any tile where goal(layer, x, y) is true.
 // solved: treat grates and the spikes a boulder is meant to flatten as open; keys: doors too, walls: through crumbling walls as well (for checking a level without playing it)
 export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, solved = false, keys = false, walls = false, water, from = null }) { // water: the two maps as they would be with other rooms flooded (see sluices). from: another place to start
@@ -16,12 +18,16 @@ export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, sol
   const things = l => names[l] === G.layer ? G.objects : G.layers[names[l]]?.objects || [];
   const open = (l, x, y) => { const c = maps[names[l]]?.[y]?.[x]; return c !== undefined && c !== '#' && (!data.hazards[c] || cleared.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h)) && !gate(c) && !things(l).some(o => o.def.rides && Math.floor(o.x) === x && Math.floor(o.y) === y); }; // a cart does not budge for someone walking
   const tileCost = (l, x, y) => {
-    const c = maps[names[l]][y][x], f = data.floors[c]; let k = 1 + (f?.noise > 1 ? 1 : 0) + (f?.snap ? 2 : 0) + ({ chemshroom: 9, verdantsmoker: 3, beam: 6, sondebulb: 1.5, sondeclutch: 6 }[f?.plant] || 0);
+    const c = maps[names[l]][y][x], f = data.floors[c]; let k = 1 + (f?.noise > 1 ? 1 : 0) + (f?.snap ? 2 : 0) + (SLOW_PLANTS[f?.plant] || 0);
     if (l === 1) k += .4; if (data.gates[c]?.tight) k += 4;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (data.hazards[maps[names[l]][y + dy]?.[x + dx]]) k += 1.5;
+    for (const [dx, dy] of STEPS) if (data.hazards[maps[names[l]][y + dy]?.[x + dx]]) k += 1.5;
     if (things(l).some(o => Math.abs(x + .5 - o.x) < o.def.w / 2 + .2 && Math.abs(y + .5 - o.y) < o.def.h / 2 + .2)) k += 14; // can be pushed, but go round if possible
     return k + danger(names[l], x + .5, y + .5);
   };
+  // Nothing moves while a route is being found, so each tile is only weighed once: its neighbours all ask about it
+  const opened = new Int8Array(N * 2), weighed = new Float64Array(N * 2).fill(NaN);
+  const isOpen = (l, x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return open(l, x, y); const n = l * N + y * W + x; return (opened[n] ||= open(l, x, y) ? 1 : -1) > 0; };
+  const costOf = (l, x, y) => { const n = l * N + y * W + x; let v = weighed[n]; if (v !== v) v = weighed[n] = tileCost(l, x, y); return v; };
   for (let b = 0; b < buckets.length; b++) for (let qi = 0; buckets[b] && qi < buckets[b].length; qi++) {
     const n = buckets[b][qi]; if (Math.floor(cost[n]) !== b) continue;
     const l = n >= N ? 1 : 0, i = n - l * N, x = i % W, y = (i - x) / W;
@@ -30,7 +36,7 @@ export function route(sim, data, { goal, danger = () => 0, layer: fromLayer, sol
     const here = maps[names[l]][y][x];
     if (l === 0 && data.floors[here]?.deep && maps.under) { if (open(1, x, y)) push(n + N, cost[n] + 1); continue; }
     if (l === 1 && here === 'x') { if (open(0, x, y)) push(n - N, cost[n] + 1); continue; }
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(l, x + dx, y + dy)) push(n + dx + dy * W, cost[n] + tileCost(l, x + dx, y + dy));
+    for (const [dx, dy] of STEPS) if (isOpen(l, x + dx, y + dy)) push(n + dx + dy * W, cost[n] + costOf(l, x + dx, y + dy));
   }
   return null;
 }

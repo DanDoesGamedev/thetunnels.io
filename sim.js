@@ -90,7 +90,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     const q = [Math.floor(y) * W + Math.floor(x)]; f[q[0]] = 0;
     for (let i = 0; i < q.length; i++) {
       const c = q[i], cx = c % W, cy = (c - cx) / W;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (const [dx, dy] of SIDES) {
         const nx = cx + dx, ny = cy + dy, n = ny * W + nx;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H || f[n] >= 0 || solid(nx + .5, ny + .5) || pitAt(nx, ny)) continue;
         f[n] = f[c] + 1; q.push(n);
@@ -737,12 +737,16 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     }
     return false;
   }
+  const platedLevels = new WeakMap(); // whether a level has a plate drawn on it: asked every step
   function stepPlates() { // called for someone on the surface
-    if (!G.L.map.some(row => row.includes('p'))) return;
+    let plated = platedLevels.get(G.L); if (plated === undefined) platedLevels.set(G.L, plated = G.L.map.some(row => row.includes('p')));
+    if (!plated) return;
     const feet = G.players.filter(P => P.layer === 'surf').map(P => P.p), wired = new Set(G.wires.flatMap(w => w.by.map(String))); // a plate on a wire works that wire alone
-    let all = false, inGate = false; for (let y = 0; y < G.map.length; y++) for (let x = 0; x < G.map[y].length; x++) if (gates[G.map[y][x]]?.plate && !wired.has(`${x},${y}`)) all = true; // no plate of its own: a grate that never opens
-    for (let y = 0; y < G.map.length; y++) for (let x = 0; x < G.map[y].length; x++) {
-      const g = gates[G.map[y][x]]; if (!g) continue; const cx = x + .5, cy = y + .5;
+    let all = false, inGate = false; const map = G.map, found = [];
+    for (let y = 0; y < map.length; y++) for (let x = 0, row = map[y]; x < row.length; x++) { const g = gates[row[x]]; if (g) found.push(g, x, y); }
+    for (let i = 0; i < found.length; i += 3) if (found[i].plate && !wired.has(`${found[i + 1]},${found[i + 2]}`)) all = true; // no plate of its own: a grate that never opens
+    for (let i = 0; i < found.length; i += 3) {
+      const g = found[i], x = found[i + 1], y = found[i + 2], cx = x + .5, cy = y + .5;
       if (g.plate && !wired.has(`${x},${y}`) && !(feet.some(p => Math.hypot(cx - p.x, cy - p.y) < .6) || G.objects.some(o => Math.abs(o.x - cx) < o.def.w / 2 + .2 && Math.abs(o.y - cy) < o.def.h / 2 + .2))) all = false;
       if (g.opens === 'plate' && [...feet, ...G.creatures].some(e => Math.abs(e.x - cx) < .8 && Math.abs(e.y - cy) < .8)) inGate = true;
     }

@@ -14,6 +14,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 # Deploys queue together, so a newer one replaces an older one. Each PR has its own queue, so its checks never cancel a deploy.
 concurrency:
@@ -21,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  quick:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,18 +31,106 @@ jobs:
           node-version: 20
       - name: Validate ddgd.json
         run: node scripts/validate-manifest.mjs
-      - name: Run tests (if the game has any)
+      - name: Run the quick tests
+        run: npm run test:quick
+
+  # The level tests (bots playing every level) are slow, so they only run when something that can change their result has
+  # changed since a run that passed: see scripts/level-fingerprint.mjs. To run them anyway, start this workflow by hand.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      levels: ${{ steps.plan.outputs.levels }}
+      fingerprint: ${{ steps.plan.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCED: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          if [ -f package.json ] && grep -q '"test"' package.json; then
-            npm ci || npm install
-            npm test
-          else
-            echo "No tests yet."
-          fi
+          f=$(node scripts/level-fingerprint.mjs)
+          # A pass recorded by a run of this repository itself, not of a fork
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=levels-passed-$f" -q '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length' || echo 0)
+          levels=true
+          if [ "$passed" != 0 ] && [ "$FORCED" != true ]; then levels=false; echo "Level tests already passed for these files: skipping them." >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "fingerprint=$f" >> "$GITHUB_OUTPUT"
+          echo "levels=$levels" >> "$GITHUB_OUTPUT"
+
+  playtest:
+    needs: plan
+    if: needs.plan.outputs.levels == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Every level can be finished
+        run: node scripts/playtest.mjs
+      - name: Generated levels
+        run: node scripts/test-generator.mjs 12
+
+  difficulty:
+    needs: plan
+    if: needs.plan.outputs.levels == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/test-difficulty.mjs --shard ${{ matrix.shard }}/${{ strategy.job-total }} --out difficulty-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: difficulty-${{ matrix.shard }}
+          path: difficulty-${{ matrix.shard }}.json
+          overwrite: true
+          retention-days: 7
+
+  # The verdict on all of the above
+  check:
+    needs: [quick, plan, playtest, difficulty]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job before this one passed or was not needed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - uses: actions/checkout@v4
+        if: needs.plan.outputs.levels == 'true'
+      - uses: actions/setup-node@v4
+        if: needs.plan.outputs.levels == 'true'
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.levels == 'true'
+        with:
+          pattern: difficulty-*
+          path: difficulty-parts
+          merge-multiple: true
+      - name: Difficulty
+        if: needs.plan.outputs.levels == 'true'
+        run: |
+          node scripts/test-difficulty.mjs --from difficulty-parts
+          echo passed > levels-passed
+      - name: Remember that these files passed
+        if: needs.plan.outputs.levels == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: levels-passed-${{ needs.plan.outputs.fingerprint }}
+          path: levels-passed
+          overwrite: true
+          retention-days: 90
 
   deploy:
     needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -63,7 +152,7 @@ jobs:
   tag:
     # Every version gets a tag (v1.3) on the commit that set it in ddgd.json, so it can be found later. Also fills in any that are missing.
     needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.is_template
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.is_template }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
