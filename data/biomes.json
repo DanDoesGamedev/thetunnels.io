@@ -13,6 +13,6 @@
   { "id": "forest", "beyond": "Wet leaves, and no wind", "name": "Underground forest", "plants": {"Ф": 1, "u": 0.8, "'": 1, "9": 0.8, "!": 0.8, "8": 1, "-": 0.5, ";": 0.4}, "switches": "#9a7a3c", "weight": 2, "from": 5, "light": 4, "tint": [0.82, 1.02, 0.72], "hue": 96, "wet": 0.05, "space": 3, "fern": 0.45, "trees": 1, "prefers": { "Ю": 4, "7": 2.5, ">": 2.5, "Z": 2, "M": 2, "Λ": 1.5 }, "ambience": { "dripSecs": [3, 11] },
     "levels": ["The Soft Floor", "The Moth Wood", "The Quill Run", "Coils", "The Thorn Run", "The Reek", "The Stone Choir", "The Long Shade", "The One Mind"] },
   { "id": "blackstone", "beyond": "No light at all", "name": "Blackstone caves", "plants": {"u": 0.8, "9": 0.5, "!": 1, "8": 1, ";": 0.6, "'": 0.6, "-": 0.4}, "switches": "#b8bcc6", "weight": 2, "from": 6, "tint": [0.19, 0.23, 0.32], "hue": 222, "shade": 0.5, "stones": 1.5, "space": 4, "prefers": { "7": 2, ">": 1.5, "N": 2, "Q": 2, "V": 2, "F": 1.5 }, "ambience": { "dripSecs": [6, 18] },
-    "levels": ["Cold Lights", "The Sleepers", "The Lanterns", "The Held Breath", "The Feeding Ground", "The Nest", "The Crowd", "The Black Gallery", "The Black Breath", "The Deep Hollow"] }
+    "levels": ["Cold Lights", "The Sleepers", "The Lanterns", "The Held Breath", "The Feeding Ground", "The Nest", "The Crowd", "The Black Gallery", "The Black Breath", "The Deep Hollow", "The Lair"] }
   ]
 }

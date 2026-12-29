@@ -59,13 +59,19 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const pitAt = (x, y) => hazards[tile(x, y)]?.kind === 'pit';
   // afoot: true while something that walks and cannot swim is taking its turn: deep water, and water on its way, is as good as rock to it
   const deepAt = (x, y) => !!floors[tile(x, y)]?.deep, waterOn = (x, y) => G.waters.find(F => F.at.has(Math.floor(y) * 1000 + Math.floor(x))), tideAt = (x, y) => me.layer === 'surf' && G.waters.length > 0 && !!waterOn(x, y); // tideAt: ground the tide covers, wet or dry
-  const solid = (x, y) => tileSolid(tile(x, y)) || !!objectAt(x, y) || (grounded && pitAt(x, y)) || (afoot && (deepAt(x, y) || (G.waters.length > 0 && me.layer === 'surf' && (waterOn(x, y)?.phase ?? 'dry') !== 'dry')));
+  const solid = (x, y) => tileSolid(tile(x, y)) && !(smashing && gates[tile(x, y)]?.breaks) || !!objectAt(x, y) || (grounded && pitAt(x, y)) || (afoot && (deepAt(x, y) || (G.waters.length > 0 && me.layer === 'surf' && (waterOn(x, y)?.phase ?? 'dry') !== 'dry')));
   const crystalAt = (x, y) => here().crystals.find(q => q.x === Math.floor(x) + .5 && q.y === Math.floor(y) + .5);
   const opaque = (x, y) => { const c = tile(x, y); return gates[c] && !gates[c].opaque || gates[c]?.mirror && !inGlass(crystalAt(x, y), x, y) ? false : tileSolid(c) || !!objectAt(x, y)?.def.opaque; }; // what stops light and sight
   const blockedAt = (x, y, r) => solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r);
   function move(e, dx, dy, r) {
     if (!blockedAt(e.x + dx, e.y, r)) e.x += dx;
     if (!blockedAt(e.x, e.y + dy, r)) e.y += dy;
+  }
+  let smashing = false; // while one monster works out its way, what it can break is no wall to it
+  const smashField = (x, y) => { smashing = true; const f = flowField(x, y); smashing = false; return f; };
+  function smash(x, y, c) { // it takes the whole door or grate with it, however wide
+    const ch = G.map[y][x], all = [[x, y]]; G.map[y][x] = '.'; for (const [ax, ay] of all) for (const [dx, dy] of SIDES) if (G.map[ay + dy]?.[ax + dx] === ch) { G.map[ay + dy][ax + dx] = '.'; all.push([ax + dx, ay + dy]); }
+    mapChanged(); emitNoise(x + .5, y + .5, c.def.smashNoise, { from: c }); emit('crash', { c }); emit('texture');
   }
   // Never leave a body wedged in rock (e.g. diving at the edge of a pool): nudge it to the nearest clear spot.
   function unstick(e, r = T.playerRadius) {
@@ -1173,7 +1179,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   }
   const HUNTERS = createHunters({ G, T, rng, emit, dist, wrap, move, hasLOS, solid, walkTowards, flowField, fieldAt, playerField, blockedAt, tile, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, me: () => me, deep: (x, y) => floors[tile(x, y)]?.deep,
     lit: (x, y) => G.players.some(P => P.layer === me.layer && as(P.i, () => inBeam(x, y))) || lights().some(f => shinesOn(f, { x, y })), wall: (x, y) => strikeWall(x, y, 99) });
-  const BEASTS = createBeasts({ G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, hears, strikeWall, moveObject, mapChanged, untouchable, solid, pitAt, me: () => me });
+  const BEASTS = createBeasts({ G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, hears, strikeWall, moveObject, mapChanged, untouchable, solid, pitAt, smashField, smash, fieldAt, breakable: (x, y) => !!gates[tile(x, y)]?.breaks, me: () => me });
   const SWIMMERS = createSwimmers({ G, T, rng, emit, dist, move, hasLOS, walkTowards, flowField, fieldAt, playerField, prowl, pace: pace_, sight, hears, deepAt, tideAt, solid, blockedAt, unstick, toLayer, tileSolid, as, me: () => me, deepIn: (L, x, y) => !!floors[L.map[y]?.[x]]?.deep, roomy: (L, x, y) => !hazards[L.map[y][x]] && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !tileSolid(L.map[y + b]?.[x + a])).length > 1 });
   const PLANTS = createPlants({ G, T, rng, floors, gates, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, strikeWall, mapChanged, move, solid, lights, shinesOn, layer: () => me.layer });
   const TRAPS = createTraps({ G, T, hazards, gates, hurt, emit, emitNoise, tile });

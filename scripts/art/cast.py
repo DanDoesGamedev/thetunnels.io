@@ -720,6 +720,53 @@ def minotaur():  # a pit bull of a miner: the Warden's shoulders on hooves, a sh
 
 CAST.update(minotaur=minotaur)
 
+def jabberwocky():  # the Lair's own: a wyvern on a neck too long for it, on two legs, with a bug's four glass wings, goggling eyes and a rodent's two front teeth
+    hide = mat('jhide', (.02, .028, .018), (.14, .19, .11), 12, .8, .05); belly = mat('jbelly', (.14, .12, .06), (.42, .37, .2), 18, .6, .1); horn = mat('jhorn', (.06, .045, .03), (.42, .34, .23), 11, .4); wing = mat('jwing', (.07, .09, .1), (.34, .42, .42), 7, .15); vein = mat('jvein', (.012, .012, .01), (.07, .065, .05), 20, .2); eye = mat('jeye', (.9, .7, .15), (1., .85, .3), 6, 0, 0, (1., .66, .12)); tooth = mat('jtooth', (.62, .58, .42), (.86, .82, .66), 9, .1); gum = mat('jgum', (.14, .02, .02), (.34, .07, .06), 13, .2)
+    r = Rig(sided({'root': (None, (-.2, 0, .9), (.06, 0, 1.0)), 'chest': ('root', (.06, 0, 1.0), (.34, 0, 1.14)), 'n1': ('chest', (.36, 0, 1.16), (.52, 0, 1.46)), 'n2': ('n1', (.52, 0, 1.46), (.54, 0, 1.8)), 'n3': ('n2', (.54, 0, 1.8), (.7, 0, 2.08)), 'head': ('n3', (.7, 0, 2.08), (1.02, 0, 2.0)), 'jaw': ('head', (.76, 0, 2.02), (1.0, 0, 1.9)),
+        'legU+': ('root', (-.16, .19, .9), (.1, .27, .56)), 'legL+': ('legU+', (.1, .27, .56), (-.2, .29, .26)), 'foot+': ('legL+', (-.2, .29, .25), (.02, .3, .03)),
+        'armU+': ('chest', (.3, .17, 1.05), (.46, .28, .84)), 'armL+': ('armU+', (.46, .28, .84), (.66, .24, .82)),
+        't1': ('root', (-.3, 0, .9), (-.66, 0, .72)), 't2': ('t1', (-.66, 0, .72), (-1.04, 0, .5)), 't3': ('t2', (-1.04, 0, .5), (-1.46, 0, .4)),
+        'fore+': ('chest', (.14, .1, 1.3), (-.3, 1.2, 1.9)), 'hind+': ('chest', (-.02, .1, 1.2), (-.72, .96, 1.34))}))
+    P = [(chain([((-.36, 0, .86), .15), ((-.18, 0, .93), .23), ((.06, 0, 1.02), .25), ((.28, 0, 1.12), .2), ((.4, 0, 1.24), .12)]), ['root', 'chest']),
+         (chain([((.34, 0, 1.18), .13), ((.52, 0, 1.46), .085), ((.54, 0, 1.8), .072), ((.7, 0, 2.08), .075)]), ['n1', 'n2', 'n3']),
+         (ball((.78, 0, 2.09), .12, (1.15, 1., .9)), ['head']), (chain([((.82, 0, 2.06), .09), ((.96, 0, 2.02), .065), ((1.08, 0, 1.99), .055)]), ['head']), (chain([((.78, 0, 1.98), .05), ((.92, 0, 1.91), .04), ((1.04, 0, 1.89), .025)]), ['jaw']),
+         (chain([((-.3, 0, .9), .15), ((-.66, 0, .72), .09), ((-1.04, 0, .5), .055), ((-1.46, 0, .4), .014)]), ['t1', 't2', 't3'])]
+    for q, k in SIDES:
+        P += [(chain([((-.18, q * .16, .9), .17), ((.06, q * .27, .62), .11), ((.08, q * .28, .54), .08), ((-.2, q * .29, .27), .045), ((-.1, q * .3, .08), .042)]), ['legU' + k, 'legL' + k, 'foot' + k]),
+              (chain([((.3, q * .17, 1.07), .065), ((.46, q * .28, .84), .042), ((.66, q * .24, .82), .03)]), ['armU' + k, 'armL' + k])]
+        for f in (-1, 0, 1): P.append((chain([((-.1, q * .3, .07), .038), ((.06, q * (.3 + f * .09), .035), .026), ((.14, q * (.3 + f * .12), .02), .008)]), ['foot' + k]))
+    r.add(P, hide, .015, .012, .045, 3)
+    r.add([(chain([((-.28, 0, .78), .1), ((.04, 0, .86), .17), ((.3, 0, 1.0), .13)]), ['root', 'chest']), (chain([((.42, 0, 1.2), .07), ((.6, 0, 1.46), .05), ((.6, 0, 1.78), .045), ((.73, 0, 2.0), .045)]), ['n1', 'n2', 'n3'])], belly, .012, .01, .03, 2)
+    r.add([(chain([((x, 0, z), .028), ((x - .09, 0, z + h), .003)]), [j]) for x, z, h, j in ((-.28, 1.05, .14, 'root'), (-.08, 1.22, .13, 'root'), (.44, 1.52, .07, 'n1'), (.46, 1.72, .07, 'n2'), (.52, 1.94, .08, 'n3'), (-.5, .9, .12, 't1'), (-.76, .73, .1, 't1'), (-1.02, .57, .08, 't2'))] + [(chain([((.74, q * .07, 2.16), .032), ((.56, q * .17, 2.3), .019), ((.42, q * .19, 2.32), .003)]), ['head']) for q in (1, -1)] + [(chain([((1.02, q * .05, 2.02), .012), ((1.12, q * .24, 1.9), .007), ((1.08, q * .34, 1.72), .002)]), ['head']) for q in (1, -1)], horn, .008, .004, .03, 2)
+    r.add([(chain([((.66 + .012 * i, q * .25, .83 - .0 * i), .008), ((.76, q * (.2 + .045 * i), .78), .002)]), ['armL' + k]) for q, k in SIDES for i in range(3)] + [(chain([((.14, q * (.3 + f * .12), .022), .008), ((.21, q * (.3 + f * .13), .002), .002)]), ['foot' + k]) for q, k in SIDES for f in (-1, 0, 1)], horn, 0)
+    r.add([(chain([((1.07, q * .025, 1.98), .022), ((1.09, q * .025, 1.86), .016)]), ['head']) for q in (1, -1)] + [(chain([((x, q * .045, 1.99 - .15 * (x - .86)), .009), ((x + .005, q * .048, 1.94 - .15 * (x - .86)), .002)]), ['head']) for x in (.88, .93, .98, 1.03) for q in (1, -1)] + [(chain([((x, q * .03, 1.92 - .1 * (x - .86)), .008), ((x, q * .032, 1.96 - .1 * (x - .86)), .002)]), ['jaw']) for x in (.88, .95) for q in (1, -1)], tooth, 0)
+    r.add([(ball((.92, 0, 1.955), .045, (1.8, .8, .35)), ['jaw'])], gum, .008, .002)
+    r.add([(ball((.84, q * .1, 2.13), .048), ['head']) for q in (1, -1)], eye, 0)
+    def leaf(a, b, w, q, n=14):  # a long oval from a to b, its far end narrowing
+        a, b = Vector(a), Vector(b); d = b - a; s = d.cross(Vector((0, 0, 1))).normalized() * w; return [tuple((lambda p: (p.x, p.y * q, p.z))(a + d * (.5 - .5 * cos(u)) + s * sin(u) * (.75 + .25 * -cos(u)) + Vector((0, 0, .1 * sin(u * .5) ** 2)))) for u in [i / n * 2 * pi for i in range(n)]]
+    A, B, C, D = (.14, .1, 1.3), (-.34, 1.3, 1.94), (-.02, .1, 1.2), (-.76, 1.02, 1.34)
+    r.add([(film(leaf(A, B, .25, q)), ['fore' + k]) for q, k in SIDES] + [(film(leaf(C, D, .2, q)), ['hind' + k]) for q, k in SIDES], wing, 0)
+    V = []
+    for q, k in SIDES:
+        for a, b, w, j in ((A, B, .25, 'fore'), (C, D, .2, 'hind')):
+            o = leaf(a, b, w, q); at = lambda i: tuple(np.array(o[0]) + (np.array(o[7]) - np.array(o[0])) * (.15 * i))
+            V += [(chain([(p, .011) for p in o + [o[0]]]), [j + k]), (chain([(o[0], .026), (at(3.3), .016), (o[7], .006)]), [j + k])] + [(chain([(at(i), .009), (o[m], .006)]), [j + k]) for i in (2, 3, 4, 5) for m in (i, 14 - i)]
+    r.add(V, vein, 0)
+    def beat(p, w): v = w * sin(p); u = w * sin(p - 1.3); return {'fore+': (0, .08 + v, 0), 'fore-': (0, -.08 - v, 0), 'hind+': (0, u, 0), 'hind-': (0, -u, 0)}
+    def walk(t):  # a high, picking step, the head held level while the neck works under it
+        p = t * 2 * pi; g, c = sin(p), cos(p); return {'_z': .02 * abs(c), **beat(2 * p, .06), 'root': (-.04 + .04 * sin(2 * p), .05 * g, .08 * g), 'n1': (-.1 * sin(2 * p), 0, -.08 * g), 'n2': (.16 * sin(2 * p), 0, -.04 * g), 'n3': (-.06 * sin(2 * p), 0, .04 * g), 'head': (-.04, 0, .1 * g), 'jaw': (-.12, 0, 0),
+            'legU+': (-.55 * g, 0, 0), 'legL+': (-.7 * max(0, -c), 0, 0), 'foot+': (.45 * max(0, -c), 0, 0), 'legU-': (.55 * g, 0, 0), 'legL-': (-.7 * max(0, c), 0, 0), 'foot-': (.45 * max(0, c), 0, 0), 'armU+': (.2 * g, 0, 0), 'armU-': (-.2 * g, 0, 0), 't1': (0, 0, .14 * g), 't2': (.05 * sin(2 * p), 0, .18 * sin(p - 1)), 't3': (0, 0, .25 * sin(p - 2))}
+    def idle(t):  # listening: the neck goes up and the head turns, slowly, one side then the other
+        p = t / (4 / 6) * 2 * pi; return {**beat(p, .05), 'n1': (-.06, 0, .22 * sin(p)), 'n2': (.05, 0, .2 * sin(p)), 'n3': (.06 * sin(2 * p), 0, .24 * sin(p)), 'head': (-.1, .2 * sin(p), .3 * sin(p)), 'jaw': (-.1 - .06 * sin(2 * p), 0, 0), 't2': (0, 0, .2 * sin(p)), 't3': (0, 0, .3 * sin(p - 1))}
+    def rear(t): e = ease(t); return {'_z': .06 * e, **beat(t * 4 * pi, .45), 'root': (.28 * e, 0, 0), 'n1': (.42 * e, 0, 0), 'n2': (.2 * e, 0, 0), 'n3': (-.4 * e, 0, 0), 'head': (-.35 * e, 0, 0), 'jaw': (-.55 * e, 0, 0), 'armU+': (.7 * e, .3 * e, 0), 'armU-': (.7 * e, -.3 * e, 0), 'legU+': (-.25 * e, 0, 0), 'legU-': (-.25 * e, 0, 0), 't1': (-.3 * e, 0, 0), 't2': (-.3 * e, 0, 0)}
+    def charge(t):
+        p = t * 2 * pi; g, c = sin(p), cos(p); return {'_z': -.05 + .06 * abs(c), **beat(p * 2, .4), 'root': (-.18, 0, .05 * g), 'n1': (-.62, 0, 0), 'n2': (-.35, 0, 0), 'n3': (.5, 0, 0), 'head': (.4, 0, 0), 'jaw': (-.5, 0, 0), 'armU+': (-.5, .2, 0), 'armU-': (-.5, -.2, 0), 'legU+': (.2 - .9 * g, 0, 0), 'legL+': (-.9 * max(0, -c), 0, 0), 'legU-': (.2 + .9 * g, 0, 0), 'legL-': (-.9 * max(0, c), 0, 0), 't1': (.2, 0, .1 * g), 't2': (.15, 0, .1 * g)}
+    def lunge(t):  # the neck draws back, then the whole length of it goes out
+        w = ease(min(1, t * 2.5)) * (1 - ease(max(0, t * 2.2 - .9))); u = ease(max(0, t * 2.2 - .9)); return {**beat(t * 4 * pi, .3), 'root': (.2 * w - .2 * u, 0, 0), 'n1': (.45 * w - .8 * u, 0, 0), 'n2': (.3 * w - .5 * u, 0, 0), 'n3': (-.45 * w + .55 * u, 0, 0), 'head': (-.3 * w + .5 * u, 0, 0), 'jaw': (-.8 * w - .1, 0, 0), 'armU+': (.8 * w, .3, 0), 'armU-': (.8 * w, -.3, 0)}
+    return r, dict(px=240, units=3.8, anims={'freeze': (4, 3, idle, 8), 'walk': (8, 9, walk, 8, 2.2), 'wind': (4, 8, rear, 8), 'charge': (6, 12, charge, 8), 'lunge': (5, 12, lunge, 8)}), {'eyes': [.86, .11, 2.13]}
+
+CAST.update(jabberwocky=jabberwocky)
+
 def razorback():  # a boar-sized quill rat: a low, humped body under a cloak of needles, and a head that is only skin, folded shut where a face would be
     hide = mat('rhide', (.05, .036, .03), (.25, .175, .135), 13, .8, .05); fold = mat('rfold', (.2, .1, .08), (.56, .37, .3), 20, .7, .1); quill = mat('rquill', (.09, .065, .045), (.8, .72, .55), 5, .2); tip = mat('rtip', (.02, .012, .01), (.1, .06, .045), 9, .1); slit = mat('rslit', (.02, .003, .003), (.11, .015, .013), 12, .2)
     r = Rig(sided({'root': (None, (-.25, 0, .5), (.05, 0, .55)), 'chest': ('root', (.05, 0, .55), (.36, 0, .5)), 'neck': ('chest', (.38, 0, .5), (.54, 0, .44)), 'head': ('neck', (.55, 0, .43), (.86, 0, .32)),

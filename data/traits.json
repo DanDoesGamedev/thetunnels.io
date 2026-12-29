@@ -46,5 +46,6 @@
   "darts": {"text": "Moves in quick darts, left and right.", "needs": "hearsNoise", "conflicts": []},
   "hatched": {"text": "Light blinds it, and it comes back from the other side.", "alone": true, "conflicts": []},
   "gazes": {"text": "Its lights slow you down.", "alone": true, "conflicts": []},
-  "linksOthers": {"text": "Joins the others into one mind.", "alone": true, "conflicts": []}
+  "linksOthers": {"text": "Joins the others into one mind.", "alone": true, "conflicts": []},
+  "thinksAhead": {"text": "Goes where you are going.", "alone": true, "conflicts": []}
 }

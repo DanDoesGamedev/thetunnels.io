@@ -5,7 +5,7 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function createBeasts(q) {
-  const { G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace, eyes, hears, strikeWall, moveObject, mapChanged, untouchable, solid, pitAt } = q;
+  const { G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace, eyes, hears, strikeWall, moveObject, mapChanged, untouchable, solid, pitAt, smashField, smash, fieldAt, breakable } = q;
   const heading = (a, b) => Math.atan2(b.y - a.y, b.x - a.x), seen = (c, o, range) => dist(c, o) < range * eyes() && hasLOS(c.x, c.y, o.x, o.y);
   function loudly(c, loud) { const r = loud * T.noiseRange; G.events.push({ x: c.x, y: c.y, r, t: T.noiseEventSecs, at: G.now, from: c }); if (loud >= T.ringMinLoud) G.rings.push({ x: c.x, y: c.y, r, loud, t: 0 }); }
   const turn = (c, to, most) => { const off = wrap(to - c.ang); c.ang = wrap(c.ang + clamp(off, -most, most)); return Math.abs(off); };
@@ -102,6 +102,23 @@ export function createBeasts(q) {
     o.gunk = 0; o.clean = T.gunk.cleanSecs; strikeAside(c, o); emit('crash', { c }); roar(c);
   }
   function strikeAside(c, o) { const x = o.x - c.x, y = o.y - c.y, alongX = Math.abs(x) > Math.abs(y); if (o.def.crush || o.def.rides) return; for (let i = 0; i < 8; i++) { o.acc = 0; if (!moveObject(o, alongX ? Math.sign(x) * .1 : 0, alongX ? 0 : Math.sign(y) * .1)) break; } mapChanged(); emit('scrape', o.def); }
+  // ---- the Jabberwocky: it listens, works out which way you are going, and goes there first. A door or grate in its way comes down ----
+  function outwit(c, dt, { here }) {
+    const D = c.def, v = D.speed * pace() * dt; c.rear ??= 0; c.intent = false; if (c.rest > 0) { c.rest -= dt; return !!c.plan; }
+    const found = here.filter(P => seen(c, P.p, D.eyeRange)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0], noise = hears(c);
+    if (noise) { // two sounds close together give it your heading
+      const e = noise.e, was = c.ear; c.heardAt = e.at; c.ear = { x: e.x, y: e.y, at: G.now };
+      if (!found) { let { x, y } = e; const d = was && G.now - was.at < D.trackSecs ? dist(was, e) : 0; if (d > D.trackLeast) for (let a = D.aheadTiles; a > 0; a -= .5) { const px = e.x + (e.x - was.x) / d * a, py = e.y + (e.y - was.y) / d * a; if (!solid(px, py) && hasLOS(e.x, e.y, px, py)) { x = px; y = py; break; } }
+        if (!c.plan) emit('voice', { c, alert: true }); c.plan = { x, y }; }
+    }
+    if (found) { if (!c.plan) emit('voice', { c, alert: true }); if (!c.plan || dist(c.plan, found.p) > .7) c.plan = { x: found.p.x, y: found.p.y }; }
+    const to = c.plan; if (!to) { c.rear = 0; prowl(c, v, dt); return false; } c.search = c.stroll = null;
+    const f = to.f ||= smashField(to.x, to.y), cx = Math.floor(c.x), cy = Math.floor(c.y), at = fieldAt(f, c.x, c.y), wall = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [cx + a, cy + b]).find(([x, y]) => breakable(x + .5, y + .5) && fieldAt(f, x + .5, y + .5) < at);
+    if (wall) { // it rears up to the door: that is your warning
+      const [x, y] = wall; c.intent = true; turn(c, heading(c, { x: x + .5, y: y + .5 }), D.turnSpeed * 2 * dt); if ((c.rear += dt / D.smashSecs) >= 1) { c.rear = 0; smash(x, y, c); c.rest = D.smashRestSecs; to.f = null; } return true;
+    }
+    c.rear = 0; if (dist(c, to) < .7 || !walkTowards(c, to.x, to.y, f, v)) { c.plan = null; if (!found) { c.rest = D.waitSecs; c.home = [c.x, c.y]; c.homeF = null; } } return true; // got there first: now it stands very still
+  }
   // ---- the Razorback: it never bites. It throws needles at where you are, not at where you will be, and waits for something else to finish you ----
   function quill(c, dt, { here }) {
     const D = c.def, v = D.speed * pace() * dt; c.rear ??= 0; c.harmless = true; c.intent = false; c.reload = Math.max(0, (c.reload || 0) - dt);
@@ -118,5 +135,5 @@ export function createBeasts(q) {
     const D = c.def, a = heading(c, c.aim); loudly(c, D.needleNoise); emit('needles', { c, x: c.x, y: c.y });
     for (let i = 0; i < D.needles; i++) { const b = a + (i - (D.needles - 1) / 2) * D.needleDeg * Math.PI / 180; G.blobs.push({ x: c.x, y: c.y, vx: Math.cos(b) * D.needleSpeed, vy: Math.sin(b) * D.needleSpeed, left: D.needleRange * 1.5, dart: 1, ang: b, from: c }); }
   }
-  return [['throwsNeedles', quill], ['clawsBlindly', flail], ['huntsMoths', hawk], ['chargesLight', dazzle], ['tracksBait', track]];
+  return [['throwsNeedles', quill], ['clawsBlindly', flail], ['huntsMoths', hawk], ['chargesLight', dazzle], ['tracksBait', track], ['thinksAhead', outwit]];
 }
