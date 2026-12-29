@@ -10,7 +10,7 @@ import { gaitFor } from './stick.js';
 import { generateLevel } from './gen.js';
 import { FILES, keyFor, prepareData, applyDifficulty, fill, tameWords } from './content.js';
 import { marked } from './lang.js';
-import { createLibrary, partsOf, splitPages } from './library.js';
+import { createLibrary, partsOf, splitPages, takePage } from './library.js';
 import { createHost, createGuest, fingerprint, isWorld } from './coop.js';
 import { createCinema } from './cinema.js';
 import { createClimb } from './climb.js';
@@ -114,7 +114,7 @@ const on = {
   grab: def => { A.pickup(); lib.env[def.id] = 1; saveLib(); }, drop: () => A.thud(.25), drink: () => A.pickup(), heal: () => A.scrape(.35),
   squeeze: () => A.scrape(.12),
   scrape: def => { A.scrape(def.noise); lib.env[def.id] = 1; saveLib(); }, crush: () => A.thud(1), door: () => A.door(), locked: () => A.thud(.4), gate: () => A.door(), splash: to => A.splash(to === 'under'),
-  pickup: it => { A.pickup(); if (it.id) { lib.pages[it.id] = 1; party?.have?.add(it.id); saveLib(); } },
+  pickup: it => { A.pickup(); if (it.id) { const more = takePage(data, lib, it.id); for (const id of [it.id, ...more]) party?.have?.add(id); if (more.length) chatSay(words('think.tucked')); saveLib(); } },
   dead: () => { if (G.custom && making.id) books.played(making.id, { won: false }); buzz([200, 80, 300]); if (!R.deathSecs) return setState('dead'); if (G.fell) { A.whoosh(); A.scream(0, 1, 12); setTimeout(() => A.thud(.35), 1300); } else A.hurt(); setTimeout(() => { if (G.state === 'dead' && state === 'play') setState('dead'); }, R.deathSecs * 1000); },
   win: () => { if (G.custom) { if (making.id) books.played(making.id, { won: !G.run.debug, secs: G.run.time }); return setState('win'); } if (!party) store.del('save'); store.set('finished', true); setState('win'); playFilm('outro', { done: () => $(party ? 'btnPlay' : 'btnDeeper').focus({ preventScroll: true }) }); },
 };

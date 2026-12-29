@@ -15,6 +15,11 @@ export const tagsOf = (data, row, def = fullCreature(row, data)) => data.library
 export const hintFor = (data, file, key, row) => row.hint || data.library.hints[file]?.[key] || '';
 // Diary entries. One is about one thing, `creature` or `about` (a tile's letter, or the id of an item or object), and is one `part` of what there is to know
 export const entriesOf = (data, key) => data.diary.filter(d => !d.slip && (d.creature || d.about) === key).sort((a, b) => a.part - b.part);
+// A later page has the earlier ones tucked inside it: the two ways at a fork each hold pages the other never passes. Returns how many came with it
+export function takePage(data, lib, id) {
+  const d = data.diary.find(q => q.id === id), with_ = !d || d.slip ? [] : entriesOf(data, d.creature || d.about).filter(q => q.part < d.part && !lib.pages[q.id]);
+  lib.pages[id] = 1; for (const q of with_) lib.pages[q.id] = 1; return with_.map(q => q.id);
+}
 export function partsOf(data, lib, key) { const all = entriesOf(data, key), got = all.filter(d => lib.pages[d.id]).length; return { all, got, of: all.length, full: got === all.length }; }
 // What stands where a page is missing: once you have left its level, it says which one
 export function missing(data, d, done) { const L = data.levels[d.level]; return L && done.has(L.name) ? data.t('library.foundIn', { level: L.title }) : data.t('library.torn'); }
