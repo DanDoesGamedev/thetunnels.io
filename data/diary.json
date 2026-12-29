@@ -25,7 +25,7 @@
  {"level": "The Mirror Gallery", "text": "Day 16. An eye, rolling about on its own, and it opens like a jaw. My torch did nothing. My torch and a flare together, and it screamed and hid in a corner, and it never came out.", "creature": "2", "part": 1},
  {"level": "The Mirror Gallery", "text": "Day 16. It stops before it bites. I stepped to the side, and it went past me with its teeth shut on nothing.", "creature": "2", "part": 2},
  {"level": "The Loom", "text": "Day 32. The big spider has no use for eyes or ears. It stands on its web and the web tells it. I threw a stone and it went to the stone. When it reared up I turned, and the web missed.", "creature": "V", "part": 1},
- {"level": "The Deep Hollow", "text": "Day 32. The clawed things again, down in the deep water. I floated and they did nothing. I kicked, and they closed on me from both ends.", "creature": "R", "part": 2},
+ {"level": "The Deep Hollow", "text": "Day 32. Black water again, and nothing in it this time. I floated all the same, the way the clawed things taught me.", "creature": "R", "part": 2},
  {"level": "The Deep Hollow", "text": "Day 33. I can feel air on my face. If you are reading this, keep going.", "about": "exit", "part": 1},
  {"level": "The Deep Hollow", "text": "Day 33. The grate is a long way from its plate. I ran, and I should have walked.", "about": "g", "part": 2},
  {"level": "Loose Stones", "text": "Day 18. I put my last stone down for one breath. Something hurried off with it, muttering. I followed it home. Everything I ever dropped was there.", "creature": "I", "part": 1},
@@ -171,5 +171,16 @@
  {"level": "The Long Shade", "about": "'", "part": 1, "text": "Day 38. Moss that lights up where I tread, one step behind me, all the way back to where I came in. Anybody can read that. I threw a stone, and it lit up over there instead."},
  {"level": "The One Mind", "creature": "Я", "part": 1, "text": "Day 39. It sat among the trees with its head open and did not look up. It has no eyes to look with. Then the hounds stopped sniffing, all of them at the same moment, and turned round. It attacks fast, and it is more dangerous than the others."},
  {"level": "The One Mind", "creature": "Я", "part": 2, "text": "Day 39. Hivemind. Every few breaths one more of them starts to glow, faintly, like the thing itself. What one of those knows, they all know. The way out is the only answer I have. Do not count them. Run."},
- {"level": "The One Mind", "creature": "Я", "part": 3, "text": "Day 39. I threw a stone, out of plain bad temper, and it landed in the open head. The glow went out of the next one, and it had to begin again."}
+ {"level": "The One Mind", "creature": "Я", "part": 3, "text": "Day 39. I threw a stone, out of plain bad temper, and it landed in the open head. The glow went out of the next one, and it had to begin again."},
+ {"level": "The Feeding Ground", "text": "Day 34. Bones, and they are not old. The little ones hunt together. Bleed once and every one of them comes.", "creature": "Λ", "part": 5},
+ {"level": "The Feeding Ground", "text": "Day 34. The lamp-eyed thing went straight through three of them to get at me. I will remember that.", "creature": "Y", "part": 3},
+ {"level": "The Nest", "text": "Day 35. Only spiders here. The webs are never where they were. I look at the bare floor now, not at the silk.", "creature": "V", "part": 4},
+ {"level": "The Nest", "text": "Day 35. The planks shake and it feels me on them. I threw a tin across first, and it went to the tin.", "creature": "V", "part": 5},
+ {"level": "The Crowd", "text": "Day 36. Too many people down here. None of them are people. Count who came in with you.", "creature": "J", "part": 3},
+ {"level": "The Crowd", "text": "Day 36. The glass one only walks when you are not looking. The other one walks when you follow it. Choose who you turn your back on.", "creature": "ξ", "part": 3},
+ {"level": "The Black Gallery", "text": "Day 37. A hall with no end to it, and the shadows in it. They will not stand in a lamp.", "creature": "X", "part": 3},
+ {"level": "The Black Gallery", "text": "Day 37. Wind, carry, wind. Four lamps and four stones with marks on. I slept beside the last lamp and woke in the dark.", "creature": "X", "part": 4},
+ {"level": "The Black Breath", "text": "Day 38. The smoke pushes you to the wall and the wall has things growing on it. Keep to the middle.", "creature": "P", "part": 3},
+ {"level": "The Black Breath", "text": "Day 38. A wrong turn of the stones and the floor has teeth. Read all the carvings first. All of them.", "about": "×", "part": 1},
+ {"level": "The Sleepers", "text": "Day 22. Someone is standing in the first hall with its arms folded. It has not moved. I know what it is, and I am not waiting.", "creature": "T", "part": 3}
 ]

@@ -28,70 +28,73 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 <!-- table -->
 | What | First | Then |
 |---|---|---|
-| Weeper | The East Tunnel | 1.2, 1.3, 1.4, 1.5, 1.7, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.8, 2B.1, 2B.2, 2B.4, 2B.5, 2B.6, 2B.9, 3.1, 3.2, 3.4, 3.6, 3.8, 3.10, 4A.2, 4A.3, 4A.8, 4B.2, 4B.5, 4B.7, 5.3, 5.4, 5.5 |
-| Hound | Footfalls | 1.3, 1.4, 1.6, 1.7, 1.9, 2A.1, 2A.2, 2A.3, 2A.5, 2A.6, 2A.8, 2A.9, 2B.2, 2B.4, 2B.8, 3.2, 3.6, 4A.4, 4A.5, 4B.3, 4B.4, 4B.6, 4B.9 |
-| Mothrit | The Moth Hall | 1.8, 2A.2, 2A.7, 2A.9, 3.2, 4A.1, 4B.1, 4B.2, 4B.8, 5.5 |
-| Shade | The Thin Walls | 1.6, 1.8, 2B.1, 2B.3, 3.1, 3.5, 5.1, 5.4, 5.5 |
-| Wick | Cold Lights | **nowhere yet** |
-| Clicker Hunter | Winding Ways | 1.8, 2A.1, 2A.5, 2A.7, 2B.1, 2B.3, 2B.6, 3.3, 3.4, 3.5, 3.7, 3.8, 5.2 |
+| Weeper | The East Tunnel | 1.2, 1.3, 1.4, 1.5, 1.7, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.8, 2B.1, 2B.2, 2B.4, 2B.5, 2B.6, 2B.9, 3.1, 3.2, 3.4, 3.6, 3.8, 3.10, 4A.2, 4A.3, 4A.8, 4B.2, 4B.5, 4B.7, 5.3, 5.4, 5.10 |
+| Hound | Footfalls | 1.3, 1.4, 1.6, 1.7, 1.9, 2A.1, 2A.2, 2A.3, 2A.5, 2A.6, 2A.8, 2A.9, 2B.2, 2B.4, 2B.8, 3.2, 3.6, 4A.4, 4A.5, 4B.3, 4B.4, 4B.6, 4B.9, 5.5 |
+| Mothrit | The Moth Hall | 1.8, 2A.2, 2A.7, 2A.9, 3.2, 4A.1, 4B.1, 4B.2, 4B.8 |
+| Shade | The Thin Walls | 1.6, 1.8, 2B.1, 2B.3, 3.1, 3.5, 5.1, 5.4, 5.8 |
+| Wick | Cold Lights | 5.3 |
+| Clicker Hunter | Winding Ways | 1.8, 2A.1, 2A.5, 2A.7, 2B.1, 2B.3, 2B.6, 3.3, 3.4, 3.5, 3.7, 3.8, 5.2, 5.9 |
 | Clicker Scout | The Winding Gear | 2B.3, 3.3, 3.7 |
-| Gloom | The Shaft | 3.1, 4A.3, 4A.7, 4B.7 |
-| Serpent | Coils | 4B.6, 5.5 |
-| Dread | The Held Breath | 5.5 |
-| Patience | The Long Wait | **nowhere yet** |
+| Gloom | The Shaft | 3.1, 4A.3, 4A.7, 4B.7, 5.9 |
+| Serpent | Coils | 4B.6 |
+| Dread | The Held Breath | 5.7, 5.10 |
+| Patience | The Long Wait | 5.2, 5.10 |
 | Bloodgill | Drowned Passage | 2B.2, 2B.3, 2B.5, 2B.6 |
-| Siltclaw | Borrowed Air | 2B.9, 5.5 |
-| Vigil | The Mirror Gallery | 3.8 |
-| Phanthom | The Open Dark | 3.7, 3.9 |
-| Angler | The Lanterns | **nowhere yet** |
+| Siltclaw | Borrowed Air | 2B.9 |
+| Vigil | The Mirror Gallery | 3.8, 5.4 |
+| Phanthom | The Open Dark | 3.7, 3.9, 5.7, 5.10 |
+| Angler | The Lanterns | 5.5 |
 | Snatcher | The Relay | 2A.5 |
 | Ghoulcub | The Cave-In | 1.9, 4B.5, 5.2 |
 | Warden | The Bone Yard | **nowhere yet** |
 | Hoarder | Loose Stones | 1.9, 2A.1, 2A.9, 3.7 |
-| Likeness | The Other Voice | **nowhere yet** |
-| Weaver | The Loom | **nowhere yet** |
-| Nightsmog | The Black Damp | 2A.6, 3.1, 3.4, 4A.7, 5.2 |
+| Likeness | The Other Voice | 5.7 |
+| Weaver | The Loom | 5.6 |
+| Nightsmog | The Black Damp | 2A.6, 3.1, 3.4, 4A.7, 5.2, 5.9 |
 | Flenser | The Reeking Doors | 4A.8, 4B.6, 4B.8, 4B.9 |
 | Giant Bat | The Moth Wood | 4B.3, 4B.8, 4B.9 |
-| Brightseeker | The Magnet Vault | 3.6, 3.9, 4A.7, 4B.4, 4B.8 |
+| Brightseeker | The Magnet Vault | 3.6, 3.9, 4A.7, 4B.4, 4B.8, 5.1 |
 | Mine-a-taur | The Lamp Below | **nowhere yet** |
-| Razorback | The Needle Walk | 2A.6, 2B.8, 4A.8, 4B.3, 4B.5, 4B.7 |
+| Razorback | The Needle Walk | 2A.6, 2B.8, 4A.8, 4B.3, 4B.5, 4B.7, 5.5 |
 | Wightsmog | Borrowed Air | 2B.9 |
-| Mongilesis | The Thin Blood | 2B.10, 4A.8, 4B.5, 4B.9 |
+| Mongilesis | The Thin Blood | 2B.10, 4A.8, 4B.5, 4B.9, 5.5 |
 | Aligrat | The Valve Rooms | 2B.8 |
 | Pearlsiren | The Tide Hall | 2B.10 |
 | Snow-wight | The Cold Throat | 2B.10 |
 | Undine | The Sluice | **nowhere yet** |
 | Shardshedder | The Echo Hall | 3.5, 3.9, 3.10 |
-| Crystalline Likeness | The Vigil | 3.9, 3.10 |
+| Crystalline Likeness | The Vigil | 3.9, 3.10, 5.7 |
 | Sapphire Likeness | The Blue Double | **nowhere yet** |
 | Fungal Clicker Hunter | The Answer | 4A.3, 4A.4, 4A.5, 4A.6, 4A.7, 4A.9 |
 | Fungal Clicker Scout | The First Bloom | 4A.6, 4A.9 |
 | Sondehound | The Hatching | 4A.9 |
 | Stonesiren | The Stone Choir | 4B.8, 4B.9 |
 | Hivemind | The One Mind | **nowhere yet** |
-| wallcreeper | The Smoke Beds | 4B.4, 4B.5, 4B.6, 4B.7, 4B.9 |
-| spikes | Loose Stones | 2A.4 |
-| sharp rock | Winding Ways | 2A.1, 2A.4, 2A.5, 2A.8, 2A.9, 2B.1, 2B.3, 2B.5, 2B.8, 2B.10, 3.1, 3.2, 3.6, 3.8, 5.1, 5.3, 5.4, 5.5 |
-| barnacle rot | The Ore Line | 2A.3, 2A.4, 2A.5, 2A.7, 2A.8, 3.1, 3.2, 3.6, 3.7, 4A.3, 4A.8, 4A.9, 4B.4, 4B.5, 4B.9, 5.2, 5.4 |
+| wallcreeper | The Smoke Beds | 4B.4, 4B.5, 4B.6, 4B.7, 4B.9, 5.9 |
+| spikes | Loose Stones | 2A.4, 5.2, 5.9 |
+| sharp rock | Winding Ways | 2A.1, 2A.4, 2A.5, 2A.8, 2A.9, 2B.1, 2B.3, 2B.5, 2B.8, 2B.10, 3.1, 3.2, 3.6, 3.8, 5.1, 5.3, 5.4, 5.10 |
+| barnacle rot | The Ore Line | 2A.3, 2A.4, 2A.5, 2A.7, 2A.8, 3.1, 3.2, 3.6, 3.7, 4A.3, 4A.8, 4A.9, 4B.4, 4B.5, 4B.9, 5.2, 5.4, 5.9 |
 | thornspikes | The Rot Garden | 4A.8, 4B.3, 4B.5 |
-| thorn wall | The Thorn Run | **nowhere yet** |
+| thorn wall | The Thorn Run | 5.5, 5.9 |
 | mineshaft | The Relay | 2A.4, 2A.5, 2A.6, 2A.9 |
+| crystal spines | The Feeding Ground | 5.7 |
 | shed glass | The Glass Floor | 3.10 |
+| spike plates | Cold Lights | 5.2, 5.8 |
+| rune spikes | The Black Breath | 5.10 |
 | reedling | The Soft Floor | 4B.2, 4B.8 |
-| puddle | Footfalls | 1.4, 1.8, 1.9, 2A.6, 2A.8, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10, 4A.5, 4B.6 |
+| puddle | Footfalls | 1.4, 1.8, 1.9, 2A.6, 2A.8, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10, 4A.5, 4B.6, 5.5 |
 | twigs | Footfalls | 1.6, 1.8, 2A.2, 2A.8, 4A.1, 4A.6, 4A.9, 4B.4 |
-| loose stones | The Thin Walls | 1.6, 1.7, 1.8, 1.9, 2A.1, 2A.5, 2A.8, 3.1, 3.3, 3.4, 4A.2, 4A.4, 4A.5, 4A.9, 4B.1, 4B.4, 5.2, 5.4, 5.5 |
-| deep water | The Cave-In | 2A.4, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10, 5.3, 5.5 |
-| bones | The Bone Yard | **nowhere yet** |
+| loose stones | The Thin Walls | 1.6, 1.7, 1.8, 1.9, 2A.1, 2A.5, 2A.8, 3.1, 3.3, 3.4, 4A.2, 4A.4, 4A.5, 4A.9, 4B.1, 4B.4, 5.2, 5.4, 5.5, 5.9, 5.10 |
+| deep water | The Cave-In | 2A.4, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10, 5.3, 5.10 |
+| bones | The Bone Yard | 5.5 |
 | lair | Loose Stones | 1.9, 2A.1, 2A.9 |
-| glowcaps | The Thin Walls | 1.6, 1.7, 1.8, 1.9, 2A.2, 2B.1, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10, 3.1, 3.2, 3.6, 3.10, 4A.1, 4A.2, 4A.3, 4A.4, 4A.5, 4A.6, 4A.7, 4A.8, 4A.9, 4B.1, 4B.2, 4B.3, 4B.4, 4B.5, 4B.6, 4B.7, 4B.8, 4B.9, 5.1, 5.4, 5.5 |
-| slim passage | Winding Ways | 1.7, 2A.4, 2A.6, 2A.8, 2B.1, 4B.3, 5.1, 5.3, 5.5 |
+| glowcaps | The Thin Walls | 1.6, 1.7, 1.8, 1.9, 2A.2, 2B.1, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2B.10, 3.1, 3.2, 3.6, 3.10, 4A.1, 4A.2, 4A.3, 4A.4, 4A.5, 4A.6, 4A.7, 4A.8, 4A.9, 4B.1, 4B.2, 4B.3, 4B.4, 4B.5, 4B.6, 4B.7, 4B.8, 4B.9, 5.1, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10 |
+| slim passage | Winding Ways | 1.7, 2A.4, 2A.6, 2A.8, 2B.1, 4B.3, 5.1, 5.3, 5.10 |
 | echo hall | The Echo Hall | **nowhere yet** |
-| rotten bridge | The Black Damp | 2B.2, 2B.8, 2B.9 |
+| rotten bridge | The Black Damp | 2B.2, 2B.8, 2B.9, 5.6 |
 | flood room | The Tide Hall | 2B.9 |
 | mine rails | The Cave-In | 2A.1, 2A.6, 2A.8, 2A.9 |
-| bad air | The Ore Line | 2A.4, 2A.9 |
+| bad air | The Ore Line | 2A.4, 2A.9, 5.3, 5.6 |
 | verdantsmoker | The Smoke Beds | 4B.7, 4B.9 |
 | chemshroom | The Low Ceiling | 4A.7, 4B.5 |
 | faerie moss | The Rot Garden | 4B.2, 4B.8, 4B.9 |
@@ -104,16 +107,18 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 | sondeclutch | The Hatching | 4A.9 |
 | soft moss | The Soft Floor | 4B.2, 4B.3, 4B.7, 4B.9 |
 | wall window | The Thin Walls | 1.8, 2B.3, 2B.8, 3.6 |
-| sigil socket | The Long Breath | 2B.10 |
-| stone door | The Long Breath | **nowhere yet** |
-| locked door | The East Tunnel | 1.4, 1.5, 1.6, 1.8, 2A.5, 2A.8, 2A.9, 2B.1, 2B.2, 2B.3, 2B.4, 2B.6, 2B.7, 2B.8, 2B.9, 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 4A.4, 4B.4, 5.4, 5.5 |
-| iron grate | Loose Stones | 1.7, 2A.2, 2B.3, 4A.3, 4A.5, 5.1, 5.5 |
-| pressure plate | Loose Stones | 1.7, 2A.2, 2A.3, 2B.3, 3.5, 3.9, 4A.3, 4A.5, 5.1, 5.5 |
+| sigil socket | The Long Breath | 2B.10, 5.7, 5.8 |
+| turning stone | The Held Breath | 5.9, 5.10 |
+| judging stone | The Held Breath | 5.9, 5.10 |
+| stone door | The Long Breath | 5.4, 5.7, 5.8, 5.9, 5.10 |
+| locked door | The East Tunnel | 1.4, 1.5, 1.6, 1.8, 2A.5, 2A.8, 2A.9, 2B.1, 2B.2, 2B.3, 2B.4, 2B.6, 2B.7, 2B.8, 2B.9, 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 4A.4, 4B.4 |
+| iron grate | Loose Stones | 1.7, 2A.2, 2B.3, 4A.3, 4A.5, 5.1, 5.10 |
+| pressure plate | Loose Stones | 1.7, 2A.2, 2A.3, 2B.3, 3.5, 3.9, 4A.3, 4A.5, 5.1, 5.10 |
 | crumbling wall | Loose Stones | 1.6, 1.8, 2A.4, 2A.5, 4A.5, 4A.6, 4B.8, 5.3 |
 | cracked wall | The Ore Line | 2A.9, 4A.7 |
 | iron fence | The Ore Line | 2A.3, 2A.7, 2A.9 |
 | tight gap | The Lamp Below | **nowhere yet** |
-| crank lamp | The Thin Walls | 2A.4, 2A.8, 2B.1, 2B.6, 5.4 |
+| crank lamp | The Thin Walls | 2A.4, 2A.8, 2B.1, 2B.6, 5.4, 5.8 |
 | mirror crystal | The Mirror Gallery | 3.8 |
 | heavy gate | The Bone Yard | 2A.3, 2A.4, 2A.6, 2A.7, 2A.8, 2B.5, 2B.9, 2B.10, 3.4, 3.5, 3.8, 3.9, 3.10, 4A.2, 4B.4, 4B.9 |
 | twin lock | The Winding Gear | **nowhere yet** |
@@ -123,7 +128,7 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 | sluice wheel | The Valve Rooms | 2B.10 |
 | mantrap door | The Bitten Door | 4B.6, 4B.8 |
 | crystal lattice | The Mirror Gallery | 3.5, 3.9, 3.10 |
-| crystal pillar | The Magnet Vault | 3.6, 3.7 |
+| crystal pillar | The Magnet Vault | 3.6, 3.7, 5.7 |
 | beam crystal | The Open Dark | 3.8, 3.10 |
 | light seal | The Open Dark | 3.8, 3.10 |
 | chiming stone | The Echo Hall | 3.7, 3.10 |
@@ -132,9 +137,11 @@ What every level has to do, in the story, in the editor and in made-up levels. `
 | sondebloom | The First Bloom | 4A.6, 4A.9 |
 | log pillar | The Quill Run | 4B.4 |
 | cave tree | The Soft Floor | 4B.2, 4B.3, 4B.4, 4B.5, 4B.6, 4B.7, 4B.8, 4B.9 |
-| boulder | Loose Stones | **nowhere yet** |
+| bolt slot | The Held Breath | 5.10 |
+| bone cairn | Cold Lights | 5.2, 5.3, 5.4, 5.5, 5.6, 5.8, 5.9, 5.10 |
+| boulder | Loose Stones | 5.2, 5.5 |
 | mine cart | The Cave-In | 2A.1, 2A.8, 2A.9 |
-| crate | Loose Stones | 1.7, 2A.6, 2A.9, 4A.3, 4A.5, 4A.8, 5.1, 5.5 |
+| crate | Loose Stones | 1.7, 2A.6, 2A.9, 4A.3, 4A.5, 4A.8, 5.1, 5.10 |
 | fallen log | Loose Stones | 1.4 |
 | crystal log | The Hollow Dark | 3.3 |
 | red magnet crystal | The Magnet Vault | 3.9 |
