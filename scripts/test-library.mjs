@@ -1,4 +1,5 @@
 // The data format, translations and the Library's ratings. Run: node --test scripts/test-library.mjs
+import { missing } from '../library.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData, readData } from './lib/bot.mjs';
@@ -46,4 +47,10 @@ test('danger maps: a harder level scores higher, the danger lies where the monst
   assert.equal(scoreOf(data, easy) < 10, true); assert.ok(scoreOf(data, hard) > scoreOf(data, easy) + 15); const { map } = data.levels.find(L => L.name === 'The Long Wait'), rooms = roomsOf(map), scores = rooms.map(r => roomScore(hard, r));
   assert.ok(rooms.length >= 6); assert.ok(rooms.every(r => r.ways >= 1)); const at = [...map.join('')].indexOf('S'), first = rooms.findIndex(r => r.tiles.some(([x, y]) => y * map[0].length + x === at)); assert.ok(scores[first] < 20 && Math.max(...scores) > 30);
   assert.equal(valueAt(hard, 'danger', 0, 0), null); assert.ok(many('The East Tunnel', true).plays === 4);
+});
+
+test('a missed page says which level it is in, once you have got out of that level', () => {
+  const data = loadData(), d = data.diary.find(q => !q.slip);
+  assert.equal(missing(data, d, new Set()), '???');
+  assert.ok(missing(data, d, new Set([data.levels[d.level].name])).includes(data.levels[d.level].title));
 });
