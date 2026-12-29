@@ -355,8 +355,8 @@ export async function createIsoRenderer(canvas, data, sim, base) {
   function pose(sheet, anim, frame, ang, from = Math.PI * .75) { // `from`: direction the viewer looks in. Returns the frame's corner on the sheet
     const a = sheet.anims[anim], d = mod(Math.round((-ang + .75 * Math.PI - from) / TAU * a.dirs), a.dirs), n = a.at + d * a.frames + clamp(frame, 0, a.frames - 1), w = 1 / sheet.cols, h = 1 / sheet.rows; return [n % sheet.cols * w, Math.floor(n / sheet.cols) * h, w, h];
   }
-  function animate(c, dt) { // null while its sheet is still loading
-    const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheetOf(c.def, s.lunge >= 0), deep = G.layer === 'under'; s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
+  function animate(c, dt) { // null while its sheet is still loading. A lookalike stands up to swipe, hit or miss: a crouched body has no swipe
+    const s = state(c), dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy), S = sheetOf(c.def, s.lunge >= 0 || s.strike >= 0 || s.rear > .8 && !c.rear), deep = G.layer === 'under'; s.x = c.x; s.y = c.y; if (d < 1) s.step += d; s.moving += ((d > .002 && !(c.stun > 0) ? 1 : 0) - s.moving) * Math.min(1, dt * 12);
     const toYou = Math.atan2(G.p.y - c.y, G.p.x - c.x), want = c.def.traits.includes('clingsToWalls') || c.gape != null || c.broken && s.moving < .3 ? c.ang : c.stun > 0 || c.lit && s.moving < .3 ? toYou : c.feed ? Math.atan2(c.feed.y - c.y, c.feed.x - c.x) : d > .002 ? Math.atan2(dy, dx) : c.def.traits.includes('hearsNoise') && !c.go || c.def.traits.includes('weaves') ? c.ang : toYou; s.ang += wrap(want - s.ang) * Math.min(1, dt * (c.lit ? 3 : 9));
     s.lean += ((c.stun > 0 ? .34 + .05 * Math.sin(now * 23) : 0) - s.lean) * Math.min(1, dt * (c.stun > 0 ? 22 : 7)); if (!S) return null; const A = S.anims, still = A.freeze ? 'freeze' : 'walk'; let anim = 'walk', f = 0;
     s.solid += ((c.lit ? 1 : 0) - s.solid) * Math.min(1, dt * 7); if (c.beams) s.ang = c.ang; // it turns slowly, and you should see it turn
