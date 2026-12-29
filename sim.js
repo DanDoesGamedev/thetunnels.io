@@ -7,6 +7,7 @@
 // and the layer that player is on. Outside a step that is the player at this screen; sim.as(i, fn) looks through another's eyes.
 
 import { levelBefore, nextLevel, wayOut } from './story.js';
+import { createTraps, findTraps } from './traps.js';
 import { exitOf, fill, fullCreature, pagesOf, pageSpots } from './content.js';
 import { newRot, plant, rotAt, stepRot } from './rot.js';
 import { createHunters, overhead, untouchable } from './hunters.js';
@@ -30,7 +31,7 @@ const itemWords = d => ({ item: d.name, Item: d.name[0].toUpperCase() + d.name.s
 // What each player has of their own, and what each layer (surface, under water) has of its own
 const OWN = ['i', 'p', 'layer', 'battery', 'held', 'startHeld', 'hp', 'lost', 'bandaged', 'graceT', 'slowT', 'kb', 'hitFlash', 'bloodT', 'stamina', 'restT', 'tired', 'sprinting', 'sneaking', 'lowered', 'fear', 'noise', 'noiseLevel', 'stepAcc', 'o2', 'switchCd', 'fade',
   'torchOn', 'torchDim', 'face', 'sway', 'grab', 'pushing', 'calmT', 'shoveT', 'near', 'lockT', 'choke', 'coughT', 'thumbs', 'squeeze', 'rotT', 'rotWound', 'webT', 'webRun', 'cranking', 'vx', 'vy', 'still', 'shock', 'vineN', 'vineT', 'vineRun', 'vineX', 'vineY', 'vineCd', 'thick', 'gunk', 'needleT', 'coldT', 'fog', 'haunt', 'grabAt', 'glassT', 'onGlass', 'stone', 'stoneT']; // vx, vy: how you really moved. still: for how long you have not. shock: cannot move yet. vineN: how many times a Wallcreeper has pulled, 0 if it has not got you
-const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs', 'pods', 'moss', 'vines', 'smoke', 'scent', 'gems', 'sonde'];
+const HERE = ['map', 'creatures', 'items', 'objects', 'shots', 'flares', 'rings', 'trail', 'events', 'walls', 'caps', 'rot', 'webs', 'blobs', 'lamps', 'crystals', 'halls', 'echoes', 'bridges', 'sunk', 'airs', 'pods', 'moss', 'vines', 'smoke', 'scent', 'gems', 'sonde', 'traps', 'scares'];
 export function createSim(data, { rng = Math.random, emit: send = () => {}, owned = () => false } = {}) {
   const { T, levels, creatures: creatureDefs, diary, floors, hazards, items: itemDefs, objects: objectDefs, gates } = data;
   const emit = (type, v) => send(type, v, me.i), emitAll = (type, v) => send(type, v, -1); // -1: everyone
@@ -173,7 +174,8 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] === '.' && rows[y][x] !== '.') { const [dx, dy] = SIDES.find(([a, b]) => floods(x + a, y + b)) || []; if (dx !== undefined && SIDES.filter(([a, b]) => floods(x + a, y + b)).length > 2) map[y][x] = rows[y + dy][x + dx]; }
     const rot = newRot(); for (const [x, y] of seeds) plant(rot, x, y, (a, b) => rotFloor(map, a, b));
     for (const c of [...creatures].sort((a, b) => nests(a) - nests(b))) if (c.def.marks) claim(map, c, nests(c) && creatures.find(o => o !== c && o.def.traits.some(k => k === 'guardsGround' || k === 'weaves')));
-    return { map, creatures, items, objects, caps, walls, lamps, rot, bridges, ...sow(map, { ...green, pods: gather(green.pods) }, (a, b) => mossFloor(map, a, b)), airs: pockets(map, k => floors[k]?.foul), start, gems: findGems(rows, gates, hazards), halls: findHalls(rows), crystals: findCrystals(rows.map(r => [...r]), c => gates[c]?.mirror, tileSolid, c => gates[c].carry) };
+    const scares = rows.flatMap((r, y) => [...r].flatMap((c, x) => (gates[c]?.scare ? [{ x: x + .5, y: y + .5, scare: gates[c].scare }] : [])));
+    return { map, creatures, items, objects, caps, walls, lamps, rot, bridges, scares, traps: findTraps(rows, hazards, gates), ...sow(map, { ...green, pods: gather(green.pods) }, (a, b) => mossFloor(map, a, b)), airs: pockets(map, k => floors[k]?.foul), start, gems: findGems(rows, gates, hazards), halls: findHalls(rows), crystals: findCrystals(rows.map(r => [...r]), c => gates[c]?.mirror, tileSolid, c => gates[c].carry) };
   }
   // Floor that echoes, when it touches, is one hall. It answers from its two ends, the middle of each short side
   function findHalls(rows) {
@@ -290,7 +292,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     const r = T.playerRadius + .08;
     for (let i = 0; i < 9; i++) {
       const a = i * Math.PI / 4, rr = i === 8 ? 0 : r, x = G.p.x + Math.cos(a) * rr, y = G.p.y + Math.sin(a) * rr, h = hazards[tile(x, y)];
-      if (h && h.kind !== 'pit') return { x: Math.floor(x) + .5, y: Math.floor(y) + .5, h };
+      if (h && h.kind !== 'pit' && !(h.trap && TRAPS.down(x, y))) return { x: Math.floor(x) + .5, y: Math.floor(y) + .5, h };
     }
     for (let y = Math.floor(G.p.y) - 1; y <= G.p.y + 1; y++) for (let x = Math.floor(G.p.x) - 1; x <= G.p.x + 1; x++) { const h = hazards[tile(x, y)]; if (h?.kind === 'wall' && Math.hypot(Math.max(x - G.p.x, 0, G.p.x - x - 1), Math.max(y - G.p.y, 0, G.p.y - y - 1)) < T.playerRadius + T.wallSpikes) return { x: x + .5, y: y + .5, h }; } // spikes on a wall reach out of it, as far as they are drawn
     return null;
@@ -491,7 +493,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (q.use === 'socket') { if (itemDefs[G.held]?.use !== 'sigil') { if (!q.t) tell('emptySocket'); return; } if (q.t) return; q.t = 1; G.held = null; emitNoise(q.x, q.y, T.wire.leverNoise); const n = w.devs.filter(o => o.use === 'socket' && !o.t).length; if (n) think('moreSigils', { n }); }
     else if (q.use === 'rune') { q.t = (q.t + 1) % T.wire.runes; emitNoise(q.x, q.y, T.wire.runeNoise); }
     else if (q.use === 'sluice') { const to = q.t ? 0 : 1; for (const o of w.devs) if (o.use === 'sluice') o.t = to; /* wheels on one pipe turn together */ emitNoise(q.x, q.y, T.wire.sluiceNoise); }
-    else if (q.use === 'seal') { if (w.devs.filter(o => o.use === 'rune').every((o, i) => o.t === w.code[i])) q.t = 1; else { emitNoise(q.x, q.y, T.wire.wrongNoise); think('wrongRunes'); emitAll('scrape', { noise: .8 }); } }
+    else if (q.use === 'seal') { if (w.devs.filter(o => o.use === 'rune').every((o, i) => o.t === w.code[i])) q.t = 1; else { emitNoise(q.x, q.y, T.wire.wrongNoise); TRAPS.wrong(q); think('wrongRunes'); emitAll('scrape', { noise: .8 }); } }
     else if (q.use === 'lock') { for (const o of w.devs) if (o.key === me) { o.t = 0; o.key = null; } q.t = w.within ?? T.wire.lockSecs; q.key = me; emitNoise(q.x, q.y, T.wire.lockNoise); if (w.devs.some(o => o !== q && o.use === 'lock' && !(o.t > 0))) think('otherLock'); }
     else { q.t = w.secs ?? T.wire.leverSecs; emitNoise(q.x, q.y, T.wire.leverNoise); }
     emit('lever', { x: q.x, y: q.y, use: q.use });
@@ -668,7 +670,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     if (def.bait) G.remains.push({ x: s.x, y: s.y, left: def.bait, full: def.bait, kind: 'bait', eaters: 0 });
   }
   function stepShots(dt) {
-    stepCarts(dt); stepAir(dt); stepCaps(dt); stepGunk(dt); PLANTS.step(dt); GEMS.step(dt); if (G.state !== 'play') return; stepEchoes(dt); FUNGAL.step(dt); for (const q of G.lamps) q.t = Math.max(0, q.t - dt); G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
+    stepCarts(dt); stepAir(dt); stepCaps(dt); TRAPS.step(dt); stepGunk(dt); PLANTS.step(dt); GEMS.step(dt); if (G.state !== 'play') return; stepEchoes(dt); FUNGAL.step(dt); for (const q of G.lamps) q.t = Math.max(0, q.t - dt); G.flares = G.flares.filter(f => (f.t -= dt) > 0); G.trail = G.trail.filter(q => (q.t -= dt) > 0); G.rings = G.rings.filter(q => (q.t += dt) < T.ringSecs);
     G.shots = G.shots.filter(s => {
       for (let i = 0; i < 4; i++) {
         const nx = s.x + s.vx * dt / 4, ny = s.y + s.vy * dt / 4; s.left -= T.throwSpeed * dt / 4;
@@ -1174,6 +1176,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   const BEASTS = createBeasts({ G, T, rng, emit, dist, wrap, move, hasLOS, walkTowards, flowField, playerField, prowl, stagger, wound, lights, sight, shinesOn, pace: pace_, eyes, hears, strikeWall, moveObject, mapChanged, untouchable, solid, pitAt, me: () => me });
   const SWIMMERS = createSwimmers({ G, T, rng, emit, dist, move, hasLOS, walkTowards, flowField, fieldAt, playerField, prowl, pace: pace_, sight, hears, deepAt, tideAt, solid, blockedAt, unstick, toLayer, tileSolid, as, me: () => me, deepIn: (L, x, y) => !!floors[L.map[y]?.[x]]?.deep, roomy: (L, x, y) => !hazards[L.map[y][x]] && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => !tileSolid(L.map[y + b]?.[x + a])).length > 1 });
   const PLANTS = createPlants({ G, T, rng, floors, gates, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, strikeWall, mapChanged, move, solid, lights, shinesOn, layer: () => me.layer });
+  const TRAPS = createTraps({ G, T, hazards, gates, hurt, emit, emitNoise, tile });
   const GEMS = createGems({ G, T, gates, floors, hazards, emit, emitNoise, stir, knock, hurt, think, as, bodies, posOf, hasLOS, inBeam, mapChanged, moveObject, rectBlocked, tileSolid, tile, opaque, crystalAt, objectAt, lights, shinesOn, tremble, weak, layer: () => me.layer, me: () => me });
   // Patience walks straight at you, through rock if it has to. It cannot touch you from inside it.
   function come(c, dt, { speed }) { const d = dist(c, G.p); c.ang = Math.atan2(G.p.y - c.y, G.p.x - c.x); const k = Math.min(1, speed / (d || 1)); c.x += (G.p.x - c.x) * k; c.y += (G.p.y - c.y) * k; c.within = !outside(c); return true; }
@@ -1408,6 +1411,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
         const s = scareOf(c), hunting = hunts(c, P), feel = d => { const near = Math.max(0, 1 - d / (T.fearRange * s)); return s * near * (hunting ? 1 + T.fearHunted * near : T.fearIdle); }, d = dist(c, P.p); // being hunted, up close, is by far the worst
         if (s > 0 && feel(d) > threat) threat = Math.max(threat, feel(hasLOS(P.p.x, P.p.y, c.x, c.y) ? d : Math.max(d, fieldAt(playerField(), c.x, c.y))));
       }
+      for (const q of G.scares) { const near = 1 - dist(q, P.p) / T.scare.reach; if (near > 0 && hasLOS(P.p.x, P.p.y, q.x, q.y)) threat = Math.max(threat, q.scare * near); } // bone cairns and skull fetishes: things to be afraid of that do nothing at all
       const most = Math.min(1, threat * T.fearCeiling); G.fear = most > G.fear ? Math.min(most, G.fear + T.fearRisePerSec * nerve(P) * threat * dt) : Math.max(most, G.fear - T.fearFallPerSec * dt);
       if (G.calmT > 0) G.fear = 0;
     }

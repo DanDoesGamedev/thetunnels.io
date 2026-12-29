@@ -107,6 +107,7 @@ const on = {
   bump: () => { A.thud(.6); view.shake = Math.max(view.shake, .5); if (Math.random() < .5) chatSay(words('think.bumped')); },
   cough: () => { A.cough(); caption('cough', 0, 0, 1); view.shake = Math.max(view.shake, .25); }, creak: k => { A.creak(k); caption('creak', 0, 0, 1); }, lash: k => (k ? A.thud(.12 + k) : A.lash()),
   scatter: ({ c }) => A.whoosh(c.size), scorch: () => A.fizz(),
+  arm: v => near(v, 'arm', k => A.tock(true, k)), spring: v => near(v, 'spring', k => { A.thud(.7 * k); A.scrape(.8 * k); }),
   needles: v => { const k = nearness(v); if (k > 0) { caption('needles', v.x - G.p.x, 0, 1); A.whoosh(); A.flit(k); } }, stick: v => { if (nearness(v) > 0) A.scrape(.15 * nearness(v)); },
   spit: v => A.spit(nearness(v)), splat: v => A.splat(nearness(v)), webbed: () => { A.splat(1); view.shake = Math.max(view.shake, .4); }, unwebbed: () => A.tear(),
   shove: hit => A.thud(hit ? .8 : .3), throw: () => A.whoosh(), land: ({ def, wet }) => (wet ? A.footstep('water') : def.light ? A.fizz() : A.thud(.7)), hitCreature: () => A.thud(1),

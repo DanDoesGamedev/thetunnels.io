@@ -733,3 +733,19 @@ test('the bot opens sigil doors and rune doors (#121)', () => {
   const data = loadData();
   for (const [map, wires] of [[room('S..1.1..5...', '........5...', '....6...5...', '...6....5.E.'), [{ by: [[4, 1], [6, 1]], opens: [[9, 1], [9, 2], [9, 3], [9, 4]] }]], [room('S..3.3.45...', '........5...', '........5...', '........5.E.'), [{ by: [[4, 1], [6, 1], [8, 1]], signs: [[2, 3], [4, 3]], opens: [[9, 1], [9, 2], [9, 3], [9, 4]] }]]]) { const d = { ...data, levels: [{ ...data.levels[0], map, wires, lights: [], hints: [], decor: [], solve: [] }, data.levels[1]] }; const r = play(d, { level: 0, maxSecs: 90 }); assert.ok(r.won, JSON.stringify(r)); }
 });
+
+test('spike plates arm when stood on, spring a second later and only then hurt (#143)', () => {
+  const { G, run, T: all } = scene(room('S..÷......')), T = all.traps; G.p.x = 4.5; G.p.y = 1.5; run(T.armSecs - .2); assert.equal(G.hp, all.healthMax, 'safe while retracted'); run(.4); assert.equal(G.hp, all.healthMax - 1, 'the spikes came up under you');
+});
+test('step off a spike plate in time and nothing happens to you (#143)', () => {
+  const { G, run, T } = scene(room('S..÷......')); G.p.x = 4.5; G.p.y = 1.5; run(.5); G.p.x = 8.5; run(2); assert.equal(G.hp, T.healthMax);
+});
+test('a wrong combination springs rune spikes at once, and fires a bolt you can step away from (#143)', () => {
+  for (const dodge of [false, true]) {
+    const { G, run, T } = wired(room('S.×.......', '..........', '..3.4.....', '¬.......5.'), [{ by: [[3, 3], [5, 3]], opens: [[9, 4]] }]); G.p.x = 5.4; G.p.y = 4.4; assert.equal(G.traps.length, 2);
+    run(.04, { act: true }); assert.ok(G.traps.find(q => q.ch === '×').up > 0, 'spikes at once'); if (dodge) { G.p.x = 9.4; G.p.y = 1.5; } run(1.5); assert.equal(G.hp < T.healthMax, !dodge, dodge ? 'stepped away' : 'stood still');
+  }
+});
+test('bone cairns frighten you, though nothing is there (#134)', () => {
+  const { G, run } = scene(room('S..¥......')); run(3); assert.ok(G.fear > 0);
+});
