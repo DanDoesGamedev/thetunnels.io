@@ -55,6 +55,8 @@
   "creeper": { "rate": 0.4, "half": 14, "most": 0.7, "bleedMult": 1, "reach": 5, "grabs": 0.3, "lets": 2, "everySecs": 1.2, "pulls": [0.3, 0.55, 0.8, 1.1], "breakSecs": 1, "restSecs": 2.5, "catches": 1.6, "burnRate": 9 },
   "beam": { "reach": 0.44, "stone": 0.4, "noise": 1.5 },
   "unfoldSecs": 1.6, "unfoldNear": 0.8,
+  "traps": { "armSecs": 1, "upSecs": 1.6, "restSecs": 1.2, "armNoise": 0.35, "springNoise": 0.6, "tellSecs": 0.3, "boltSpeed": 8, "boltRange": 9, "reach": 6 },
+  "scare": { "reach": 4 },
   "needle": { "hit": 0.36, "spareSecs": 5, "stunSecs": 0.5 },
   "gunk": { "secs": 25, "goreSecs": 3, "cleanSecs": 10, "smells": 8, "trailTiles": 1, "trailSecs": 8, "sniff": 3.5, "reach": 0.6 },
   "sprayer": { "reach": 1.15, "stone": 0.9, "restSecs": 3, "noise": 0.5 },
