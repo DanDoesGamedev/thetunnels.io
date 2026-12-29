@@ -617,7 +617,7 @@ test('a valve lets air into the water below for as long as it is held, or for go
 test('any hit stuns, unless the monster is heavy: a shove, a stone, a flare, bait', () => {
   const d = loadData(), hit = (id, held) => { const { G, run } = scene(room('S....' + id + '....', '..........', '..........')), c = G.creatures[0]; c.def = { ...c.def, speed: 0, touchRange: 0 }; if (held) G.held = held; else { c.x = G.p.x + .8; c.y = G.p.y; } let stun = 0; run(.02, { act: true, aim: 0, aimDist: 7 }); for (let i = 0; i < 30; i++) { stun = Math.max(stun, c.stun || 0); run(1 / 60); } return stun; };
   for (const how of ['', 's', 'f', 'm']) { assert.ok(hit('W', how) > .3, `Weeper: ${how || 'shove'}`); assert.equal(hit('T', how), 0, `Patience: ${how || 'shove'}`); }
-  assert.deepEqual(d.creatures.filter(c => c.heavy).map(c => c.name).sort(), ['Aligrat', 'Angler', 'Crystalline Likeness', 'Flenser', 'Hivemind', 'Mine-a-taur', 'Patience', 'Sapphire Likeness', 'Serpent', 'Shardshedder', 'Sondehound', 'Stonesiren', 'Undine', 'Warden', 'Weaver']);
+  assert.deepEqual(d.creatures.filter(c => c.heavy).map(c => c.name).sort(), ['Aligrat', 'Angler', 'Crystalline Likeness', 'Flenser', 'Hivemind', 'Jabberwocky', 'Mine-a-taur', 'Patience', 'Sapphire Likeness', 'Serpent', 'Shardshedder', 'Sondehound', 'Stonesiren', 'Undine', 'Warden', 'Weaver']);
 });
 test('the bite rule: nothing that has bitten you bites again until it has eaten the piece, or a boss has roared', () => {
   const d = loadData(); let checked = 0;
@@ -748,4 +748,10 @@ test('a wrong combination springs rune spikes at once, and fires a bolt you can 
 });
 test('bone cairns frighten you, though nothing is there (#134)', () => {
   const { G, run } = scene(room('S..¥......')); run(3); assert.ok(G.fear > 0);
+});
+test('the Jabberwocky goes where you are heading, and brings down a door in its way but never a stone one (#134)', () => {
+  const lair = door => { const { G, run } = scene(['#'.repeat(30), '#S' + '.'.repeat(27) + '#', '#' + '.'.repeat(28) + '#', '#'.repeat(12) + door + '#'.repeat(17), '#' + '.'.repeat(28) + '#', '#' + '.'.repeat(10) + 'Ѣ' + '.'.repeat(17) + '#', '#'.repeat(30)]), c = G.creatures[0]; G.torchOn = false; G.graceT = 99; return { G, run, c }; };
+  const ahead = lair('.'), sound = (G, x) => { G.events.push({ x, y: 2.5, r: 20, t: .5, at: G.now }); };
+  sound(ahead.G, 16.5); ahead.run(.5); sound(ahead.G, 19.5); ahead.run(.1); assert.ok(ahead.c.plan.x > 23, `it should plan ahead of you, not at ${ahead.c.plan.x}`);
+  for (const [door, falls] of [['d', true], ['g', true], ['5', false], ['[', false]]) { const { G, run, c } = lair(door); sound(G, 12.5); run(9); assert.equal(G.map[3][12] === '.', falls, `${door}`); assert.equal(c.y < 3.3, falls, `${door}: it is at ${c.y.toFixed(1)}`); }
 });

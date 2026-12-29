@@ -182,5 +182,7 @@
  {"level": "The Black Gallery", "text": "Day 37. Wind, carry, wind. Four lamps and four stones with marks on. I slept beside the last lamp and woke in the dark.", "creature": "X", "part": 4},
  {"level": "The Black Breath", "text": "Day 38. The smoke pushes you to the wall and the wall has things growing on it. Keep to the middle.", "creature": "P", "part": 3},
  {"level": "The Black Breath", "text": "Day 38. A wrong turn of the stones and the floor has teeth. Read all the carvings first. All of them.", "about": "×", "part": 1},
- {"level": "The Sleepers", "text": "Day 22. Someone is standing in the first hall with its arms folded. It has not moved. I know what it is, and I am not waiting.", "creature": "T", "part": 3}
+ {"level": "The Sleepers", "text": "Day 22. Someone is standing in the first hall with its arms folded. It has not moved. I know what it is, and I am not waiting.", "creature": "T", "part": 3},
+ {"level": "The Lair", "text": "Day 39. The floor gave way. It is still up there, the tall one, and it does not look for where I am. It looks for where I will be. Walk one way, then go the other.", "creature": "Ѣ", "part": 1},
+ {"level": "The Lair", "text": "Day 39. The bars held it for as long as it took to think about them. So do not trust a door. Trust stone, and keep moving.", "creature": "Ѣ", "part": 2}
 ]

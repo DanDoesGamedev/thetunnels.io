@@ -6,7 +6,7 @@ import json, os
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); PX = 256
-TOP = {'weeper': .62, 'shade': .6, 'dread': .55, 'patience': .55, 'wick': .7, 'likeness': .45, 'crystalline': .45, 'sapphire': .45, 'pearlsiren': .44}  # how much of the height to show, for tall ones
+TOP = {'jabberwocky': .5, 'weeper': .62, 'shade': .6, 'dread': .55, 'patience': .55, 'wick': .7, 'likeness': .45, 'crystalline': .45, 'sapphire': .45, 'pearlsiren': .44}  # how much of the height to show, for tall ones
 art = json.load(open('data/art.json')); order = [n for n in dict.fromkeys(art['creatures'].values()) if n in art['sprites'] or os.path.exists(art['folder'] + f'portrait-{n}.webp')]; like = lambda s: {**art['sprites'][s['as']], **({'gem': s['gem']} if 'gem' in s else {}), 'anims': {k: art['sprites'][s['as']]['anims'][v] for k, v in s['anims'].items()}} if 'as' in s else s  # the Likeness borrows a survivor's sheet
 def crystal(n, gem):  # the same trick as the shader in iso.js: the coat turned to stone of one colour, cut in facets
     y, x = np.mgrid[0:n.shape[0], 0:n.shape[1]] / n.shape[0] * 15; u, v = x * .8 + y * .35, y * .9 - x * .5; way = np.sin(np.floor(u) * 12.9 + np.floor(v) * 78.2) * 43758.5; cut = way - np.floor(way)

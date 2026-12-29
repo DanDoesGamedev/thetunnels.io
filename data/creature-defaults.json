@@ -21,7 +21,7 @@
  "webStart": 10, "webReach": 26, "webLay": 2.2, "webRange": 7, "webSpeed": 7, "webEverySecs": 5, "webAimSecs": 0.4, "runRange": 2.5, "webRunRange": 9,
  "marks": "", "marksTiles": 5, "grudge": 1.5, "preyBias": 6, "strayTiles": 1.5, "maulSecs": 1, "maulNoise": 0.9, "chargeFrom": 2.2, "crashSecs": 2, "chargeRestSecs": 2.5,
  "findRange": 7, "restlessSecs": 60, "clawDeg": 170, "clawReach": 1.8, "clawForce": 4, "clawPush": 1.2, "clawNoise": 0.7, "clawRestSecs": 0.9, "rearSecs": 0.75, "furySecs": 1.6, "feelTiles": 0.9, "missDeg": 70,
- "beamSway": 0, "chargeSense": 0, "mothTiles": 12, "echoSecs": 4, "echoSpeed": 11, "echoTiles": 14, "stuckSecs": 2.6,
+ "beamSway": 0, "chargeSense": 0, "eyeRange": 6, "aheadTiles": 6, "trackSecs": 6, "trackLeast": 0.8, "smashSecs": 1.3, "smashRestSecs": 0.8, "smashNoise": 1.6, "waitSecs": 2.5, "mothTiles": 12, "echoSecs": 4, "echoSpeed": 11, "echoTiles": 14, "stuckSecs": 2.6,
  "needles": 3, "needleDeg": 5, "needleSpeed": 6.5, "needleRange": 7, "needleEverySecs": 6, "needleNoise": 0.6,
  "wrapSecs": 12, "wrapBusySecs": 3, "shriek": 1.1, "shriekSecs": 3,
  "fetchTiles": 24, "fetchEverySecs": 14, "beckon": 1.8, "giveUpSecs": 40, "tapSecs": 0.8, "tapNoise": 0.6, "disguiseTiles": 0,

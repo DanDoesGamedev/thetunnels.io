@@ -24,6 +24,7 @@ A torch with a dying battery. Every creature is a puzzle with one or two rules. 
 | Brightseeker | Deaf. Comes to the nearest light from far off, and charges whoever holds one, in a straight line. A wall holds it by the horn |
 | Stonesiren | No head, only a coat with five snakes in it, and each has a green light for eyes. Every light on you slows you by a tenth. A torch shuts them for a moment |
 | Hivemind | Boss of the Forest. Links one creature after another, and what one of them knows they all know. Once every hunter is linked it always knows where you are |
+| Jabberwocky | Boss of the Blackstone. Listens, works out where you are heading and gets there first. Breaks doors, grates and fences, never rock. |
 | Mine-a-taur | Boss of the Mines. Blind, a lantern lashed over its face. Walks to the freshest bait, also when that is on your back, and charges in a straight line. Smear a crate with the smell and go another way |
 | Razorback | A faceless quill beast. Never bites. Every 6 seconds it throws three needles at the spot where you stand: keep moving, or keep a crate between you |
 | Vigil | A rolling eye that opens to bite; only two bright lights at once, or a flare and a torch, drive it off, for good |
