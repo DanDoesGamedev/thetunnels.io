@@ -470,3 +470,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-29 | A sound test under Sound settings lists every sound with a play button and its own level, 0 to 200%, on top of its group's slider. Music and story voices are not listed | Dan asked | one long Sound page |
 | 2026-12-29 | Settings export to a JSON file and import from it: sound, options, keys, language. Not progress, records or the character. Import only outside a level, and reloads | Dan asked for settings; saves are a different thing | copy and paste a code |
 | 2026-12-29 | Cave echo: more in open places and for far sounds, none on breathing, heart, voices or music. Footfalls for the Warden only. Numbers in `tunables.json` `echoRoom` and `audio.json` `cast` | #141 | echo everywhere |
+| 2026-12-29 | Version 2.8 | Dan chose to raise it once the new biomes and recorded sounds were merged | wait until the sounds have been listened to |
