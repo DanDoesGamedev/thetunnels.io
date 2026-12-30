@@ -37,12 +37,12 @@ export const level = name => settings.fx[name] ?? 1; // your own level for one s
 export const loaded = () => Object.keys(buffers); // for checks
 export const useManifest = m => { manifest = m.sounds; }; // call before init()
 // plays a recorded sound; false if there is none (then the caller synthesises it). `far` 0 to 1 adds echo of its own
-function sample(name, { to, vol = 1, pan = 0, rate = 1, when = 0, far = 0, jitter = .06, secs } = {}) {
+export function sample(name, { to, vol = 1, pan = 0, rate = 1, when = 0, far = 0, jitter = .06, secs } = {}) {
   if (!ac) return false; if (level(name) === 0) return true;
   const b = buffers[name], row = manifest[name]; if (!b) return false;
   const s = ac.createBufferSource(), g = ac.createGain(), p = panner(pan), t = ac.currentTime + when; s.buffer = b; s.playbackRate.value = rate * rnd(1 - jitter, 1 + jitter); g.gain.value = vol * (row.vol ?? 1) * level(name);
   s.connect(g); g.connect(p); p.connect(bus[to || row.bus || 'acts']); if (far > 0 && echoIn) { const send = ac.createGain(); send.gain.value = far; p.connect(send); send.connect(echoIn); }
-  if (secs) { s.loop = true; s.stop(t + secs); } s.start(t); return true;
+  s.loop = !!secs; s.start(t); if (secs) s.stop(t + secs); return true; // a browser refuses a stop that comes before the start
 }
 // a sound with no file: the same, with your own level for it
 function made(name, fn) {
@@ -57,6 +57,8 @@ const noise = () => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.
 function env(g, t, a, peak, d) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 function panner(pan) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); return p; }
 const rnd = (a, b) => a + Math.random() * (b - a);
+
+export function safely(fn) { try { return fn(); } catch (e) { console.error(e); } } // what you see and hear must never stop the rules
 
 // ---- music: a drone chord + sparse eerie pings, per level ----
 export function startMusic(cfg, tun) {
