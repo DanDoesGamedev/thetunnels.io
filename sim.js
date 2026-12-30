@@ -865,13 +865,24 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
     }
     let step = best; for (let p = from.get(key(step)); p && p !== start; p = from.get(key(p))) step = p; return { ...hug(...step), hop: !!step.hop };
   }
+  const nearRock = (x, y) => { let best = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = Math.floor(x) + i, Y = Math.floor(y) + j; if (!rock(X, Y)) continue; const px = Math.max(X, Math.min(x, X + 1)), py = Math.max(Y, Math.min(y, Y + 1)), d = Math.hypot(x - px, y - py); if (!best || d < best.d) best = { x: px, y: py, d }; } return best; };
+  const rockDist = (x, y) => nearRock(x, y)?.d ?? 1; // 0 in or against rock, 1 or so in the open: how far off the wall something is
   const offWall = c => { let a = 0, b = 0; for (const [i, j] of AROUND) if (rock(Math.floor(c.x) + i, Math.floor(c.y) + j)) { const k = i && j ? .4 : 1; a -= i * k; b -= j * k; } return a || b ? Math.atan2(b, a) : c.ang; }; // it faces the room, whatever way it is going: its back holds on
   function cling(c, field, speed, dt) { // move along the wall towards where `field` starts. False if it cannot get any closer
     if (!c.hop && ((c.stepT = (c.stepT || 0) - dt) <= 0 || !c.step || dist(c, c.step) < .02)) {
-      c.stepT = .4; c.step = alongWall(c, field); if (c.step?.hop) c.hop = { ...c.step, fast: true };
+      c.stepT = .4; c.step = alongWall(c, field); if (c.step?.hop) { c.hop = { ...c.step, fast: true, wait: c.def.coilSecs, at: { x: c.x, y: c.y } }; emit('voice', { c, alert: true }); } // it stops and gathers itself before it jumps
       if (!c.step) { let best = null, bd = Infinity; for (let y = Math.floor(c.y) - 3; y <= c.y + 3; y++) for (let x = Math.floor(c.x) - 3; x <= c.x + 3; x++) for (const k of ledge(x, y) ? holds(x, y) : []) { const h = hug(x, y, k), d = dist(c, h); if (d < bd && clearWalk(c.x, c.y, h.x, h.y)) { bd = d; best = h; } } if (!best) return false; c.hop = best; } // shoved off: straight back to the nearest rock
     }
-    const s = c.hop || c.step, d = dist(c, s), go = Math.min(d, c.hop?.fast ? c.def.leapSpeed * pace_() * dt : speed); c.ang = offWall(c); if (d > .001) { c.x += (s.x - c.x) / d * go; c.y += (s.y - c.y) / d * go; } if (d - go < .02) { c.grip = s.k; c.hop = null; } return d > .02;
+    if (c.hop?.wait > 0) { // gathering itself. Someone in the way, or a shove, and it thinks again
+      c.ang = offWall(c); if (dist(c, c.hop.at) > .2 || inTheWay(c, c.hop, c.def.leapClear)) { c.hop = c.step = null; c.coil = 0; return true; }
+      c.hop.wait -= dt; c.coil = Math.min(1, 1 - c.hop.wait / c.def.coilSecs); return true;
+    }
+    c.coil = 0;
+    const s = c.hop || c.step, d = dist(c, s), go = Math.min(d, c.hop?.fast ? c.def.leapSpeed * pace_() * dt : speed); c.ang = offWall(c);
+    const near = G.creatures.some(o => o !== c && o.onWall && !(o.stun > 0) && dist(o, c) < c.def.apart && dist(o, s) < dist(c, s) && dist(o, c) <= dist(o, s) + c.def.apart); if (near && !c.hop) return false; // two never share a stretch of wall
+    if (d > .001) { c.x += (s.x - c.x) / d * go; c.y += (s.y - c.y) / d * go; } if (d - go < .02) { c.grip = s.k; c.hop = null; }
+    const r = c.hop ? null : nearRock(c.x, c.y); if (r && r.d > .38) { const k = (r.d - .38) / r.d; c.x += (r.x - c.x) * k; c.y += (r.y - c.y) * k; } // round a corner, not across it
+    return d > .02;
   }
   const reachAlong = (c, q, speed, dt) => { if (c.aimed !== q) { c.aimed = q; c.stepT = 0; } return cling(c, q.field, speed, dt); };
   function crawl(c, dt) {
@@ -1438,7 +1449,7 @@ export function createSim(data, { rng = Math.random, emit: send = () => {}, owne
   }
 
   const spawn = (id, x, y) => { G.creatures.push(mkCreature(defById[id], x, y)); }; // developer tools
-  return { G, wound, spawn, get viewer() { return viewer; }, eyeOf, look, load, step, guess, setPlayers, as, strikeWall, dropPlanks, tideHeight, waterOn, mistOver, mistOn, coldAt: p => me.layer === 'surf' && coldAt(G.cold, p.x, p.y), slowdown, lights, handAt, saveRun, restore, setSource, solid, opaque, gapTo, objectAt, tileSolid, rays: () => GEMS.rays(), inBeam, allThrown, dip, coneHalf, coneReach, weak, flowField, fieldAt, hasLOS, clearWalk, defById, tile, inCloud, mossHides: (x, y) => mossHides(G.moss, x, y), rotAt: (x, y) => rotAt(G.rot, x, y), webAt };
+  return { G, wound, spawn, get viewer() { return viewer; }, eyeOf, look, load, step, guess, setPlayers, as, strikeWall, dropPlanks, tideHeight, waterOn, mistOver, mistOn, coldAt: p => me.layer === 'surf' && coldAt(G.cold, p.x, p.y), slowdown, lights, handAt, saveRun, restore, setSource, solid, rockDist, opaque, gapTo, objectAt, tileSolid, rays: () => GEMS.rays(), inBeam, allThrown, dip, coneHalf, coneReach, weak, flowField, fieldAt, hasLOS, clearWalk, defById, tile, inCloud, mossHides: (x, y) => mossHides(G.moss, x, y), rotAt: (x, y) => rotAt(G.rot, x, y), webAt };
 }
 
 // Where a saved game goes on. Levels are found by name: new ones may have been put in before it since.
