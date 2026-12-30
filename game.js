@@ -130,7 +130,7 @@ let runTimes = {}; // this run's level times, by name
 let party = null; // the game you are playing with someone else, if you are: see "playing together"
 function show(type, v, who) { // who it happened to: yours, everyone's, or something you see your partner do
   const eye = sim.eyeOf(sim.viewer); if (eye !== sim.viewer && who === eye && ['say', 'chat'].includes(type)) return; // you are out and looking on: what is said to them is not for you
-  if (who < 0 || [sim.viewer, eye].includes(who) || isWorld(type)) return sim.as(eye, () => { on[type]?.(v); R.event?.(type, v); });
+  if (who < 0 || [sim.viewer, eye].includes(who) || isWorld(type)) return sim.as(eye, () => { A.safely(() => on[type]?.(v)); R.event?.(type, v); });
   if (type === 'hurt') chatSay(words('think.partnerHurt'));
   if (['hurt', 'splash', 'step', 'shove', 'throw'].includes(type) && G.players[who].layer === G.layer) sim.as(who, () => R.event?.(type, v));
 }
@@ -514,13 +514,13 @@ function rate(dt) { // developer tools: frames per second
   if (!G.cheat?.fps) { fps?.remove(); fps = null; return; } if (!fps) document.body.append(fps = Object.assign(document.createElement('div'), { id: 'fps' })); beats++; if ((beatFor += dt) > .5) { fps.textContent = words('dev.stats', { fps: Math.round(beats / beatFor), ms: (beatFor / beats * 1000).toFixed(1) }); beats = beatFor = 0; }
 }
 function frame(t) {
+  requestAnimationFrame(frame); // asked for first: a mistake in one frame must not be the last one
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)), wall = Math.min(.5, Math.max(0, (t - last) / 1000)); last = t;
   const showing = busy(); film.step(wall); climb.step(wall); readouts.step(dt);
   if (party?.running) stepParty(dt);
   else if (showing || readouts.open) { /* the level waits */ }
   else if (state === 'play') { const slow = view.stop > 0 ? .06 : 1; view.stop = Math.max(0, (view.stop || 0) - dt); view.now += dt * slow; const k = slow * view.opts.speed * (G.cheat?.speed || 1), n = Math.ceil(k), input = readInput(); if (G.cheat?.torch) G.battery = T.batteryMax; for (let i = 0; i < n && state === 'play'; i++) { sim.step(dt * k / n, i ? { ...input, torch: false, act: false, drop: false } : input); } present(dt * slow); }
   view.title = state === 'title'; view.touch = isTouch(); view.stick = stick; view.aimStick = aimStick; rate(dt); if (view.title) cavern?.draw(dt, view.opts.calm); else { handUi(); if (!film.covers && !climb.covers) R.draw(view); }
-  requestAnimationFrame(frame);
 }
 for (const f of ['Alegreya', 'Fell']) document.fonts?.load('16px ' + f); view.looks = [title.look]; R.wear?.(view.looks); sim.load(0); view.chat = []; document.body.classList.add('still'); setState('title'); $('loading').remove(); requestAnimationFrame(t => { frame(t); document.body.classList.remove('still'); });
 if (making.on && (Q.has('custom') || Q.has('list'))) { if (books.get(Q.get('custom'))) startCustom(Q.get('custom')); else title.openCustom(); }
