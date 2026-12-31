@@ -474,3 +474,28 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-30 | The Gloom is drawn sitting on the lip of a wall that is cut low for the camera (`perch` in tunables.json), stays within 0.38 tiles of rock round corners, and crouches for 0.55 s (`coilSecs`) before it leaps in an arc at 6 tiles a second. Two Glooms keep 1.1 tiles apart (`apart`) | 2.9 playtest: it floated off walls and slid across gaps | leap speed 9 |
 | 2026-12-30 | One more Gloom in The Hollow Dark and two in The Black Breath, on walls the others cannot reach. The Shaft keeps one (first meeting). The Rot Garden and The Smoke Beds are left for #299 and #301 | 2.9 playtest | |
 | 2026-12-30 | A sound or picture that fails is written to the console and the game plays on. The next frame is asked for before this one is drawn | #280: the egg rattle froze the game | stop, so that mistakes are noticed |
+| 2026-12-25 | No Mourner (one monster that joins several others) | the dev: shared features weaken a monster's identity | |
+| 2026-12-25 | Wanted: threats that pull against each other and things that set each other off, not only new items | the dev, with RimWorld as the example. Review: #389 | |
+| 2026-12-26 | Monsters get proper names, not plain animal names | the dev; that is why the spider is the Weaver and the panther the Phanthom | |
+| 2026-12-26 | Balance and progression come before a biome's theme. Lists of what belongs where are not strict | the dev, on the first level plan | |
+| 2026-12-27 | The mode after Endless is a roguelike: nothing carries over between runs, biomes branch and rejoin, and it replaces Endless in the end | the dev; #138. Not a roguelite | |
+| 2026-12-28 | Issues and documents say "the dev", not a name | the dev, #147 | |
+| 2026-12-29 | A playtest is asked for in a new issue. A finished issue is closed, never changed to ask for one | the dev | |
+| 2026-12-29 | Work left over from an issue that is not done at the same time gets an issue of its own | the dev, about #114: a nearly finished issue sat in the backlog | |
+| 2026-12-29 | Playtest notes become new issues. Old ones are not rewritten for them | the dev | |
+| 2026-12-29 | Versions: 2.9 playtest patch, 2.10 restructure, 2.11 biome layouts, 2.12 playtest of 2.11, 2.13 onwards towards 3.0. Where 2.9 and 2.11 clash, the 2.11 part moves to 2.9 | the dev; #276 | |
+| 2026-12-29 | 2.10 is only the restructure, before any other addition or change. Placing things and walls off the tile grid (#317, #318, #322, #323) was added to it on 2026-12-30 | the dev | |
+| 2026-12-29 | Restructure: folders first, then split the big files. Prettier and ESLint, lines up to 160 characters. One file per level from one template. A level's key is not its name. A check keeps the README current | the dev; #228 to #238 | TypeScript; folders only |
+| 2026-12-29 | A game copies what it needs from the DDGD.io template and works without it once in development | the dev; #237 | |
+| 2026-12-29 | An issue in a milestone starts its title with the version, such as `[2.13] ...`. Milestones are named the same way | the dev | |
+| 2026-12-29 | Explosions always hurt. Effects behave the same way everywhere | the dev: one that does not hurt would be confusing. Bad air follows in #241 | |
+| 2026-12-29 | The goal is to sell the game on Steam, with profits first paying a 3D modeller for the art. The dev reviews and adjusts the code before release, and AI use is disclosed | the dev; #278. Whether to use Godot is undecided and separate from the restructure | |
+| 2026-12-29 | The story of why the tunnels are as they are is written by the dev and not generated | the dev; #264 | |
+| 2026-12-30 | A sound that is made again keeps its old file in an archive for a person to review | the dev; #288 | |
+| 2026-12-30 | Test results are saved so that no run is repeated. Ideas that the dev has not confirmed stay out of issues | the dev, on the monster pair test | |
+| 2026-12-30 | `CLAUDE.md` becomes `AGENTS.md`, and rules and decisions move to `.dev/`, split by category, after the restructure. Files are named with when to read them, without `@path` | the dev: the repo must support other tools, such as Codex; #319 to #321 | before the restructure |
+| 2026-12-31 | Every issue has a `## Decisions` section: the dev's own words as bullets, with the date. New words are added to it. The pull request that builds an issue logs its decisions here | the dev kept repeating the same concerns. Added to every open issue on this date | |
+| 2026-12-31 | What the dev has decided about work that is not built yet is in its issue, not here | Claude's choice when doing this: a plan can still change, and this file says how the game is | copy every planned decision here now |
+| 2026-12-31 | This is a puzzle game: after the early levels, nobody walks to the exit without a challenge or puzzle. 7-1 Cold Lights is the least a level should be, and late levels go beyond it | the dev; #387, #397 | |
+| 2026-12-31 | A piece is taught early in its biome and then combined with others. It does not get a level to itself | the dev, on the Fungal Creep, the Forest and the Blackstone; #300, #385, #399 | one new piece in each level |
+| 2026-12-31 | AI never completes an open issue labelled `ai-await-testing`, `ai-needs-decision`, `ai-pending-question` or `ai-suspended` unless it is also labelled `ai-approved`, and never adds `ai-approved` | the dev | |
