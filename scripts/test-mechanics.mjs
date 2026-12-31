@@ -665,6 +665,12 @@ test('a Gloom leaps a narrow gap in its wall, never runs across it, and never ne
     for (let i = 0; i < 1500; i++) { G.graceT = 9; G.p.x = near ? 8 + gap / 2 : 14.5; G.p.y = near ? 6.6 : 6; c.rest = 0; run(1 / 60); if (c.hop) hopped = Math.min(hopped, dist(c, G.p)); if (!c.hop && c.y < 8 && c.y > 7 && c.x > 8.4 && c.x < 7.6 + gap) loose++; over ||= c.x > 8 + gap; } return { loose, over, hopped }; };
   const free = go(2, false); assert.ok(free.over && free.hopped < 99 && !free.loose); assert.ok(go(2, true).hopped > 1.8, 'not at you'); const wide = go(4, false); assert.equal(wide.hopped, 99, 'too wide'); assert.equal(wide.loose, 0);
 });
+test('a Gloom stops and gathers itself before it leaps, and never leaves the rock otherwise', () => {
+  const wall = '#'.repeat(8) + '..' + '#'.repeat(12), { G, run, sim } = scene(['######################', '#S...................#', ...Array(5).fill('#....................#'), '#....G...............#', wall, wall, '#....................#', '#....................#', '######################']), c = G.creatures[0]; G.torchOn = false; run(.1);
+  let stood = 0, longest = 0, loose = 0;
+  for (let i = 0; i < 1500; i++) { G.graceT = 9; G.p.x = 14.5; G.p.y = 6; c.rest = 0; const x = c.x, y = c.y; run(1 / 60); if (c.coil > 0 && Math.hypot(c.x - x, c.y - y) < 1e-6) { stood += 1 / 60; longest = Math.max(longest, stood); } else stood = 0; if (!c.hop && sim.rockDist(c.x, c.y) > .39) loose++; }
+  assert.ok(longest > .4, `stood ${longest} s before jumping`); assert.equal(loose, 0);
+});
 test('spikes on a wall hurt whoever brushes past them (#108)', () => {
   const { G, run } = scene(['##########', '#S.......#', '#........#', '####vv####', '##########']); G.p.y = 2.68; run(1.5, { ix: 1 }); assert.ok(G.hp < 2); const far = scene(['##########', '#S.......#', '#........#', '####vv####', '##########']); far.G.p.y = 2.1; far.run(1.5, { ix: 1 }); assert.equal(far.G.hp, 2);
 });
