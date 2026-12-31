@@ -7,6 +7,11 @@ labels: addition
 
 **Part of** #EPIC · **Spec:** [`specs/design.md`](../blob/main/specs/design.md)
 
+## Decisions
+<!-- What the dev said, as bullets with the date. Nothing the dev has not confirmed. -->
+From the dev, YYYY-MM-DD:
+-
+
 ## Goal
 <!-- One sentence. If it needs "and", split it. -->
 
@@ -15,6 +20,7 @@ labels: addition
 
 ## Done when
 - [ ]
+- [ ] The decisions above are logged in `specs/decisions.md` in the same PR
 
 ## Data or code?
 - [ ] Data only (new row in `data/*.json`)
