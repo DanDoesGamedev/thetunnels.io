@@ -472,3 +472,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-29 | Cave echo: more in open places and for far sounds, none on breathing, heart, voices or music. Footfalls for the Warden only. Numbers in `tunables.json` `echoRoom` and `audio.json` `cast` | #141 | echo everywhere |
 | 2026-12-29 | Version 2.8 | Dan chose to raise it once the new biomes and recorded sounds were merged | wait until the sounds have been listened to |
 | 2026-12-30 | A sound or picture that fails is written to the console and the game plays on. The next frame is asked for before this one is drawn | #280: the egg rattle froze the game | stop, so that mistakes are noticed |
+| 2026-12-31 | AI never completes an open issue labelled `ai-await-testing`, `ai-needs-decision`, `ai-pending-question` or `ai-suspended` unless it is also labelled `ai-approved`, and never adds `ai-approved` | the dev | |
